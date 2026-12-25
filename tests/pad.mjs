@@ -90,6 +90,8 @@ try {
 
   // moving
   await base(out + padOn(328, 144) + `S.crate='boots';W.relayout();M.P.x=300;M.P.y=190;gm.panned=true;gm.camX=330-gm.VW/2;gm.camY=190-gm.VH/2;U.hud()`);
+  // the edge of the sky follows the camera once a frame is drawn, so wait for that before clicking
+  await ev(`await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);
   { const p = await spot(362, 168); await mouse('mousePressed', p, { button: 'right', buttons: 2 }); await mouse('mouseReleased', p, { button: 'right' }); await sleep(80); }
   ok('right-click opens its menu', await ev(`return [gm.menuId,!!document.querySelector('[data-move="pad"]'),document.querySelector('#cstat').textContent.includes('On the pad')]`), ['pad', true, true]);
   await shot('pad-menu');
