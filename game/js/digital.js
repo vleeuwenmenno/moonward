@@ -10,7 +10,7 @@ import { relinkData } from './datanet.js';
 import { isPort, newRule } from './ports.js';
 import { MODESF } from './belts.js';
 
-export const TIERS={disk1:{n:'1K',cap:1024}},BAYS=4;
+export const TIERS={disk1:{n:'1K',cap:1024},disk4:{n:'4K',cap:4096},disk16:{n:'16K',cap:16384},disk64:{n:'64K',cap:65536}},BAYS=4;
 // every device of the data network, with the power it takes. Only the controller has a place for an ordinary power cable
 export const DEV={dctrl:{kw:1},drack:{kw:.25},dterm:{kw:.25},din:{kw:.25},dout:{kw:.25}},isData=o=>!!o&&Object.hasOwn(DEV,o.k),passive=o=>isData(o)&&o.k!=='dctrl';
 const safe=n=>Number.isSafeInteger(n)&&n>0,plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o);

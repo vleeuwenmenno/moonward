@@ -71,8 +71,8 @@ try {
   // out of the dev window, and nowhere else
   await ev(`${base}U.panel('dev')`);
   await ev(`document.querySelector('#devq').value='drive';U.hud()`);
-  ok('the dev window has the rack and the blank drive', await ev(`return [...document.querySelectorAll('#devgrid [data-item]')].map(b=>b.dataset.item).filter(k=>/disk|drack/.test(k)).sort()`), ['disk1', 'drack']);
-  ok('before the research nothing of it can be printed or built', await ev(`document.querySelector('#devq').value='';U.panel('build');U.hud();const b=!!document.querySelector('#build [data-place="drack"]');U.panel(null);return [D.RECIPES.filter(r=>/disk1|drack/.test(r[0])).length,D.known('drack'),D.known('disk1'),b]`), [2, false, false, false]);
+  ok('the dev window has the rack and the blank drive', await ev(`return [...document.querySelectorAll('#devgrid [data-item]')].map(b=>b.dataset.item).filter(k=>/disk|drack/.test(k)).sort()`), ['disk1', 'disk16', 'disk4', 'disk64', 'drack']);
+  ok('before the research nothing of it can be printed or built', await ev(`document.querySelector('#devq').value='';U.panel('build');U.hud();const b=!!document.querySelector('#build [data-place="drack"]');U.panel(null);return [D.RECIPES.filter(r=>/disk|drack/.test(r[0])).length,D.known('drack'),D.known('disk1')||D.known('disk4')||D.known('disk16')||D.known('disk64'),b]`), [5, false, false, false]);
 
   // place it: Build, ghost, confirm
   await ev(`S.bag={drack:1,disk1:2};U.panel('build');U.hud()`);
@@ -196,6 +196,26 @@ try {
   ok('drives survive a reload', [await owners(), await goods(), await ev(`return document.querySelector('#modal').textContent.includes('repaired')`)], [['1 bay0', '2 chest'], FULL, false]);
   ok('repairing a good save changes nothing, twice', await ev(`const t=JSON.stringify(S),a=V.merge(JSON.parse(t)),b=V.merge(JSON.parse(JSON.stringify(a)));return [a.fixes,b.fixes,JSON.stringify(b.drives)===JSON.stringify(S.drives),JSON.stringify(b.objs)===JSON.stringify(S.objs)]`), [[], [], true, true]);
   ok('a farm from before drives opens', await ev(`const d=JSON.parse(JSON.stringify(S));delete d.drives;delete d.nextDrive;d.objs=[];const s=V.merge(d);return [s.drives,s.nextDrive,s.fixes]`), [{}, 1, []]);
+  // bigger drives
+  const print = (tech, mat, more = '') => ev(kit + `S.up.printer=1;delete S.off.print;S.tech=${JSON.stringify(tech)};S.mat=${JSON.stringify(mat)};S.out={};S.job=S.loop=null;const go=n=>{for(let i=0;i<n;i++){S.power=20;M.sim(1);}},left=o=>Object.fromEntries(Object.entries(o).filter(e=>e[1]));${more};M.craft(gm.pr,1);const paid=left(S.mat);go(30);return [paid,left(S.out)]`);
+  for (const [k, tech, mat] of [['disk4', { density4: 1 }, { disk1: 3, talloy: 2 }], ['disk16', { density16: 1 }, { disk4: 3, talloy: 4 }], ['disk64', { density64: 1 }, { disk16: 3, talloy: 8 }]]) {
+    ok(`${k}: three of the size below and titanium alloy`, await print(tech, mat, `gm.pr='${k}'`), [{}, { [k]: 1 }]);
+    ok(`${k}: not before its research`, await print({ digital: 1 }, mat, `gm.pr='${k}'`), [mat, {}]);
+    ok(`${k}: one drive short is not enough`, await print(tech, { ...mat, [Object.keys(mat)[0]]: 2 }, `gm.pr='${k}'`), [{ ...mat, [Object.keys(mat)[0]]: 2 }, {}]);
+  }
+  ok('a drive with a number is no material, also when it is empty', await ev(kit + `S.up.printer=1;S.tech={density4:1};S.drives[1].items=S.drives[2].items={};S.bag={'disk@1':1,'disk@2':1,talloy:2,disk1:1};S.mat={};const O=await import('/js/ui.js');U.panel('craft');for(const k of Object.keys(S.bag))if(D.BOX.mat?.ok(k)===true&&k.includes('@'))return 'taken';M.craft('disk4',1);U.panel(null);return [S.job,${own}]`), [null, ['1 bag', '2 bag']]);
+  ok('cancel gives the drives back', await ev(kit + `S.up.printer=1;delete S.off.print;S.tech={density16:1};S.mat={disk4:3,talloy:4};S.out={};S.job=S.loop=null;M.craft('disk16',1);S.power=20;M.sim(1);const a=[S.job.id,S.mat.disk4];U.doX('pstop');return [...a,S.mat,S.job]`), ['disk16', 0, { disk4: 3, talloy: 4 }, null]);
+  const net = `const N=await import('/js/datanet.js');S.objs=[rack,{id:S.nid++,k:'dctrl',x:rack.x+24,y:rack.y,w:16,h:16,e:0,dust:0}];const c=S.objs[1];S.dataLinks=[N.pair('g'+rack.id,'g'+c.id)];S.wires=[['base','g'+c.id]];S.drives={};const fill=(...l)=>{l.forEach(([t,items],i)=>{S.drives[i+1]={tier:t,items};rack.bays[i]=i+1;});S.nextDrive=l.length+1;W.relayout();N.relinkData();return N.netOf(rack);};`;
+  ok('a 64K drive holds 65,536 and not one more', await ev(kit + net + `const r=[];for(const n of [65535,65536,65537]){const q=fill(['disk64',{}]);r.push([N.store(q,'iron',n),S.drives[1].items.iron,q.free]);}return r`), [[65535, 65535, 1], [65536, 65536, 0], [65536, 65536, 0]]);
+  ok('four 64K drives hold 262,144', await ev(kit + net + `const q=fill(...[1,2,3,4].map(()=>['disk64',{}])),f=q.free,s=N.store(q,'iron',3e5);return [f,s,N.take(q,'iron',3e5),q.free]`), [262144, 262144, 262144, 262144]);
+  ok('sizes can be mixed: each fills up in turn', await ev(kit + net + `const q=fill(['disk1',{}],['disk4',{}],['disk16',{}],['disk64',{}]);const s=N.store(q,'ice',6000);const a=[1,2,3,4].map(i=>S.drives[i].items.ice||0);return [s,a,G.rackUse(rack).cap]`), [6000, [1024, 4096, 880, 0], 87040]);
+  await ev(kit + `S.bag={disk4:1,disk16:1,disk64:1};S.drives[1].tier='disk64';S.drives[1].items={iron:41000};rack.bays[0]=1;S.drives[2].items={}`); await open();
+  await shift(inBox('bag', 'Blank 4K drive')); await shift(inBox('bag', 'Blank 16K drive')); await shift(inBox('bag', 'Blank 64K drive'));
+  ok('every size goes into a rack', await ev(`return [S.objs[0].bays.map(i=>S.drives[i].tier),S.bag]`), [['disk64', 'disk4', 'disk16', 'disk64'], { disk4: 0, disk16: 0, disk64: 0 }]);
+  await shot('rack-sizes'); await click('[data-x="eject:2:4"]');
+  ok('an empty 16K drive returns to a blank of its own size', await ev(`return [G2.blankDrive('disk@4'),S.bag.disk16]`.replace('return', `const G2=await import('/js/digital.js');return`)), ['', 1]);
+  ok('bigger drives survive loading', await ev(`const s=V.merge(JSON.parse(JSON.stringify({...S,salv:[]})));return [s.drives[1],s.drives[3].tier]`), [{ tier: 'disk64', items: { iron: 41000 } }, 'disk4']);
+  await ev(kit + `rack.bays=[1,null,null,null];chest.items={'disk@2':1};S.dataLinks=[];S.les={};U.panel(null);V.save()`);
   // two farms with a drive of the same number
   await ev(`document.querySelector('#modal').style.display='none';gm.started=true;const s=JSON.parse(JSON.stringify(S));s.drives[1].items={glass:5};localStorage.setItem('moonfarm_2',JSON.stringify(s));V.save()`);
   await load(); await click('[data-m="view:load"]'); await click('[data-m="play:2"]');
