@@ -240,7 +240,7 @@ S.bag={room:1};S.rooms=[];S.lockOff=1;W.relayout();M.P.x=-900;M.P.y=-1200;W.unst
   ok('drawing the ground does not change the save',await ev(`gm.camX=3550;gm.camY=5660;const before=JSON.stringify(S);for(let i=0;i<100;i++){R.draw();if([...G.chunks.values()].every(c=>c.done))break;}return before===JSON.stringify(S)&&G.chunkAt(18,29,true).done`));
   ok('no boulder has a flat or cut-off top',await ev(`const bad=[];for(const w of [10,13,16,21,26,33])for(let v=0;v<4;v++){const b={w,h:Math.round(w*.62),v,t:v},s=G.stone(b),d=s.c.getContext('2d').getImageData(0,0,w+4,s.c.height).data;const row=y=>{let n=0;for(let x=0;x<w+4;x++)if(d[(y*(w+4)+x)*4+3]>200)n++;return n;};let y=0;while(!row(y))y++;if(y<1||row(y)>w*.5+2)bad.push([w,v,y,row(y)]);}return bad`),[]);
   ok('height tiles match continuous relief, including shadows across both edges',await ev(`
-    const {relief}=await import('/js/heightmap.js'),n=G.CH;
+    const {relief}=await import('/js/heightmap.js'),{palettes}=await import('/js/biome-art.js'),n=G.CH;
     const paint=(x,y,size)=>{
       const work=relief(x,y,size);
       let step;
@@ -255,8 +255,8 @@ S.bag={room:1};S.rooms=[];S.lockOff=1;W.relayout();M.P.x=-900;M.P.y=-1200;W.unst
         for(let j=0;j<n;j++)for(let i=0;i<n;i++)
           if(tile[j*n+i]!==whole[(dy+j)*2*n+dx+i])return false;
       }
-      const count=new Set(whole).size;
-      if(count<6||count>8)return false;
+      const known=new Set(palettes.flat()),used=[...new Set(whole)].map(c=>(c&255)<<16|(c&65280)|(c>>16&255));
+      if(used.length<6||!used.every(c=>known.has(c)))return false;
     }
     return true;`));
   ok('no script errors', errors, []);
