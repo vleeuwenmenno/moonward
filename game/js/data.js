@@ -6,7 +6,7 @@ import { artOf, driveName, isDrive } from './digital.js';
 import { gm } from './state.js';
 import { PLOT, T, gxOf, gyOf, owned } from './world.js';
 import { piped, pod } from './sim.js';
-import { extra, wanted } from './mach-link.js';
+import { extra, printLink, wanted } from './mach-link.js';
 
 
 // ---------- data ----------
@@ -238,7 +238,8 @@ export const ORES=['iron','silicon','quartz','copper','titanium','uranium'],MATS
 // the shelter and the base each have their own storage, printer and furnace; gm.S.sh has the same shape as gm.S for those
 export const atPod=()=>gm.st==='pod'&&!!pod(),station=()=>atPod()?gm.S.sh:gm.S,boxAt=b=>atPod()?{stock:'sh',out:'shout',furn:'shfurn',fout:'shfout'}[b]||b:b,setStation=s=>{if(gm.st!==s){gm.st=s;gm.hand=null;}};
 // things there can only be one of: print one at a time, on one printer at a time
-export const single=id=>!STK[id],elsewhere=(id,job)=>single(id)&&[gm.S.job,gm.S.sh.job,...gm.S.objs.map(o=>o.job)].some(j=>j&&j!==job&&j.id===id);
+export const single=id=>!STK[id],// something you can have only one of is being printed, or ordered from the storage, on another printer than s
+elsewhere=(id,s)=>single(id)&&([gm.S,gm.S.sh,...gm.S.objs].some(o=>o!==s&&o.job?.id===id)||gm.S.mlinks.some(o=>o.want?.id===id&&o!==printLink(s)));
 export const canPay=c=>Object.keys(c).every(k=>(station().mat[k]||0)+extra(station(),k)>=c[k]),have=k=>(gm.S.mat[k]||0)+(gm.S.bag[k]||0)+(gm.S.sh.mat[k]||0);
 
 export const INST=['pad','drip','seeder','brush','cargo','hop2'],made=k=>[gm.S.out,gm.S.bag,gm.S.mat,gm.S.hop,gm.S.cargo,gm.S.sh.mat,gm.S.sh.out,...gm.S.objs.flatMap(o=>[o.items,o.inv,o.out]),...gm.S.salv.map(c=>c.items),...Object.values(gm.S.drives).map(r=>r.items),...Object.values(gm.S.bits).map(b=>({[b.k]:1}))].reduce((a,b)=>a+(b&&b[k]||0),0);
@@ -294,7 +295,7 @@ export const WHERE={lettuce:'Grow it in a bed and store it',potato:'Grow it in a
 
 export const recIcon=id=>ic(id==='beds'?'bed':id==='brush'?'gear':id);
 
-export function recState(r){const [id,,,c]=r,l=lvl(id),j=station().job;return l>=c.length?['done','Done']:!j&&wanted(station())?.id===id?['busy','Fetching']:j&&j.id===id?['busy',(j.n||1)>1?`Printing ${(j.done||0)+1}/${j.n}`:'Printing']:elsewhere(id,j)?['busy','Elsewhere']:canPay(c[l])?['ok','Ready']:['no','Missing'];}
+export function recState(r){const [id,,,c]=r,l=lvl(id),j=station().job;return l>=c.length?['done','Done']:!j&&wanted(station())?.id===id?['busy','Fetching']:j&&j.id===id?['busy',(j.n||1)>1?`Printing ${(j.done||0)+1}/${j.n}`:'Printing']:elsewhere(id,station())?['busy','Elsewhere']:canPay(c[l])?['ok','Ready']:['no','Missing'];}
 
 export const TAG={dlink:'Data link',dctrl:'Controller',drack:'Drive rack',dterm:'Terminal',din:'Import',dout:'Export',dcable:'Data cable',under:'Underground',hin:'Input',hout:'Output',wpass:'Wall pass',miner:'Ice rig',orerig:'Ore rig',wtank:'Water tank',o2gen:'O2 gen',press:'Press',centrifuge:'Centrifuge',furnace:'Furnace',grinder:'Grinder',beacon:'Beacon',wbeacon:'Wall beacon',printer:'Printer',solar2:'Big solar',bat2:'Big battery',rtg:'RTG',rtg2:'Big RTG',green:'Greenhouse',hangar:'Hangar',solar:'Solar',bat:'Battery',pole:'Pole',room:'Room'};
 

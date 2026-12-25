@@ -6,7 +6,7 @@
 // It brings one item a second in and one out. It never fetches by itself: only after Print, Keep printing or a choice in the machine.
 // got counts what came out of the storage and is still waiting in a printer, so that Cancel can send it back.
 import { gm } from './state.js';
-import { BOX, ITEMN, MACH, STK, canStore, elsewhere, fitN } from './data.js';
+import { BOX, ITEMN, MACH, RECIPES, STK, canStore, elsewhere, fitN } from './data.js';
 import { HOME, ITEMS, item, obj, owned } from './world.js';
 import { outFull } from './belts.js';
 import { XDEF, ensureX, isXMach, loopRecipe, printRecipe, xInputBox } from './machines.js';
@@ -48,7 +48,7 @@ export const wanted = s => printLink(s)?.want || null;
 // Print was pressed: true when it became an order. With enough in the printer itself the ordinary way is used
 export function orderPrint(s, q, n = 1) {
   const l = lineFor(s);
-  if (!l || !q || s.job || l.o.want || elsewhere(q.id)) return false;
+  if (!l || !q || s.job || l.o.want || elsewhere(q.id, s)) return false;
   const inv = side(l.o).inv, can = copies(q, k => (inv[k] || 0) + (l.c.n[k] || 0));
   if (!STK[q.id]) n = 1;
   if (can < 1 || n <= copies(q, k => inv[k] || 0)) return false;
@@ -57,6 +57,7 @@ export function orderPrint(s, q, n = 1) {
   return true;
 }
 const lacks = (q, inv) => Object.keys(q.cost).filter(k => (inv[k] || 0) < q.cost[k]);
+const noRoom = (m, q) => outFull(m.out, q.id === 'beds' ? 'bed' : q.id, STK[q.id] || 1);
 // ordered prints that have everything and may start now: [printer, recipe]
 export function readyOrders() {
   const l = [];
@@ -64,7 +65,7 @@ export function readyOrders() {
     const m = o.want && side(o);
     if (!m || m.s.job || m.s !== gm.S && !gm.LINK.has(o.on)) continue;
     const q = printRecipe(o.want.id);
-    if (q && !elsewhere(q.id) && !lacks(q, m.inv).length && !outFull(m.out, q.id === 'beds' ? 'bed' : q.id, STK[q.id] || 1)) l.push([m.s, q]);
+    if (q && !elsewhere(q.id, m.s) && !lacks(q, m.inv).length && !noRoom(m, q)) l.push([m.s, q]);
   }
   return l;
 }
@@ -83,28 +84,44 @@ export function printStarted(s, q, n) {
   if (w.of > 1) s.job.nr = [w.of - w.n + 1, w.of];
   if (--w.n < 1) delete o.want;
 }
-// what came from the storage and was not used goes back, as far as there is room. The rest stays in the printer
+// what came from the storage and was not used goes back at once, as far as there is room. The rest follows later, see strayOne()
 export function sendBack(o) {
   const c = netOf(o), m = side(o);
   if (m && online(c)) for (const k in o.got) {
     const n = store(c, k, Math.min(o.got[k], m.inv[k] || 0));
-    if (n > 0 && !(m.inv[k] -= n)) delete m.inv[k];
+    if (n < 1) continue;
+    if (!(m.inv[k] -= n)) delete m.inv[k];
+    if (!(o.got[k] -= n)) delete o.got[k];
   }
-  o.got = {};
 }
-// Cancel, before the materials of the running print are put back into the printer: these also belong to the storage
+// Cancel: ends the order and sends what the running print took from the storage straight back, so it needs no room in the
+// printer. Gives how much of each went back; the rest is put into the printer by cancelPrint() and still belongs to the storage
 export function dropOrder(s, cost) {
-  const o = printLink(s), j = s.job;
-  if (!o) return;
+  const o = printLink(s), j = s.job, back = {};
+  if (!o) return back;
   delete o.want;
-  if (j?.got) for (const k in j.got) o.got[k] = (o.got[k] || 0) + Math.min(j.got[k], (cost[k] || 0) * ((j.n || 1) - (j.done || 0)));
+  const c = netOf(o);
+  if (j?.got) for (const k in j.got) {
+    const n = Math.min(j.got[k], (cost[k] || 0) * ((j.n || 1) - (j.done || 0)));
+    back[k] = online(c) ? store(c, k, n) : 0;
+    if (n > back[k]) o.got[k] = (o.got[k] || 0) + n - back[k];
+  }
+  return back;
+}
+// what the player took out of the printer is theirs. Called in every step of the simulation, also without power
+export function checkGot() {
+  for (const o of gm.S.mlinks) for (const k in o.got) {
+    const n = Math.min(o.got[k], side(o)?.inv[k] || 0);
+    if (n > 0) o.got[k] = n; else delete o.got[k];
+  }
 }
 
 // ---------- moving items, once for every step of the simulation ----------
 // what the machine needs next from the storage, in the order to look for it
+const recipe = (o, m) => o.want ? printRecipe(o.want.id) : m.s?.loop ? loopRecipe(m.s.loop) : null;
 function needs(o, m) {
   if (m.s) {
-    const q = o.want ? printRecipe(o.want.id) : m.s.loop ? loopRecipe(m.s.loop) : null;
+    const q = recipe(o, m);
     return q ? lacks(q, m.inv) : [];
   }
   const f = o.feed;
@@ -117,7 +134,17 @@ function fetchOne(o, m, c) {
   if (m.s) o.got[k] = (o.got[k] || 0) + 1;
   return true;
 }
+// fetched for something that is not wanted any more, for example by Keep printing before another order. It goes back first,
+// also with Auto-store off, because it can keep a slot occupied that the order needs
+function strayOne(o, m, c) {
+  const q = recipe(o, m), k = Object.keys(o.got).find(i => !q?.cost[i] && m.inv[i] > 0);
+  if (!k || store(c, k, 1) < 1) return false;
+  if (!--m.inv[k]) delete m.inv[k];
+  if (!--o.got[k]) delete o.got[k];
+  return true;
+}
 function sendOne(o, m, c) {
+  if (strayOne(o, m, c)) return true;
   const k = o.send && Object.keys(m.out).find(i => m.out[i] > 0 && canStore(i));
   if (!k || store(c, k, 1) < 1) return false;
   if (!--m.out[k]) delete m.out[k];
@@ -145,7 +172,7 @@ export function linkState(o) {
   if (!c.bays.length) return bad('Insert a drive in a rack');
   if (o.send && c.free < 1 && Object.values(m.out).some(n => n > 0)) return bad('Storage full');
   const l = needs(o, m);
-  if (!l.length) return good('Online');
+  if (!l.length) return m.s && o.want && !m.s.job && noRoom(m, recipe(o, m) || { id: o.want.id }) ? bad('Take out the finished prints first') : good('Online');
   const k = l.find(i => c.n[i] > 0 && fitN(i, m.box) > 0);
   if (k) return good('Fetching ' + low(k));
   const there = l.find(i => c.n[i] > 0);
@@ -171,6 +198,14 @@ export function repairLinks(S) {
       if (plain(w) && typeof w.id === 'string' && count(w.n) && w.n < 1e6) l.want = { id: w.id, n: w.n, of: count(w.of) && w.of >= w.n ? w.of : w.n };
     } else if (typeof o.feed === 'string' && Object.hasOwn(MACH[kind].make, o.feed)) l.feed = o.feed;
     good.push(l);
+  }
+  // of something you can have only one of, only the first order stands
+  const once = new Set();
+  for (const l of good) if (l.want && !STK[l.want.id]) { if (once.has(l.want.id)) delete l.want; else once.add(l.want.id); }
+  for (const j of [S.job, S.sh?.job, ...S.objs.map(o => o.job)].filter(plain)) {
+    const c = RECIPES.find(r => r[0] === j.id)?.[3] || [], most = k => Math.max(0, ...c.map(q => q[k] || 0)) * (j.n || 1);
+    if (plain(j.got)) { for (const k in j.got) if (!count(j.got[k]) || !canStore(k) || !(j.got[k] <= most(k))) delete j.got[k]; } else delete j.got;
+    if (!Array.isArray(j.nr) || j.nr.length !== 2 || !j.nr.every(count)) delete j.nr;
   }
   S.mlinks = good;
   return all.length - good.length;
