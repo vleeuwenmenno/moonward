@@ -9,6 +9,7 @@ import { BELTS, RIG, isRig, ITEMN, MACH, RECIPES, cellsOf, maxN, spr, usedCells 
 import { DX, DY, ITEMS, TL, ahead, inRoom, inLock, dig, rigNode, onFloor, owned, tileKey, tileRect, wallAhead, wallRect } from './world.js';
 import { R } from './render.js';
 import { capacities, isChest } from './chests.js';
+import { isDrive } from './digital.js';
 import { XDEF, ensureX, isXMach } from './machines.js';
 import { P, outlet } from './sim.js';
 import { node } from './terrain.js';
@@ -121,7 +122,7 @@ for(let i=1;i<=4;i++){const s=waits((m.c+i)%4);if(s)return s;}return null;};
 // one of these ways out, starting after the one that was used last; a way that is full does not cost its turn
 const fair=(k,o,l,c='c')=>{for(let i=1;i<=3;i++){const s=((o[c]??2)+i)%3;if(l.includes(s)&&pass(k,sideDir(belts[k],s))){o[c]=s;return true;}}return false;};
 keys.forEach(go);
-for(const k in hat){const h=hat[k];if(!isOut(h.t))continue;if(h.c>0)busy=true;h.c=Math.max(-dt,h.c-dt);if(h.c>1e-9||bits[k]||h.t==='fout'&&sortersOff())continue;const o=portAt(back(k,belts[k]))?.from,i=o&&Object.keys(o).find(q=>o[q]>=1&&(h.t==='hout'||letsOut(h,q)));if(!i)continue;if(--o[i]<=0)delete o[i];bits[k]={k:i,p:0};h.c=Math.max(0,h.c+EVERY[feeds(k)]);busy=true;}
+for(const k in hat){const h=hat[k];if(!isOut(h.t))continue;if(h.c>0)busy=true;h.c=Math.max(-dt,h.c-dt);if(h.c>1e-9||bits[k]||h.t==='fout'&&sortersOff())continue;const o=portAt(back(k,belts[k]))?.from,i=o&&Object.keys(o).find(q=>o[q]>=1&&!isDrive(q)&&(h.t==='hout'||letsOut(h,q)));if(!i)continue;if(--o[i]<=0)delete o[i];bits[k]={k:i,p:0};h.c=Math.max(0,h.c+EVERY[feeds(k)]);busy=true;}
 return busy;}
 
 // why a piece is waiting, for its menu

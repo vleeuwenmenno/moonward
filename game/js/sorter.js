@@ -1,7 +1,7 @@
 // js/sorter.js - Little Moon Farm: the window that sets what a sorter, filter hatch or priority merger does
 import { gm } from './state.js';
 import { $, setHTML } from './core.js';
-import { ITEMN, ic } from './data.js';
+import { ITEMN, ic, unreleased } from './data.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
 import { INS, MODES3, MODESF, SIDES, inDir, isSmart, rulesOf, ruleText, sideDir } from './belts.js';
@@ -47,7 +47,7 @@ export function sorterPanel() {
   const pick = now.m === 'items' || now.m === 'not';
   $('sortq').style.display = $('sortgrid').style.display = pick ? '' : 'none';
   if (!pick) return;
-  const on = now.l || [], all = q ? found(q) : [...on, ...Object.keys(ITEMN).filter(k => !on.includes(k)).sort((a, b) => ITEMN[a].localeCompare(ITEMN[b]))];
+  const on = now.l || [], all = (q ? found(q) : [...on, ...Object.keys(ITEMN).filter(k => !on.includes(k)).sort((a, b) => ITEMN[a].localeCompare(ITEMN[b]))]).filter(k => !unreleased(k) || on.includes(k));
   setHTML($('sortgrid'), all.map(k => `<button class="devit ${on.includes(k) ? 'on' : ''}" data-x="sitem:${k}" aria-pressed="${on.includes(k)}" title="${ITEMN[k]}">${ic(k)}<span>${ITEMN[k]}</span></button>`).join('') || '<p class="note">Nothing found.</p>');
 }
 

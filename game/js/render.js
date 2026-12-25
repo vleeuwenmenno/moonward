@@ -190,9 +190,10 @@ R(x+2,t+3,w-4,7,'#12172a');tiny(n,x+(w>>1)-Math.floor(tw(n)/2),t+4,c);
 const k=o.big?5:4,cw=o.big?3:2,a=x+((w-(k*(cw+1)-1))>>1),lit=Math.ceil((o.e||0)/capOf(o)*k-.01);for(let i=0;i<k;i++){const q=a+i*(cw+1);R(q,t+11,cw,h-15,i<lit?c:'#242a45');if(i<lit)R(q,t+11,1,h-15,'#ffffff55');}}
 
 import {isChest,paintChest} from './chests.js';
+import {isRack,paintRack} from './digital.js';
 import {paintCrate} from './salvage.js';
 import {isXMach,paintXMachine} from './machines.js';
-export function drawObj(o){if(isChest(o)){paintChest(o,R);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
+export function drawObj(o){if(isChest(o)){paintChest(o,R);return;}if(isRack(o)){paintRack(o,R);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
 if(o.k==='rtg'){const w=o.w,h=o.h+6,t=y-6;R(x+1,y+o.h-1,w,2,'#4b456366');for(let i=0;i<w;i+=4)R(x+i,t+1,2,h-3,'#6d6886');R(x+3,t-2,w-6,h,'#3a344f');R(x+3,t-2,w-6,2,'#c5bfd2');const p=Math.sin(gm.clock*2+x)>0;for(let j=t+2;j<t+h-4;j+=3)R(x+5,j,w-10,2,p?'#ffb347':'#e08a3a');R(x+w/2-1,t-4,2,2,on?'#8bd66f':'#ef6f5b');R(x+4,y+o.h-3,w-8,2,'#ffe08a');for(let i=x+5;i<x+w-5;i+=4)R(i,y+o.h-3,2,2,'#2d2a3d');return;}
 if(o.big&&o.k==='solar'){R(x+8,y+20,3,5,'#6d6886');R(x+29,y+20,3,5,'#6d6886');R(x,y,40,21,'#d5d8e5');R(x+1,y+1,38,19,'#28497f');for(let k=5;k<38;k+=6)R(x+k,y+1,1,19,'#6d9fcb');R(x+1,y+7,38,1,'#6d9fcb');R(x+1,y+13,38,1,'#6d9fcb');if(daylight()>.5&&(o.dust||0)<.5)R(x+3+(gm.clock*4+x|0)%33,y+2,2,4,'#cfeeff');for(let k=0;k<(o.dust||0)*170;k++)R(x+1+(k*37)%38,y+1+(k*53+(k/38|0)*5)%19,k%3?1:2,1,k%2?'#a9a1b8':'#c3bacd');R(x+19,y+21,2,2,on?'#8bd66f':'#ef6f5b');return;}
 if(o.k==='bat'){drawBat(o,on);return;}if(o.k==='shelter'){shelterDraw(o);return;}

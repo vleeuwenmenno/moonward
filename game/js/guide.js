@@ -1,7 +1,7 @@
 // js/guide.js - Little Moon Farm: missions, lessons and the on-screen hints
 import { gm } from './state.js';
 import { $, clamp, mini, setHTML } from './core.js';
-import { wired, CROPS, CYCLE, DAY, FURNI, GATE, ITEMN, KEYS, MACH, ORES, RECIPES, RGRP, TECH, airMax, beds, costOf, daylight, have, ic, known, lvl, openTech, recIcon, recipeName, seedCost, up } from './data.js';
+import { unreleased, wired, CROPS, CYCLE, DAY, FURNI, GATE, ITEMN, KEYS, MACH, ORES, RECIPES, RGRP, TECH, airMax, beds, costOf, daylight, have, ic, known, lvl, openTech, recIcon, recipeName, seedCost, up } from './data.js';
 import { sfx } from './audio.js';
 import {findOre, LAB, MELT, O2GEN, PADR, PLOT, PRINT, owned, landerHere, tanks} from './world.js';
 import { terrainAt } from './terrain.js';
@@ -143,6 +143,7 @@ export const LES=[
 ['rig','Automation','miner','Ice mining rig','Place it on an ice patch and give it a cable. It uses 3 kW while digging and waits when the ice is gone. It drops ice on a belt that touches it.',['miner']],
 ['orerig','Automation','orerig','Ore rig','Place it beside an ore patch, not on it. It mines the whole patch, one ore every 6 seconds, and drops it on a belt that touches it. It needs a cable and 4 kW. When the patch is empty, a meteor refills it within reach. It does not mine uranium.',['orerig']],
 ['belt','Automation','belt','Belts','Press Build, then Belt. {Drag a line; it is built when you let go|Tap where the line starts, drag its end, and press ✓. Drag anywhere else to look around}. Belts work outside and indoors, and carry anything. Ice that reaches an outer wall goes to the melter by itself. {Press R|Press Turn} to turn a piece. Lines can join, not cross.',['belt','miner']],
+['drives','Storage','drack','Drive racks','Place a drive rack inside your base with Build, then {click|tap} it. Press Insert to put in a blank drive: it gets a number that stays with it. {Drag a drive to a bay, or Shift-click it|Tap a drive and then a bay} to put it back in. You can also keep drives in a chest. What is on a drive stays on it.',['drack','disk1']],
 ['hatch','Automation','hout','Hatches','An output hatch takes items out of a machine or chest and puts them on a belt. An input hatch does the opposite. Place them against the edge, and turn them with {R|↻}. When a machine is full, the line waits. Nothing is lost.',['hin','hout']],
 ['wpass','Automation','wpass','Through the wall','A wall pass lets a belt go through an outer wall, in or out. Place it on the wall and lead a belt to both sides.',['wpass']],
 ['belt2','Automation','belt2','Faster belts','Each new belt moves items faster, and a hatch puts twice as many on it. Choose it in Build and {drag|draw} it over an old belt to upgrade: the direction and the items stay, and you get the old belt back.',['belt2','belt3','belt4']],
@@ -220,7 +221,7 @@ return [
 function helpBook(){const S={},add=(sec,e)=>{(S[sec]??=[]).push(e);};
 for(const g of GD)add(SEC.guide,{t:g.t,ic:ic('bulb'),h:`<ol class="hsteps">${g.s.map(x=>`<li>${how(x)}</li>`).join('')}</ol>`,k:g.k,q:'guide step',boost:12});
 for(const e of topics())add(SEC_HOW,{...e,ic:ic(e.ic),h:how(e.h),q:'how work',boost:18});
-for(const l of LES)add(l[1],{t:l[3],ic:ic(l[2]),h:`<p>${how(l[4])}</p>`,seen:!!gm.S.les[l[0]],k:Array.isArray(l[5])?l[5].map(i=>ITEMN[i]||'').join(' '):'',q:'lesson',boost:4});
+for(const l of LES)if(gm.S.les[l[0]]||!Array.isArray(l[5])||!l[5].every(unreleased))add(l[1],{t:l[3],ic:ic(l[2]),h:`<p>${how(l[4])}</p>`,seen:!!gm.S.les[l[0]],k:Array.isArray(l[5])?l[5].map(i=>ITEMN[i]||'').join(' '):'',q:'lesson',boost:4});
 for(const r of RECIPES){const [id,n,d,cs]=r,l=lvl(id),max=l>=cs.length,lk=hNeed(id),next=max?null:cs[l];
  const sub=max?'Done':lk?'Needs '+lk:Object.keys(next).every(k=>have(k)>=next[k])?'Ready':'Missing';
  const tiers=cs.length>1?`<p class="note">Built ${l} of ${cs.length}.</p>`+cs.map((c,i)=>`<div class="htier${i<l?' hdone':''}"><small>Tier ${i+1}${i<l?' ✓':''}${i===l?' · next':''}</small>${hCost(c)}</div>`).join(''):`<h4>Costs</h4>${hCost(cs[0])}`;

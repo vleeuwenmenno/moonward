@@ -1,6 +1,7 @@
 // js/salvage.js - crates that hold refunds which do not fit in the backpack. Take only; an empty crate disappears.
 import { gm } from './state.js';
-import { over } from './core.js';
+import { over, rectDist } from './core.js';
+import { P, path } from './sim.js';
 import { beltsIn, inLock, indoors, rebuild, solidAt } from './world.js';
 
 export const currentCrate=()=>gm.S.salv.find(c=>c.id===gm.crateId);
@@ -8,9 +9,13 @@ export const currentCrate=()=>gm.S.salv.find(c=>c.id===gm.crateId);
 // nothing solid here, on the same side of the wall as where the parts came from
 function free(r,inside){const cx=r.x+r.w/2,cy=r.y+r.h/2;return indoors(cx,cy)===inside&&!inLock(cx,cy)&&!beltsIn(r)&&!gm.S.salv.some(c=>over(r,c))&&[r.x,cx,r.x+r.w].every(x=>[r.y,cy,r.y+r.h].every(y=>!solidAt(x,y)));}
 
-export function dropCrate(items,x,y){const l=Object.entries(items).filter(([,n])=>n>0);if(!l.length)return null;
-const inside=indoors(x,y);let c=gm.S.salv.find(c=>Math.hypot(c.x+7-x,c.y+5-y)<50&&indoors(c.x+7,c.y+5)===inside);
-if(!c){rebuild();c={id:gm.S.nid++,x:Math.round(x)-7,y:Math.round(y)-5,w:14,h:10,items:{}};for(let i=0;i<300;i++){const a=i*.8,d=i*.5,r={...c,x:Math.round(x+Math.cos(a)*d)-7,y:Math.round(y+Math.sin(a)*d)-5};if(free(r,inside)){c=r;break;}}gm.S.salv.push(c);}
+// can the player walk from here to a crate at r?
+function walkTo(r){const l=path(P.x,P.y,r),[x,y]=l.length?l[l.length-1]:[P.x,P.y];return rectDist(r,x,y)<=20;}
+
+// safe: only leave the crate where the player can get at it, else leave nothing and return null
+export function dropCrate(items,x,y,safe){const l=Object.entries(items).filter(([,n])=>n>0);if(!l.length)return null;
+const inside=indoors(x,y);if(safe)rebuild();let c=gm.S.salv.find(c=>Math.hypot(c.x+7-x,c.y+5-y)<50&&indoors(c.x+7,c.y+5)===inside&&(!safe||walkTo(c)));
+if(!c){rebuild();let found=false,tries=12;c={id:gm.S.nid,x:Math.round(x)-7,y:Math.round(y)-5,w:14,h:10,items:{}};for(let i=0;i<300;i++){const a=i*.8,d=i*.5,r={...c,x:Math.round(x+Math.cos(a)*d)-7,y:Math.round(y+Math.sin(a)*d)-5};if(free(r,inside)&&(!safe||walkTo(r))){c=r;found=true;break;}if(safe&&free(r,inside)&&!--tries)break;}if(safe&&!found)return null;gm.S.nid++;gm.S.salv.push(c);}
 for(const [k,n] of l)c.items[k]=(c.items[k]||0)+n;return c;}
 
 // true when the crate whose window is open has just been emptied

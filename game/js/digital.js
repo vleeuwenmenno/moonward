@@ -1,0 +1,64 @@
+// js/digital.js - Little Moon Farm: drives, racks and who holds which drive. No windows and no saving in here.
+// A blank drive is an ordinary item (disk1). The first time it goes into a rack it gets a number and a record in
+// gm.S.drives[number] = {tier, items}. From then on it is one 'disk@number' entry in the backpack, a chest or a salvage
+// crate, or a number in a bay of a rack. Every record has exactly one such owner. The record holds the goods, never the owner.
+import { gm } from './state.js';
+import { ALL, fitN } from './data.js';
+import { isChest } from './chests.js';
+
+export const TIERS={disk1:{n:'1K',cap:1024}},BAYS=4;
+const safe=n=>Number.isSafeInteger(n)&&n>0,plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+export const isBlank=k=>Object.hasOwn(TIERS,k);
+export const isDrive=k=>typeof k==='string'&&k.startsWith('disk@')&&/^[1-9]\d*$/.test(k.slice(5))&&safe(+k.slice(5));
+export const isMedia=k=>isBlank(k)||isDrive(k),isRack=o=>!!o&&o.k==='drack';
+export const driveId=k=>+k.slice(5),token=id=>'disk@'+id;
+export const drivesIn=o=>Object.keys(o).filter(k=>isDrive(k)&&o[k]>0);
+export const drive=id=>gm.S.drives[id];
+export const usedOn=r=>r?Object.values(r.items).reduce((a,n)=>a+n,0):0,capOn=r=>r?TIERS[r.tier].cap:0;
+
+// how a drive is called, how full it is, and which picture it has
+export const driveName=k=>{const r=drive(driveId(k));return `${r?TIERS[r.tier].n+' drive':'Drive'} #${driveId(k)}`;};
+const num=n=>n.toLocaleString('en-US');
+export const fill=(a,b)=>`${num(a)} / ${num(b)}`,driveUse=k=>{const r=drive(driveId(k));return fill(usedOn(r),capOn(r));};
+export const artOf=k=>isDrive(k)?(drive(driveId(k))?.tier||'disk1')+'f':k;
+export const rackUse=o=>{const l=o.bays.filter(Boolean).map(drive);return{n:l.length,used:l.reduce((a,r)=>a+usedOn(r),0),cap:l.reduce((a,r)=>a+capOn(r),0)};};
+
+// ---------- moving drives by hand. Each checks first and then changes everything at once; the answer is '' or why not ----------
+export function insertDrive(o,i,k){const S=gm.S;if(!isRack(o)||!S.objs.includes(o))return 'Cannot reach that device';if(!isMedia(k))return 'Only drives go in a rack';
+if(!(S.bag[k]>0))return 'Bring a drive in your backpack';if(o.bays[i]!==null)return 'Bay changed, choose again';
+if(isDrive(k)){delete S.bag[k];o.bays[i]=driveId(k);return '';}
+const id=S.nextDrive;S.bag[k]--;S.nextDrive=id+1;S.drives[id]={tier:k,items:{}};o.bays[i]=id;return '';}
+
+export function ejectDrive(o,i,id){const S=gm.S;if(!isRack(o)||!S.objs.includes(o))return 'Cannot reach that device';if(!id||o.bays[i]!==id)return 'Bay changed, choose again';
+if(fitN(token(id))<1)return 'Backpack full';o.bays[i]=null;S.bag[token(id)]=1;return '';}
+
+// an empty drive in the backpack becomes an ordinary blank again. Its number is never used for another one
+export function blankDrive(k){const S=gm.S,r=isDrive(k)&&S.bag[k]>0?drive(driveId(k)):null;if(!r)return 'Bring a drive in your backpack';if(usedOn(r))return 'Empty the drive first';
+delete S.bag[k];delete S.drives[driveId(k)];S.bag[r.tier]=(S.bag[r.tier]||0)+1;return '';}
+
+// ---------- loading ----------
+// Makes a loaded farm whole again and tells what was wrong. Nothing is made up: a drive without an owner goes into a
+// salvage crate, an owner too many is dropped, and goods on a drive stay, also when there are more than fit.
+export function repairDigital(S){const notes=[],tell=t=>{if(!notes.includes(t))notes.push(t);};
+if(!plain(S.drives)){S.drives={};tell('The list of data drives could not be read.');}
+for(const [key,r] of Object.entries(S.drives)){if(!isDrive('disk@'+key)||!plain(r)){delete S.drives[key];tell('A data drive could not be read and is gone.');continue;}
+if(!isBlank(r.tier)){r.tier='disk1';tell(`Drive #${key} had an unknown size and is a 1K drive now.`);}
+if(!plain(r.items)){r.items={};tell(`The contents of drive #${key} could not be read.`);}
+for(const k in r.items){const n=r.items[k];if(n===0)delete r.items[k];else if(!safe(n)||!ALL.includes(k)){delete r.items[k];tell(`Drive #${key} held something this game does not know.`);}}}
+const owner=new Set(),twice=id=>tell(`Drive #${id} was in two places. It stays in one of them.`);
+for(const o of S.objs){if(!isRack(o)){delete o.bays;continue;}const old=Array.isArray(o.bays)?o.bays:[];o.bays=Array.from({length:BAYS},(_,i)=>{const id=old[i]??null;if(id===null)return null;
+if(!safe(id)||!S.drives[id]){tell('A rack pointed to a drive that does not exist.');return null;}if(owner.has(id)){twice(id);return null;}owner.add(id);return id;});}
+// the only places for a loose drive, in this order; anywhere else it does not count
+const homes=[S.bag,...S.objs.filter(isChest).map(o=>o.items),...S.salv.map(c=>c.items)].filter(plain);
+for(const o of homes)for(const k in o)if(k.startsWith('disk@')){const id=isDrive(k)?driveId(k):0;if(o[k]===0||!S.drives[id]){if(o[k]!==0)tell('A drive that does not exist was taken out of your items.');delete o[k];}else if(owner.has(id)){twice(id);delete o[k];}else{owner.add(id);o[k]=1;}}
+const boxes=[S,S.sh,...S.objs].flatMap(o=>Object.values(o||{})).filter(o=>plain(o)&&!homes.includes(o)&&o!==S.drives&&o!==S.sh);
+for(const o of boxes)for(const k in o)if(k.startsWith('disk@'))delete o[k];
+for(const t in S.bits)if(String(S.bits[t]?.k).startsWith('disk@'))delete S.bits[t];
+const lost=Object.keys(S.drives).filter(id=>!owner.has(+id));
+if(lost.length){const at=S.me&&Number.isFinite(S.me.x)&&Number.isFinite(S.me.y)?S.me:{x:108,y:198},x=Math.round(at.x)-7,y=Math.round(at.y)-5;let c=S.salv.find(c=>Math.hypot(c.x-x,c.y-y)<15&&plain(c.items));if(!c)S.salv.push(c={id:S.nid++,x,y,w:14,h:10,items:{}});
+for(const id of lost)c.items[token(id)]=1;tell(`${lost.length===1?`Drive #${lost[0]} was`:`${lost.length} drives were`} not in any rack, bag or chest. ${lost.length===1?'It is':'They are'} in a salvage crate at your feet.`);}
+const next=Math.max(0,...Object.keys(S.drives).map(Number))+1;if(!safe(S.nextDrive)||S.nextDrive<next){S.nextDrive=next;tell('The numbering of the drives was wrong and is corrected.');}
+return notes;}
+
+export function paintRack(o,R){const {x,y,w,h}=o;R(x+1,y+h-1,w,2,'#4b456366');R(x,y-5,w,h+5,'#332e46');R(x+1,y-4,w-2,h+2,'#5d5878');R(x+1,y-4,w-2,1,'#9a94b8');R(x+w-1,y+5,2,3,'#b48cff');
+for(let i=0;i<BAYS;i++){const v=y-2+i*4,r=o.bays&&o.bays[i]&&drive(o.bays[i]);R(x+2,v,w-4,3,'#17132a');if(r)R(x+3,v+1,6,1,'#c5cddb');R(x+w-5,v+1,2,1,r?usedOn(r)>=capOn(r)?'#ffb347':'#9df08a':'#4a4461');}}

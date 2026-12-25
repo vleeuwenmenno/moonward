@@ -5,17 +5,23 @@ import { CYCLE, DAY, airMax } from './data.js';
 import {inLock, inRoom, unstick, rocketDown} from './world.js';
 import { GRACE, P, V, pod } from './sim.js';
 import { camT, camTY } from './render.js';
+import { repairDigital } from './digital.js';
 
 
 export function fresh(){return{v:VERSION,rocket:'lander',rkt:0,blasted:0,cyc:CYCLE,mi:0,gh:0,les:{},did:{},landed:0,stepped:0,pw:[[],[],[]],rng:2,pipes:[],belts:{},tier:{},bits:{},hat:{},bar:0,setbar:1,off:{p0:1,p1:1,p2:1,p3:1,term:1,print:1,melt:1,wtank:1,o2gen:1,bike:1,shelf:1,rug:1,cot:1},lockOff:1,rooms:[],lock:[1,1,'E'],objs:[],wires:[],nid:1,inv:[],hopInv:[],gift:1,tech:{},sci:0,res:null,hold:{},go:0,auto:1,hop:{},zm:1,mm:0,ma:0,wreck:[0,0,0],wall:[],core:20,air:0,t:15,cr:0,water:10,tankw:{},ice:0,melt:0,power:20,seed:'lettuce',up:{},plots:Array.from({length:12},()=>({c:null,g:0,m:0})),
-bag:{},pad:0,st:{plant:0,water:0,harvest:0,mine:0,melt:0,sold:0},sw:{lamps:1,melt:1,drip:1,rover:1,drill:1},heat:0,pos:{},ship:0,flying:0,buy:null,crate:0,fin:{},fout:{},gin:{},gout:{},pin:{},pout:{},cin:{},cout:{},prog:{},worn:{},out:{},mat:{},cargo:{shelter:1,printer:1},sh:{mat:{},out:{},job:null,fin:{},fout:{},prog:{}},salv:[],mined:{},fallen:{},wait:{},seen:{},map:1+Math.random()*2e9|0,job:null,mv:.6,sv:.7,last:Date.now()};}
+bag:{},pad:0,st:{plant:0,water:0,harvest:0,mine:0,melt:0,sold:0},sw:{lamps:1,melt:1,drip:1,rover:1,drill:1},heat:0,pos:{},ship:0,flying:0,buy:null,crate:0,fin:{},fout:{},gin:{},gout:{},pin:{},pout:{},cin:{},cout:{},prog:{},worn:{},out:{},mat:{},cargo:{shelter:1,printer:1},sh:{mat:{},out:{},job:null,fin:{},fout:{},prog:{}},salv:[],nextDrive:1,drives:{},mined:{},fallen:{},wait:{},seen:{},map:1+Math.random()*2e9|0,job:null,mv:.6,sv:.7,last:Date.now()};}
 
 // older farms are not converted: v6 had a fixed map with other ore numbers
 export const VERSION=7;
 export function merge(d){if(d&&d.v<VERSION)throw Error('old save');if(!d||d.v!==VERSION||!Array.isArray(d.rooms)||!Array.isArray(d.plots)||d.plots.length!==12||typeof d.cr!=='number')throw Error('bad save');const f=fresh(),s=Object.assign(fresh(),d);s.st={...f.st,...d.st};s.sh={...f.sh,...d.sh};
 for(const k in s.bits)if(typeof s.bits[k]==='number')s.bits[k]={k:'ice',p:s.bits[k]};
 // storage terminals were taken out while Phase 1C was being built
-if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,s.hop,s.out,s.sh.mat,s.sh.out,...s.objs.flatMap(o=>[o.items,o.inv,o.out])])if(o){delete o.store;delete o.wstore;}}return s;}
+if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,s.hop,s.out,s.sh.mat,s.sh.out,...s.objs.flatMap(o=>[o.items,o.inv,o.out])])if(o){delete o.store;delete o.wstore;}}
+// what had to be repaired; not part of the save
+Object.defineProperty(s,'fixes',{value:repairDigital(s)});return s;}
+// the untouched text of a farm that had to be repaired is kept next to its slot, as a way back
+export function keepBackup(i,raw){if(gm.host){parent.postMessage({mvl:'storage',op:'set',key:'backup'+i,value:raw},'*');return true;}if(!gm.canSave)return false;try{localStorage.setItem('moonfarm_backup_'+i,raw);return true;}catch(e){return false;}}
+export const fixText=(s,i,raw)=>s.fixes.length?[...s.fixes,keepBackup(i,raw)?'The save from before this repair is kept as a backup.':'There was no room to keep a backup of the save from before this repair.']:[];
 
 // three save slots: localStorage (browser) or the host's storage (save1..save3).
 // A single save from before slots ('moonfarm' in the browser, 'save' on the host) shows up as slot 1.
