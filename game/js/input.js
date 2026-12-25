@@ -3,7 +3,7 @@ import { gm } from './state.js';
 import { $, cv, hit, over } from './core.js';
 import { BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PNODE, SIZE, beds, fitN, isRoom, up } from './data.js';
 import { sfx } from './audio.js';
-import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, DRILL, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PLOT, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, rebuild, regrid, relayout, rmAt, rmRect, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, rocketDown, tanks, stretch } from './world.js';
+import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, DRILL, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PLOT, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, rebuild, regrid, relayout, rmAt, rmRect, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, rocketDown, tanks, stretch, rigPatch } from './world.js';
 import { save } from './save.js';
 import { node, nodesIn } from './terrain.js';
 import { CAT, P, V, addTask, pod, puff, rectOf, rigText } from './sim.js';
@@ -71,11 +71,12 @@ export function placeAt(k,x,y){const cam=[gm.camX,gm.camY];startPlace(k);if(!gm.
 // the pointer that brought the icon here now drags its ghost, until release
 export function holdGhost(e){const [x,y]=pos(e);gm.arrD.drag=true;gm.arrD.sx=(x-gm.camX)/gm.VW;gm.arrD.sy=(y-gm.camY)/gm.VH;$('ctx').style.display='none';if(e.pointerType==='touch')pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId);}catch(z){}}
 
-export function startMove(id){const r=item(id);if(!r)return;if(gm.arr&&id!=='new')endMove(false);gm.lay=null;if(id==='lock'&&(P.lock||inLock(P.x,P.y))){no('Step out of the airlock first');return;}if(id==='pad'&&padBusy()){no(padBusy());return;}gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','sorter','dev'])if(p!=='dev'||!pinned())$(p).classList.remove('on');gm.arr=true;gm.arrD={at:mountOf(id)&&mountOf(id).at,id,x:r.x,y:r.y,ok:true,drag:false,ox:0,oy:0};cv.style.cursor='grab';
+export function startMove(id){const r=item(id);if(!r)return;if(gm.arr&&id!=='new')endMove(false);gm.lay=null;if(id==='lock'&&(P.lock||inLock(P.x,P.y))){no('Step out of the airlock first');return;}if(id==='pad'&&padBusy()){no(padBusy());return;}gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','sorter','dev'])if(p!=='dev'||!pinned())$(p).classList.remove('on');gm.arr=true;if(r.k==='orerig')rigPatch(r);gm.arrD={patch:r.a,at:mountOf(id)&&mountOf(id).at,id,x:r.x,y:r.y,ok:true,drag:false,ox:0,oy:0};cv.style.cursor='grab';
 $('ctx').innerHTML='<button class="nope" data-mv="0" aria-label="Cancel move">✕</button>'+(id==='new'&&isPiece(gm.NEW.k)?'<button data-mv="turn" aria-label="Turn it">↻</button>':'')+'<button class="yes" data-mv="1" aria-label="Confirm move">✓</button>';placeCtx(id);sfx('tap');hud();}
 
 export function endMove(keep){const d=gm.arrD,at=d&&d.dev&&{...item(d.id)};finishMove(keep);if(at&&gm.arrD!==d)devPlaced(d,keep,at);}
 function finishMove(keep){if(!gm.arr)return;const d=gm.arrD,r=item(d.id);if(keep&&!d.ok){sfx('no');float('No room there',r.x+r.w/2,r.y);return;}
+if(r.k==='orerig'&&d.id!=='new'&&(!keep||r.x===d.x&&r.y===d.y)){r.a=d.patch;r.at=d.x+','+d.y;} // back where it was: the same patch, also when another one is closer by now
 gm.arr=false;gm.arrD=null;cv.style.cursor='pointer';hideCtx();
 {const m=mountOf(d.id);if(m){gm.panned=false;if(!keep){if(d.fresh){gm.S.wall=gm.S.wall.filter(a=>a!==m);gm.S.bag[m.k]=(gm.S.bag[m.k]||0)+1;}else m.at=d.at;sfx('tap');}else{sfx('drop');puff(r.x+r.w/2,r.y+r.h,'#d9b48c',7);}relayout();save();hud();return;}}
 if(d.unpack){gm.panned=false;if(!keep){flags(d.id,0);gm.S.bag[d.unpack]=(gm.S.bag[d.unpack]||0)+1;r.x=d.x;r.y=d.y;relayout();sfx('tap');save();hud();return;}float(ITEMN[d.unpack]+' ready!',r.x+10,r.y-10,'#ffe08a');}

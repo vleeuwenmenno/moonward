@@ -348,16 +348,21 @@ if(FURNI[id]&&made(id)){no('You already have one in your items');return;}
 if(gm.RK.s!=='idle'||gm.S.buy){sfx('no');return;}
 gm.S.cr-=i[3][l];gm.S.buy=id;gm.S.go=1;gm.RK.t=0;spend(i[3][l],padX(),padY(140));float('Coins to the rocket!',P.x,P.y-26,'#ffe08a');save();hud();}
 
-export function resetActors(){genWorld();remap();gm.LK=geo(gm.S.lock);gm.HELD=null;gm.B={pace:1,cut:false,off:false,use:0,gen:0};relink();gm.NEW=null;gm.wire=null;gm.warned=0;gm.cut=false;P.x=108;P.y=198;P.in=null;gm.intro=0;gm.stepT=0;P.path=[];P.queue=[];P.cur=null;V.x=212;V.y=148;CAT.x=148;CAT.y=180;V.path=[];V.job=null;V.cargo=V.load=0;V.h={};CAT.path=[];gm.RK={s:'idle',t:0};gm.xmId=null;gm.st='base';gm.hand=null;gm.parts=[];gm.smoke=[];gm.rocks=[];gm.shake=0;gm.panned=false;gm.camX=camT();gm.zT=gm.S.zm||1;size();gm.camX=camT();gm.camY=camTY();gm.oxy=airMax();gm.fade=0;gm.arr=false;hideCtx();cv.style.cursor='pointer';P.suit=0;P.lock=null;gm.air=1;gm.arrD=null;applyPos();placeNew();[P,V,CAT].forEach(unstick);restorePlace();gm.crateId=null;settle();}
+export function resetActors(){if(!pod()&&!gm.S.rooms.length&&landerHere()&&!made('shelter'))gm.S.cargo.shelter=1; // it could be lost for good by running out of air: a farm without one gets it back in the lander
+genWorld();remap();gm.LK=geo(gm.S.lock);gm.HELD=null;gm.B={pace:1,cut:false,off:false,use:0,gen:0};relink();gm.NEW=null;gm.wire=null;gm.warned=0;gm.cut=false;P.x=108;P.y=198;P.in=null;gm.intro=0;gm.stepT=0;P.path=[];P.queue=[];P.cur=null;V.x=212;V.y=148;CAT.x=148;CAT.y=180;V.path=[];V.job=null;V.cargo=V.load=0;V.h={};CAT.path=[];gm.RK={s:'idle',t:0};gm.xmId=null;gm.st='base';gm.hand=null;gm.parts=[];gm.smoke=[];gm.rocks=[];gm.shake=0;gm.panned=false;gm.camX=camT();gm.zT=gm.S.zm||1;size();gm.camX=camT();gm.camY=camTY();gm.oxy=airMax();gm.fade=0;gm.arr=false;hideCtx();cv.style.cursor='pointer';P.suit=0;P.lock=null;gm.air=1;gm.arrD=null;applyPos();placeNew();[P,V,CAT].forEach(unstick);restorePlace();gm.crateId=null;settle();}
 
 // ---------- ice rigs and belts ----------
 // the belt piece a rig drops its ice on: any piece touching it that does not point back into it
-export function outlet(o){const big={x:o.x-TL,y:o.y-TL,w:o.w+2*TL,h:o.h+2*TL};return Object.keys(gm.S.belts).find(k=>over(big,tileRect(k))&&!over(o,tileRect(ahead(k,gm.S.belts[k])))&&!gm.S.hat[k]&&gm.S.bits[k]===undefined);}
+export function outlet(o){return leads(o).find(k=>gm.S.bits[k]===undefined);}
+// the tiles around a spot, each with the directions that point back into it; only worked out once
+const AROUND=new Map();
+function around(o){const at=o.x+','+o.y;let l=AROUND.get(at);if(!l){if(AROUND.size>500)AROUND.clear();l=[];const big={x:o.x-TL,y:o.y-TL,w:o.w+2*TL,h:o.h+2*TL};for(let v=Math.floor(big.y/TL);v*TL<big.y+big.h;v++)for(let u=Math.floor(big.x/TL);u*TL<big.x+big.w;u++){const k=u+','+v;if(over(big,tileRect(k))&&!over(o,tileRect(k)))l.push([k,[0,1,2,3].map(d=>over(o,tileRect(ahead(k,d))))]);}AROUND.set(at,l);}return l;}
+const leads=o=>{const l=[];for(const [k,into] of around(o)){const d=gm.S.belts[k];if(d!==undefined&&!into[d]&&!gm.S.hat[k])l.push(k);}return l;};
 
 export function rigsDigging(){return gm.S.objs.filter(o=>isRig(o.k)&&!o.buf&&wired('g'+o.id)&&rigNode(o)!==null);}
 export const patchLeft=a=>a?a.ids.reduce((n,i)=>n+nodeLeft(i),0):0;
 
 export const rigText=o=>`${o.k==='orerig'?'Ore rig':'Ice rig'}, ${rigState(o)}`;
-export function rigState(o){const i=rigNode(o),ore=o.k==='orerig',a=ore&&rigPatch(o),w=a&&gm.S.wait[a.id];return(!wired('g'+o.id)?'needs a cable':(gm.LINK.has('g'+o.id)?gm.lampsOff:gm.B.off)?'no power':o.buf?(Object.keys(gm.S.belts).some(k=>over({x:o.x-TL,y:o.y-TL,w:o.w+2*TL,h:o.h+2*TL},tileRect(k)))?'belt is full':'needs a belt'):ore&&!a?'no ore here any more, move it':i===null?ore?w>0?`waiting for a meteor, about ${w>90?Math.ceil(w/60)+' min':Math.ceil(w/10)*10+' s'}`:'a meteor is coming':'waiting for more frost':ore?`digging, ${patchLeft(a)} ${ITEMN[a.k].toLowerCase()} left`:'digging, '+nodeLeft(i)+' ice left');}
+export function rigState(o){const i=rigNode(o),ore=o.k==='orerig',a=ore&&rigPatch(o),w=a&&gm.S.wait[a.id];return(!wired('g'+o.id)?'needs a cable':(gm.LINK.has('g'+o.id)?gm.lampsOff:gm.B.off)?'no power':o.buf?(leads(o).length?'belt is full':around(o).some(([k])=>gm.S.belts[k]!==undefined)?'needs a plain belt that leads away':'needs a belt'):ore&&!a?'no ore here any more, move it':i===null?ore?w>0?`waiting for a meteor, about ${w>90?Math.ceil(w/60)+' min':Math.ceil(w/10)*10+' s'}`:'a meteor is coming':'waiting for more frost':ore?`digging, ${patchLeft(a)} ${ITEMN[a.k].toLowerCase()} left`:'digging, '+nodeLeft(i)+' ice left');}
 
 

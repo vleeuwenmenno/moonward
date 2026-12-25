@@ -80,6 +80,11 @@ try {
   await shift(inBox('bag', 'Iron ore'));
   ok('the cargo takes nothing else', await ev(`return [S.bag.iron,S.cargo.iron||0]`), [2, 0]);
   await ev(`S.bag={printer:1};S.inv=[];S.cargoInv=[]`);
+  // nor may running out of air
+  ok('running out of air never costs you the shelter', await ev(`const k=[S.bag,S.cargo,S.objs];S.bag={shelter:1,iron:0};S.cargo={printer:1};M.faint();const r=S.bag;return [r,D.keeps('shelter')]`), [{ shelter: 1 }, true]);
+  ok('a farm that already lost it gets it back in the lander', await ev(`gm.started=true;U.hideModal&&U.hideModal();document.querySelectorAll('.panel.on').forEach(e=>e.classList.remove('on'));S.bag={};S.cargo={printer:1};M.resetActors();const a=S.cargo.shelter;M.resetActors();const b=S.cargo.shelter;S.cargo={printer:1};S.bag={shelter:1};M.resetActors();return [a,b,S.cargo.shelter||0]`), [1, 1, 0]);
+  await ev(`document.querySelectorAll('#modal button,.modal button').forEach(b=>b.offsetParent&&b.click());S.inv=[];M.P.in='ship';S.cargo={shelter:1};U.panel(null);gm.st='ship';U.panel('store')`);
+  await ev(`S.bag={printer:1};S.inv=[];S.cargoInv=[];U.hud()`);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 393, height: 760, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await ev(`gm.touchy=true;U.hud()`); await sleep(200);
   await shot('cargo-phone');
   await tap(inBox('bag', '3D printer')); await tap('[data-cell="cargo,3,1"]');

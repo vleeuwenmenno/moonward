@@ -214,25 +214,27 @@ export const hopRect=()=>gm.LK.dx?{x:gm.LK.ex+(gm.LK.dx>0?-2:-24),y:gm.LK.ey+17,
 
 export const hopSpot=()=>along(P.x,P.y)<12?slab(gm.LK,-8,-4,10):slab(gm.LK,30,34,10);
 // ore patches: once every node in an area is empty, a meteor brings a new load later
-export function freeForOre(x,y,a){const r={x:x-8,y:y-6,w:16,h:12},off=b=>!over(r,{x:b.x-6,y:b.y-6,w:b.w+12,h:b.h+12}),[rx,ry]=a.id.split(',').map(Number),R=region(rx,ry);
+export function freeForOre(x,y,a,home){const r={x:x-8,y:y-6,w:16,h:12},off=b=>!over(r,{x:b.x-6,y:b.y-6,w:b.w+12,h:b.h+12}),[rx,ry]=a.id.split(',').map(Number),R=region(rx,ry);
 // it stays inside its own region, where its key is looked up
-if(r.x<R.x+10||r.y<R.y+10||r.x+r.w>R.x+RG-10||r.y+r.h>R.y+RG-10||(x>-320&&x<520&&y>-260&&y<460)||!R.obs.every(b=>!over(r,{x:b.x-10,y:b.y-10,w:b.w+20,h:b.h+20})))return false;
+if(r.x<R.x+10||r.y<R.y+10||r.x+r.w>R.x+RG-10||r.y+r.h>R.y+RG-10||(!home&&x>-320&&x<520&&y>-260&&y<460)||!R.obs.every(b=>!over(r,{x:b.x-10,y:b.y-10,w:b.w+20,h:b.h+20})))return false;
 for(let v=Math.floor((r.y-4)/TL);v<=Math.floor((r.y+r.h+3)/TL);v++)for(let u=Math.floor((r.x-4)/TL);u<=Math.floor((r.x+r.w+3)/TL);u++)if(gm.S.belts[u+','+v]!==undefined)return false; // never on a belt
-if(!R.nodes.every(n=>gm.S.cleared?.[n.id]?off(n):a.ids.includes(n.id)||Math.abs(n.x-r.x)>=28||Math.abs(n.y-r.y)>=24))return false;return padBox().every(off)&&gm.S.objs.every(off)&&gm.S.rooms.every(q=>off({x:BX+q[0]*T,y:BY+q[1]*T,w:T,h:T}));}
+if(!R.nodes.every(n=>gm.S.cleared?.[n.id]?off(n):a.ids.includes(n.id)||Math.abs(n.x-r.x)>=28||Math.abs(n.y-r.y)>=24))return false;return[...padBox(),...solids(),...gm.S.salv,...(landerHere()?[HULL]:[]),...(gm.S.lockOff||!gm.S.rooms.length?[]:[slab(gm.LK,0,48,26)])].every(off)&&gm.S.rooms.every(q=>off({x:BX+q[0]*T,y:BY+q[1]*T,w:T,h:T}));}
 
-// move a whole patch around an impact point
-export function scatter(a,cx,cy){const to=[];for(const i of a.ids){const n=node(i);if(gm.S.cleared?.[i]){to.push([n.x,n.y]);continue;}let p=null;for(let t=0;t<40&&!p;t++){const g0=Math.random()*6.283,d=Math.sqrt(Math.random())*34,x=Math.round(cx+Math.cos(g0)*d),y=Math.round(cy+Math.sin(g0)*d*.8);if(freeForOre(x,y,a)&&to.every(q=>Math.abs(q[0]-(x-8))>=28||Math.abs(q[1]-(y-6))>=24))p=[x-8,y-6];}to.push(p||[n.x,n.y]);}return to;}
+// move a whole patch around an impact point: close by at random, else in the nearest free place, within reach of rig o if there is one. An ore without any room is marked [x, y, 1] and stays empty this time
+export function scatter(a,cx,cy,o){const to=[],ok=(x,y)=>freeForOre(x,y,a,!!o)&&(!o||Math.hypot(x-o.x-8,y-o.y-8)<=RIGR)&&to.every(q=>q[2]||Math.abs(q[0]-(x-8))>=28||Math.abs(q[1]-(y-6))>=24);
+for(const i of a.ids){const n=node(i);if(gm.S.cleared?.[i]){to.push([n.x,n.y]);continue;}let p=null;for(let t=0;t<640&&!p;t++){const g0=t<40?Math.random()*6.283:t*.8,d=t<40?Math.sqrt(Math.random())*34:(t-40)*.3,x=Math.round(cx+Math.cos(g0)*d),y=Math.round(cy+Math.sin(g0)*d*.8);if(ok(x,y))p=[x-8,y-6];}to.push(p||[n.x,n.y,1]);}return to;}
 
 // once every ore of a patch is gone the wait for a meteor starts, however far away the player is
 export function spent(id){const a=id&&area(id);if(!a||a.ids.some(i=>!gm.S.cleared?.[i]&&!(gm.S.mined[i]&&gm.S.mined[i][0]<1)))return;if(a.ids.every(i=>gm.S.cleared?.[i]))delete gm.S.wait[id];else gm.S.wait[id]??=rigOn(id)?rnd(60,120):rnd(90,420);}
 
-// where the next meteor of a patch comes down. With an ore rig it stays within reach of the rig, and when there is no room the ores come back where they were, so a line never runs dry for good
-function aim(id,a){const o=rigOn(id);let c=null;for(let t=0;t<(o?120:40)&&!c;t++){const g0=Math.random()*6.283,d=o?34+Math.random()*18:Math.sqrt(Math.random())*a.r*1.8,x=(o?o.x+8:a.x)+Math.cos(g0)*d,y=(o?o.y+8:a.y)+Math.sin(g0)*d*.8;if(freeForOre(x,y,a))c=[x,y];}
-if(c)return{n:id,x:c[0],y:c[1],t:0,to:scatter(a,c[0],c[1])};if(!o)return null;const to=a.ids.map(i=>[node(i).x,node(i).y]);return{n:id,x:to[0][0]+8,y:to[0][1]+6,t:0,to};}
-function refill(a,r){gm.S.fallen[a.id]=r.to;a.ids.forEach((i,j)=>{const n=node(i);[n.x,n.y]=r.to[j];if(gm.S.cleared?.[i])return;delete gm.S.mined[i];n.dead=false;});delete gm.S.wait[a.id];gm.oreV++;remask(homeOf(node(a.ids[0])));}
-// the same while the game is closed, without anything to see or hear
-export function meteorsAway(dt){for(const id in gm.S.wait){if((gm.S.wait[id]-=dt)>0||gm.rocks.some(q=>q.n===id))continue;const a=area(id),r=a&&aim(id,a);if(r)refill(a,r);else if(a)gm.S.wait[id]=60;else delete gm.S.wait[id];}}
-export function land(id){const a=area(id),r=gm.rocks.find(q=>q.n===id);if(!r)return;refill(a,r);[P,V,CAT].forEach(unstick);if(P.path.length&&P.cur)P.path=path(P.x,P.y,rectOf(P.cur));
+// where the next meteor of a patch comes down. With an ore rig it stays within reach of the rig, also close to the landing site where ores do not fall by themselves
+function aim(id,a){const o=rigOn(id);let c=null;for(let t=0;t<(o?120:40)&&!c;t++){const g0=Math.random()*6.283,d=o?34+Math.random()*18:Math.sqrt(Math.random())*a.r*1.8,x=(o?o.x+8:a.x)+Math.cos(g0)*d,y=(o?o.y+8:a.y)+Math.sin(g0)*d*.8;if(freeForOre(x,y,a,!!o))c=[x,y];}
+if(!c){if(!o)return null;c=[o.x+8,o.y+8];}const to=scatter(a,c[0],c[1],o);return a.ids.every((i,j)=>gm.S.cleared?.[i]||to[j][2])?null:{n:id,x:c[0],y:c[1],t:0,to};}
+function refill(a,r){const o=rigOn(a.id);if(r.to.some((p,j)=>!p[2]&&!gm.S.cleared?.[a.ids[j]]&&!freeForOre(p[0]+8,p[1]+6,a,!!o)))r.to=scatter(a,r.x,r.y,o); // something was built there while it was falling
+gm.S.fallen[a.id]=r.to.map(p=>p.slice(0,2));a.ids.forEach((i,j)=>{const n=node(i);[n.x,n.y]=r.to[j];if(gm.S.cleared?.[i]||r.to[j][2])return;delete gm.S.mined[i];n.dead=false;});delete gm.S.wait[a.id];gm.oreV++;remask(homeOf(node(a.ids[0])));[P,V,CAT].forEach(unstick);if(P.path.length&&P.cur)P.path=path(P.x,P.y,rectOf(P.cur));}
+// the same while the game is closed, without anything to see or hear. One that was already falling comes down now
+export function meteorsAway(dt){for(const id in gm.S.wait){if((gm.S.wait[id]-=dt)>0)continue;const a=area(id),f=gm.rocks.find(q=>q.n===id),r=a&&(f||aim(id,a));if(f)gm.rocks=gm.rocks.filter(q=>q!==f);if(r)refill(a,r);else if(a)gm.S.wait[id]=60;else delete gm.S.wait[id];}}
+export function land(id){const a=area(id),r=gm.rocks.find(q=>q.n===id);if(!r)return;refill(a,r);
 const near=Math.hypot(r.x-P.x,r.y-P.y);if(near<420){gm.shake=Math.max(gm.shake,.5*(1-near/420)+.15);sfx('impact');}
 if(near<900){for(let i=0;i<34;i++){const g0=Math.random()*6.283,v=rnd(14,70);gm.parts.push({x:r.x,y:r.y,vx:Math.cos(g0)*v,vy:Math.sin(g0)*v*.5-rnd(8,34),l:rnd(.5,1.3),c:['#c9c4d8','#8d879f','#ffd27a',MCOL[a.k][1]][i%4]});}
 for(let i=0;i<14;i++)gm.parts.push({x:r.x+rnd(-9,9),y:r.y+rnd(-4,5),vx:rnd(-40,40),vy:rnd(-20,-4),l:rnd(.8,1.5),c:'#bdb8cc88'});

@@ -41,7 +41,7 @@ export const GEAR={pack:'back',pack2:'back',airtank:'air',ipick:'tool',boots:'fe
 
 export const FURNI={wtank:'wtank',o2gen:'o2gen',press:'press',centrifuge:'centrifuge',furnace:'furnace',grinder:'grinder',printer:'print',term:'term',melt:'melt',cot:'cot',shelf:'shelf',bike:'bike',lab:'lab',rug:'rug',bed:'bed',door:'lock',drill:'drill',rover:'rover',cat:'cat',lights:'lights'};
 
-export const worn=k=>gm.S.worn[k]>0,packLvl=()=>worn('pack2')?2:worn('pack')?1:0,wornIn=z=>Object.keys(GEAR).find(k=>GEAR[k]===z&&worn(k)),keeps=k=>!!FURNI[k]||!!GEAR[k]||INST.includes(k),crateItems=()=>gm.S.crate?String(gm.S.crate).split(','):[];
+export const worn=k=>gm.S.worn[k]>0,packLvl=()=>worn('pack2')?2:worn('pack')?1:0,wornIn=z=>Object.keys(GEAR).find(k=>GEAR[k]===z&&worn(k)),keeps=k=>k==='shelter'||!!FURNI[k]||!!GEAR[k]||INST.includes(k),crateItems=()=>gm.S.crate?String(gm.S.crate).split(','):[];
 
 // item sizes in slots; machines do not stack, the rest stacks to 8 in the backpack and 64 elsewhere
 export const DIM={shelter:[2,2],solar:[2,1],solar2:[2,2],bat2:[2,1],rtg2:[2,2],room:[2,2],green:[2,2],hangar:[2,2],printer:[2,2]},ONE=["xfurnace","xgrinder","xpress","xcentrifuge","xprinter","chest", "locker", "vault", "silo",'shelter','pad','drip','seeder','miner','orerig','brush','cargo','hop2','wtank','o2gen','press','centrifuge','furnace','grinder','beacon','wbeacon','wterm','term','melt','cot','shelf','bike','lab','rug','bed','door','drill','rover','cat','lights','solar','solar2','bat','bat2','rtg','rtg2','room','green','hangar','printer','airtank','ipick','boots','pack','pack2'];
