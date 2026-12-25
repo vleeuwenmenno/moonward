@@ -3,7 +3,7 @@
 // A port holds nothing itself. o.r[0] is its rule, like that of a filter hatch, and o.credit the part of a second it has earned
 // towards its next item: one item for every second it works, shared by all its hatches.
 import { gm } from './state.js';
-import { BULK, ITEMN, isBulk } from './data.js';
+import { STOCK, ITEMN, canStore } from './data.js';
 import { ahead, tileKey } from './world.js';
 import { EVERY, allows, feeds, isOut, rulesOf } from './belts.js';
 import { moving, netOf, offWhy, online, store, take } from './datanet.js';
@@ -50,7 +50,7 @@ function takeIn({ o, c, sides }) {
   const { hat, belts, bits } = gm.S;
   for (const { k, d } of sides) {
     const b = bits[k];
-    if (!b || b.p < 1 || hat[k]?.t !== 'hin' || belts[k] !== d || !isBulk(b.k) || !allows(o.r[0], b.k) || store(c, b.k, 1) < 1) continue;
+    if (!b || b.p < 1 || hat[k]?.t !== 'hin' || belts[k] !== d || !canStore(b.k) || !allows(o.r[0], b.k) || store(c, b.k, 1) < 1) continue;
     delete bits[k];
     return true;
   }
@@ -60,7 +60,7 @@ function takeIn({ o, c, sides }) {
 // the first item in stock that both the port and this hatch let through: in the order it was chosen in, or else a fixed order
 function nextOut(o, c, h) {
   const r = o.r[0], rule = h.t === 'fout' ? rulesOf(h)[0] : null;
-  return (r.m === 'items' ? r.l : BULK).find(k => c.n[k] > 0 && allows(r, k) && (!rule || allows(rule, k)));
+  return (r.m === 'items' ? r.l : STOCK).find(k => c.n[k] > 0 && allows(r, k) && (!rule || allows(rule, k)));
 }
 // The hatch keeps its own pace (h.c, counted down in moveItems) on top of that of the port
 function giveOut({ o, c, sides }) {
@@ -83,7 +83,7 @@ function giveOut({ o, c, sides }) {
 export function portWhy(o, k) {
   const c = netOf(o), off = offWhy(o), name = k && ITEMN[k].toLowerCase();
   return off || (!c.racks.length ? 'Connect a drive rack' : !c.bays.length ? 'Insert a drive in a rack'
-    : k && !isBulk(k) ? `Only bulk items go into storage, not ${name}` : k && !allows(o.r[0], k) ? `Filtered: ${name} has to wait`
+    : k && !canStore(k) ? `A drive cannot go into the storage` : k && !allows(o.r[0], k) ? `Filtered: ${name} has to wait`
       : !givesOut(o) && c.free < 1 ? 'Storage full' : '');
 }
 // why nothing comes out of this hatch against an export port, or ''

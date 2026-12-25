@@ -3,15 +3,15 @@
 // and gm.digSel is the chosen one. Every command looks at the live network again before anything moves.
 import { gm } from './state.js';
 import { $, setHTML } from './core.js';
-import { ITEMN, bagCap, bagCells, fitN, ic, isBulk, maxN, overlaps } from './data.js';
+import { BOX, ITEMN, bagCap, bagCells, fitN, ic, canStore, dim, maxN, overlaps } from './data.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
 import { found, sortOf } from './dev.js';
 import { netOf, offWhy, online, store, take } from './datanet.js';
-import { isDrive } from './digital.js';
 import { currentDevice, deviceNear } from './digital-ui.js';
 import { boxGrid, cap, handBar, hud, isOn, no, panel, putBack, say, showHand, slotAt, tidy } from './ui.js';
 
+const NODRIVE = 'A drive with a number goes in a rack, not in the storage';
 const TABS = { all: 'All', mats: 'Materials', build: 'Build', other: 'Other' };
 let tab = 'all';
 const num = n => n.toLocaleString('en-US'), query = () => $('digq').value.trim().toLowerCase();
@@ -36,7 +36,7 @@ export function termPanel(o) {
   $('diggrid').classList.toggle('take', !!h);
   setHTML($('diginfo'), `${cap(`Backpack ${bagCells()}/${bagCap()}`)}${boxGrid('bag')}${handBar(gm.touchy ? 'Tap an item in the list or in your backpack, or drag it across.' : 'Drag items across. Shift-click sends a whole stack.')}`);
   const sel = gm.digSel, btn = (x, t, ok) => `<button data-x="${x}" ${ok ? '' : 'disabled'}>${t}</button>`;
-  const why = h && !isBulk(h.k) ? (isDrive(h.k) ? 'Drives go in a rack, not in the storage' : 'Only bulk items go into storage') : '';
+  const why = h && !canStore(h.k) ? NODRIVE : '';
   setHTML($('digact'), h
     ? `<p>${why || `${ITEMN[h.k]}, ${num(gm.S.bag[h.k])} in your backpack`}</p><div>${btn('dstore:1', 'Store 1', on && !why)}${btn('dstore:hand', `Store ${h.n}`, on && !why)}${btn('dstore:all', 'Store all', on && !why)}</div>`
     : `<p>${sel ? `${ITEMN[sel]}, ${num(c.n[sel])} in storage` : 'Choose stock to take, or a backpack item to store'}</p><div>${btn('dtake:1', 'Take 1', sel)}${btn('dtake:8', 'Take 8', sel)}${btn('dtake:all', 'Take all', sel)}</div>`);
@@ -62,8 +62,11 @@ export function takeOut(k, want, at) {
   const l = tidy('bag'), m = maxN(k, 'bag');
   let n = Math.min(want, have, fitN(k)), s = null;
   if (at) {
-    s = overlaps(l, at.x, at.y, 1, 1)[0];
-    if (s && (s.k !== k || s.n >= m)) { say('Choose an empty or matching slot'); return 0; }
+    const [w, h] = dim(k), W = BOX.bag.w();
+    at = { x: Math.min(at.x, W - w), y: Math.min(at.y, bagCap() / W - h) };
+    const on = at.x < 0 || at.y < 0 ? [{}] : overlaps(l, at.x, at.y, w, h);
+    s = on[0];
+    if (s && (on.length > 1 || s.k !== k || s.n >= m)) { say('Choose an empty or matching slot'); return 0; }
     n = Math.min(n, m - (s ? s.n : 0));
   }
   if (n < 1) { say('Backpack full'); return 0; }
@@ -79,7 +82,7 @@ export function takeOut(k, want, at) {
 function putIn(k, want, settle) {
   const c = reach();
   if (!c) return 0;
-  if (!isBulk(k)) { say(isDrive(k) ? 'Drives go in a rack, not in the storage' : 'Only bulk items go into storage'); return 0; }
+  if (!canStore(k)) { say(NODRIVE); return 0; }
   if (!c.cap) { say(c.racks.length ? 'Insert a drive in a rack' : 'Connect a drive rack'); return 0; }
   const all = Math.min(want, gm.S.bag[k] || 0), n = store(c, k, all);
   if (n < 1) { say(all ? 'Storage full. Take items out or add a drive' : 'That item is no longer there'); return 0; }

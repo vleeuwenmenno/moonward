@@ -135,10 +135,15 @@ try {
 
   // what does not go in
   await ev(open + `S.bag={solar:1,'disk@9':1,chest:1};S.drives[9]={tier:'disk1',items:{}};`);
-  for (const [name, why] of [['Solar panel', 'Only bulk items go into storage'], ['1K drive #9', 'Drives go in a rack, not in the storage']]) { await shift(inBox('bag', name)); ok(`refused: ${name}`, await ev(`return gm.sayTx`), why); }
-  await ev(`U.hud()`); await click(inBox('bag', 'Solar panel'));
+  for (const [name, why] of [['1K drive #9', 'A drive with a number goes in a rack, not in the storage']]) { await shift(inBox('bag', name)); ok(`refused: ${name}`, await ev(`return gm.sayTx`), why); }
+  await ev(`U.hud()`); await click(inBox('bag', '1K drive #9'));
   ok('the buttons say so too', await ev(`return [...document.querySelectorAll('#digact button')].every(b=>b.disabled)`));
-  ok('only bulk goods are on the list', await ev(`return [D.BULK.every(k=>D.ALL.includes(k)&&!D.ONE.includes(k)),new Set(D.BULK).size===D.BULK.length,D.isBulk('disk1'),D.isBulk('solar')]`), [true, true, false, false]);
+  ok('everything but a drive with a number may be stored', await ev(`return [D.ALL.every(k=>D.STOCK.includes(k)&&D.canStore(k)),new Set(D.STOCK).size===D.ALL.length,D.canStore('disk@1'),D.canStore('nonsense')]`), [true, true, false, false]);
+  await ev(open + `S.bag={solar:1,chest:1,ipick:1};S.inv=[];U.hud()`); for (const n of ['Solar panel', 'Small chest', 'Iron pick']) await shift(inBox('bag', n));
+  ok('machines and gear go in', await ev(`const n=gm.DG.comps[0].n;return [n.solar,n.chest,n.ipick,${some('S.bag')}]`), [1, 1, 1, {}]);
+  await drag('[data-stock="solar"]', '[data-cell="bag,1,1"]');
+  ok('a wide one comes out where it fits', await ev(`return [S.inv.map(s=>[s.k,s.x,s.y]),S.bag.solar,gm.DG.comps[0].n.solar||0]`), [[['solar', 0, 1]], 1, 0]);
+  ok('there is still only one of a kind', await ev(`return [D.made('ipick'),D.lvl('ipick')]`), [1, 1]);
 
   // the last free places
   const nearly = n => net + `S.drives={1:{tier:'disk1',items:{ice:${n}}}};S.objs[1].bays=[1,null,null,null];S.bag={ironbar:3};N.relinkData();run(.1);Y.openDevice(S.objs[2]);T.sendToStore(0,0);return [S.drives[1].items,S.bag.ironbar,N.netOf(S.objs[2]).used]`;
@@ -173,7 +178,7 @@ try {
   // phone
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
-  await ev(`gm.touchy=true;${net}for(const k of ['copper','iron','silicon','glass','sand','quartz','belt','cable'])if(D.isBulk(k))S.drives[1].items[k]=40;N.relinkData();S.bag={iron:8};Y.openDevice(S.objs[2]);`); await sleep(150); await shot('term-phone');
+  await ev(`gm.touchy=true;${net}for(const k of ['copper','iron','silicon','glass','sand','quartz','belt','cable'])if(D.canStore(k))S.drives[1].items[k]=40;N.relinkData();S.bag={iron:8};Y.openDevice(S.objs[2]);`); await sleep(150); await shot('term-phone');
   ok('phone: buttons are big enough and inside the screen', await ev(`return [...document.querySelectorAll('#digact button,#digtabs button,#diggrid button,#digq')].filter(b=>{const r=b.getBoundingClientRect();return r.height<43.5||r.left<0||r.right>390}).length`), 0);
   await tap('[data-stock="ice"]'); await tap('[data-x="dtake:8"]');
   ok('phone: tap and Take 8', await ev(`return S.bag`), { iron: 8, ice: 8 });

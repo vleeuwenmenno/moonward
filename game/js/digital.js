@@ -3,7 +3,7 @@
 // gm.S.drives[number] = {tier, items}. From then on it is one 'disk@number' entry in the backpack, a chest or a salvage
 // crate, or a number in a bay of a rack. Every record has exactly one such owner. The record holds the goods, never the owner.
 import { gm } from './state.js';
-import { ALL, SIZE, fitN, isBulk } from './data.js';
+import { ALL, SIZE, fitN, canStore } from './data.js';
 import { LIM } from './core.js';
 import { isChest } from './chests.js';
 import { CABLE } from './world.js';
@@ -63,7 +63,7 @@ if(!plain(S.drives)){S.drives={};tell('The list of data drives could not be read
 for(const [key,r] of Object.entries(S.drives)){if(!isDrive('disk@'+key)||!plain(r)){delete S.drives[key];tell('A data drive could not be read and is gone.');continue;}
 if(!isBlank(r.tier)){r.tier='disk1';tell(`Drive #${key} had an unknown size and is a 1K drive now.`);}
 if(!plain(r.items)){r.items={};tell(`The contents of drive #${key} could not be read.`);}
-for(const k in r.items){const n=r.items[k];if(n===0)delete r.items[k];else if(!safe(n)||!ALL.includes(k)){delete r.items[k];tell(`Drive #${key} held something this game does not know.`);}else if(!isBulk(k)){delete r.items[k];put(k,n);tell(`Drive #${key} held something that does not belong on a drive. It is in a salvage crate at your feet.`);}}}
+for(const k in r.items){const n=r.items[k];if(n===0)delete r.items[k];else if(!safe(n)||!ALL.includes(k)){delete r.items[k];tell(`Drive #${key} held something this game does not know.`);}}}
 const owner=new Set(),twice=id=>tell(`Drive #${id} was in two places. It stays in one of them.`);
 for(const o of S.objs){if(!isRack(o)){delete o.bays;continue;}const old=Array.isArray(o.bays)?o.bays:[];o.bays=Array.from({length:BAYS},(_,i)=>{const id=old[i]??null;if(id===null)return null;
 if(!safe(id)||!S.drives[id]){tell('A rack pointed to a drive that does not exist.');return null;}if(owner.has(id)){twice(id);return null;}owner.add(id);return id;});}
@@ -82,7 +82,7 @@ const dev=new Map(S.objs.filter(isData).map(o=>['g'+o.id,o])),seen=new Set(),all
 for(const w of all){const [a,b]=Array.isArray(w)&&w.length===2?w:[],p=dev.get(a),q=dev.get(b),l=p&&q&&(p.id<q.id?[a,b]:[b,a]),far=l&&Math.hypot(p.x+p.w/2-q.x-q.w/2,p.y+p.h/2-q.y-q.h/2);if(!l||a===b||seen.has(l.join())||!(far<=CABLE))continue;seen.add(l.join());S.dataLinks.push(l);}
 const off=all.length-S.dataLinks.length;if(off){const o=crate();o.dcable=(o.dcable||0)+off;tell(`${off===1?'A data cable was':off+' data cables were'} not connected to anything and ${off===1?'is':'are'} in a salvage crate at your feet.`);}
 // the rule of a port. When a list of exceptions is damaged, an export port starts again with nothing chosen: it would let too much out
-for(const o of S.objs)if(isPort(o)){const was=JSON.stringify([o.r,o.credit]),r=Array.isArray(o.r)&&plain(o.r[0])?o.r[0]:null,ok=r&&typeof r.m==='string'&&Object.hasOwn(MODESF,r.m)&&Array.isArray(r.l),l=ok?[...new Set(r.l)].filter(isBulk):[];
+for(const o of S.objs)if(isPort(o)){const was=JSON.stringify([o.r,o.credit]),r=Array.isArray(o.r)&&plain(o.r[0])?o.r[0]:null,ok=r&&typeof r.m==='string'&&Object.hasOwn(MODESF,r.m)&&Array.isArray(r.l),l=ok?[...new Set(r.l)].filter(canStore):[];
 o.r=ok&&!(o.k==='dout'&&r.m==='not'&&l.length<r.l.length)?[{m:r.m,l}]:newRule(o.k);o.credit=Number.isFinite(o.credit)?Math.min(1,Math.max(0,o.credit)):0;
 if(JSON.stringify([o.r,o.credit])!==was)tell(`The settings of ${o.k==='din'?'an import':'an export'} port were damaged. Check what it lets through.`);}
 const next=Math.min(Number.MAX_SAFE_INTEGER,Object.keys(S.drives).reduce((a,k)=>Math.max(a,+k),0)+1);if(!safe(S.nextDrive)||S.nextDrive<next){S.nextDrive=next;tell('The numbering of the drives was wrong and is corrected.');}

@@ -1,7 +1,7 @@
 // js/port-ui.js - Little Moon Farm: the part of the device window that sets what a port lets through
 import { gm } from './state.js';
 import { $, setHTML } from './core.js';
-import { BULK, ITEMN, ic, isBulk } from './data.js';
+import { STOCK, ITEMN, ic, canStore } from './data.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
 import { MODESF, ruleText } from './belts.js';
@@ -11,7 +11,7 @@ import { currentDevice } from './digital-ui.js';
 import { isPort, portHatches } from './ports.js';
 
 const HELP = {
-  din: { items: 'Only the items you choose go into the storage.', not: 'Everything goes into the storage, except the items you choose.', any: 'Every bulk item goes into the storage.' },
+  din: { items: 'Only the items you choose go into the storage.', not: 'Everything goes into the storage, except the items you choose.', any: 'Everything goes into the storage.' },
   dout: { items: 'Only the items you choose come out. The first one you chose goes first.', not: 'Everything comes out, except the items you choose.', any: 'Everything comes out, until the storage is empty.' },
 };
 export const portReset = () => { $('portq').value = ''; $('portgrid').scrollTop = 0; };
@@ -24,7 +24,7 @@ export function portPanel(o) {
   setHTML($('portnote'), HELP[o.k][r.m]);
   $('portq').style.display = $('portgrid').style.display = pick ? '' : 'none';
   if (!pick) return;
-  const l = q ? found(q).filter(isBulk) : [...r.l, ...BULK.filter(k => !r.l.includes(k)).sort((a, b) => ITEMN[a].localeCompare(ITEMN[b]))];
+  const l = q ? found(q).filter(canStore) : [...r.l, ...STOCK.filter(k => !r.l.includes(k)).sort((a, b) => ITEMN[a].localeCompare(ITEMN[b]))];
   setHTML($('portgrid'), l.map(k => `<button class="devit ${r.l.includes(k) ? 'on' : ''}" data-x="pitem:${k}" aria-pressed="${r.l.includes(k)}" title="${ITEMN[k]}">${ic(k)}<span>${ITEMN[k]}</span></button>`).join('') || '<p class="note">Nothing found.</p>');
 }
 
