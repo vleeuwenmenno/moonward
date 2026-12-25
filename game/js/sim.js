@@ -11,7 +11,7 @@ import {currentXM,isXMach,ensureX,busyX,xBase,tickXMachines,XDEF as XDEFS} from 
 import { camT, camTY, rocketSmoke, size, skyH, wiltC } from './render.js';
 import { float, give, hideCtx, hud, isOn, modal, near, no, panel, settle, shopItem, sideOf, span, spotRect, use } from './ui.js';
 import { ctxRect, dragItem, endMove, layMove } from './input.js';
-import { SORT_KW, beltStep, isPiece, outFull, pieceOK } from './belts.js';
+import { SORT_KW, beltStep, isPiece, outFull, pieceOK, smartAt } from './belts.js';
 import { openSorter } from './sorter.js';
 
 
@@ -120,7 +120,7 @@ B.pace=paceFor(f.e,f.gen,use,dt,B.cut);B.cut=B.pace<=0;B.use=use*B.pace;B.gen=f.
 export function sim(dt){gm.S.t+=dt;const dl=daylight();const n=beds(),d={lamps:0,melt:0,drip:0,rover:0,drill:0,print:0};let lit=0;
 for(let i=0;i<n;i++){const p=gm.S.plots[i];if(p.c&&p.g<1&&p.m>0&&dl<1&&mode(p.l??1)){d.lamps+=.07*(1-dl);lit++;}if(owned('p'+i)&&up('drip')&&mode(p.d??1))d.drip+=.01;}
 if(up('rover')&&live('rover'))d.rover=.08;const rigs=rigsDigging(),mining=rigs.filter(o=>gm.LINK.has('g'+o.id));if(mining.length)d.miner=.05*mining.length;if(!gm.away)d.room=lightUse();const works=q=>!(q>=1);d.print=1.2*printJobs().length; // finished work that waits for room uses no power
-for(const id in MACH)if(busyWith(id)&&works(gm.S.prog[id]))d[id]=MACH[id].kw/60;if(!gm.podNet&&busyWith('furnace',gm.S.sh)&&works(gm.S.sh.prog.furnace))d.furnace=(d.furnace||0)+MACH.furnace.kw/60;for(const o of gm.S.objs)if(isXMach(o)&&gm.LINK.has('g'+o.id)&&o.k!=='xprinter'&&busyX(o)&&works(o.prog)){const b=xBase(o.k);d[b]=(d[b]||0)+XDEFS[o.k].kw/60;}if(gm.S.res)d.lab=.25;{let n=0;for(const k in gm.S.hat)if(gm.S.hat[k].t==='sort')n++;if(n)d.sort=n*SORT_KW/60;}
+for(const id in MACH)if(busyWith(id)&&works(gm.S.prog[id]))d[id]=MACH[id].kw/60;if(!gm.podNet&&busyWith('furnace',gm.S.sh)&&works(gm.S.sh.prog.furnace))d.furnace=(d.furnace||0)+MACH.furnace.kw/60;for(const o of gm.S.objs)if(isXMach(o)&&gm.LINK.has('g'+o.id)&&o.k!=='xprinter'&&busyX(o)&&works(o.prog)){const b=xBase(o.k);d[b]=(d[b]||0)+XDEFS[o.k].kw/60;}if(gm.S.res)d.lab=.25;{let n=0;for(const k in gm.S.hat)if(smartAt(k))n++;if(n)d.sort=n*SORT_KW/60;}
 const melting=piped('melt','wtank')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt');if(melting)d.melt=.1;
 const use=Object.values(d).reduce((a,b)=>a+b,0),ls=gm.away?0:lifeUse()+(gm.genOn?O2KW/60:0);gm.litBeds=lit;
 let gen=0;for(const o of gm.S.objs)if(o.k==='solar'){o.dust=up('brush')?0:Math.min(1,o.dust+dt/1500);if(gm.LINK.has('g'+o.id))gen+=genOf(o,dl);}
@@ -178,7 +178,7 @@ function loadPad(x,y){let n=0;for(const c of KEYS){const m=gm.S.bag[c]||0;n+=m;g
 
 export function finish(t){gm.saveT=Math.max(gm.saveT,9);const r=rectOf(t),x=r.x+r.w/2,y=r.y;
 if(t.k==='xmach'){if(!gm.S.objs.includes(t.o)||rectDist(t.o,P.x,P.y)>20){no('Cannot reach machine');return;}setStation('base');gm.xmId=t.o.id;if(!isOn('machine'))panel('machine');else hud();return;}
-if(t.k==='sorter'){if(gm.S.hat[t.i]?.t==='sort'){sfx('switch');openSorter(t.i);}return;}
+if(t.k==='sorter'){if(smartAt(t.i)){sfx('switch');openSorter(t.i);}return;}
 if(t.k==='chest'){if(!gm.S.objs.includes(t.o)||rectDist(t.o,P.x,P.y)>18){no('Cannot reach chest');return;}if(isOn('chest'))panel(null);bindChest(t.o);panel('chest');return;}
 if(t.k==='salv'){if(!gm.S.salv.includes(t.o)||rectDist(t.o,P.x,P.y)>20){no('Cannot reach the crate');return;}if(isOn('store'))panel(null);setStation('salv');gm.crateId=t.o.id;panel('store');return;}
 if(t.k==='ent'){if(t.i==='pod'&&!pod())return;const inside=P.in===t.i;P.in=t.i;if(!inside)sfx('door');if(t.i==='pod'){if(inside){if(!isOn('pod'))panel('pod');}else{panel(null);gm.S.did.podin=1;}}else{gm.S.did.ship=1;if(landerHere()){setStation('ship');if(!isOn('store'))panel('store');}else{loadPad(x,y);if(!isOn('rocket'))panel('rocket');}}save();hud();return;}
@@ -240,7 +240,7 @@ if(a!==gm.tIn||b!==gm.tOut)sfx('door');gm.tIn=a;gm.tOut=b;gm.dIn+=clamp(a-gm.dIn
 if(gm.AC){const m=P.suit===4,far=1-.8*Math.min(1,gm.fade/GRACE);gm.lpM.frequency.setTargetAtTime((m?1900:2300)*far,gm.AC.currentTime,.25);gm.lpS.frequency.setTargetAtTime((m?1900:12000)*far,gm.AC.currentTime,.2);}}
 
 
-export function update(dt){gm.clock+=dt;if(!gm.S.stepped){land0(dt);return;}if(gm.lay&&gm.lay.drag){const q=gm.lay.drag,d=q.sx<.08?-1:q.sx>.92?1:0,e=q.sy<(skyH()+8)/gm.VH?-1:q.sy>.92?1:0;if(d||e){gm.camX+=d*90*dt;gm.camY+=e*90*dt;layMove(gm.camX+q.sx*gm.VW,gm.camY+q.sy*gm.VH);}}if(gm.arr&&gm.arrD.drag){const d=gm.arrD.sx<.1?-1:gm.arrD.sx>.9?1:0,e=gm.arrD.sy<(skyH()+8)/gm.VH?-1:gm.arrD.sy>.9?1:0;if(d||e){gm.camX+=d*80*dt;gm.camY+=e*80*dt;dragItem(gm.camX+gm.arrD.sx*gm.VW,gm.camY+gm.arrD.sy*gm.VH);}}sim(dt);doors(dt);if(clearCrates()&&isOn('store')&&gm.st==='salv')panel(null);if(isOn('chest')&&(!currentChest()||rectDist(currentChest(),P.x,P.y)>22))panel(null);if(isOn('sorter')&&(gm.S.hat[gm.sortK]?.t!=='sort'||rectDist(tileRect(gm.sortK),P.x,P.y)>30))panel(null);if($('shop').classList.contains('on')&&shops().every(o=>rectDist(o.r,P.x,P.y)>30))$('shop').classList.remove('on');for(const [i,r] of [['tech',[LAB]],['store',gm.st==='pod'?podR():gm.st==='ship'?[rocketRect()]:[currentCrate()].filter(Boolean)],['pod',podR()],['melter',[MELT]],['machine',currentXM()?[currentXM()]:gm.st==='pod'?podR():[ITEMS[gm.curM]]],['craft',gm.st==='pod'?podR():[PRINT]],['rocket',[PADR,BTN,rocketRect()]],['hopper',[hopSpot()]]])if($(i).classList.contains('on')&&r.every(b=>rectDist(b,P.x,P.y)>26))$(i).classList.remove('on');
+export function update(dt){gm.clock+=dt;if(!gm.S.stepped){land0(dt);return;}if(gm.lay&&gm.lay.drag){const q=gm.lay.drag,d=q.sx<.08?-1:q.sx>.92?1:0,e=q.sy<(skyH()+8)/gm.VH?-1:q.sy>.92?1:0;if(d||e){gm.camX+=d*90*dt;gm.camY+=e*90*dt;layMove(gm.camX+q.sx*gm.VW,gm.camY+q.sy*gm.VH);}}if(gm.arr&&gm.arrD.drag){const d=gm.arrD.sx<.1?-1:gm.arrD.sx>.9?1:0,e=gm.arrD.sy<(skyH()+8)/gm.VH?-1:gm.arrD.sy>.9?1:0;if(d||e){gm.camX+=d*80*dt;gm.camY+=e*80*dt;dragItem(gm.camX+gm.arrD.sx*gm.VW,gm.camY+gm.arrD.sy*gm.VH);}}sim(dt);doors(dt);if(clearCrates()&&isOn('store')&&gm.st==='salv')panel(null);if(isOn('chest')&&(!currentChest()||rectDist(currentChest(),P.x,P.y)>22))panel(null);if(isOn('sorter')&&(!smartAt(gm.sortK)||rectDist(tileRect(gm.sortK),P.x,P.y)>30))panel(null);if($('shop').classList.contains('on')&&shops().every(o=>rectDist(o.r,P.x,P.y)>30))$('shop').classList.remove('on');for(const [i,r] of [['tech',[LAB]],['store',gm.st==='pod'?podR():gm.st==='ship'?[rocketRect()]:[currentCrate()].filter(Boolean)],['pod',podR()],['melter',[MELT]],['machine',currentXM()?[currentXM()]:gm.st==='pod'?podR():[ITEMS[gm.curM]]],['craft',gm.st==='pod'?podR():[PRINT]],['rocket',[PADR,BTN,rocketRect()]],['hopper',[hopSpot()]]])if($(i).classList.contains('on')&&r.every(b=>rectDist(b,P.x,P.y)>26))$(i).classList.remove('on');
 breathe(dt);if(!gm.started)return;meteors(dt);logPower(dt);
 if(!(gm.arr||gm.menuId||gm.panned||gm.lay)){const k=1-Math.exp(-dt*7);gm.camX+=(camT()-gm.camX)*k;gm.camY+=(camTY()-gm.camY)*k;}
 

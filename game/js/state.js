@@ -70,7 +70,7 @@ export const gm = {
   tOut: 0,
   arr: false,
   arrD: null,
-  sortK: null, // the tile of the sorter whose window is open
+  sortK: null, // the tile of the sorter, filter hatch or priority merger whose window is open
   toolD: null, // icon being dragged from the Build menu, or from the dev window (dev: 1)
   anyplace: false, // the dev window is placing something: no need to stand inside the base
   hist: [],

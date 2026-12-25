@@ -98,7 +98,26 @@ try {
   ok('rules are saved', await base(ends('sort') + rules(it('iron', 'ice'), { m: 'over' }, { m: 'any' }) + `return V.merge(JSON.parse(JSON.stringify(S))).hat['52,41'].r`), [it('iron', 'ice'), { m: 'over' }, { m: 'any' }]);
   ok('away: the same work, nothing lost', await base(ends('sort') + rules(it('iron'), it('copper'), { m: 'rest' }) + `const a=obj(1,'chest',368,326,{items:{iron:30,copper:30,quartz:30}});S.objs.push({id:901,k:'rtg',big:1,x:300,y:330,w:24,h:16,e:0,dust:0});S.wires=[['base','g901']];W.relayout();hat('48,41','hout',0);S.power=20;M.catchUp(600);return [a.items,b1.items,b2.items,b3.items]`), [{}, { iron: 30 }, { copper: 30 }, { quartz: 30 }]);
   ok('picking one up gives it back with its item', await base(ends('sort') + `S.bits['52,41']={k:'ice',p:1};I.liftBelt('52,41');return [S.bag,S.hat['52,41']===undefined]`), [{ sort: 1, ice: 1 }, true]);
-  ok('research and printing', await base(`S.tech={};const a=['split','merge','sort'].map(D.known);S.tech={routes:1};const b=['split','merge','sort'].map(D.known);S.tech={sorting:1};return [a,b,D.known('sort'),D.openTech('sorting')]`), [[false, false, false], [true, true, false], true, false]);
+  ok('research and printing', await base(`S.tech={};const a=['split','merge','sort'].map(D.known);S.tech={routes:1};const b=['split','merge','sort'].map(D.known);S.tech={sorting:1};return [a,b,['sort','fout','pmerge'].map(D.known),D.openTech('sorting')]`), [[false, false, false], [true, true, false], [true, true, true], false]);
+
+  // filter hatch: chest a on the left, chest b on the right
+  const filt = (r, more = '') => `const a=obj(11,'chest',408,326,{items:{iron:3,copper:3,ice:3}}),b=obj(12,'chest',456,326,{items:{}});W.relayout();hat('53,41','fout',0);belt(['54,41','55,41'],0);hat('56,41','hin',0);${r ? `S.hat['53,41'].r=[${JSON.stringify(r)}];` : ''}${more}`;
+  ok('a new filter hatch takes nothing and says so', await base(filt() + `sim(12);return [b.items,B.pieceState('53,41')]`), [{}, 'Nothing chosen yet']);
+  ok('it takes only what is chosen', await base(filt(it('copper', 'ice')) + `sim(40);return [a.items,b.items,B.pieceState('53,41')]`), [{ iron: 3 }, { copper: 3, ice: 3 }, 'Waiting for ' + await ev(`return D.ITEMN.chest`)]);
+  ok('or all but what is chosen', await base(filt({ m: 'not', l: ['copper'] }) + `sim(40);return [a.items,b.items]`), [{ copper: 3 }, { iron: 3, ice: 3 }]);
+  ok('or anything', await base(filt({ m: 'any' }) + `sim(40);return [a.items,Object.keys(b.items).length]`), [{}, 3]);
+  ok('it keeps the pace of a plain hatch', await base(filt({ m: 'any' }) + `a.items={iron:200};sim(62);return Math.abs(b.items.iron-30)<=1`));
+  ok('no power: it takes nothing, then goes on', await base(filt({ m: 'any' }) + `for(let i=0;i<100;i++){S.power=0;S.t=500;gm.cut=true;M.sim(.05);}const c=[lie0(),B.pieceState('53,41')];S.objs.push({id:901,k:'rtg',big:1,x:300,y:330,w:24,h:16,e:0,dust:0});S.wires=[['base','g901']];W.relayout();sim(40);return [...c,a.items]`.replace('lie0()', 'Object.keys(S.bits).length')), [0, 'No power', {}]);
+  ok('nothing goes into it from a belt', await base(filt({ m: 'any' }) + `a.items={};belt(['53,40'],1);S.bits['53,40']={k:'iron',p:0};sim(3);return Object.keys(S.bits)`), ['53,40']);
+
+  // priority merger
+  const prio = p => merge + `S.hat['52,41'].t='pmerge';S.hat['52,41'].p=${p};`;
+  ok('a full first belt gets everything', await base(prio(1) + `fill(40);return [b.items.iron>90,(b.items.copper||0)+(b.items.quartz||0)<=3]`), [true, true]);
+  ok('left and right are the right way round', await base(prio(0) + `fill(20);const l=b.items.copper;b.items={};S.bits={};S.hat['52,41'].p=2;fill(20);return [l>35,b.items.quartz>35]`), [true, true]);
+  ok('the others fill the gaps, fairly', await base(prio(1) + `for(let i=0;i<60;i++){if(!S.bits['50,41'])S.bits['50,41']={k:'iron',p:0};fill(1,src.slice(1));}const i=b.items;return [i.iron>=50,i.copper>=25,Math.abs(i.copper-i.quartz)<=1]`), [true, true, true]);
+  ok('no power: it holds its item', await base(prio(1) + `S.bits['52,41']={k:'iron',p:0};for(let i=0;i<100;i++){S.power=0;S.t=500;gm.cut=true;M.sim(.05);}return [Object.keys(S.bits),B.pieceState('52,41')]`), [['52,41'], 'No power']);
+  ok('all three smart pieces use power', await base(prio(1) + `hat('60,41','fout',0);hat('61,40','sort',0);sim(.05);return Math.round(gm.wants.sort*600)/10`), .6);
+  ok('their settings are saved', await base(prio(2) + `S.hat['56,41'].r=[{m:'not',l:['ice']}];const h=V.merge(JSON.parse(JSON.stringify(S))).hat;return [h['52,41'].p,h['56,41'].r]`), [2, [{ m: 'not', l: ['ice'] }]]);
 
   // by hand
   const px = (x, y) => ev(`const r=document.querySelector('#c').getBoundingClientRect();return {x:r.left+(${x}-gm.camX)/gm.VW*r.width,y:r.top+(${y}-gm.camY)/gm.VH*r.height}`);
@@ -124,6 +143,15 @@ try {
   await ev(`${view}U.openMenu('belt:52,41')`); await sleep(60); await shot('sorter-menu');
   ok('its menu shows the rules', await ev(`return document.querySelector('#ctx').textContent.replace(/\\s+/g,' ')`).then(t => /Sorter/.test(t) && /The rest/.test(t) && /Set up/.test(t)));
   await ev(`U.hideCtx()`);
+
+  // the same window for a filter hatch and a priority merger
+  await base(filt() + `S.power=20;${view}const S2=await import('/js/sorter.js');M.P.x=430;M.P.y=350;S2.openSorter('53,41')`);
+  await click('[data-x="smode:not"]'); await click('[data-x="sitem:ice"]'); await sleep(80); await shot('filter-window');
+  ok('filter window: clicks set the list', await ev(`return [document.querySelector('#sorttitle').textContent,S.hat['53,41'].r[0],document.querySelector('#sorttabs').offsetHeight]`), ['Filter hatch', { m: 'not', l: ['ice'] }, 0]);
+  await base(prio(1) + `S.power=20;${view}const S2=await import('/js/sorter.js');M.P.x=430;M.P.y=350;S2.openSorter('52,41')`);
+  await click('[data-x="stab:0"]'); await sleep(80); await shot('priority-window');
+  ok('priority window: a click chooses the side', await ev(`return [document.querySelector('#sorttitle').textContent,S.hat['52,41'].p,[...document.querySelectorAll('#sorttabs b')].map(b=>b.textContent),document.querySelector('#sortgrid').offsetHeight]`), ['Priority merger', 0, ['↓ Left', '→ Behind', '↑ Right'], 0]);
+  await ev(`U.panel(null)`);
 
   // phone
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(200);

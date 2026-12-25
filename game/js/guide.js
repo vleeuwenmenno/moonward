@@ -145,6 +145,7 @@ export const LES=[
 ['wpass','Automation','wpass','Through the wall','A wall pass lets a belt go through an outer wall, in or out. Place it on the wall and lead a belt to both sides.',['wpass']],
 ['split','Automation','split','Splitters and mergers','A splitter shares the items on a belt over the belts that lead away from it, up to three. A merger joins belts, and each gets its turn. Place them on a belt or on free ground. When one way is full, the others get everything.',['split','merge']],
 ['sort','Automation','sort','Sorter','{Click|Tap} it to choose what goes left, ahead and right: chosen items, anything, the rest, or overflow when the other way is full. A new one sends everything ahead. It uses 0.2 kW, and items wait in it when the power is off.',['sort']],
+['smart','Automation','fout','Choose what leaves','A filter hatch takes only the items you choose out of a chest or machine. A priority merger lets one belt go first; the others fill the gaps. {Click|Tap} one to set it up. Each uses 0.2 kW and waits when the power is off.',['fout','pmerge']],
 ['hopper','Automation','cargo','Cargo airlock','Install it from Build. The hopper beside the airlock opens from both sides, so you can pass items through the wall. The bigger hopper doubles its slots.',['cargo','hop2']]];
 
 export const lesWhen=l=>typeof l[5]==='function'?l[5]():l[5].some(got);
