@@ -1,0 +1,87 @@
+// js/rooms-ui.js - Little Moon Farm: choosing the shape and turn of a room while placing it, and the floor of a room that stands
+import { gm } from './state.js';
+import { $ } from './core.js';
+import { isRm, fitsRoom, placeNew, remap, rmAt } from './world.js';
+import { ITEMN, isRoom, ic } from './data.js';
+import { KINDS, isTube, packRoom, roomName, roomOf, shapesFor } from './rooms.js';
+import { FLOORS, floorKnown, floorOf, floorPic } from './floors.js';
+import { shapePic } from './base-art.js';
+import { sfx } from './audio.js';
+import { save } from './save.js';
+import { hideCtx, hud, placeCtx } from './ui.js';
+
+const ghost = () => gm.arr && gm.arrD.id === 'new' && isRoom(gm.NEW.k) ? gm.NEW : null;
+const last = {}; // the shape used most recently, for each item
+
+// ---------- placing ----------
+// a new ghost starts with the shape that was used before
+export function shapeGhost(n) {
+  if (!isRoom(n.k)) return n;
+  const l = shapesFor(n.k);
+  n.shape = l.includes(last[n.k]) ? last[n.k] : l[0]; n.turn = 0;
+  return n;
+}
+// turns the piece until it fits, starting with the way it is held now. Returns whether it does
+export function fitTurn(n) {
+  const turns = KINDS[n.shape].turns, t0 = n.turn;
+  for (let i = 0; i < turns; i++) { n.turn = (t0 + i) % turns; if (fitsRoom(n)) return true; }
+  n.turn = t0;
+  return false;
+}
+export function turnRoom() {
+  const n = ghost(); if (!n) return;
+  const turns = KINDS[n.shape].turns;
+  if (turns > 1) { n.turn = (n.turn + 1) % turns; gm.arrD.ok = fitsRoom(n); }
+  sfx(turns > 1 ? 'switch' : 'no'); shapeBar(); hud();
+}
+function pickShape(k) {
+  const n = ghost(); if (!n || !KINDS[k]) return;
+  n.shape = last[n.k] = k; n.turn %= KINDS[k].turns; gm.arrD.ok = fitTurn(n); sfx('tap'); shapeBar(); placeCtx('new'); hud();
+}
+// the row of shapes under ✕, ↻ and ✓. S or a tap chooses one
+export function shapeBar() {
+  const n = ghost(); if (!n) return;
+  const l = shapesFor(n.k), c = $('ctx'), turn = KINDS[n.shape].turns > 1;
+  let b = c.querySelector('[data-mv="turn"]'), d = c.querySelector('.shapes');
+  if (!b && l.some(k => KINDS[k].turns > 1)) { b = document.createElement('button'); b.dataset.mv = 'turn'; b.textContent = '↻'; b.setAttribute('aria-label', 'Turn it'); c.querySelector('.yes').before(b); }
+  if (b) b.disabled = !turn;
+  if (l.length < 2) return;
+  if (!d) { d = document.createElement('div'); d.className = 'shapes'; c.append(d); }
+  d.innerHTML = l.map(k => `<button data-shape="${k}" class="${k === n.shape ? 'on' : ''}" title="${KINDS[k].name}" aria-label="${KINDS[k].name}"><img alt="" src="${shapePic(k, k === n.shape ? n.turn : 0)}"></button>`).join('');
+}
+export function nextShape() { const n = ghost(); if (!n) return; const l = shapesFor(n.k); if (l.length > 1) pickShape(l[(l.indexOf(n.shape) + 1) % l.length]); }
+// the line of help while placing
+export function roomHint() {
+  const n = ghost(); if (!n) return '';
+  const tube = isTube(n.shape), turn = KINDS[n.shape].turns > 1;
+  if (!gm.arrD.ok) return tube && gm.S.rooms.length ? 'Turn or move it until an arrow meets an opening of the base.' : 'It has to stand on empty ground, against the base.';
+  return `${KINDS[n.shape].name}. ${turn ? gm.touchy ? '↻ turns it. ' : 'R turns it. ' : ''}${shapesFor(n.k).length > 1 && !gm.touchy ? 'S changes the shape. ' : ''}Press ✓ to build it.`;
+}
+
+// ---------- floors ----------
+export const floorButton = () => `<button class="tool" data-floors title="Choose the floor" aria-label="Choose the floor">${ic('floors')}<span>Floor</span></button>`;
+export const roomTitle = id => { const r = roomOf(...rmAt(id)); return r ? roomName(r) : ITEMN.room; };
+const menuRoom = () => isRm(gm.menuId) ? roomOf(...rmAt(gm.menuId)) : null;
+export function floorMenu() {
+  const r = menuRoom(); if (!r) return;
+  const now = floorOf(r), l = Object.keys(FLOORS).filter(floorKnown), locked = Object.keys(FLOORS).length - l.length;
+  $('ctx').innerHTML = `<div class="floors"><b>${FLOORS[now].name}</b><div class="fgrid">${l.map(k => `<button data-floor="${k}" class="${k === now ? 'on' : ''}" title="${FLOORS[k].name}" aria-label="${FLOORS[k].name}"><img alt="" src="${floorPic(k)}"></button>`).join('')}</div>${locked ? `<small>${locked} more with the project Fine floors</small>` : ''}<div class="fend"><button data-floorall>Use for all rooms</button><button data-floorok>Done</button></div></div>`;
+  placeCtx(gm.menuId);
+}
+// a floor costs nothing and can be changed from any distance
+export function setFloor(r, id) {
+  if (!Object.hasOwn(FLOORS, id)) return;
+  const kind = r[2] || 'room';
+  r.splice(0, 5, ...packRoom(r[0], r[1], kind, r[3] || 0, id === floorOf([0, 0, kind]) ? null : id));
+}
+function repaint() { remap(); placeNew(); save(); hud(); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('#ctx button'); if (!b) return;
+  const d = b.dataset;
+  if (d.shape) pickShape(d.shape);
+  else if ('floors' in d) { sfx('tap'); floorMenu(); }
+  else if (d.floor) { const r = menuRoom(); if (r) { setFloor(r, d.floor); sfx('drop'); repaint(); floorMenu(); } }
+  else if ('floorall' in d) { const r = menuRoom(); if (r) { const id = floorOf(r); gm.S.rooms.forEach(q => setFloor(q, id)); gm.S.floor = id; sfx('buy'); repaint(); floorMenu(); } }
+  else if ('floorok' in d) { hideCtx(); }
+});
