@@ -66,6 +66,9 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **Limits:** coordinates stop at one million units from home (`LIM` in core.js), far beyond what suit air allows.
 - **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, a full playthrough, and long belts or cables laid by hand far from home.
 
+## World resource art (26 December 2026)
+`js/ore-art.js` draws a piece per remaining unit on the same 16 by 12 node. The node id selects one of three layouts. Only the artwork is cached, so exploring does not grow the cache. Empty pits keep a trace of the material, ice builds up again and the existing uranium light stays in the lighting pass. Inventory icons, terrain generation and saves are unchanged. `node tests/world.mjs` checks the pick bounds, node data, piece counts and pixel stability across a reload. Phone checks use Chromium emulation.
+
 ## Run and protect progress
 - The ZIP includes the unchanged game in `game/`. From the extracted folder run `python3 -m http.server 8080 --bind 127.0.0.1 --directory game` and visit http://127.0.0.1:8080/ . No npm, bundler or backend needed to serve the ES modules. Tiny5 loads from Google Fonts; offline fallback can change measurements. Local serving has not been tested here.
 - Source is NOT a player save. Before experimenting, in the original game use gear → More/settings → Save → Copy code. Keep one untouched copy per occupied slot outside the repo. Use a disposable browser profile/test slot locally; paste into Settings → Load code only on a test farm. A local origin does not inherit MvL OS storage. Verify a round trip before trusting local persistence. Never commit player codes.

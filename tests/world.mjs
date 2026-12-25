@@ -92,7 +92,46 @@ const p=M.path(500,-300,{x:815,y:-285,w:1,h:1}),e=p[p.length-1];r.end=Math.round
   await ev(`gm.zT=1;S.bag={};const n=G.node('${far}');M.addTask({k:'ore',i:n.id});run(90,()=>{gm.oxy=90;return M.leftOf(n)<=n.m-2});M.P.queue=[];M.P.cur=null;M.P.path=[];A.look();V.save()`);
   const before = await ev(`return [S.mined['${far}'],Math.round(M.P.x),Math.round(M.P.y),G.node('${far}').k]`);
   ok('mines far out at negative coordinates', before[0].length === 1 && before[1] < -4000 && before[2] < -4000);
+  // Exercise every piece count and variant on a separate canvas, including
+  // depleted sites. Compare actual pixels after navigation clears the cache.
+  const deposits = `
+    const {drawOre,oreGlints}=await import('/js/ore-art.js');
+    const c=document.createElement('canvas');c.width=24;c.height=20;
+    const g=c.getContext('2d'), images=[], bad=[];
+    g.imageSmoothingEnabled=false;
+    for(const k of [...D.ORES,'ice']){
+      const n=W.findOre(-5200,-5200,q=>q.k===k,12), before=JSON.stringify(n);
+      const picks=(x,y)=>I.pick(n.x+x,n.y+y)?.i===n.id;
+      if(n.w!==16||n.h!==12||!picks(-4,-4)||!picks(19,15)||picks(-5,6)||picks(20,6)||picks(8,-5)||picks(8,16))bad.push(k+' bounds');
+      const paint=(node,left)=>{
+        g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);
+        g.translate(3-node.x,4-node.y);drawOre(g,node,left);
+        return c.toDataURL();
+      };
+      images.push(paint(n,M.leftOf(n)));
+      if(before!==JSON.stringify(n))bad.push(k+' mutated');
+      const full=k==='ice'?4:5, variants=new Set();
+      for(let i=0;i<3;i++){
+        const states=new Set();
+        for(let left=0;left<=full;left++){
+          const sample=Object.freeze({...n,id:'-3,2,'+i,m:left,x:1000,y:1000});
+          const pixels=paint(sample,left);
+          if(!g.getImageData(0,0,c.width,c.height).data.some(Boolean))bad.push(k+' blank');
+          images.push(pixels);states.add(pixels);
+          if(left===full)variants.add(pixels);
+          g.fillStyle=W.NIGHT;g.fillRect(sample.x-3,sample.y-4,c.width,c.height);
+          oreGlints(g,[sample],1);
+          images.push(c.toDataURL());
+        }
+        if(states.size!==full+1)bad.push(k+' missing state');
+      }
+      if(variants.size!==3)bad.push(k+' missing variant');
+    }
+    return {bad,images}`;
+  const sprites=await ev(deposits);
+  ok('all ore variants and counts draw without changing node data or pick bounds',sprites.bad,[]);
   await load(); await click('[data-m="play:1"]'); await ev(`document.querySelector('#modal').style.display='none';gm.started=true`);
+  ok('ore sprites are identical after reload',isDeepStrictEqual(await ev(deposits),sprites));
   ok('after a reload the ore is still mined and you stand there', await ev(`const n=G.node('${far}');return [S.mined['${far}'],Math.abs(M.P.x-(${before[1]}))<12,Math.abs(M.P.y-(${before[2]}))<12,n.k,M.leftOf(n),A.seenAt(M.P.x,M.P.y),A.seenAt(M.P.x+900,M.P.y)]`), [before[0], true, true, before[3], before[0][0], true, false]);
   ok('a mined-out patch gets a meteor, also far from the player', await ev(`const n=G.node('${far}'),a=G.area(n.a);for(const i of a.ids){const q=G.node(i);while(M.leftOf(q)>0)W.dig(q);}const w=S.wait[a.id]>0;M.P.x=280;M.P.y=250;gm.oxy=180;S.wait[a.id]=.1;for(let i=0;i<60;i++)W.meteors(.05);
 const full=a.ids.every(i=>M.leftOf(G.node(i))===G.node(i).m),pos=JSON.stringify(a.ids.map(i=>[G.node(i).x,G.node(i).y]));V.save();G.regions.clear();const same=pos===JSON.stringify(a.ids.map(i=>[G.node(i).x,G.node(i).y]));return [w,full,!(a.id in S.wait),!!S.fallen[a.id],same]`), [true, true, true, true, true]);
