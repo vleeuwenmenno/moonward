@@ -1,7 +1,8 @@
 // js/audio.js - Little Moon Farm: generated music and sound effects
+import { hasRoom, supplyOf } from './water.js';
 import { gm } from './state.js';
 import { clamp, rectDist, rnd } from './core.js';
-import { daylight, live, up, waterCap } from './data.js';
+import { daylight, live, up } from './data.js';
 import { MELT, PRINT, inLock, indoors } from './world.js';
 import { P, piped } from './sim.js';
 
@@ -82,7 +83,7 @@ export function melterSound(dt){if(!gm.AC)return;const t=gm.AC.currentTime;
 if(!gm.melG){gm.melG=gm.AC.createGain();gm.melG.gain.value=0;gm.melG.connect(gm.sfxG);const lp=gm.AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.connect(gm.melG);
 for(const [f,v,type] of [[110,.05,'triangle'],[165.6,.022,'sine']]){const o=gm.AC.createOscillator(),a=gm.AC.createGain();o.type=type;o.frequency.value=f;a.gain.value=v;o.connect(a);a.connect(lp);o.start();}
 const n=gm.AC.createBufferSource(),bp=gm.AC.createBiquadFilter(),a=gm.AC.createGain();n.buffer=gm.noiseB;n.loop=true;bp.type='bandpass';bp.frequency.value=850;bp.Q.value=1.2;a.gain.value=.014;n.connect(bp);bp.connect(a);a.connect(gm.melG);n.start();}
-const on=gm.started&&piped('melt','wtank')&&gm.S.ice>0&&gm.S.water+2<=waterCap()&&live('melt')&&!gm.lampsOff,hear=indoors(P.x,P.y)&&gm.S.air>=.5,d=rectDist(MELT,P.x,P.y),v=on&&hear?clamp(1.1-d/130,.12,1):0;
+const on=gm.started&&piped('melt','wtank')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt')&&!gm.lampsOff,hear=indoors(P.x,P.y)&&gm.S.air>=.5,d=rectDist(MELT,P.x,P.y),v=on&&hear?clamp(1.1-d/130,.12,1):0;
 gm.melG.gain.setTargetAtTime(v,t,.35);
 if(v>0){gm.bubT-=dt;if(gm.bubT<=0){gm.bubT=rnd(.35,1.3);const f=rnd(260,520);tone(f,t,.09,.04,'sine',gm.melG,f*1.7);}if(gm.S.melt<gm.lastMelt){tone(880,t,.12,.045,'sine',gm.melG,1250);tone(1175,t+.09,.16,.03,'sine',gm.melG,1500);}}
 gm.lastMelt=gm.S.melt;}
@@ -102,6 +103,7 @@ if(k==='thud'){hiss(t,1.5,.24,170,'lowpass',o);tone(46,t,1.1,.2,'sine',o,28);ton
 if(k==='buy')[392,523,659,784].forEach((f,i)=>tone(f,t+i*.075,.3,.085,'triangle',o));
 if(k==='no')tone(220,t,.16,.07,'triangle',o,170);
 if(k==='door'){hiss(t,.25,.06,1300,'bandpass',o);tone(330,t+.05,.1,.035,'sine',o,440);}
+if(k==='heart'){tone(62,t,.16,.5,'sine',o,40);tone(55,t+.22,.18,.38,'sine',o,36);}
 if(k==='zip'){hiss(t,.16,.07,2600,'bandpass',o);tone(300*p,t+.1,.06,.06,'triangle',o,420);}
 if(k==='helmet'){tone(190,t,.09,.15,'sine',o,120);tone(900,t+.08,.05,.05,'triangle',o);}
 if(k==='air'){hiss(t,1.1,.13,3200,'bandpass',o);hiss(t,.8,.06,700,'lowpass',o);}

@@ -1,0 +1,100 @@
+// Research tree checks in headless Chromium: layout, choosing, starting, panning and zooming by mouse and touch.
+// node tests/tree.mjs [screenshot folder]
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { isDeepStrictEqual } from 'node:util';
+import { extname, join, normalize } from 'node:path';
+
+const root = join(import.meta.dirname, '..', 'game'), shots = process.argv[2];
+const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const server = http.createServer((q, r) => {
+  try {
+    const p = normalize(new URL(q.url, 'http://x').pathname), f = join(root, p === '/' ? 'index.html' : p);
+    const body = readFileSync(f);
+    r.writeHead(200, { 'content-type': TYPE[extname(f)] || 'text/plain', 'cache-control': 'no-store' }).end(body);
+  } catch { r.writeHead(404).end(); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const url = `http://127.0.0.1:${server.address().port}/`, profile = mkdtempSync(join(tmpdir(), 'moonfarm-'));
+const browser = spawn('chromium', ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
+const port = await new Promise((r, x) => { let s = ''; browser.on('error', x); browser.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) r(m[1]); }); });
+const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise(r => ws.onopen = r);
+let n = 0, failed = 0; const wait = new Map(), errors = [];
+ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
+const cdp = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+const ev = async code => {
+  const m = await cdp('Runtime.evaluate', { expression: `(async()=>{const {gm}=await import('/js/state.js'),D=await import('/js/data.js'),U=await import('/js/ui.js'),I=await import('/js/input.js'),M=await import('/js/sim.js'),V=await import('/js/save.js');const S=gm.S,run=(s,stop)=>{for(let i=0;i<s*20&&!(stop&&stop());i++)M.update(.05);U.hud();};${code}})()`, awaitPromise: true, returnByValue: true });
+  if (m.result.exceptionDetails) throw Error(m.result.exceptionDetails.exception.description);
+  return m.result.result.value;
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ok = (name, got, want = true) => { const good = isDeepStrictEqual(got, want); if (!good) failed++; console.log(good ? 'ok  ' : 'FAIL', name, good ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+const at = async sel => { const p = await ev(`U.hud();const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(q=>!q.closest('.panel')||q.closest('.panel.on'));if(!e)return null;e.scrollIntoView({block:'center'});for(let q=document.querySelector('#stage');q;q=q.parentElement)q.scrollTop=q.scrollLeft=0;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:!!h&&(e.contains(h)||h.contains(e)||(!!e.dataset.cell&&h.closest('[data-cell]')?.dataset.cell===e.dataset.cell)),top:h&&h.outerHTML.slice(0,120)}`); if (!p) throw Error('missing ' + sel); if (!p.hit) throw Error(`covered ${sel} by ${p.top}`); return p; };
+const mouse = (type, p, o = {}) => cdp('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...o });
+const click = async (sel, o) => { const p = await at(sel); await mouse('mousePressed', p, o); await mouse('mouseReleased', p, o); await sleep(60); };
+const shift = sel => click(sel, { modifiers: 8 });
+const right = sel => click(sel, { button: 'right', buttons: 2 });
+const drag = async (a, b) => { const p = await at(a), q = await at(b); await mouse('mousePressed', p); await mouse('mouseMoved', { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); await mouse('mouseMoved', q); await mouse('mouseReleased', q); await sleep(60); };
+const tap = async sel => { const p = await at(sel); await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(120); };
+const shot = async name => { if (!shots) return; const m = await cdp('Page.captureScreenshot'); writeFileSync(join(shots, name + '.png'), Buffer.from(m.result.data, 'base64')); };
+const load = async () => { await cdp('Page.navigate', { url }); for (let i = 0; i < 50; i++) { await sleep(100); if (await ev(`return !!gm.menuShown`).catch(() => 0)) return; } throw Error('menu never opened'); };
+const inBox = (b, name) => `[data-box="${b}"] .it[aria-label^="${name}"]`;
+const some = o => `Object.fromEntries(Object.entries(${o}).filter(e=>e[1]))`;
+
+try {
+  await cdp('Runtime.enable'); await cdp('Page.enable');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await load(); await click('[data-m="view:new"]'); await click('[data-m="new:1"]');
+  await ev(`S.landed=S.stepped=S.blasted=1;S.les=Object.fromEntries((await import('/js/guide.js')).LES.map(l=>[l[0],1]));S.gh=1;gm.genOn=false`);
+  await ev(`gm.arr=false;S.up.lab=1;S.tech={};S.res=null;S.bag={sci1:20};S.power=20;S.rooms=[[6,4]];S.wires=[];const W=await import('/js/world.js');W.remap();W.relayout();S.power=20;S.core=20;S.off.lab=0;M.P.x=W.LAB.x+10;M.P.y=W.LAB.y+18;M.P.path=[];M.P.queue=[];M.P.cur=null;U.panel('tech')`); await sleep(100);
+  const T = `const R=await import('/js/tree.js'),l=R.layout(),ids=Object.keys(D.TECH);`;
+  ok('every project has a place of its own', await ev(T + `return [ids.every(i=>l.at[i]),new Set(ids.map(i=>l.at[i].x+','+l.at[i].y)).size===ids.length,document.querySelectorAll('.tn').length===ids.length]`), [true, true, true]);
+  ok('what a project needs is always to its left', await ev(T + `return ids.filter(i=>D.TECH[i][3].some(n=>l.at[n].x>=l.at[i].x))`), []);
+  ok('no line runs through another project', await ev(T + `const bad=[];for(const p of document.querySelectorAll('#tree path')){const n=p.getAttribute('d').match(/[\\d.]+/g).map(Number),[x0,y0,m,y1,x1]=n;for(const i of ids){const q=l.at[i],inX=(a,b)=>Math.max(a,q.x)<Math.min(b,q.x+50),inY=(a,b)=>Math.max(a,q.y)<Math.min(b,q.y+50);if((q.y<y0&&q.y+50>y0&&inX(x0,m))||(q.y<y1&&q.y+50>y1&&inX(m,x1))||(q.x<m&&q.x+50>m&&inY(Math.min(y0,y1),Math.max(y0,y1))))bad.push(i+' '+p.getAttribute('d'));}}return bad`), []);
+  ok('one line for each need', await ev(T + `return document.querySelectorAll('#tree path').length===ids.reduce((a,i)=>a+D.TECH[i][3].length,0)`));
+  ok('no line crosses a name', await ev(T + `const bad=[];for(const p of document.querySelectorAll('#tree path')){const [x0,y0,m,y1]=p.getAttribute('d').match(/[\\d.]+/g).map(Number);for(const i of ids){const q=l.at[i];if(Math.abs(m-q.x-25)<57&&y0!==y1&&Math.max(Math.min(y0,y1),q.y+54)<Math.min(Math.max(y0,y1),q.y+84))bad.push(i);}}return bad`), []);
+  ok('it opens with the chosen project in view', await ev(`const a=document.querySelector('.tn.sel').getBoundingClientRect(),b=document.querySelector('#treebox').getBoundingClientRect();return a.top>=b.top&&a.bottom<=b.bottom&&a.left>=b.left&&a.right<=b.right`));
+  const pop = () => ev(`const e=document.querySelector('#techinfo');return e.classList.contains('on')&&e.style.visibility!=='hidden'`);
+  const esc = () => cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape' });
+  // open every project in turn: the popup must stay inside the tree and never cover its project
+  const every = z => ev(`const R=await import('/js/tree.js'),bad=[],b=document.querySelector('#treebox').getBoundingClientRect();for(const id of Object.keys(D.TECH)){R.closePop();R.treeZoom(.01);R.treeZoom(${z});const n=document.querySelector('.tn[data-t="'+id+'"]');const c=n.getBoundingClientRect(),X=c.x+c.width/2,Y=c.y+c.height/2,top=document.elementFromPoint(X,Y);if(top&&n.contains(top)){for(const t of ['pointerdown','pointerup'])top.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:77,clientX:X,clientY:Y}));}else n.click();const p=document.querySelector('#techinfo').getBoundingClientRect(),q=document.querySelector('.tn.sel').getBoundingClientRect();
+    if(gm.tsel!==id||p.width<200||p.height<140||p.left<b.left||p.right>b.right||p.top<b.top||p.bottom>b.bottom)bad.push(id+' outside');if(q.left<b.left||q.right>b.right||q.top<b.top||q.bottom>b.bottom)bad.push(id+' not in view');if(p.left<q.right&&p.right>q.left&&p.top<q.bottom&&p.bottom>q.top)bad.push(id+' covered');}R.closePop();gm.tsel='beds';U.hud();return bad`);
+  const share = () => ev(`const t=document.querySelector('#treebox').getBoundingClientRect(),w=document.querySelector('#wrap').getBoundingClientRect();return t.width*t.height/w.width/w.height`);
+  ok('it opens as a tree only, over most of the screen', [await pop(), await share() > .85], [false, true]);
+  await shot('tree-start');
+  await ev(`(await import('/js/tree.js')).treeZoom(.01)`);
+  ok('choosing a project spends nothing', (await click('[data-t="grinder"]'), await ev(`return [gm.tsel,S.bag.sci1,S.res]`)), ['grinder', 20, null]);
+  ok('Escape closes the popup, not the window', (await esc(), [await pop(), await ev(`return U.isOn('tech')`)]), [false, true]);
+  ok('it tells what is missing on the way', (await click('[data-t="rtg"]'), await ev(`return [[...document.querySelectorAll('.tn.need')].map(n=>n.dataset.t).sort(),document.querySelector('#techinfo .go').disabled]`)), [['bat2', 'centrifuge', 'grinder', 'press'], true]);
+  await shot('tree-all');
+  await click('[data-pop="close"]'); ok('✕ closes it', await pop(), false); await click('.tn[data-t="rtg"]'); await click('.tn[data-t="rtg"]'); ok('so does choosing the same project again', await pop(), false);
+  ok('the popup never covers its project', [await every(1), await every(9)], [[], []]); await ev(`(await import('/js/tree.js')).treeZoom(.01)`); await click('.tn[data-t="rtg"]');
+  await click('#techinfo [data-t="bat2"]'); ok('a link in the details goes there', await ev(`return gm.tsel`), 'bat2');
+  await click('#techinfo .go'); ok('Research starts it and pays', await ev(`return [S.res.id,S.bag.sci1,document.querySelectorAll('.tn.busy').length]`), ['bat2', 15, 1]);
+  await ev(`for(let i=0;i<200;i++){S.power=20;M.sim(.05);}`); await sleep(80); await shot('tree-busy');
+  await ev(`for(let i=0;i<300;i++){S.power=20;M.sim(.05);}U.hud()`); ok('and it becomes known', await ev(`return [!!S.tech.bat2,document.querySelector('[data-t="bat2"]').classList.contains('done')]`), [true, true]);
+  ok('no packs: cannot start', await ev(`S.bag={};U.hud();document.querySelector('.tn[data-t="grinder"]').click();return document.querySelector('#techinfo .go').disabled`));
+  ok('dragging moves the tree and chooses nothing', await (async () => { await ev(`(await import('/js/tree.js')).treeZoom(9);(await import('/js/tree.js')).closePop();S.bag={sci1:9};U.hud()`); const a = await at('#treebox'), t0 = await ev(`return document.querySelector('#tree').style.transform`); await mouse('mousePressed', a); for (let i = 1; i < 6; i++) await mouse('mouseMoved', { x: a.x - i * 20, y: a.y - i * 12 }); await mouse('mouseReleased', { x: a.x - 100, y: a.y - 60 }); return ev(`return [document.querySelector('#tree').style.transform!==${JSON.stringify(t0)},gm.tsel]`); })(), [true, 'grinder']);
+  ok('the wheel zooms', await (async () => { const a = await at('#treebox'), t0 = await ev(`return document.querySelector('#tree').style.transform`); await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: a.x, y: a.y, deltaX: 0, deltaY: 100 }); await sleep(80); return await ev(`return document.querySelector('#tree').style.transform`) !== t0; })());
+  ok('the keyboard works too', await ev(`const n=document.querySelector('.tn[data-t="potato"]');n.focus();n.click();return gm.tsel`), 'potato');
+  await ev(`for(const i of Object.keys(D.TECH).slice(0,17))S.tech[i]=1;S.bag={sci1:9,sci2:9};(await import('/js/tree.js')).closePop();(await import('/js/tree.js')).treeZoom(.01);U.hud()`); await shot('tree-later');
+
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(200);
+  await ev(`S.tech={beds:1};S.bag={sci1:9};S.res=null;gm.tsel=null;U.panel('tech');if(!U.isOn('tech'))U.panel('tech')`); await sleep(120); await shot('phone-tree');
+  ok('phone: the tree fills the screen', [await pop(), await share() > .85], [false, true]);
+  ok('phone: the popup never covers its project', [await every(1), await every(2), await every(9)], [[], [], []]);
+  await ev(`const R=await import('/js/tree.js');R.treeZoom(.01);R.treeZoom(3);document.querySelector('.tn[data-t="brush"]').click()`); await shot('phone-tree-popup'); await tap('.tn[data-t="brush"]'); ok('phone: tapping it again closes the popup', await pop(), false);
+  ok('phone: tap a project, then Research', (await ev(`(await import('/js/tree.js')).treeZoom(.01)`), await tap('.tn.ready'), await sleep(50), await tap('#techinfo .go'), await ev(`return !!S.res`)));
+  ok('phone: the window fits', await ev(`const r=document.querySelector('#tech').getBoundingClientRect(),t=document.querySelector('#treebox').getBoundingClientRect();return [r.left>=0,r.right<=innerWidth,t.height>=200]`), [true, true, true]);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true }); await sleep(250); await ev(`S.res=null;S.bag={sci1:9};U.hud()`);
+  ok('phone on its side: tree fills it, popup fits', [await share() > .75, await every(1), await every(9)], [true, [], []]);
+  await ev(`document.querySelector('.tn[data-t="brush"]').click()`); await shot('phone-tree-side');
+  ok('no script errors', errors, []);
+} catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
+finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
+console.log(failed ? `${failed} failed` : 'all passed');
+process.exit(failed ? 1 : 0);

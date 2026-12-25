@@ -26,7 +26,7 @@ function slotsHTML(mode){let h=`<div class="mbox wide"><h1>${mode==='new'?'New g
 for(let i=1;i<=SLOTS;i++){const raw=slotRaw(i),f=info(i),cur=gm.slot===i;
 h+=`<div class="scard${raw?' full':''}${cur?' cur':''}"><b>Slot ${i}${cur?' <em>playing</em>':''}</b>`;
 if(!raw)h+=`<p class="dim">Empty</p><small>${mode==='new'?'Start a new farm here.':'Nothing saved here yet.'}</small>`;
-else if(f.bad)h+=`<p>Unreadable save</p><small>This slot cannot be loaded.</small>`;
+else if(f.bad)h+=f.old?`<p>Older version</p><small>From before local storage. It cannot be continued; start a new farm.</small>`:`<p>Unreadable save</p><small>This slot cannot be loaded.</small>`;
 else h+=`<p>${line(f)}</p><small>Last played ${when(f.last)}</small>`;
 h+=`<div class="acts">`;
 if(mode==='new')h+=!raw?`<button class="go" data-m="new:${i}">Start here</button>`:`<button class="go" data-m="${pend==='rep:'+i?'new':'rep'}:${i}">${pend==='rep:'+i?'Erase and start?':'Replace'}</button>`;

@@ -9,27 +9,28 @@ export const gm = {
   sayT: -9,
   sayTx: '',
   hand: null,
-  storeCat: 'all',
   lay: null,
   intro: 0,
   stepT: 0,
-  NODES: [],
-  BQ: {x:0,y:64,w:1,h:1},
-  block: undefined,
+  BQ: {x:0,y:0,w:1,h:1},
+  OV: new Map(), // what was built on the path grid, by region
+  gridV: 0,
+  oreV: 0,
+  seenV: 0,
+  ICE: new Set(), // mined ice that is growing back
   KM: new Map(),
   RM: new Set(),
   LK: undefined,
   LINK: new Set(['base']),
+  podNet: null, // the shelter's own network while no cable joins it to the rooms
+  B: { pace: 1, cut: false, off: false, use: 0, gen: 0 }, // how that network is doing
   NEW: null,
   wire: null,
   ptr: null,
-  noStore: false,
   NETS: [],
-  AREAS: [],
   rocks: [],
   shake: 0,
-  craters: [],
-  GP: [0,0,0],
+  START: [],
   HS: 0,
   lpM: undefined,
   lpS: undefined,
@@ -59,6 +60,7 @@ export const gm = {
   camX: 0,
   oxy: 90,
   warned: 0,
+  fade: 0, // seconds without air: the view turns black, and at GRACE the astronaut passes out
   cut: false,
   away: false,
   air: 1,
@@ -68,6 +70,8 @@ export const gm = {
   tOut: 0,
   arr: false,
   arrD: null,
+  toolD: null, // icon being dragged from the Build menu, or from the dev window (dev: 1)
+  anyplace: false, // the dev window is placing something: no need to stand inside the base
   hist: [],
   histT: 0,
   genNow: 0,
@@ -79,11 +83,15 @@ export const gm = {
   drillT: 0,
   net: 0,
   lampsOff: false,
+  pace: 1, // how fast powered things run: 1 is full speed, less when power is short
+  wants: {}, // what would be used at full speed; gm.draws is what is really used
   selR: null,
   wiltMsg: -99,
   owed: 0,
   genOn: false,
   curM: 'furnace',
+  st: 'base', // which printer, furnace and storage the open window belongs to: 'pod', 'ship', 'salv' or 'base'
+  crateId: null,
   dotT: 0,
   skyOff: 0,
   hudT: 0,
@@ -124,5 +132,6 @@ export const gm = {
   darkSig: '',
   darkWin: null,
   darkLit: null,
+  loose: new Set(), // cables that are stretched too far
 };
 

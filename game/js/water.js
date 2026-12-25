@@ -1,0 +1,30 @@
+// js/water.js - Little Moon Farm: water. Every tank holds its own, pipes join tanks and machines into one supply
+import { gm } from './state.js';
+import { up } from './data.js';
+import { ITEMS, obj, owned, tanks } from './world.js';
+
+export const tankCap=()=>[12,24,48][up('tank')];
+const placed=k=>ITEMS[k]?owned(k):!!obj(k);
+
+// everything a thing is piped to, itself included
+export function pipeline(id){if(!placed(id))return[];const l=[id];for(const k of l)for(const p of gm.S.pipes)if(p.includes(k)){const o=p[0]===k?p[1]:p[0];if(!l.includes(o)&&placed(o))l.push(o);}return l;}
+
+// a supply is a list of tank ids
+export const supplyOf=id=>{const all=tanks();return pipeline(id).filter(k=>all.includes(k));};
+export function supplies(){const l=[],seen=new Set();for(const t of tanks())if(!seen.has(t)){const s=supplyOf(t);s.forEach(k=>seen.add(k));l.push(s);}return l;}
+export const waterIn=s=>s.reduce((a,k)=>a+(gm.S.tankw[k]||0),0),capIn=s=>s.length*tankCap();
+export const waterText=s=>`${Math.floor(waterIn(s)+1e-6)}/${capIn(s)}`;
+export const fillOf=s=>s.length?Math.min(1,waterIn(s)/capIn(s)):0;
+export const hasRoom=(s,n)=>waterIn(s)+n<=capIn(s)+1e-6,hasWater=(s,n=1)=>s.length>0&&waterIn(s)>=n-1e-6;
+
+// joined tanks always stand at the same level
+const level=(s,v)=>s.forEach(k=>gm.S.tankw[k]=v/s.length);
+export const addWater=(s,n)=>level(s,Math.max(0,Math.min(capIn(s),waterIn(s)+n)));
+
+// beds have no pipes: they get water from the nearest tank that has some
+export function supplyNear(x,y){const d=k=>{const r=ITEMS[k]||obj(k);return Math.hypot(r.x+r.w/2-x,r.y+r.h/2-y);};for(const t of tanks().sort((a,b)=>d(a)-d(b))){const s=supplyOf(t);if(hasWater(s))return s;}return null;}
+
+// after building, piping or loading. Water of a tank that was picked up waits in gm.S.water for the next tank that is placed
+export function settleWater(){const w=gm.S.tankw??={},all=tanks(),cap=tankCap();for(const k in w)if(!all.includes(k)){gm.S.water+=w[k];delete w[k];}
+for(const k of all)if(w[k]===undefined){w[k]=Math.min(cap,gm.S.water);gm.S.water-=w[k];}
+for(const s of supplies())level(s,waterIn(s));}
