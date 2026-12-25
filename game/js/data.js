@@ -6,7 +6,7 @@ import { artOf, driveName, isDrive } from './digital.js';
 import { gm } from './state.js';
 import { PLOT, T, gxOf, gyOf, owned } from './world.js';
 import { piped, pod } from './sim.js';
-import { extra, printLink, wanted } from './mach-link.js';
+import { extra, linkState, printLink, wanted } from './mach-link.js';
 
 
 // ---------- data ----------
@@ -295,7 +295,7 @@ export const WHERE={lettuce:'Grow it in a bed and store it',potato:'Grow it in a
 
 export const recIcon=id=>ic(id==='beds'?'bed':id==='brush'?'gear':id);
 
-export function recState(r){const [id,,,c]=r,l=lvl(id),j=station().job;return l>=c.length?['done','Done']:!j&&wanted(station())?.id===id?['busy','Fetching']:j&&j.id===id?['busy',(j.n||1)>1?`Printing ${(j.done||0)+1}/${j.n}`:'Printing']:elsewhere(id,station())?['busy','Elsewhere']:canPay(c[l])?['ok','Ready']:['no','Missing'];}
+export function recState(r){const [id,,,c]=r,l=lvl(id),j=station().job;return l>=c.length?['done','Done']:!j&&wanted(station())?.id===id?['busy',linkState(printLink(station())).on?'Fetching':'Waiting']:j&&j.id===id?['busy',(j.n||1)>1?`Printing ${(j.done||0)+1}/${j.n}`:'Printing']:elsewhere(id,station())?['busy','Elsewhere']:canPay(c[l])?['ok','Ready']:['no','Missing'];}
 
 export const TAG={dlink:'Data link',dctrl:'Controller',drack:'Drive rack',dterm:'Terminal',din:'Import',dout:'Export',dcable:'Data cable',under:'Underground',hin:'Input',hout:'Output',wpass:'Wall pass',miner:'Ice rig',orerig:'Ore rig',wtank:'Water tank',o2gen:'O2 gen',press:'Press',centrifuge:'Centrifuge',furnace:'Furnace',grinder:'Grinder',beacon:'Beacon',wbeacon:'Wall beacon',printer:'Printer',solar2:'Big solar',bat2:'Big battery',rtg:'RTG',rtg2:'Big RTG',green:'Greenhouse',hangar:'Hangar',solar:'Solar',bat:'Battery',pole:'Pole',room:'Room'};
 

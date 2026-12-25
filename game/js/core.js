@@ -17,6 +17,9 @@ export function rectDist(r,x,y){return Math.hypot(Math.max(r.x-x,0,x-r.x-r.w),Ma
 let held=null;const letGo=()=>{held=null;};
 document.addEventListener('pointerdown',e=>{held=e.target.closest?.('button:not([data-cell])')||null;},true);
 for(const k of ['pointerup','pointercancel'])document.addEventListener(k,letGo,true);window.addEventListener('blur',letGo);
-export function setHTML(el,h){if(el._h===h||(held&&held.isConnected&&el.contains(held)))return;el._h=h;el.innerHTML=h;}
+export function setHTML(el,h){if(el._h===h||(held&&held.isConnected&&el.contains(held)))return;
+// a button that is drawn again keeps the keyboard focus
+const a=document.activeElement,f=a&&a!==el&&el.contains(a)?['data-x','data-make','data-stock','data-craft'].find(n=>a.hasAttribute(n)):null,v=f&&a.getAttribute(f);
+el._h=h;el.innerHTML=h;if(f)[...el.querySelectorAll(`[${f}]`)].find(b=>b.getAttribute(f)===v)?.focus({preventScroll:true});}
 
 export const mini=(v,c)=>`<span class="mini"><span style="width:${Math.round(clamp(v,0,1)*100)}%;background:${c}"></span></span>`;

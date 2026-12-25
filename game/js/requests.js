@@ -4,11 +4,11 @@
 // A free printer gets its share as an ordinary order (want in mach-link.js) with the number of the request in it, and so does
 // the print itself (job.ask). A request is over when none of these are left. What it makes always goes to the storage.
 import { gm } from './state.js';
-import { ITEMN, RECIPES, STK, canStore, fitN, known, up } from './data.js';
+import { BOX, ITEMN, RECIPES, STK, canStore, known, up, usedCells } from './data.js';
 import { obj } from './world.js';
 import { printRecipe } from './machines.js';
 import { netOf, online } from './datanet.js';
-import { lacks, noRoom, side } from './mach-link.js';
+import { noRoom, side } from './mach-link.js';
 import { sfx } from './audio.js';
 import { P } from './sim.js';
 import { float } from './ui.js';
@@ -26,18 +26,20 @@ export const hasPrinterOn = c => printers(c).length > 0;
 // prints of a request that are not finished yet
 export const leftOf = a => a.n + gm.S.mlinks.reduce((t, o) => t + (o.want?.ask === a.id ? o.want.n : 0), 0) + jobs().filter(j => j?.ask === a.id).length;
 
-// how many of k are in the storage and not needed for prints that were already asked for
-export function spare(c, k) {
-  let n = c.n[k] || 0;
-  for (const a of asksOn(c)) n -= (printRecipe(a.what)?.cost[k] || 0) * a.n;
-  for (const { o, m } of printers(c)) if (o.want) n -= Math.max(0, (printRecipe(o.want.id)?.cost[k] || 0) * o.want.n - (m.inv[k] || 0));
-  return Math.max(0, n);
+// what the prints that were asked for or ordered on this network still need from the storage: {item: number}
+export function outstanding(c) {
+  const l = {}, add = (id, n, inv) => { const q = n > 0 && printRecipe(id); if (q) for (const k in q.cost) l[k] = (l[k] || 0) + Math.max(0, q.cost[k] * n - (inv[k] || 0)); };
+  for (const a of asksOn(c)) add(a.what, a.n, {});
+  for (const o of gm.S.mlinks) if (o.want && netOf(o) === c) add(o.want.id, o.want.n, side(o)?.inv || {});
+  return l;
 }
+// how many of k are left for something new. l: the answer of outstanding(), for a list of many items
+export const spare = (c, k, l = outstanding(c)) => Math.max(0, (c.n[k] || 0) - (l[k] || 0));
 const busyOne = id => !STK[id] && (gm.S.asks.some(a => a.what === id) || gm.S.mlinks.some(o => o.want?.id === id) || [...jobs(), gm.S.sh.job].some(j => j?.id === id));
-export function mostOf(c, id) {
+export function mostOf(c, id, l = outstanding(c)) {
   const q = printRecipe(id);
   if (!q || busyOne(id)) return 0;
-  const n = Math.min(...Object.keys(q.cost).map(k => Math.floor(spare(c, k) / q.cost[k])));
+  const n = Math.min(...Object.keys(q.cost).map(k => Math.floor(spare(c, k, l) / q.cost[k])));
   return STK[id] ? n : Math.min(1, n);
 }
 // why this cannot be asked for now, or ''
@@ -59,9 +61,26 @@ export function dropAsk(id) {
   for (const o of gm.S.mlinks) if (o.want?.ask === id) delete o.want;
 }
 
+// the prints that a printer has not started go back to the request, for another printer
+export function requeue(o) {
+  const a = o.want?.ask && gm.S.asks.find(q => q.id === o.want.ask);
+  if (!a) return;
+  a.n += o.want.n;
+  delete o.want;
+}
+// is there room for everything one print needs, all at once? What waits to go back to the storage does not count
+function fitsAll({ o, m }, q) {
+  const l = { ...m.inv };
+  for (const k in o.got) if (!q.cost[k]) l[k] = Math.max(0, (l[k] || 0) - o.got[k]);
+  for (const k in q.cost) l[k] = Math.max(l[k] || 0, q.cost[k]);
+  return usedCells(l, m.box) <= BOX[m.box].n();
+}
+
 // ---------- once for every step of the simulation, before the printers start ----------
 export function runAsks() {
   if (!gm.S.asks.length) return;
+  // a printer that was put on another network gives its share back
+  for (const o of gm.S.mlinks) if (o.want?.ask) { const a = gm.S.asks.find(q => q.id === o.want.ask), t = a && obj(a.at); if (t && netOf(t) !== netOf(o)) requeue(o); }
   for (const a of [...gm.S.asks]) {
     if (!leftOf(a)) { finish(a); continue; }
     if (a.n < 1) continue;
@@ -69,7 +88,7 @@ export function runAsks() {
     if (!t || !q) { dropAsk(a.id); continue; }
     if (!online(c)) continue;
     // share what is left between the printers that are free; one that is stuck or full is passed over
-    const free = printers(c).filter(({ o, m }) => !m.s.job && !o.want && (m.s === gm.S || gm.LINK.has(o.on)) && !noRoom(m, q) && lacks(q, m.inv).every(k => fitN(k, m.box) > 0 || Object.keys(o.got).length));
+    const free = printers(c).filter(({ o, m }) => !m.s.job && !o.want && (m.s === gm.S || gm.LINK.has(o.on)) && !noRoom(m, q) && fitsAll({ o, m }, q));
     free.forEach(({ o }, i) => {
       const n = Math.ceil(a.n / (free.length - i));
       if (n < 1) return;
@@ -93,6 +112,13 @@ export function repairAsks(S) {
     .map(a => ({ id: a.id, what: a.what, n: STK[a.what] ? a.n : Math.min(1, a.n), of: a.of, s: count(a.s) ? Math.min(a.s, a.of) : 0, at: a.at }));
   const ok = (id, what) => S.asks.some(a => a.id === id && a.what === what);
   for (const a of S.asks) S.nid = Math.max(S.nid, a.id + 1);
-  for (const o of S.mlinks) if (o.want?.ask !== undefined && !ok(o.want.ask, o.want.id)) delete o.want.ask;
+  for (const o of S.mlinks) if (o.want?.ask !== undefined && !ok(o.want.ask, o.want.id)) delete o.want;
   for (const j of [S.job, ...S.objs.map(o => o.job)]) if (j && typeof j === 'object' && j.ask !== undefined && !ok(j.ask, j.id)) delete j.ask;
+  // no more prints than were asked for, and one of what you can have only one of
+  const all1 = [S.job, S.sh?.job, ...S.objs.map(o => o.job)].filter(Boolean), one = new Set([...all1.map(j => j.id), ...S.mlinks.map(o => o.want?.id)].filter(id => id && !STK[id]));
+  for (const a of S.asks) {
+    const given = S.mlinks.reduce((t, o) => t + (o.want?.ask === a.id ? o.want.n : 0), 0);
+    a.n = Math.min(a.n, Math.max(0, a.of - given - Math.max(a.s, all1.filter(j => j.ask === a.id).length)));
+    if (!STK[a.what] && a.n) { if (one.has(a.what)) a.n = 0; else one.add(a.what); }
+  }
 }

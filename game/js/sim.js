@@ -15,7 +15,7 @@ import { SORT_KW, beltItem, beltStep, isPiece, outFull, pieceOK, setPiece, smart
 import { openSorter } from './sorter.js';
 import { isPort, newRule } from './ports.js';
 import { runAsks } from './requests.js';
-import { checkGot, readyOrders, runLinks, wanted } from './mach-link.js';
+import { checkGot, printDone, readyOrders, runLinks, wanted } from './mach-link.js';
 
 
 // the starter shelter, and the link that makes it part of the base grid
@@ -101,7 +101,7 @@ export function airWhy(){return!owned('o2gen')?'Place an oxygen generator.':!tan
 
 function runMachine(id,s,dt){const M=MACH[id],k=busyWith(id,s);if(!k){if(!Object.values(s[M.in]).some(v=>v>0))s.prog[id]=0;return;}s.prog[id]=Math.min(1,(s.prog[id]||0)+dt/M.t);if(s.prog[id]>=1){if(outFull(s[M.out],M.make[k]))return;s.prog[id]=0;s[M.in][k]-=M.need||1;s[M.out][M.make[k]]=(s[M.out][M.make[k]]||0)+1;}}
 export function machines(dt){for(const id in MACH)runMachine(id,gm.S,dt);tickXMachines(dt);}
-function runPrint(s,at,dt){const j=s.job;if(!j||!at)return;const n=j.n||1;j.t-=dt;if(j.t>0)return;const r=RECIPES.find(a=>a[0]===j.id);if(!r){s.job=null;return;}const made=r[0]==='beds'?'bed':r[0];if(outFull(s.out,made,STK[r[0]]||1)){j.t=0;return;}s.out[made]=(s.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;j.done=(j.done||0)+1;if(j.done>=n)s.job=null;else j.t+=8;if(gm.started&&!gm.away&&!j.auto){sfx('buy');float(r[1]+' printed!'+(n>1?` (${j.done}/${n})`:''),at.x+10,at.y-8,'#ffe08a');}}
+function runPrint(s,at,dt){const j=s.job;if(!j||!at)return;const n=j.n||1;j.t-=dt;if(j.t>0)return;const r=RECIPES.find(a=>a[0]===j.id);if(!r){s.job=null;return;}const made=r[0]==='beds'?'bed':r[0];if(outFull(s.out,made,STK[r[0]]||1)){j.t=0;return;}s.out[made]=(s.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;printDone(s,j);j.done=(j.done||0)+1;if(j.done>=n)s.job=null;else j.t+=8;if(gm.started&&!gm.away&&!j.auto){sfx('buy');float(r[1]+' printed!'+(n>1?` (${j.done}/${n})`:''),at.x+10,at.y-8,'#ffe08a');}}
 
 
 export function logPower(dt){const v=[gm.useNow*60,(gm.genNow+pedalling())*60,gm.S.power/powerCap()*100];gm.S.pwa=gm.S.pwa||PW.map(()=>[0,0,0,0]);
