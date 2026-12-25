@@ -230,7 +230,6 @@ try {
   ok('a drive that does not exist is dropped', await fix(`d.bag['disk@9']=1;d.bag['disk@07']=1;rack.bays[2]=8`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 2]);
   ok('more than one of a drive becomes one', await fix(`chest.items['disk@2']=5`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 1]);
   ok('on a belt or in a printer: back to a crate', await fix(`delete chest.items['disk@2'];d.mat['disk@2']=1;d.bits['1,1']={k:'disk@2',p:0}`), [['1 bay0', '2 crate'], { 1: A, 2: W7 }, 3, 2]);
-  ok('in the rover: taken out', await fix(`d.rv={x:0,y:0,h:{'disk@1':1}}`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 1]);
   ok('a tier that is no text does not stop the farm from opening', await fix(`d.drives[1].tier={toString:'disk1'};d.salv=[null]`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 2]);
   ok('a counter that is too low goes up', await fix(`d.nextDrive=1`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 1]);
   ok('too much on a drive stays', await fix(`d.drives[1].items.ironbar=5000`), [['1 bay0', '2 chest'], { 1: { ironbar: 5000, ice: 2 }, 2: W7 }, 3, 0]);

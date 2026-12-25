@@ -129,14 +129,14 @@ export const LES=[
 ['screens','Base','wterm','Wall screen','The shop as a screen for any outer wall. It saves floor space and works just like the terminal.',['wterm','screens']],
 ['garage','Exploring','garage','Hangar and buggy','Place the hangar on open ground with Build and give it a cable. {Click|Tap} it with 8 iron plates, 4 copper ingots and 4 silicon wafers in your backpack to build the buggy. {Click|Tap} the buggy to climb in, then {click|tap} where to go. The map works too, for long trips. It has air on board and a trunk with 12 slots. You step out by yourself to mine or build. Park at a hangar to charge.',['garage']],
 ['buggyfar','Exploring','buggy','Far from home','A full battery lasts more than two minutes of driving, which is a very long way. The sun charges it a little. When it is empty it only crawls and gives no air, so turn back in time. The map shows where you left it. A hangar can bring it back for 30 coins, and a second hangar far out charges it there.',()=>!!gm.S.buggy],
-['hangar','Base','hangar','Rover bay','Snaps on like a room. With one, the rover drives faster and carries twice as much.',['hangar']],
+
 ['nice','Base','cat','Cozy things','They do nothing useful, and that is fine. Place them inside. {Click|Tap} the cat to pet it.',['cat','lights','rug']],
 ['crops','Farming','lettuce','Growing crops','{Click|Tap} a bed to plant the seed chosen in the bar, water it when the droplet shows, and harvest when it sparkles. {Drag|Swipe} over beds to do several.',['bed','beds'],1],
 ['wither','Farming','water','Withering','A plant is in trouble. It needs air, water and light. {Point at|Look at} the sign above it to see what is missing. Withered plants are lost.',()=>gm.S.plots.slice(0,beds()).some(p=>p.c&&p.w)],
 ['seeds','Farming','potato','New crops','You can grow a new crop. Pick its seed in the bar at the bottom, then plant. Seeds cost coins, and the harvest is worth more.',['potato','strawberry']],
 ['drip','Farming','drip','Drip irrigation','Print it and install it from Build. It waters every bed from the tank, so keep the ice coming. {Right-click|Press and hold} a bed to switch it off there.',['drip']],
 ['green','Farming','green','Greenhouse','Snaps on like a room. Beds inside it grow 50% faster by day.',['green']],
-['rover','Farming','rover','Rover','It harvests ripe crops and drives them to the landing pad. {Right-click|Press and hold} it to switch it off. The seed arm lets it replant too.',['rover','seeder']],
+
 ['research','Research','lab','Research','Print science packs, then open the station. The tree runs from left to right: a line shows what a project needs first. {Drag to look around, scroll to zoom and click|Drag to look around, pinch to zoom and tap} a project for its costs, then press Research. Glowing projects are ones you can pay for now. Research needs power.',['lab']],
 ['packs','Research','sci1','Science packs','Research uses the packs in your backpack, so bring them to the station. Each tier needs the tier before it too: field, tech, advanced, then deep space.',['sci1','sci2','sci3','sci4']],
 ['rocket','Trade','rocket','Your own rocket','The lander brought you here and has no fuel left. {Right-click|Press and hold} the lander and recycle it for parts. Then a landing pad calls a real rocket that lands on it and can trade with Earth.',()=>landerHere()===false],

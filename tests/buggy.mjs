@@ -73,7 +73,7 @@ try {
   const run = (s, stop = 'false') => ev(`${Bg}gm.started=true;let i=0;for(;i<${s}*30&&!(${stop});i++)M.update(1/30);return +(i/30).toFixed(1)`);
 
   await start();
-  ok('the project needs beacons and large batteries, and gates the hangar', await ev(`const a=D.known('garage');delete S.tech.garage;const b=D.known('garage');S.tech.garage=1;return [a,b,D.TECH.garage[3],D.TECH.garage[5],D.TECH.hangar[5]]`), [true, false, ['beacon', 'bat2'], 'Hangar', 'Rover bay']);
+  ok('the project needs beacons and large batteries, and gates the hangar', await ev(`const a=D.known('garage');delete S.tech.garage;const b=D.known('garage');S.tech.garage=1;return [a,b,D.TECH.garage[3],D.TECH.garage[5]]`), [true, false, ['beacon', 'bat2'], 'Hangar']);
   ok('a hangar stands outside, never in a room', await ev(`const r={k:'garage',w:48,h:16};return [W.fitsOut({...r,x:240,y:540}),W.fitsOut({...r,x:24+56*7,y:80+56*4+8})]`), [true, false]);
   await ev(`${Bg}M.addTask({k:'garage',o:S.objs.find(o=>o.k==='garage'),i:950})`); await run(10, `document.querySelector('#garage').classList.contains('on')`); await ev('U.hud()');
   ok('without parts it cannot be built', await ev(`return [document.querySelector('#garage').classList.contains('on'),document.querySelector('[data-x="bug:build"]').disabled]`), [true, true]);

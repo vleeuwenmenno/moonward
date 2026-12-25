@@ -74,7 +74,7 @@ if(!safe(id)||!S.drives[id]){tell('A rack pointed to a drive that does not exist
 const homes=[S.bag,...S.objs.filter(isChest).map(o=>o.items),...S.salv.map(c=>c.items)].filter(plain);
 for(const o of homes)for(const k in o)if(k.startsWith('disk@')){const id=isDrive(k)?driveId(k):0;if(o[k]===0||!S.drives[id]){if(o[k]!==0)tell('A drive that does not exist was taken out of your items.');delete o[k];}else if(owner.has(id)){twice(id);delete o[k];}else{owner.add(id);if(o[k]!==1){tell(`Drive #${id} was counted more than once.`);o[k]=1;}}}
 const stray=()=>tell('A data drive was somewhere it cannot be, and was taken out of there.');
-const boxes=[S,S.sh,S.rv,...S.objs].flatMap(o=>Object.values(o||{})).filter(o=>plain(o)&&!homes.includes(o)&&o!==S.drives&&o!==S.sh);
+const boxes=[S,S.sh,...S.objs].flatMap(o=>Object.values(o||{})).filter(o=>plain(o)&&!homes.includes(o)&&o!==S.drives&&o!==S.sh);
 for(const o of boxes)for(const k in o)if(k.startsWith('disk@')){if(o[k])stray();delete o[k];}
 for(const t in S.bits)if(String(S.bits[t]?.k).startsWith('disk@')){stray();delete S.bits[t];}
 if(String(S.crate).includes('disk@')){stray();S.crate=String(S.crate).split(',').filter(k=>!k.startsWith('disk@')).join(',')||0;}

@@ -1,4 +1,4 @@
-// Landing pad checks in headless Chromium: placing, moving, picking up, the rocket and rover at the new place, and where you wake up.
+// Landing pad checks in headless Chromium: placing, moving, picking up, the rocket at the new place, and where you wake up.
 // node tests/pad.mjs [screenshot folder]
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -108,7 +108,6 @@ try {
   ok('a launch with you aboard lets you out first', await base(out + padOn(232, 456) + `M.addTask({k:'ent',i:'ship'});S.bag={lettuce:1};run(20,()=>M.P.in);const a=M.P.in,n=S.hold.lettuce;S.go=1;run(3);return [a,n,M.P.in,gm.RK.s]`), ['ship', 1, null, 'up']);
   await look(276, 440); await sleep(150); await shot('pad-launch');
   ok('moving is refused while the rocket is away', await ev(`I.startMove('pad');return gm.arr`), false);
-  ok('the rover finds the new place', await base(out + padOn(232, 456) + `S.up.rover=1;S.auto=0;const V2=M.V;Object.assign(V2,{x:300,y:420,path:[],job:null,load:2,cargo:6,wait:0,h:{lettuce:2}});run(30,()=>S.pad);const d=Math.hypot(V2.x-286,V2.y-470);S.up.rover=0;return [S.pad,d<50]`), [6, true]);
 
   // picking up
   ok('picking up waits for an empty hold and crate', await base(out + padOn(232, 456) + `S.hold={lettuce:1};const a=U.deconWhy('pad');S.hold={};S.crate='boots';const b=U.deconWhy('pad');S.crate=0;U.deconstruct('pad');return [a!=='',b!=='',S.up.pad,S.bag.pad,S.rocket,W.solidAt(280,470)]`), [true, true, 0, 1, 'gone', 0]);

@@ -8,7 +8,7 @@ import { HOME, ITEMS, PLOTS, applyPos, earthC, genWorld, geo, indoorB, indoors, 
 import { ask, askSlot, copySave, fresh, hostKey, fixText, merge, restorePlace, save, saveInfo, slotKey, SLOTS } from './save.js';
 import { showMenu, leaveToMenu } from './menu.js';
 import { pauseOn, pauseOff, pauseBack, pauseQuit } from './pause.js';
-import { CAT, P, V, addTask, buy, catchUp, craft, nodeLeft, resetActors, rigText, trouble, update } from './sim.js';
+import { CAT, P, addTask, buy, catchUp, craft, nodeLeft, resetActors, rigText, trouble, update } from './sim.js';
 import { drawMap, seenAt, wireMap } from './map.js';
 import { closePop, wireTree } from './tree.js';
 import { node } from './terrain.js';
@@ -79,7 +79,7 @@ document.addEventListener('pointermove',e=>{const d=gm.toolD;if(!d||d.dev||e.poi
 if(!d.moved){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<=8)return;d.moved=true;setHTML($('hand'),`<img alt="" src="${d.img}" style="width:44px;height:44px">`);$('hand').style.display='block';}
 if(!d.k||noGhost(d.k)||document.elementFromPoint(e.clientX,e.clientY)!==cv)return;
 toolEnd();if(placeAt(d.k,...pos(e)))holdGhost(e);});
-// things without a ghost (cables, belts, the rover) start when dropped on the ground
+// things without a ghost (cables, belts, the cat) start when dropped on the ground
 document.addEventListener('pointerup',e=>{const d=gm.toolD;if(!d||d.dev||e.pointerId!==d.id)return;toolEnd();if(d.moved&&document.elementFromPoint(e.clientX,e.clientY)===cv){const b=$('build').querySelector(d.sel);if(b)b.click();}});
 document.addEventListener('pointercancel',e=>{if(gm.toolD&&!gm.toolD.dev&&e.pointerId===gm.toolD.id)toolEnd();});
 document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')itemTip(e);});
@@ -176,7 +176,7 @@ window.addEventListener('pagehide',()=>{if(gm.started)save();});
 export function frame(n){let dt=Math.min((n-gm.lastF)/1000,.1);gm.lastF=n;if(gm.paused){dt=0;}else if(gm.started){if(dt>0)update(dt);gm.saveT+=dt;if(gm.saveT>(indoors(P.x,P.y)?10:4)){gm.saveT=0;save();}}else gm.clock+=dt;zoomStep(dt);if(!gm.paused){melterSound(dt);printerSound(dt);}drawMap(dt);if(!gm.mapOn||gm.mapLive)draw();gm.hudT+=dt;if(gm.hudT>.2){gm.hudT=0;hud();}requestAnimationFrame(frame);}
 
 placeNew();
-[P,V,CAT].forEach(unstick);
+[P,CAT].forEach(unstick);
 restorePlace();
 saveInfo();
 devStart();

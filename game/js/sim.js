@@ -1,8 +1,8 @@
-// js/sim.js - Little Moon Farm: the simulation: astronaut, rover, cat, farming, machines, power, rockets, belts
+// js/sim.js - Little Moon Farm: the simulation: astronaut, cat, farming, machines, power, rockets, belts
 import { addWater, hasRoom, hasWater, settleWater, supplyNear, supplyOf, waterIn, waterText } from './water.js';
 import { gm } from './state.js';
 import { $, clamp, cv, over, rectDist, rnd } from './core.js';
-import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, beds, busyWith, capOf, crateItems, daylight, fitN, genOf, hasHangar, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, o2Can, o2Rate, o2avg, station, setStation, powerCap, recipeName, rtgNow, seedCost, spr, sunOn, up, worn } from './data.js';
+import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, beds, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, o2Can, o2Rate, o2avg, station, setStation, powerCap, recipeName, rtgNow, seedCost, spr, sunOn, up, worn } from './data.js';
 import { sfx } from './audio.js';
 import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PLOT, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, blk, cableLen, clearNode, cross, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, regrow, rocketRect, solidAt, tanks} from './world.js';
 import { node } from './terrain.js';
@@ -49,7 +49,7 @@ function arrived(r){const d=rectDist(r,P.x,P.y);if(d<=24)return true;if(d<P.legD
 export function walk(e,dt,sp){let left=sp*dt;while(left>0&&e.path.length){const [x,y]=e.path[0],dx=x-e.x,dy=y-e.y,d=Math.hypot(dx,dy);if(Math.abs(dx)>1)e.dir=dx>0?1:-1;if(d<=left){e.x=x;e.y=y;e.path.shift();left-=d;}else{e.x+=dx/d*left;e.y+=dy/d*left;left=0;}}return !e.path.length;}
 
 // ---------- game state ----------
-export const P={x:140,y:180,dir:1,path:[],queue:[],cur:null,act:0,need:0,legD:1e9,step:0,anim:0,suit:0,lock:null},V={x:212,y:148,dir:-1,path:[],job:null,cargo:0,load:0,wait:1},CAT={x:148,y:180,dir:1,path:[],wait:3,love:0};
+export const P={x:140,y:180,dir:1,path:[],queue:[],cur:null,act:0,need:0,legD:1e9,step:0,anim:0,suit:0,lock:null},CAT={x:148,y:180,dir:1,path:[],wait:3,love:0};
 
 export function puff(x,y,c,n=6,vy=-12){for(let i=0;i<n;i++)gm.parts.push({x,y,vx:rnd(-13,13),vy:rnd(vy,vy/3),l:rnd(.4,.9),c});if(gm.parts.length>250)gm.parts.splice(0,60);}
 
@@ -122,7 +122,7 @@ function shelterStep(dt,rigs,pending,buggy){const n=gm.podNet;if(!n)return dt*gm
 const use=(pending||sh.job&&sh.job.t>0?1.2:0)+(busyWith('furnace',sh)&&!(sh.prog.furnace>=1)?MACH.furnace.kw/60:0)+rigs+buggy;
 B.pace=paceFor(f.e,f.gen,use,dt,B.cut);B.cut=B.pace<=0;B.use=use*B.pace;B.gen=f.gen;const e=clamp(f.e+(f.gen-B.use)*dt,0,f.cap);for(const o of n.map(obj))if(o&&stores(o))o.e=e*capOf(o)/f.cap;B.off=B.cut||e<=0;return B.off?0:dt*B.pace;}
 
-export function sim(dt){gm.S.t+=dt;const dl=daylight();const n=beds(),d={lamps:0,melt:0,drip:0,rover:0,print:0};let lit=0;
+export function sim(dt){gm.S.t+=dt;const dl=daylight();const n=beds(),d={lamps:0,melt:0,drip:0,print:0};let lit=0;
 for(let i=0;i<n;i++){const p=gm.S.plots[i];if(p.c&&p.g<1&&p.m>0&&dl<1&&mode(p.l??1)){d.lamps+=.07*(1-dl);lit++;}if(owned('p'+i)&&up('drip')&&mode(p.d??1))d.drip+=.01;}
 // Include ready printers in demand before deciding speed. Only pay once their network can run.
 const pending=[],shLoop=gm.S.sh.loop&&pod()&&readyLoop(gm.S.sh);
@@ -130,7 +130,7 @@ checkGot();runKeeps(dt);runAsks();const orders=readyOrders();pending.push(...ord
 if(gm.S.loop&&owned('print')&&!wanted(gm.S)){const q=readyLoop(gm.S);if(q)pending.push([gm.S,q]);}
 if(shLoop&&!gm.podNet)pending.push([gm.S.sh,shLoop]);
 for(const o of gm.S.objs)if(o.k==='xprinter'&&o.loop&&!wanted(o)&&gm.LINK.has('g'+o.id)){ensureX(o);const q=readyLoop(o);if(q)pending.push([o,q]);}
-if(up('rover')&&live('rover'))d.rover=.08;const rigs=rigsDigging(),mining=rigs.filter(o=>gm.LINK.has('g'+o.id));const rigKW=l=>l.reduce((a,o)=>a+RIG[o.k].kw,0)/60;if(mining.length)d.miner=rigKW(mining);if(!gm.away)d.room=lightUse();const works=q=>!(q>=1);d.print=1.2*(printJobs().length+pending.length); // finished work that waits for room uses no power
+const rigs=rigsDigging(),mining=rigs.filter(o=>gm.LINK.has('g'+o.id));const rigKW=l=>l.reduce((a,o)=>a+RIG[o.k].kw,0)/60;if(mining.length)d.miner=rigKW(mining);if(!gm.away)d.room=lightUse();const works=q=>!(q>=1);d.print=1.2*(printJobs().length+pending.length); // finished work that waits for room uses no power
 for(const id in MACH)if(busyWith(id)&&works(gm.S.prog[id]))d[id]=MACH[id].kw/60;if(!gm.podNet&&busyWith('furnace',gm.S.sh)&&works(gm.S.sh.prog.furnace))d.furnace=(d.furnace||0)+MACH.furnace.kw/60;for(const o of gm.S.objs)if(isXMach(o)&&gm.LINK.has('g'+o.id)&&o.k!=='xprinter'&&busyX(o)&&works(o.prog)){const b=xBase(o.k);d[b]=(d[b]||0)+XDEFS[o.k].kw/60;}if(gm.S.res)d.lab=.25;{let n=0;for(const k in gm.S.hat)if(smartAt(k))n++;if(n)d.sort=n*SORT_KW/60;}{const n=dataDemand().kw;if(n)d.data=n/60;}
 const melting=piped('melt','wtank')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt');if(melting)d.melt=.1;sunCharge(dt);const bug=chargeNeed(),bugKW=bug?bug.kw/60:0,bugBase=bug&&gm.LINK.has(bug.id),bugPod=bug&&!!gm.podNet&&gm.podNet.includes(bug.id);if(bugBase)d.buggy=bugKW;
 const use=Object.values(d).reduce((a,b)=>a+b,0),ls=gm.away?0:lifeUse()+(gm.genOn?O2KW/60:0);gm.litBeds=lit;
@@ -158,10 +158,10 @@ export function plantAt(i,k){const p=gm.S.plots[i],c=seedCost(k);if(gm.S.cr<c)re
 
 export function reap(i){const p=gm.S.plots[i],k=p.c;p.c=null;p.g=0;p.m=0;gm.S.st.harvest++;return k;}
 
-export function catchUp(sec){sec=Math.min(sec,28800);gm.away=true;const c0=gm.S.cr,h0=gm.S.st.harvest;let rt=0,dark=0;for(let s=0;s<sec;s++){const on=sim(1);if(!on)dark++;rt+=on?gm.pace:0;if(up('rover')&&live('rover')&&on&&rt>=8){for(let i=0;i<beds();i++){const p=gm.S.plots[i];if(p.c&&p.g>=1){const k=reap(i);gm.S.cr+=CROPS[k].sell;gm.S.st.sold++;if(up('seeder'))plantAt(i,k);rt=0;break;}}}}
+export function catchUp(sec){sec=Math.min(sec,28800);gm.away=true;const c0=gm.S.cr;let dark=0;for(let s=0;s<sec;s++){const on=sim(1);if(!on)dark++;}
 gm.away=false;let got='';if((gm.S.go&&gm.S.pad)||gm.S.flying||gm.S.buy){gm.S.cr+=gm.S.flying;if(gm.S.go){gm.S.cr+=gm.S.pad;gm.S.pad=0;if(gm.S.hold.lettuce)gm.S.ship++;gm.S.hold={};}gm.S.go=0;gm.S.flying=0;gm.RK={s:'idle',t:0};if(gm.S.buy)got=deliver();}
 const pl=gm.S.plots.slice(0,beds()),ripe=pl.filter(p=>p.c&&p.g>=1).length,dry=pl.filter(p=>p.c&&p.g<1&&p.m<=0).length,empty=pl.filter((p,i)=>!p.c&&!p.x&&owned('p'+i)).length,l=[];const dcr=Math.round(gm.S.cr-c0);
-if(got)l.push(`Your order arrived: ${got}.`);if(gm.S.st.harvest>h0)l.push(`The rover harvested ${gm.S.st.harvest-h0} crops.`);if(dcr)l.push(`Your balance changed by ${dcr>0?'+':''}${dcr} credits.`);if(ripe)l.push(`${ripe} ${ripe===1?'bed is':'beds are'} ready to harvest.`);if(dry)l.push(`${dry} ${dry===1?'bed is':'beds are'} waiting for water.`);if(empty)l.push(`${empty} ${empty===1?'bed is':'beds are'} empty.`);if(dark>60)l.push(`The lamps rested for ${Math.round(dark/60)} minutes without power.`);return l;}
+if(got)l.push(`Your order arrived: ${got}.`);if(dcr)l.push(`Your balance changed by ${dcr>0?'+':''}${dcr} credits.`);if(ripe)l.push(`${ripe} ${ripe===1?'bed is':'beds are'} ready to harvest.`);if(dry)l.push(`${dry} ${dry===1?'bed is':'beds are'} waiting for water.`);if(empty)l.push(`${empty} ${empty===1?'bed is':'beds are'} empty.`);if(dark>60)l.push(`The lamps rested for ${Math.round(dark/60)} minutes without power.`);return l;}
 
 export function addTask(t){gm.panned=false;if(P.queue.length>30)return;if([P.cur,...P.queue].some(q=>q&&q.k===t.k&&q.i===t.i&&t.k!=='go'))return;P.queue.push(t);sfx('tap');}
 
@@ -202,7 +202,7 @@ if(t.k==='data'){if(!gm.S.objs.includes(t.o)||rectDist(t.o,P.x,P.y)>18){no('Cann
 if(t.k==='chest'){if(!gm.S.objs.includes(t.o)||rectDist(t.o,P.x,P.y)>18){no('Cannot reach chest');return;}if(isOn('chest'))panel(null);bindChest(t.o);panel('chest');return;}
 if(t.k==='salv'){if(!gm.S.salv.includes(t.o)||rectDist(t.o,P.x,P.y)>20){no('Cannot reach the crate');return;}if(isOn('store'))panel(null);setStation('salv');gm.crateId=t.o.id;panel('store');return;}
 if(t.k==='ent'){if(t.i==='pod'&&!pod())return;const inside=P.in===t.i;P.in=t.i;if(!inside)sfx('door');if(t.i==='pod'){if(inside){if(!isOn('pod'))panel('pod');}else{panel(null);gm.S.did.podin=1;}}else{gm.S.did.ship=1;if(landerHere()){setStation('ship');if(!isOn('store'))panel('store');}else{loadPad(x,y);if(!isOn('rocket'))panel('rocket');}}save();hud();return;}
-if(t.k==='use'){if(t.id==='rover'&&!near('rover'))P.queue.unshift(t);else use(t.id,t.cmd);return;}
+if(t.k==='use'){use(t.id,t.cmd);return;}
 if(t.k==='plot'){const p=gm.S.plots[t.i];if(p.x){p.x=null;sfx('plant');puff(x,y+6,'#8a6a3f',12,-20);float('Bed cleared',x,y-4,'#e8cfa0');}else if(!p.c){const c=seedCost(gm.S.seed);if(plantAt(t.i,gm.S.seed)){spend(c,x,y+8);sfx('plant');puff(x,y+7,'#6b4934',7);}}else if(p.g>=1){const k=reap(t.i);gm.S.bag[k]=(gm.S.bag[k]||0)+1;sfx('pick');puff(x,y+3,'#86cf62',9,-24);float('+1 '+CROPS[k].n,x,y-4,'#c9f29b');}else if(supplyNear(PLOT(t.i).x,PLOT(t.i).y)){addWater(supplyNear(PLOT(t.i).x,PLOT(t.i).y),-1);p.m=1;gm.S.st.water++;sfx('water');puff(x,y+2,'#8fdcf2',12,-17);}}
 
 if(t.k==='ore'){const n=node(t.i),k=n&&n.k,l=leftOf(n);
@@ -259,8 +259,8 @@ const one=disks.length===1,where=!disks.length?[]:[left?`Your data drive${one?' 
 const at=wakeAt(),o=pod();if(at==='bed'){P.x=COT.x+COT.w/2;P.y=COT.y-6;}else if(at==='pod'){P.x=o.x+22;P.y=o.y+o.h;P.in='pod';}else if(at==='ship'){P.x=108;P.y=196;P.in='ship';}else if(at==='pad'){P.x=padX();P.y=padY(180);if(gm.S.rocket==='pad'&&gm.RK.s==='idle')P.in='ship';}else[P.x,P.y]=inCell();unstick(P);gm.oxy=airMax();gm.warned=0;P.suit=P.in||at!=='pad'&&gm.S.air>=.5?0:4;gm.panned=false;gm.camX=camT();gm.camY=camTY();save();gm.started=false;
 modal('You ran out of air',[`You wake up ${{bed:'in your own bed',pod:'in the shelter',ship:'in the lander',pad:P.in?'in your rocket':'beside the landing pad',base:'on the floor of your base'}[at]}. The rescue cost ${c} credits${n?' and everything in your backpack':''}.`,...where,gm.S.air<.5&&(at==='bed'||at==='base')?'The base has no air either. Check the power and the oxygen generator.':'Your suit is full again.'],'Get up');}
 
-export function doors(dt){const near=(e,a)=>Math.abs(along(e.x,e.y)-a)<19&&cross(e.x,e.y)<17,rv=up('rover')&&!P.lock;
-const a=!gm.S.lockOff&&!P.lock&&((near(P,-5)&&(P.suit<4||gm.S.air<.5))||(rv&&near(V,-5)))?1:0,b=!gm.S.lockOff&&!P.lock&&((near(P,25)&&P.suit===4)||(rv&&near(V,25)))?1:0;
+export function doors(dt){const near=(e,a)=>Math.abs(along(e.x,e.y)-a)<19&&cross(e.x,e.y)<17;
+const a=!gm.S.lockOff&&!P.lock&&((near(P,-5)&&(P.suit<4||gm.S.air<.5)))?1:0,b=!gm.S.lockOff&&!P.lock&&((near(P,25)&&P.suit===4))?1:0;
 if(a!==gm.tIn||b!==gm.tOut)sfx('door');gm.tIn=a;gm.tOut=b;gm.dIn+=clamp(a-gm.dIn,-dt*5,dt*5);gm.dOut+=clamp(b-gm.dOut,-dt*5,dt*5);
 if(gm.AC){const m=P.suit===4,far=1-.8*Math.min(1,gm.fade/GRACE);gm.lpM.frequency.setTargetAtTime((m?1900:2300)*far,gm.AC.currentTime,.25);gm.lpS.frequency.setTargetAtTime((m?1900:12000)*far,gm.AC.currentTime,.2);}}
 
@@ -277,10 +277,6 @@ else if(P.need>=0||arrived(rectOf(P.cur))){if(P.need<0){P.need=begin(P.cur);cons
 if(P.cur.k==='bike'){gm.S.power=Math.min(powerCap(),gm.S.power+PEDAL*dt);if((P.act/.3|0)>(a/.3|0))sfx('pedal');}
 if(P.cur.k==='solar'&&(P.act/.3|0)>(a/.3|0)){sfx('brush');const r=rectOf(P.cur);puff(r.x+rnd(3,22),r.y+7,'#cfc8dc',4);}
 if(P.act>=P.need){const t=P.cur;P.cur=null;finish(t);}}}}
-// rover
-if(up('rover')&&!gm.lampsOff&&live('rover')&&gm.menuId!=='rover'&&!(P.cur&&P.cur.id==='rover')){const hold=P.lock&&!inLock(V.x,V.y)&&Math.hypot(V.x-gm.LK.ex,V.y-gm.LK.ey)<44;if(hold){}else if(V.path.length)walk(V,dt*gm.pace,hasHangar()?57:38);else if(V.wait>0)V.wait-=dt;else if(V.job){const j=V.job;V.job=null;V.wait=.5;if(j.k==='plot'){const p=gm.S.plots[j.i];if(p.c&&p.g>=1){const k=reap(j.i);V.cargo+=CROPS[k].sell;V.load++;V.h=V.h||{};V.h[k]=(V.h[k]||0)+1;const r=PLOT(j.i);puff(r.x+12,r.y+3,'#86cf62',6,-20);if(up('seeder')){const c=seedCost(k);if(plantAt(j.i,k))spend(c,r.x+12,r.y+8);}}}else{gm.S.pad+=V.cargo;for(const k in V.h)gm.S.hold[k]=(gm.S.hold[k]||0)+V.h[k];V.h={};if(gm.S.auto)gm.S.go=1;gm.S.st.sold+=V.load;V.cargo=0;V.load=0;puff(padX(),padY(158),'#cfc8dc',6);}}
-else{let bi=-1,bd=1e9;if(V.load<(hasHangar()?16:8))for(let i=0;i<beds();i++){const p=gm.S.plots[i];if(p.c&&p.g>=1){const r=PLOT(i),d=Math.hypot(r.x-V.x,r.y-V.y);if(d<bd){bd=d;bi=i;}}}
-if(bi>=0)V.job={k:'plot',i:bi};else if(V.load&&up('pad'))V.job={k:'pad'};if(V.job){V.path=path(V.x,V.y,rectOf(V.job));V.wait=.4;}else V.wait=1;}}
 // cat
 if(up('cat')&&gm.S.rooms.length){CAT.love=Math.max(0,CAT.love-dt);if(CAT.path.length)walk(CAT,dt,17);else if((CAT.wait-=dt)<0){CAT.wait=rnd(9,26);const rm=gm.S.rooms[Math.random()*gm.S.rooms.length|0],spot=[BX+rm[0]*T+rnd(10,46),BY+rm[1]*T+rnd(10,46)];CAT.path=path(CAT.x,CAT.y,{x:spot[0],y:spot[1],w:1,h:1});}}
 // rocket
@@ -324,7 +320,7 @@ if(gm.intro>=6){gm.S.landed=1;gm.S.blasted=1;P.x=108;P.y=155;relayout();float('T
 
 export const PEDAL=.2,pedalling=()=>riding()?PEDAL:0;
 
-export function forecast(){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,beds0=gm.S.plots.slice(0,beds()).filter(p=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).length,fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.lab||0)+(d.drip||0)+(d.rover||0)+(d.data||0),step=2;let melt=gm.S.ice*4;const prints=printJobs().map(j=>jobLeft(j));
+export function forecast(){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,beds0=gm.S.plots.slice(0,beds()).filter(p=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).length,fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.lab||0)+(d.drip||0)+(d.data||0),step=2;let melt=gm.S.ice*4;const prints=printJobs().map(j=>jobLeft(j));
 let e=gm.S.power,off=null,stopped=gm.cut;
 for(let t=0;t<CYCLE;t+=step){const dl=daylight(gm.S.t+t),gen=suns*sunOn(dl)+rt,use=fixed+beds0*.07*(1-dl)+(melt>0?d.melt||0:0)+1.2*prints.filter(s=>s>0).length;
 const air=lifeUse()+o2avg(),f=paceFor(e,gen-air,use,step,stopped);stopped=f<=0;if(f<.99&&off===null)off=t;melt-=step*f;prints.forEach((s,i)=>{prints[i]=s-step*f;});
@@ -361,13 +357,13 @@ for(let i=order.length-1;i>0;i--){const id=order[i],[p,w]=up[id],f=inj[id];inj[p
 export function powerWatch(){traceFlow();gm.FC=forecast();const soon=gm.net+pedalling()<0&&!gm.lampsOff&&gm.FC.off!==null&&gm.FC.off<60;
 if(soon&&!gm.powWarned&&gm.started){gm.powWarned=true;float('Low on power: machines slow down soon',P.x,P.y-30,'#ffc2b0');sfx('no');}else if(gm.FC.off===null||gm.FC.off>90)gm.powWarned=false;}
 
-export function buy(id){const i=shopItem(id),l=up(id);if(!i||l>=i[3].length||gm.S.cr<i[3][l]||(id==='seeder'&&!up('rover'))||(id==='printer'&&(gm.S.ship<2||hasPrinter())))return;
+export function buy(id){const i=shopItem(id),l=up(id);if(!i||l>=i[3].length||gm.S.cr<i[3][l]||(id==='printer'&&(gm.S.ship<2||hasPrinter())))return;
 if(FURNI[id]&&made(id)){no('You already have one in your items');return;}
 if(gm.RK.s!=='idle'||gm.S.buy){sfx('no');return;}
 gm.S.cr-=i[3][l];gm.S.buy=id;gm.S.go=1;gm.RK.t=0;spend(i[3][l],padX(),padY(140));float('Coins to the rocket!',P.x,P.y-26,'#ffe08a');save();hud();}
 
 export function resetActors(){if(!pod()&&!gm.S.rooms.length&&landerHere()&&!made('shelter'))gm.S.cargo.shelter=1; // it could be lost for good by running out of air: a farm without one gets it back in the lander
-gm.DG={of:new Map(),comps:[]};genWorld();remap();gm.LK=geo(gm.S.lock);gm.HELD=null;gm.B={pace:1,cut:false,off:false,use:0,gen:0};relink();gm.NEW=null;gm.wire=null;gm.warned=0;gm.cut=false;P.x=108;P.y=198;P.in=null;gm.intro=0;gm.stepT=0;P.path=[];P.queue=[];P.cur=null;V.x=212;V.y=148;CAT.x=148;CAT.y=180;V.path=[];V.job=null;V.cargo=V.load=0;V.h={};CAT.path=[];gm.RK={s:'idle',t:0};gm.xmId=null;gm.st='base';gm.hand=null;gm.parts=[];gm.smoke=[];gm.rocks=[];gm.shake=0;gm.panned=false;gm.camX=camT();gm.zT=gm.S.zm||1;size();gm.camX=camT();gm.camY=camTY();gm.oxy=airMax();gm.fade=0;gm.arr=false;relinkData();hideCtx();cv.style.cursor='pointer';P.suit=0;P.lock=null;gm.air=1;gm.arrD=null;applyPos();placeNew();[P,V,CAT].forEach(unstick);restorePlace();gm.crateId=null;gm.chestId=null;gm.devId=null;gm.bayPick=null;gm.bayD=null;gm.blankAsk=null;settle();}
+gm.DG={of:new Map(),comps:[]};genWorld();remap();gm.LK=geo(gm.S.lock);gm.HELD=null;gm.B={pace:1,cut:false,off:false,use:0,gen:0};relink();gm.NEW=null;gm.wire=null;gm.warned=0;gm.cut=false;P.x=108;P.y=198;P.in=null;gm.intro=0;gm.stepT=0;P.path=[];P.queue=[];P.cur=null;CAT.x=148;CAT.y=180;CAT.path=[];gm.RK={s:'idle',t:0};gm.xmId=null;gm.st='base';gm.hand=null;gm.parts=[];gm.smoke=[];gm.rocks=[];gm.shake=0;gm.panned=false;gm.camX=camT();gm.zT=gm.S.zm||1;size();gm.camX=camT();gm.camY=camTY();gm.oxy=airMax();gm.fade=0;gm.arr=false;relinkData();hideCtx();cv.style.cursor='pointer';P.suit=0;P.lock=null;gm.air=1;gm.arrD=null;applyPos();placeNew();[P,CAT].forEach(unstick);restorePlace();gm.crateId=null;gm.chestId=null;gm.devId=null;gm.bayPick=null;gm.bayD=null;gm.blankAsk=null;settle();}
 
 // ---------- ice rigs and belts ----------
 // the belt piece a rig drops its ice on: any piece touching it that does not point back into it

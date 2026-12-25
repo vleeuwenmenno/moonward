@@ -74,7 +74,6 @@ try {
   ok('the forecast agrees: slows down, air is safe', await base(print + `S.sh.job.n=5;S.power=20;M.sim(.05);const f=M.forecast();return [f.off>=8&&f.off<=20,f.dead]`), [true, null]);
 
   ok('machines waiting for room in the output use no power', await base(print + `S.sh.job=null;const f=obj(2,'xfurnace',432,320,{inv:{iron:9}}),p=obj(3,'xprinter',472,320,{out:{lettuce:512},job:{id:'cable',t:0,n:1,done:0}}),g=obj(4,'xfurnace',452,336,{inv:{iron:9},out:{ironbar:512},prog:1});W.relayout();S.power=3;gm.cut=false;M.sim(.05);const r=[gm.wants.print||0,+(gm.wants.furnace*60).toFixed(3),gm.pace>.8];g.out={};p.out={};M.sim(.05);return [...r,g.out,p.out]`), [0, 3, true, { ironbar: 1 }, { cable: 4 }]);
-  ok('away: the rover slows down too', await base(print + `S.sh.job.n=9;S.up.rover=1;S.sw.rover=1;S.off.p0=0;const pl=S.plots[0],keep={...pl};pl.c='lettuce';pl.g=1;S.power=3;gm.cut=false;const h=S.st.harvest;M.catchUp(8);const early=S.st.harvest-h;S.sh.job=null;S.power=20;pl.c='lettuce';pl.g=1;M.catchUp(9);const r=[early,S.st.harvest-h];Object.assign(pl,keep);S.up.rover=0;return r`), [0, 1]);
   ok('the forecast counts extra printers', await base(`S.objs=[];obj(2,'xprinter',432,320,{job:{id:'cable',t:8,n:1,done:0}});W.relayout();S.power=8;M.sim(.05);const f=M.forecast();return [f.off!==null&&f.off<=4,f.dead]`), [true, null]);
   ok('the forecast knows when a print is done', await base(`S.objs=[];obj(2,'xprinter',432,320,{job:{id:'cable',t:8,n:1,done:0}});W.relayout();S.power=20;M.sim(.05);return M.forecast().off`), null);
 

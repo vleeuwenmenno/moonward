@@ -3,7 +3,7 @@ import { gm } from './state.js';
 import { $, LIM, clamp, setHTML } from './core.js';
 import { ITEMN, MCOL, ORES, SPR, kindOf, spr, up } from './data.js';
 import { BX, BY, PADR, T, baseC, indoors, rocketRect, rocketDown } from './world.js';
-import { P, V, homeTime, leftOf } from './sim.js';
+import { P, homeTime, leftOf } from './sim.js';
 import { CH, RG, TERRAIN, mapTile, obsIn, region, stone, terrainAt } from './terrain.js';
 import { paintRelief } from './heightmap.js';
 import { camT, camTY, size, zlim } from './render.js';
@@ -20,7 +20,7 @@ export function seenAt(x,y){const rx=Math.floor(x/RG),ry=Math.floor(y/RG),k=rx+'
 export function reveal(e){const at=Math.floor(e.x/20)+','+Math.floor(e.y/20);if(owner===gm.S&&spot.get(e)===at)return;const dirty=new Set();for(let y=Math.floor((e.y-SIGHT[1])/CELL);y*CELL<e.y+SIGHT[1];y++)for(let x=Math.floor((e.x-SIGHT[0])/CELL);x*CELL<e.x+SIGHT[0];x++){if(Math.hypot((x*CELL+25-e.x)/SIGHT[0],(y*CELL+25-e.y)/SIGHT[1])>1)continue;
 const rx=Math.floor(x/8),ry=Math.floor(y/8),k=rx+','+ry;if(gm.S.seen[k]===1)continue;const b=sheet(k),m=1<<x-rx*8,j=y-ry*8;if(!(b[j]&m)){b[j]|=m;dirty.add(k);}}
 sheet('0,0');spot.set(e,at);for(const k of dirty){const b=sheet(k);gm.S.seen[k]=b.every(v=>v===255)?1:[...b].map(v=>v.toString(16).padStart(2,'0')).join('');}if(dirty.size)gm.seenV++;}
-export function look(){if(!gm.S.landed)return;reveal(P);if(up('rover'))reveal(V);}
+export function look(){if(!gm.S.landed)return;reveal(P);}
 
 // ---------- the map view ----------
 // The map is the game itself, seen from further away. z is screen pixels per world unit; x, y is the middle.

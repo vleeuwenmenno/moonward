@@ -195,7 +195,7 @@ S.bag={room:1};S.rooms=[];S.lockOff=1;W.relayout();M.P.x=-900;M.P.y=-1200;W.unst
   await ev(`A.mapZoom(6)`); v2 = await view(); p0 = await mapPoint(-60, 40);
   await mouse('mousePressed', p0); await mouse('mouseReleased', p0); await sleep(80); let t = await task();
   ok('clicking the map walks there and closes it', [!!t && (t.k !== 'go' || Math.abs(t.x - v2[0] + 60 / v2[2]) < 12), await ev(`return U.isOn('map')`)], [true, false]);
-  ok('the rover reveals land too', await ev(`S.up.rover=1;M.V.x=9000;M.V.y=9000;const a=A.seenAt(9000,9000);A.look();const b=A.seenAt(9000,9000);S.up.rover=0;M.V.x=212;M.V.y=148;return [a,b]`), [false, true]);
+  ok('a farm with a rover loads without it', await ev(`const d=JSON.parse(JSON.stringify(S));Object.assign(d.up,{rover:1,seeder:1});d.tech.rover=1;d.bag.rover=2;d.rooms=[[6,4],[7,4,'hangar']];d.res={id:'hangar',t:5};d.rv={x:1,y:1,cargo:9,load:2,h:{}};d.pad=1;const n=V.merge(d);return [n.up.rover,n.tech.rover,n.bag.rover,n.rooms,n.res,n.rv,n.pad].map(v=>v===undefined?0:v)`), [0, 0, 0, [[6, 4], [7, 4]], null, 0, 10]);
 
   // ---------- size and speed ----------
   const size = await ev(`const s0=JSON.stringify(S.seen).length;const e={x:0,y:0};let n=0;for(let r=1;r<=30;r++)for(let i=0;i<r*8;i++){const a=i/(r*8)*6.2832;e.x=Math.cos(a)*r*330;e.y=Math.sin(a)*r*330;A.reveal(e);n++;}for(let i=0;i<300;i++){const x=i*400-60000;R.draw();gm.camX=x;gm.camY=i*37;G.region(Math.floor(x/400),i%50);}return {steps:n,regionsSeen:Object.keys(S.seen).length,bytes:JSON.stringify(S.seen).length,save:JSON.stringify(S).length,regions:G.regions.size,chunks:G.chunks.size}`);

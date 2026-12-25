@@ -5,7 +5,7 @@ import { LIM, clamp, hit, over, rectDist, rnd } from './core.js';
 import { ITEMN, MCOL, RIGORE, RIGR, beds, capOf, coreCap, stores, daylight, dim, genOf, overlaps, powerCap, up } from './data.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
-import { CAT, P, V, links, path, pod, rectOf } from './sim.js';
+import { CAT, P, links, path, pod, rectOf } from './sim.js';
 import { paintBase, paintDark } from './render.js';
 import { float, give } from './ui.js';
 import { RG, area, homeOf, newTerrain, node, nodesIn, obsIn, region, remask } from './terrain.js';
@@ -151,7 +151,7 @@ export function unstick(e){if(!solidAt(e.x,e.y))return;const ins=indoors(e.x,e.y
 
 export function placeNew(){rebuild();paintBase();paintDark();for(const k of ['wtank','o2gen'])if(owned(k)&&!gm.S.pos[k]&&crowded(k))findSpot(k);rebuild();}
 
-export function relayout(){remap();pruneWall();relink();gm.LK=geo(gm.S.lock);rebuild();paintBase();paintDark();[P,V,CAT].forEach(unstick);P.path=P.cur?path(P.x,P.y,rectOf(P.cur)):[];if(V.job)V.path=path(V.x,V.y,rectOf(V.job));CAT.path=[];}
+export function relayout(){remap();pruneWall();relink();gm.LK=geo(gm.S.lock);rebuild();paintBase();paintDark();[P,CAT].forEach(unstick);P.path=P.cur?path(P.x,P.y,rectOf(P.cur)):[];CAT.path=[];}
 
 // power grid: whatever has a cable route to the base shares one pool
 export const CABLE=90;
@@ -180,7 +180,7 @@ export function tooLong(){return new Set(gm.S.wires.filter(w=>w.every(i=>i==='ba
 export function stretch(){const l=tooLong(),old=gm.loose;if(l.size!==old.size||[...l].some(w=>!old.has(w)))regrid(()=>{});}
 
 // what takes a cable, and what a cable from this spot could reach: [id, distance], nearest first
-export const plugs=o=>!isChest(o)&&!passive(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!['pad','room','green','hangar','hin','hout','wpass','split','merge','sort','fout','pmerge','under'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
+export const plugs=o=>!isChest(o)&&!passive(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!['pad','room','green','hin','hout','wpass','split','merge','sort','fout','pmerge','under'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
 export function reach(r,skip){const [x,y]=mid(r),l=gm.S.objs.filter(o=>'g'+o.id!==skip&&plugs(o)).map(o=>['g'+o.id,Math.hypot(mid(o)[0]-x,mid(o)[1]-y)]);if(gm.S.rooms.length){const q=wallPoint(x,y);l.push(['base',Math.hypot(q[0]-x,q[1]-y)]);}return l.filter(a=>a[1]<=CABLE).sort((a,b)=>a[1]-b[1]);}
 
 export function relink(){gm.loose=tooLong();gm.LINK=flood('base');for(const o of gm.S.objs)if(indoorB(o))gm.LINK.add('g'+o.id);gm.NETS=[];const seen=new Set(gm.LINK);for(const o of gm.S.objs){const i='g'+o.id;if(isChest(o)||passive(o)||seen.has(i))continue;const f=flood(i);f.forEach(x=>seen.add(x));gm.NETS.push([...f]);}const p=pod();gm.podNet=p&&gm.NETS.find(n=>n.includes('g'+p.id))||null;const h=held();if(gm.HELD!==h){gm.HELD=h;count();}settleWater();relinkData();}
@@ -233,7 +233,7 @@ export function spent(id){const a=id&&area(id);if(!a||a.ids.some(i=>!gm.S.cleare
 function aim(id,a){const o=rigOn(id);let c=null;for(let t=0;t<(o?120:40)&&!c;t++){const g0=Math.random()*6.283,d=o?34+Math.random()*18:Math.sqrt(Math.random())*a.r*1.8,x=(o?o.x+8:a.x)+Math.cos(g0)*d,y=(o?o.y+8:a.y)+Math.sin(g0)*d*.8;if(freeForOre(x,y,a,!!o))c=[x,y];}
 if(!c){if(!o)return null;c=[o.x+8,o.y+8];}const to=scatter(a,c[0],c[1],o);return a.ids.every((i,j)=>gm.S.cleared?.[i]||to[j][2])?null:{n:id,x:c[0],y:c[1],t:0,to};}
 function refill(a,r){const o=rigOn(a.id);if(r.to.some((p,j)=>!p[2]&&!gm.S.cleared?.[a.ids[j]]&&!freeForOre(p[0]+8,p[1]+6,a,!!o)))r.to=scatter(a,r.x,r.y,o); // something was built there while it was falling
-gm.S.fallen[a.id]=r.to.map(p=>p.slice(0,2));a.ids.forEach((i,j)=>{const n=node(i);[n.x,n.y]=r.to[j];if(gm.S.cleared?.[i]||r.to[j][2])return;delete gm.S.mined[i];n.dead=false;});delete gm.S.wait[a.id];gm.oreV++;remask(homeOf(node(a.ids[0])));[P,V,CAT].forEach(unstick);if(P.path.length&&P.cur)P.path=path(P.x,P.y,rectOf(P.cur));}
+gm.S.fallen[a.id]=r.to.map(p=>p.slice(0,2));a.ids.forEach((i,j)=>{const n=node(i);[n.x,n.y]=r.to[j];if(gm.S.cleared?.[i]||r.to[j][2])return;delete gm.S.mined[i];n.dead=false;});delete gm.S.wait[a.id];gm.oreV++;remask(homeOf(node(a.ids[0])));[P,CAT].forEach(unstick);if(P.path.length&&P.cur)P.path=path(P.x,P.y,rectOf(P.cur));}
 // the same while the game is closed, without anything to see or hear. One that was already falling comes down now
 export function meteorsAway(dt){for(const id in gm.S.wait){if((gm.S.wait[id]-=dt)>0)continue;const a=area(id),f=gm.rocks.find(q=>q.n===id),r=a&&(f||aim(id,a));if(f)gm.rocks=gm.rocks.filter(q=>q!==f);if(r)refill(a,r);else if(a)gm.S.wait[id]=60;else delete gm.S.wait[id];}}
 export function land(id){const a=area(id),r=gm.rocks.find(q=>q.n===id);if(!r)return;refill(a,r);
