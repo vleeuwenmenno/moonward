@@ -212,7 +212,7 @@ export const ORES=['iron','silicon','quartz','copper','titanium','uranium'],MATS
 export const atPod=()=>gm.st==='pod'&&!!pod(),station=()=>atPod()?gm.S.sh:gm.S,boxAt=b=>atPod()?{stock:'sh',out:'shout',furn:'shfurn',fout:'shfout'}[b]||b:b,setStation=s=>{if(gm.st!==s){gm.st=s;gm.hand=null;}};
 // things there can only be one of: print one at a time, on one printer at a time
 export const single=id=>!STK[id],elsewhere=(id,job)=>single(id)&&[gm.S.job,gm.S.sh.job,...gm.S.objs.map(o=>o.job)].some(j=>j&&j!==job&&j.id===id);
-export const canPay=c=>Object.keys(c).every(k=>(station().mat[k]||0)>=c[k]),pay=c=>{const m=station().mat;for(const k in c)m[k]=(m[k]||0)-c[k];},have=k=>(gm.S.mat[k]||0)+(gm.S.bag[k]||0)+(gm.S.sh.mat[k]||0);
+export const canPay=c=>Object.keys(c).every(k=>(station().mat[k]||0)>=c[k]),have=k=>(gm.S.mat[k]||0)+(gm.S.bag[k]||0)+(gm.S.sh.mat[k]||0);
 
 export const INST=['pad','drip','seeder','brush','cargo','hop2'],made=k=>[gm.S.out,gm.S.bag,gm.S.mat,gm.S.hop,gm.S.cargo,gm.S.sh.mat,gm.S.sh.out,...gm.S.objs.flatMap(o=>[o.items,o.inv,o.out]),...gm.S.salv.map(c=>c.items),...Object.values(gm.S.bits).map(b=>({[b.k]:1}))].reduce((a,b)=>a+(b&&b[k]||0),0);
 
@@ -226,6 +226,7 @@ beds:['Farming',1,2,[],'Print more garden beds','Garden beds'],potato:['Farming'
 drip:['Farming',2,3,['potato'],'Waters the beds for you','Drip irrigation'],strawberry:['Farming',2,5,['potato'],'A third crop, and Advanced packs','Strawberries'],
 green:['Farming',2,6,['strawberry'],'Beds grow 50% faster by day','Greenhouse'],rover:['Farming',2,8,['drip'],'Harvests and ships for you','Rover'],
 seeder:['Farming',3,5,['rover'],'The rover replants too','Seed arm'],
+autop:['Industry',2,6,['factory'],'Keep making the same item on any 3D printer','Nonstop printing'],
 factory:['Industry',2,8,['grinder'],'Build more furnaces, grinders, presses, centrifuges and printers','Production lines'],grinder:['Industry',1,3,[],'Sand and ore powder','Grinder'],press:['Industry',1,8,['grinder'],'Titanium alloy','Press'],
 centrifuge:['Industry',3,5,['press'],'Fuel, and Deep space packs','Centrifuge'],airtank:['Industry',1,3,[],'Twice the suit air','Air tank'],ipick:['Industry',1,3,[],'Mine twice as fast','Iron pick'],
 bike:['Power',1,2,[],'Pedal in an emergency','Exercise bike'],bat2:['Power',1,5,[],'Holds 200 kWh','Large battery'],solar2:['Power',1,6,[],'2.5x the power','Large solar'],

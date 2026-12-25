@@ -82,6 +82,7 @@ export const MI=[
 // id, group, icon, title, text, what brings it up (items, or a test); quiet ones wait in the handbook, as a mission teaches them
 export const LES=[
 ['walk','Basics','boots','Getting around','{Click|Tap} the ground to walk and {click|tap} things to use them. Jobs queue up. Drag the ground to look around, {scroll|pinch} to zoom. {Press Esc|Tap the ground} to stop.',()=>gm.S.stepped,1],
+['autop','Machines','printer','Nonstop printing','Pick a recipe you can make again, like Cable. {Click|Tap} Keep printing. Each print takes materials from this printer when it starts. It waits for supplies, power or room and starts again on its own. Turn it off to finish the current job, or press Cancel to get unused materials back.',()=>!!gm.S.tech.autop],
 ['factory','Machines','factory','Production lines','Research Production lines, then print extra furnaces, grinders, presses, centrifuges or 3D printers. Place them indoors with Build. Each has its own local {input and output|material and output boxes}; transfer manually or {right-click/Shift-click|tap and then tap a slot}. Printers need their recipe chosen and materials loaded locally. Pick up only after emptying.',()=>!!gm.S.tech.factory||gm.S.bag.xfurnace>0||gm.S.bag.xprinter>0],
 ['items','Basics','bag','Carrying things','{Drag items between slots, shift-click to send a stack, right-click to take half|Drag items between slots, or tap one and then a slot}. Stacks hold 8 in your backpack and 64 in storage.',()=>gm.S.did.ship,1],
 ['build','Basics','hammer','Placing and moving','Press Build, then {click|tap} what you carry or drag it onto the ground. Move it into place and press ✓. {Right-click|Press and hold} something to move it, pick it up or switch it.',()=>pod(),1],
@@ -174,7 +175,7 @@ const d=X!==x?(x>X?0:2):Y!==y?(y>Y?1:3):1;for(let i=-1;i<12;i++)row(i,i<3?7:i<4?
 const escH=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SEC={guide:'Step-by-step guides',rec:'Recipes',tech:'Research projects',mat:'Ores and parts',crop:'Crops',mis:'Missions'};
 const hOrder=()=>[SEC.guide,SEC_HOW,...[...new Set(LES.map(l=>l[1]))],SEC.rec,SEC.tech,SEC.mat,SEC.crop,SEC.mis];
-const TIC=i=>ic(i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i);
+const TIC=i=>ic(i==='autop'?'printer':i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i);
 const hCost=c=>`<div class="cost">${Object.keys(c).map(k=>`<span>${ic(k)}${c[k]} ${ITEMN[k]}</span>`).join('')}</div>`;
 const hNeed=id=>known(id)?'':recipeName(GATE[id]||id);
 const hPage=(e,open,tag,snip)=>`<details class="hp"${open?' open':''}><summary>${e.ic?e.ic+' ':''}${e.t}${e.sub?` <em>${e.sub}</em>`:''}${tag?` <small class="hsec">${tag}</small>`:''}${snip?`<span class="hsnip">${snip}</span>`:''}</summary>${e.h}</details>`;

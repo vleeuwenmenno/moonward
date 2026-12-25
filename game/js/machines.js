@@ -24,8 +24,18 @@ export const currentXM=()=>gm.S.objs.find(o=>o.id===gm.xmId&&isXMach(o));
 export const xInputBox=o=>inKey(o.id),xOutputBox=o=>outKey(o.id);
 export function busyX(o){ensureX(o);if(!isXMach(o))return false;if(o.k==='xprinter')return !!o.job;const def=XDEF[o.k];return Object.keys(o.inv).find(k=>o.inv[k]>=(def.need||1)&&def.make[k]&&def.inOK(k))||false;}
 export function tickXMachines(dt){for(const o of gm.S.objs){if(!isXMach(o)||!gm.LINK.has('g'+o.id)||gm.lampsOff)continue;ensureX(o);if(o.k==='xprinter'){if(o.job){const j=o.job;j.t-=dt;if(j.t<=0){const r=RECIPES.find(a=>a[0]===j.id);if(r){const made=r[0]==='beds'?'bed':r[0];if(outFull(o.out,made,STK[r[0]]||1)){j.t=0;continue;}o.out[made]=(o.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;}j.done=(j.done||0)+1;if(j.done>=(j.n||1))o.job=null;else j.t+=XDEF.xprinter.t;}}}else{const def=XDEF[o.k],k=busyX(o);if(!k){if(!Object.values(o.inv).some(v=>v>0))o.prog=0;continue;}o.prog=Math.min(1,(o.prog||0)+dt/def.t);if(o.prog>=1){if(outFull(o.out,def.make[k]))continue;o.prog=0;o.inv[k]-=(def.need||1);if(o.inv[k]<=0)delete o.inv[k];o.out[def.make[k]]=(o.out[def.make[k]]||0)+1;}}}}
-export function xRecipeFor(o){const id=o.recipe;if(!id)return null;const r=RECIPES.find(a=>a[0]===id);if(!r||!known(id))return null;const l=lvl(id);if(l>=r[3].length)return null;return {r,id,cost:r[3][l],l};}
-export function startXPrint(o){ensureX(o);if(o.k!=='xprinter'||o.job)return false;const q=xRecipeFor(o);if(!q||elsewhere(q.id))return false;if(!Object.keys(q.cost).every(k=>(o.inv[k]||0)>=q.cost[k]))return false;for(const k in q.cost){o.inv[k]-=q.cost[k];if(o.inv[k]<=0)delete o.inv[k];}o.job={id:q.id,t:XDEF.xprinter.t,done:0,n:1};return true;}
+export const xRecipeFor=o=>printRecipe(o.recipe);
+export function printRecipe(id){if(!id)return null;const r=RECIPES.find(a=>a[0]===id);if(!r||!known(id))return null;const l=lvl(id);if(l>=r[3].length)return null;return {r,id,cost:r[3][l],l};}
+export function startPrint(s,q,n=1,auto=false){if(s.job||!q||elsewhere(q.id))return false;
+ const m=s.mat||s.inv,c=q.cost,max=Math.min(...Object.keys(c).map(k=>Math.floor((m[k]||0)/c[k])));if(max<1)return false;
+ n=STK[q.id]?Math.max(1,Math.min(n,max)):1;
+ for(const k in c){m[k]-=c[k]*n;if(!m[k]&&!s.mat)delete m[k];}
+ s.job={id:q.id,t:XDEF.xprinter.t,done:0,n};if(auto)s.job.auto=true;return true;}
+export function startXPrint(o){ensureX(o);return o.k==='xprinter'&&startPrint(o,xRecipeFor(o));}
+export function loopRecipe(id){return gm.S.tech.autop&&STK[id]?printRecipe(id):null;}
+export function missingPrint(s,q){const m=s.mat||s.inv;for(const k in q.cost){const n=q.cost[k]-(m[k]||0);if(n>0)return {k,n};}}
+export function readyLoop(s){if(!s.loop||s.job)return null;const q=loopRecipe(s.loop);
+ return q&&!missingPrint(s,q)&&!outFull(s.out,q.id,STK[q.id])?q:null;}
 export function xProgress(o){if(!isXMach(o))return 0;if(o.k==='xprinter'){const j=o.job;return j?((j.done||0)+(1-Math.max(0,Math.min(1,j.t/8))))/(j.n||1):1;}return Math.max(0,Math.min(1,o.prog||0));}
 export function paintXMachine(o,R){const x=o.x,y=o.y,w=o.w,h=o.h,on=gm.LINK.has('g'+o.id),busy=!!busyX(o),run=on&&busy&&!gm.lampsOff,flick=Math.sin(gm.clock*13)>0,p=run?xProgress(o):0;
  R(x+1,y+h-1,w-2,2,'#1d183044');
