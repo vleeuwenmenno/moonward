@@ -5,7 +5,7 @@ import { gm } from './state.js';
 import { $, setHTML } from './core.js';
 import { ITEMN } from './data.js';
 import { ahead, tileRect, wallAhead } from './world.js';
-import { EVERY, SPEED, feeds, isOut, isRoute, mate, pieceState, portAt, smartAt, tierOf } from './belts.js';
+import { EVERY, SPEED, feeds, isOut, isRoute, mate, pieceState, portAt, smartAt, tierOf, waysOut } from './belts.js';
 import { sfx } from './audio.js';
 import { R } from './render.js';
 import { anyPanel, hud, say } from './ui.js';
@@ -15,7 +15,7 @@ const STEP = 5, N = 12; // twelve parts of five seconds: the last minute
 let seen = new Map(), owner = null;
 const book = () => { if (owner !== gm.S) { owner = gm.S; seen = new Map(); } return seen; };
 function roll(e, i) {
-  if (i - e.i >= N) { e.b.fill(0); e.n = 0; e.from = gm.S.t; }
+  if (i - e.i >= N) { e.b.fill(0); e.n = 0; }
   else for (let j = e.i + 1; j <= i; j++) { e.n -= e.b[j % N]; e.b[j % N] = 0; }
   e.i = i;
 }
@@ -25,6 +25,7 @@ export function tally(k) {
   let e = m.get(k);
   if (!e) { if (m.size > 30000) m.clear(); m.set(k, e = { i, b: new Uint16Array(N), n: 0, from: gm.S.t, last: 0 }); }
   if (e.i !== i) roll(e, i);
+  if (!e.n) e.from = gm.S.t; // the first one after a minute of nothing
   e.b[i % N]++; e.n++; e.last = gm.S.t;
 }
 // items a minute over the last minute, or since the line started when that is shorter
@@ -84,10 +85,15 @@ export function lineOf(k) {
 
 // ---------- why something stands still ----------
 export const stuck = k => gm.S.bits[k]?.p >= 1 && quiet(k) > 2;
-// follows a full line to the piece that holds it up: {k, t: why, power}
-export function cause(k) {
-  const been = new Set();
+// follows a full line to the piece that holds it up: {k, t: why, power}. known: answers from before, for looking at many tiles
+export function cause(k, known = new Map()) {
+  const been = new Set(), r = trace(k, been, known);
+  for (const c of been) known.set(c, r);
+  return r;
+}
+function trace(k, been, known) {
   for (let c = k; ;) {
+    if (known.has(c)) return known.get(c);
     been.add(c);
     if (smartAt(c) && gm.lampsOff) return { k: c, t: `${ITEMN[gm.S.hat[c].t]} has no power`, power: true };
     if (gm.S.hat[c]?.t === 'hin') {
@@ -95,16 +101,16 @@ export function cause(k) {
       const t = off ? `${o.name} has no power` : pieceState(c);
       return { k: c, t, power: !!off || !!o?.data && /power/i.test(t) };
     }
-    const t = pieceState(c), n = t === 'The line is full' && next(c);
+    const t = pieceState(c), l = t === 'Every way out is full' ? waysOut(c) : [], n = l.length === 1 ? l[0] : t === 'The line is full' && next(c);
     if (!n || !gm.S.bits[n]) return { k: c, t, power: false };
-    if (been.has(n) || been.size > 600) return { k: c, t: 'The line goes round and is full', power: false };
+    if (been.has(n)) return { k: c, t: 'The line goes round and is full', power: false };
     c = n;
   }
 }
 // go: items move, idle: nothing to move, stop: held up, power: no power, rule: a piece with a filter that works
-export function stateOf(k) {
+export function stateOf(k, known) {
   if (smartAt(k) && gm.lampsOff) return 'power';
-  if (stuck(k)) return cause(k).power ? 'power' : 'stop';
+  if (stuck(k)) return cause(k, known).power ? 'power' : 'stop';
   if (smartAt(k)) return 'rule';
   return gm.S.bits[k] || quiet(k) < 10 ? 'go' : 'idle';
 }
@@ -146,9 +152,10 @@ function look() {
   const v = [Math.floor(gm.camX / 8), Math.floor(gm.camY / 8)].join();
   if (Math.abs(gm.clock - at) < .25 && v === view) return;
   at = gm.clock; view = v; list = [];
+  const known = new Map();
   for (const k in gm.S.belts) {
     const r = tileRect(k);
-    if (r.x + 8 > gm.camX - 8 && r.x < gm.camX + gm.VW + 8 && r.y + 8 > gm.camY - 8 && r.y < gm.camY + gm.VH + 8) list.push({ x: r.x, y: r.y, d: gm.S.belts[k], s: stateOf(k) });
+    if (r.x + 8 > gm.camX - 8 && r.x < gm.camX + gm.VW + 8 && r.y + 8 > gm.camY - 8 && r.y < gm.camY + gm.VH + 8) list.push({ x: r.x, y: r.y, d: gm.S.belts[k], s: stateOf(k, known) });
   }
 }
 export function drawFlow() {

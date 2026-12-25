@@ -80,6 +80,13 @@ try {
   console.log(`     looking at 2,000 full belts: ${cost.toFixed(1)} ms, four times a second`);
   ok('the overview is quick enough', cost < 25);
 
+  // ---------- found in review ----------
+  const long = await ev(line + `S.belts={};S.hat={};S.bits={};let last=null;for(let y=0;y<20;y++)for(let i=0;i<50;i++){const x=y%2?49-i:i,k=(40+x)+','+(60+y);put(k,i===49?1:y%2?2:0);S.bits[k]={k:'iron',p:1};}sim(3);gm.camX=300;gm.camY=440;gm.flow=true;const L=[];for(let i=0;i<9;i++){gm.clock+=.3;const t=performance.now();F.drawFlow();L.push(performance.now()-t);}gm.flow=false;L.sort((a,b)=>a-b);return [L[4],F.cause('40,60').t]`);
+  console.log(`     one full line of 1,000 pieces: ${long[0].toFixed(1)} ms`);
+  ok('a long full line is quick, and is not called a ring', [long[0] < 25, long[1]], [true, 'The line ends here']);
+  ok('looking at a number does not change it', await ev(line + `F.tally('1,1');F.tally('2,2');for(let i=0;i<90;i++){S.t++;F.rate('1,1');}for(let i=0;i<10;i++){S.t+=2;F.tally('1,1');F.tally('2,2');}return F.rate('1,1')===F.rate('2,2')&&F.rate('1,1')>25`));
+  ok('through a sorter with one way out', await ev(line + `S.hat['53,41']={t:'sort',c:0,r:[{m:'off'},{m:'any'},{m:'off'}]};delete S.belts['57,41'];delete S.hat['57,41'];sim(60);return rows('50,41').Reason`), 'The line ends here');
+
   // ---------- keys, buttons and colours ----------
   const key = async (k, code) => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: code === 'Escape' ? 27 : 76 }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code }); await sleep(80); };
   const see = line + `S.objs.push({id:3,k:'chest',x:368,y:344,w:16,h:16,items:{iron:90}},{id:4,k:'chest',x:432,y:344,w:16,h:16,items:{silicon:6400}});put('48,44',0,'hout');for(let x=49;x<53;x++)put(x+',44',0);put('53,44',0,'hin');for(let x=49;x<55;x++)put(x+',39',0);put('55,39',1);S.hat['52,41']={t:'sort',c:0,r:[{m:'off'},{m:'any'},{m:'off'}]};W.relayout();sim(40);M.P.x=440;M.P.y=350;M.P.in=null;U.panel(null);`;

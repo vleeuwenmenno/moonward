@@ -10,7 +10,7 @@ import { printRecipe } from './machines.js';
 import { netOf, online } from './datanet.js';
 import { noRoom, side } from './mach-link.js';
 import { sfx } from './audio.js';
-import { pauseKeep, repairKeeps } from './keep.js';
+import { pauseKeep, planKeeps, repairKeeps } from './keep.js';
 import { P } from './sim.js';
 import { float } from './ui.js';
 
@@ -27,7 +27,7 @@ export const hasPrinterOn = c => printers(c).length > 0;
 // prints of a request that are not finished yet
 export const leftOf = a => a.n + gm.S.mlinks.reduce((t, o) => t + (o.want?.ask === a.id ? o.want.n : 0), 0) + jobs().filter(j => j?.ask === a.id).length;
 
-const forKeep = w => !!w?.ask && gm.S.asks.some(a => a.id === w.ask && a.keep);
+export const forKeep = w => !!w?.ask && gm.S.asks.some(a => a.id === w.ask && a.keep);
 // what the prints that were asked for or ordered on this network still need from the storage: {item: number}
 // own: false leaves out what is only for keep.js and has not started, because those give way to what the player asks for
 export function outstanding(c, own = true) {
@@ -59,6 +59,7 @@ export function ask(o, id, n) {
   // printers that were about to make something for keep.js take this first
   for (const l of gm.S.mlinks) if (netOf(l) === c && forKeep(l.want)) requeue(l);
   gm.S.asks.push({ id: gm.S.nid++, what: id, n, of: n, s: 0, at: 'g' + o.id });
+  planKeeps(); // those give way: only what is left over is planned for them
   return why;
 }
 // Cancel at a printer: a target that asked for this print is paused, or it would ask again at once
@@ -80,6 +81,8 @@ export function requeue(o) {
   a.n += o.want.n;
   delete o.want;
 }
+// can this printer make one of these now, or right after what it is printing?
+export const canTake = ({ o, m }, q) => !!q && (m.s === gm.S || gm.LINK.has(o.on)) && !noRoom(m, q) && fitsAll({ o, m }, q);
 // is there room for everything one print needs, all at once? What waits to go back to the storage does not count
 function fitsAll({ o, m }, q) {
   const l = { ...m.inv };
@@ -100,7 +103,7 @@ export function runAsks() {
     if (!t || !q) { dropAsk(a.id); continue; }
     if (!online(c)) continue;
     // share what is left between the printers that are free; one that is stuck or full is passed over
-    const free = printers(c).filter(({ o, m }) => !m.s.job && !o.want && (m.s === gm.S || gm.LINK.has(o.on)) && !noRoom(m, q) && fitsAll({ o, m }, q));
+    const free = printers(c).filter(({ o, m }) => !m.s.job && !o.want && canTake({ o, m }, q));
     free.forEach(({ o }, i) => {
       let n = Math.ceil(a.n / (free.length - i));
       if (a.keep) n = Math.min(n, 2); // so a printer is never taken for long
@@ -121,7 +124,7 @@ function finish(a) {
 export function repairAsks(S) {
   repairKeeps(S);
   const seen = new Set(), count = n => Number.isSafeInteger(n) && n > 0 && n < 1e6, all = Array.isArray(S.asks) ? S.asks : [];
-  S.asks = all.filter(a => a && typeof a === 'object' && Number.isSafeInteger(a.id) && a.id > 0 && a.id < 1e12 && !seen.has(a.id) && RECIPES.some(r => r[0] === a.what) && count(a.of) && (a.n === 0 || count(a.n)) && a.n <= a.of && (a.keep === undefined || S.keep.some(q => q.id === a.keep))
+  S.asks = all.filter(a => a && typeof a === 'object' && Number.isSafeInteger(a.id) && a.id > 0 && a.id < 1e12 && !seen.has(a.id) && RECIPES.some(r => r[0] === a.what) && count(a.of) && (a.n === 0 || count(a.n)) && a.n <= a.of && (a.keep === undefined || S.keep.some(q => q.id === a.keep && !q.off))
     && S.objs.some(o => o.k === 'dterm' && 'g' + o.id === a.at) && seen.add(a.id)).slice(0, 99)
     .map(a => ({ id: a.id, what: a.what, n: STK[a.what] ? a.n : Math.min(1, a.n), of: a.of, s: count(a.s) ? Math.min(a.s, a.of) : 0, at: a.at, ...(a.keep ? { keep: a.keep } : {}) }));
   const ok = (id, what) => S.asks.some(a => a.id === id && a.what === what);
@@ -131,8 +134,9 @@ export function repairAsks(S) {
   // no more prints than were asked for, and one of what you can have only one of
   const all1 = [S.job, S.sh?.job, ...S.objs.map(o => o.job)].filter(Boolean), one = new Set([...all1.map(j => j.id), ...S.mlinks.map(o => o.want?.id)].filter(id => id && !STK[id]));
   for (const a of S.asks) {
-    const given = S.mlinks.reduce((t, o) => t + (o.want?.ask === a.id ? o.want.n : 0), 0);
-    a.n = Math.min(a.n, Math.max(0, a.of - given - Math.max(a.s, all1.filter(j => j.ask === a.id).length)));
+    let left = Math.max(0, a.of - Math.max(a.s, all1.filter(j => j.ask === a.id).length));
+    for (const o of S.mlinks) if (o.want?.ask === a.id) { o.want.n = Math.min(o.want.n, left); left -= o.want.n; if (!o.want.n) delete o.want; }
+    a.n = Math.min(a.n, left);
     if (!STK[a.what] && a.n) { if (one.has(a.what)) a.n = 0; else one.add(a.what); }
   }
 }

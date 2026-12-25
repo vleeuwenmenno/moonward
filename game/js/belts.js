@@ -132,6 +132,8 @@ if(gm.DP.list.length&&runPorts(dt,true))busy=true;
 return busy;}
 
 // why a piece is waiting, for its menu
+// the tiles that the item on a splitter or sorter may go to
+export function waysOut(k){const h=gm.S.hat[k],d=gm.S.belts[k];return(h.t==='sort'?waysFor(h,gm.S.bits[k].k).flat():[0,1,2]).map(i=>[ahead(k,sideDir(d,i)),sideDir(d,i)]).filter(([m,q])=>gm.S.belts[m]!==undefined&&enter(k,m,q)).map(w=>w[0]);}
 export function pieceState(k){const b=gm.S.bits[k],h=gm.S.hat[k]?.t,d=gm.S.belts[k],n=ahead(k,d);if(h==='hin'){const o=portAt(n);return!o?'Not touching a machine or chest':o.data?o.data.k==='dout'?'This port only gives items out':b&&b.p>=1&&portWhy(o.data,b.k)||'Into the storage':b&&b.p>=1&&o.room(b.k)<1?`${o.name} has no room for this`:'Into '+o.name;}
 if(h==='under'){const e=gm.S.hat[k].e,m=mate(k);if(!m)return e?'No entrance in line behind it':`No exit yet: place another up to ${DEEP} pieces ahead`;if(!e)return!b?'Empty':b.p>=1&&gm.S.bits[m]?'The line is full':'Moving';}
 if(isSmart(h)&&sortersOff())return'No power';

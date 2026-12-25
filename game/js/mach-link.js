@@ -177,7 +177,14 @@ function fetchOne(o, m, c) {
 // fetched for something that is not wanted any more, for example by Keep printing before another order. It goes back first,
 // also with Auto-store off, because it can keep a slot occupied that the order needs
 function strayOne(o, m, c) {
-  if (!m.s) return false;
+  // half a batch that keep.js does not need any more
+  if (!m.s) {
+    const k = Object.keys(o.got).find(i => o.feed !== i && o.auto?.k !== i && (m.inv[i] || 0) < m.need);
+    if (!k || store(c, k, 1) < 1) return false;
+    if (!--m.inv[k]) delete m.inv[k];
+    if (!--o.got[k]) delete o.got[k];
+    return true;
+  }
   const q = recipe(o, m), k = Object.keys(o.got).find(i => !q?.cost[i] && m.inv[i] > 0);
   if (!k || store(c, k, 1) < 1) return false;
   if (!--m.inv[k]) delete m.inv[k];
