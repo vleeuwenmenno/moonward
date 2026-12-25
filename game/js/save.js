@@ -13,13 +13,13 @@ bag:{},pad:0,st:{plant:0,water:0,harvest:0,mine:0,melt:0,sold:0},sw:{lamps:1,mel
 
 // older farms are not converted: v6 had a fixed map with other ore numbers
 export const VERSION=7;
-export function merge(d){if(d&&d.v<VERSION)throw Error('old save');if(!d||d.v!==VERSION||!Array.isArray(d.rooms)||!Array.isArray(d.plots)||d.plots.length!==12||typeof d.cr!=='number')throw Error('bad save');const f=fresh(),s=Object.assign(fresh(),d);s.st={...f.st,...d.st};s.sh={...f.sh,...d.sh};
+export function merge(d){if(d&&d.v<VERSION)throw Error('old save');if(!d||d.v!==VERSION||!Array.isArray(d.rooms)||!Array.isArray(d.plots)||d.plots.length!==12||typeof d.cr!=='number')throw Error('bad save');const f=fresh(),s=Object.assign(fresh(),d);const things=(Array.isArray(s.objs)?s.objs:[]).filter(o=>o&&typeof o==='object');s.st={...f.st,...d.st};s.sh={...f.sh,...d.sh};
 for(const k in s.bits)if(typeof s.bits[k]==='number')s.bits[k]={k:'ice',p:s.bits[k]};
 // storage terminals were taken out while Phase 1C was being built
-if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,s.hop,s.out,s.sh.mat,s.sh.out,...s.objs.flatMap(o=>[o.items,o.inv,o.out])])if(o){delete o.store;delete o.wstore;}}
+if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,s.hop,s.out,s.sh.mat,s.sh.out,...things.flatMap(o=>[o.items,o.inv,o.out])])if(o){delete o.store;delete o.wstore;}}
 // the old ice drill did nothing and was only in the dev window; it becomes an ice mining rig
 if(s.up?.drill){s.bag.drill=(s.bag.drill||0)+1;delete s.up.drill;}
-for(const o of [s.bag,s.mat,s.hop,s.sh.mat,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...s.objs.map(o=>o?.items)])if(o?.drill!==undefined){if(o.drill>0)o.miner=(o.miner||0)+o.drill;delete o.drill;}
+for(const o of [s.bag,s.mat,s.hop,s.sh.mat,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...things.map(o=>o.items)])if(o?.drill!==undefined){if(o.drill>0)o.miner=(o.miner||0)+o.drill;delete o.drill;}
 // what had to be repaired; not part of the save
 Object.defineProperty(s,'fixes',{value:repairDigital(s)});return s;}
 // the untouched text of a farm that had to be repaired is kept next to its slot, as a way back

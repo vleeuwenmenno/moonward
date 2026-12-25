@@ -108,10 +108,11 @@ export function termCmd(a, v) {
   else if (a === 'dstore') storeHand(v === '1' ? 1 : v);
   else if (gm.digSel) takeOut(gm.digSel, v === 'all' ? 1e9 : +v);
 }
-// Escape goes one step back: the search words, then what is chosen, then the window
+// Escape goes one step back: what is being dragged, the search words, then what is chosen, then the window
 export function termBack() {
   if (!termOpen()) return false;
-  if ($('digq').value) $('digq').value = '';
+  if (gm.digD) letGo();
+  else if ($('digq').value) $('digq').value = '';
   else if (gm.hand) putBack(null);
   else if (gm.digSel) gm.digSel = null;
   else return false;
@@ -139,8 +140,15 @@ export function wireTerm() {
     if (!b || e.shiftKey) return;
     gm.digSel = gm.digSel === b.dataset.stock ? null : b.dataset.stock; sfx('tap'); hud();
   });
-  // choosing something in the backpack lets go of the stock
-  $('diginfo').addEventListener('pointerdown', e => { if (e.target.closest('[data-cell]')) gm.digSel = null; });
+  // with stock chosen, an empty slot takes a stack of it; choosing something in the backpack lets go of the stock
+  $('diginfo').addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-cell]');
+    if (!b) return;
+    const [, x, y] = b.dataset.cell.split(',').map(Number);
+    if (gm.digSel && !gm.hand && !e.button && !e.shiftKey && termOpen() && !overlaps(tidy('bag'), x, y, 1, 1).length) {
+      e.preventDefault(); e.stopPropagation(); takeOut(gm.digSel, maxN(gm.digSel, 'bag'), { x, y });
+    } else gm.digSel = null;
+  });
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest('#diggrid [data-stock]');
     if (!b || e.button || gm.digD || gm.dragI || gm.hand) return;

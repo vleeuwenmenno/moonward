@@ -120,6 +120,9 @@ try {
 
   // saving, damage
   ok('a save keeps the rule and the credit', await ev(net + `port.r=[{m:'not',l:['ice']}];port.credit=.25;const m=V.merge(JSON.parse(JSON.stringify(S)));return [m.objs[2].r,m.objs[2].credit,m.fixes.length]`), [[{ m: 'not', l: ['ice'] }], 0.25, 0]);
+  ok('an export port with a damaged list of exceptions gives nothing, and it says so', await ev(net + `port.k='dout';port.r=[{m:'not',l:null}];const m=V.merge(JSON.parse(JSON.stringify(S)));port.r=[{m:'not',l:['ice','x']}];const m2=V.merge(JSON.parse(JSON.stringify(S)));return [m.objs[2].r,m.fixes.length,m2.objs[2].r]`), [[{ m: 'items', l: [] }], 1, [{ m: 'items', l: [] }]]);
+  ok('a port with a hostile number, place or size', await ev(net + `const d=JSON.parse(JSON.stringify(S));Object.assign(d.objs[2],{id:{toString:3},x:441,w:1e9});const o=V.merge(d).objs[2];return [o.id===20,o.x,o.w]`), [true, 440, 16]);
+  ok('one blocked hatch does not hide that the other works', await ev(net + `hat('56,39','hin',1);port.r=[{m:'not',l:['iron']}];S.bits={'54,40':{k:'iron',p:1},'56,39':{k:'copper',p:1}};W.relayout();sim(.1);const a=O.portHatches(port).length;S.bits['56,39']={k:'copper',p:1};const s=O.portState(port);S.bits['56,39']={k:'iron',p:1};return [a,s,O.portState(port)]`), [2, { on: true, t: 'Importing. One hatch: Filtered: iron ore has to wait' }, { on: false, t: 'Filtered: iron ore has to wait' }]);
   ok('nonsense becomes the rule of a new port', await ev(`const d=JSON.parse(JSON.stringify(S));d.objs[2].r=[{m:'toString',l:3}];d.objs[2].credit='x';const m=V.merge(JSON.parse(JSON.stringify(d)));d.objs[2].r=[{m:'items',l:['ice','ice','solar',4]}];d.objs[2].credit=9;const m2=V.merge(d);return [m.objs[2].r,m.objs[2].credit,m2.objs[2].r,m2.objs[2].credit]`), [[{ m: 'any', l: [] }], 0, [{ m: 'items', l: ['ice'] }], 1]);
 
   // the window

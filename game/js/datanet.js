@@ -31,9 +31,9 @@ gm.DG={of,comps};indexPorts();}
 export const netOf=o=>gm.DG.of.get('g'+o.id);
 
 // ---------- power ----------
-const fed=c=>c.ctrls.length===1&&gm.LINK.has('g'+c.ctrls[0].id),live=()=>!gm.lampsOff&&gm.S.power>0&&gm.pace>0;
+const fed=c=>c.ctrls.length===1&&!moving(c.ctrls[0])&&gm.LINK.has('g'+c.ctrls[0].id),live=()=>!gm.lampsOff&&gm.S.power>0&&gm.pace>0;
 // kW wanted, and by which controller. A controller only pays for the others when it is the only one
-export function dataDemand(){const by=new Map();let kw=0;for(const c of gm.DG.comps)for(const o of c.ctrls)if(gm.LINK.has('g'+o.id)){const n=c.ctrls.length>1?DEV.dctrl.kw:c.objs.reduce((a,q)=>a+DEV[q.k].kw,0);by.set('g'+o.id,n);kw+=n;}return{kw,by};}
+export function dataDemand(){const by=new Map();let kw=0;for(const c of gm.DG.comps)for(const o of c.ctrls)if(gm.LINK.has('g'+o.id)&&!moving(o)){const n=c.ctrls.length>1?DEV.dctrl.kw:c.objs.reduce((a,q)=>a+DEV[q.k].kw,0);by.set('g'+o.id,n);kw+=n;}return{kw,by};}
 // called by the simulation once it knows how much power there is
 export function dataPower(){const on=live();for(const c of gm.DG.comps)c.ok=on&&fed(c);}
 export const online=c=>!!c&&c.ok&&fed(c)&&live();

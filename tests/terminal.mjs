@@ -162,6 +162,14 @@ try {
   ok('printer and research look at their own materials only', await ev(net + `gm.st='base';S.mat={};return [D.canPay({ironbar:1}),D.have('ironbar')]`), [false, 0]);
   ok('a farm that is copied keeps everything', await ev(net + `const m=V.merge(JSON.parse(JSON.stringify(S)));return [m.drives,m.dataLinks,m.fixes.length]`), [{ 1: { tier: 'disk1', items: { ironbar: 21, ice: 30 } }, 2: { tier: 'disk1', items: { wafer: 7, ironbar: 4 } } }, [['g1', 'g2'], ['g2', 'g3']], 0]);
 
+  // found in review
+  await ev(open + `S.bag={iron:8};U.hud()`); await click('[data-stock="ice"]'); await click('[data-cell="bag,1,1"]');
+  ok('stock chosen, then an empty slot clicked: a stack goes there', await ev(`return [S.bag.ice,S.inv.some(s=>s.k==='ice'&&s.x===1&&s.y===1),gm.digSel,gm.hand]`), [8, true, 'ice', null]);
+  await click(inBox('bag', 'Iron ore'));
+  ok('a slot with something in it: that is picked up instead', await ev(`const r=[S.bag.ice,gm.digSel,gm.hand?.k];U.putBack(null);U.hud();return r`), [8, null, 'iron']);
+  { const a = await at('[data-stock="ironbar"]'), b = await at('[data-cell="bag,1,0"]'); await mouse('mousePressed', a); await mouse('mouseMoved', { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }); await mouse('mouseMoved', b); await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await mouse('mouseReleased', b); await sleep(60); }
+  ok('Escape during a drag: nothing is taken and the window stays', await ev(`return [S.bag.ironbar||0,gm.digD,U.isOn('digital')]`), [0, null, true]);
+
   // phone
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });

@@ -102,8 +102,10 @@ export function portState(o) {
     return l.every((e, i) => whys[i] || gm.S.bits[e.k]?.p >= 1) ? bad('Waiting, the line is full') : { on: true, t: `Exporting${slow()}` };
   }
   const waits = l.map(e => gm.S.bits[e.k]).filter(b => b && b.p >= 1);
-  const why = portWhy(o, waits.length ? waits[0].k : null);
-  if (why) return { on: false, t: why };
+  // what is wrong with the whole port, or with every hatch that has something. One blocked hatch does not stop the others
+  const whys = waits.map(b => portWhy(o, b.k)), stuck = whys.find(Boolean);
+  if (portWhy(o)) return { on: false, t: portWhy(o) };
   if (!l.length) return { on: false, t: 'Add an input hatch against one side' };
-  return { on: true, t: waits.length || o.credit < 1 ? `Importing${slow()}` : 'Waiting for items' };
+  if (stuck && whys.length === l.length && whys.every(Boolean)) return { on: false, t: stuck };
+  return { on: true, t: (waits.length > whys.filter(Boolean).length || o.credit < 1 ? `Importing${slow()}` : 'Waiting for items') + (stuck ? `. One hatch: ${stuck}` : '') };
 }
