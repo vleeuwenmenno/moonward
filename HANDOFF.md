@@ -67,12 +67,21 @@ The pin is the class `pin` on `#dev`. `anyPanel()` does not count a pinned windo
 - Painting a whole chunk takes about 8 ms (4 ms before the terrain types), spread over frames by `drawGround()`. Slow noise belongs on the 8-unit lattice in `hills()`, not in the loop over pixels.
 - Still open: larger ridges and ledges with a lit side and a shadow side, and contrast of ores on each terrain type at night.
 
+## Buggy, hangar, map view and people (26 December 2026)
+
+- **Buggy and hangar** (`js/buggy.js`, tests `tests/buggy.mjs`): the hangar's key is `garage`, because `hangar` was once a rover room and old saves can still hold that word. `gm.S.buggy` is null or `{x, y, dir, e, flat, items, a}`; `a` is the way it points in radians. The buggy is never solid. While someone drives, `P.in` is `'buggy'`.
+- **Solid models as pixel art** (`js/model.js`): boxes, cylinders and ellipsoids are drawn with one ray per pixel, five tones per material, their own shadow and a soft dark edge. `picture(key, shapes, angle, size)` keeps the result. The buggy (16 directions, 4 wheel positions) and the hangar are in `js/buggy-art.js`. One picture takes about 10 ms on a PC, so make few at a time. Both files run in Node too, which makes contact sheets easy.
+- **The astronaut** (`js/astro.js`) has a front, a back and a side, with four steps, and every stage of the suit. `P.face` is `front`, `side` or `back`; `P.dir` still says left or right. `walk()` turns people through `turnTo()`, `lookAt()` faces what is being worked on.
+- **The map is the game seen from further away** (`js/map.js`, tests `tests/map.mjs`). `gm.mapOn` means the camera belongs to the map. Close by (`gm.mapLive`) the game draws itself and the map canvas only adds static over unvisited land; further out the map canvas shows painted land at half size, and rough tiles beyond that. A click on unvisited land only ever walks there, so it gives no ore away.
+- **The view stays near the astronaut**: `leash()` in `js/render.js`, 400 by 300 units, free around the base.
+- **The rover, seed arm and rover bay are gone** until farming is reworked. `noRover()` in `js/save.js` cleans old saves.
+
 ## Endless world and exploration map (25 December 2026)
 The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 by 400 units from `gm.S.seed` and the region's coordinates only, so the order in which a player visits places never matters. Regions and painted ground tiles are loaded near the player and dropped again (at most 220 and 80). There are seven terrains, plus rilles, ridges and rare great craters with a rock wall and a gap. The opening ores are placed separately (`startPatches`) so every seed starts at similar distances. The sky, the Earth and the horizon are a view effect that stays ahead of the player.
 
 - **Keys:** an ore is `"rx,ry,number"`, never an array index. Use `node(id)`, `nodeLeft(id)` and `findOre()`. `gm.S.mined` holds only ores that were touched, `gm.S.wait` and `gm.S.fallen` only patches that were emptied.
 - **Walking:** there is no fixed grid. `blk(i,j)` and `solidAt(x,y)` combine the generated land with `gm.OV`, a small overlay for what the player built. `path()` in sim.js searches a limited window and splits long walks into legs, so its cost is bounded.
-- **Exploration:** `js/map.js` stores visited squares of 50 by 50 units in `gm.S.seen`, 16 hex digits per region or `1` when all of it is seen. Unvisited land is drawn as dark grey shapes without ores or names.
+- **Exploration:** `js/map.js` stores visited squares of 50 by 50 units in `gm.S.seen`, 16 hex digits per region or `1` when all of it is seen. Unvisited land is covered in static, without ores or names.
 - **Fixed on the way:** after a reload, the ice under an ice rig was marked as removed and the rig stopped digging.
 - **Limits:** coordinates stop at one million units from home (`LIM` in core.js), far beyond what suit air allows.
 - **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, a full playthrough, and long belts or cables laid by hand far from home.

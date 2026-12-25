@@ -1,8 +1,10 @@
 // js/buggy.js - Little Moon Farm: the buggy for long trips, and the hangar that builds it, charges it and calls it back
-// The building is 'garage' in the code: 'hangar' was already the room that makes the rover faster (the rover bay).
-// gm.S.buggy is null, or {x, y, dir, e: kWh, flat, items}. x and y are the middle of its underside, like those of the rover.
+// The building is 'garage' in the code: 'hangar' was once a room for the rover, and old saves can still hold that word.
+// gm.S.buggy is null, or {x, y, dir, a: the way it points in radians, e: kWh, flat, items}. x and y are the middle of its underside.
 // It is never solid, so it cannot lock anyone in. While someone drives, P.in is 'buggy' and it goes where P goes.
 import { gm } from './state.js';
+import { have, picture } from './model.js';
+import { buggyShapes, hangarShapes } from './buggy-art.js';
 import { $, LIM, clamp, mini, rectDist, rnd, setHTML } from './core.js';
 import { ALL, ITEMN, bagCap, bagCells, daylight, ic, sunOn, usedCells } from './data.js';
 import { sfx } from './audio.js';
@@ -14,7 +16,7 @@ import { HINT, boxGrid, cap, float, handBar, hud, no, panel } from './ui.js';
 export const CAP = 10, TRUNK = 12, COST = { ironbar: 8, copperbar: 4, wafer: 4 }, TOW = 30, CHARGE = 6, DRIVE = 4.2;
 const FAST = 165, SLOW = 34, CABIN = .2, SUN = .7; // units a second; kW
 export const buggy = () => gm.S.buggy, driving = () => P.in === 'buggy' && !!gm.S.buggy;
-export const buggyRect = (b = buggy()) => ({ x: b.x - 13, y: b.y - 9, w: 26, h: 10 });
+export const buggyRect = (b = buggy()) => ({ x: b.x - 16, y: b.y - 10, w: 32, h: 20 });
 export const garage = () => gm.S.objs.find(o => o.id === gm.garageId && o.k === 'garage');
 // a flat battery gives no air either. It has to recover a little first, so it does not switch on and off all the time
 export const cabinAir = () => driving() && !gm.S.buggy.flat;
@@ -33,7 +35,7 @@ export function climbIn() {
 }
 export function climbOut() {
   const b = buggy(); if (!driving()) return; park(); P.in = null; gm.buggyV = 0; sfx('door');
-  const to = freeNear(b.x, b.y + 9, (x, y) => !indoors(x, y) && Math.hypot(x - b.x, y - b.y) > 8, 12); if (to) [P.x, P.y] = to;
+  const to = freeNear(b.x, b.y + 20, (x, y) => !indoors(x, y) && Math.hypot(x - b.x, y - b.y) > 17, 14); if (to) [P.x, P.y] = to;
 }
 // what the buggy cannot do for you: only driving somewhere, its own trunk and the hangar go without stepping out
 function onFoot(t) {
@@ -52,7 +54,8 @@ export function driveSpeed(dt) {
 export function rolling(dt) {
   const b = buggy(); gm.wheel = (gm.wheel || 0) + gm.buggyV * dt; gm.roll = (gm.roll || 0) + dt;
   if (!b.flat) use(DRIVE / 60 * dt);
-  if (gm.roll > .11) { gm.roll = 0; puff(P.x - P.dir * 11, P.y, '#c8c1d5', gm.buggyV > 90 ? 3 : 1, -9); sfx('motor'); }
+  steer(b, dt);
+  if (gm.roll > .11) { gm.roll = 0; puff(P.x - Math.cos(heading(b)) * 17, P.y - Math.sin(heading(b)) * 12 + 2, '#c8c1d5', gm.buggyV > 90 ? 3 : 1, -9); sfx('motor'); }
 }
 function use(kwh) {
   const b = buggy(); b.e = Math.max(0, b.e - kwh);
@@ -66,7 +69,7 @@ export function buggyStep(dt) {
 }
 
 // in front of the hangar, or the nearest free ground
-function bay(o) { return freeNear(o.x + o.w / 2, o.y + o.h + 9, (x, y) => !indoors(x, y) && !inLock(x, y)) || [o.x + o.w / 2, o.y + o.h + 9]; }
+function bay(o) { return freeNear(o.x + o.w / 2, o.y + o.h + 13, (x, y) => !indoors(x, y) && !inLock(x, y)) || [o.x + o.w / 2, o.y + o.h + 13]; }
 const lacks = () => Object.keys(COST).some(k => (gm.S.bag[k] || 0) < COST[k]);
 export function buggyCmd(k) {
   const o = garage(), b = buggy();
@@ -75,10 +78,10 @@ export function buggyCmd(k) {
   if (!o) return;
   if (k === 'build' && !b && !lacks()) {
     for (const i in COST) gm.S.bag[i] -= COST[i];
-    const [x, y] = bay(o); gm.S.buggy = { x, y, dir: 1, e: CAP / 2, flat: 0, items: {} };
+    const [x, y] = bay(o); gm.S.buggy = { x, y, dir: 1, a: Math.PI / 2, e: CAP / 2, flat: 0, items: {} };
     sfx('buy'); puff(x, y, '#cfc8dc', 16, -20); float('Your buggy is ready', x, y - 24, '#c9f29b'); save(); hud();
   } else if (k === 'tow' && b && !driving() && !chargerFor(b)) {
-    const c = Math.min(TOW, Math.floor(gm.S.cr)); gm.S.cr -= c; [b.x, b.y] = bay(o); spend(c, b.x, b.y - 10);
+    const c = Math.min(TOW, Math.floor(gm.S.cr)); gm.S.cr -= c; [b.x, b.y] = bay(o); b.a = Math.PI / 2; spend(c, b.x, b.y - 10);
     sfx('drop'); puff(b.x, b.y, '#cfc8dc', 12, -16); save(); hud();
   } else sfx('no');
 }
@@ -106,48 +109,31 @@ export function driveBar() {
 export function cleanBuggy(b) {
   if (!b || typeof b !== 'object' || ![b.x, b.y].every(v => Number.isFinite(v) && Math.abs(v) < LIM)) return null;
   const items = {}; for (const k in b.items || {}) if (ALL.includes(k) && Number.isSafeInteger(b.items[k]) && b.items[k] > 0) items[k] = b.items[k];
-  return { x: b.x, y: b.y, dir: b.dir < 0 ? -1 : 1, e: clamp(Number.isFinite(b.e) ? b.e : 0, 0, CAP), flat: b.flat ? 1 : 0, items };
+  return { x: b.x, y: b.y, dir: b.dir < 0 ? -1 : 1, e: clamp(Number.isFinite(b.e) ? b.e : 0, 0, CAP), flat: b.flat ? 1 : 0, items, ...(Number.isFinite(b.a) ? { a: b.a } : {}) };
 }
 
 // ---------- drawing ----------
-export function paintBuggy(R) {
-  const b = buggy(), x = Math.round(b.x), y = Math.round(b.y), d = b.dir, go = driving() && gm.buggyV > 20, hop = go && Math.sin(gm.wheel / 7) > .55 ? -1 : 0;
-  // mirrored when it drives to the left: u runs from the back to the front
-  const D = (u, v, w, h, c) => R(d > 0 ? x + u : x - u - w, y + v, w, h, c), t = hop;
-  R(x - 15, y - 1, 30, 3, '#1d183055');
-  D(-13, -12 + t, 1, 1, '#6d6886'); D(-13, -24 + t, 1, 13, '#8b85a1'); D(-14, -25 + t, 3, 2, b.flat ? '#6d6886' : '#ff8a80'); // aerial
-  D(-13, -13 + t, 11, 6, '#7a4f35'); D(-13, -13 + t, 11, 1, '#c08a57'); D(-12, -11 + t, 9, 1, '#5f3c29'); // trunk
-  if (usedCells(b.items, 'trunk')) { D(-12, -16 + t, 5, 3, '#a9b5d8'); D(-7, -15 + t, 4, 2, '#e3a454'); }
-  D(-13, -7 + t, 27, 3, '#c9622f'); D(-13, -7 + t, 27, 1, '#ff9a5a'); D(9, -10 + t, 5, 3, '#c9622f'); D(9, -10 + t, 5, 1, '#ff9a5a'); // frame and nose
-  D(13, -9 + t, 2, 2, driving() && !b.flat ? '#fff3b0' : '#c5bfd2'); // lamp
-  D(-1, -15 + t, 2, 8, '#46415e'); D(-1, -9 + t, 7, 2, '#5b5570'); // seat
-  if (driving()) {
-    D(0, -16 + t, 6, 8, '#f0f1f7'); D(0, -10 + t, 7, 2, '#c4cbdc'); D(0, -12 + t, 6, 1, '#ef8f53'); D(4, -14 + t, 4, 2, '#dfe2ee');
-    D(-1, -24 + t, 9, 8, '#f0f1f7'); D(0, -25 + t, 7, 1, '#ffffff'); D(2, -23 + t, 6, 5, '#33507f'); D(6, -22 + t, 1, 1, '#a8e3ff');
-  }
-  D(8, -14 + t, 1, 5, '#8993aa'); D(6, -14 + t, 3, 1, '#c5bfd2'); // wheel to steer
-  for (const u of [-13, 5]) { // the wheels turn with the way it has gone
-    D(u + 1, -7, 6, 8, '#2d2a3d'); D(u, -6, 8, 6, '#2d2a3d'); D(u + 2, -5, 4, 4, '#898199'); D(u + 3, -4, 2, 2, '#d5d8e5');
-    const s = Math.floor((gm.wheel || 0) / 3) % 4; D(u + [1, 5, 5, 1][s], [-6, -6, -2, -2][s], 2, 2, '#6d6886');
-  }
+// the way it points turns after the way it goes; there are 16 pictures around
+const SIDES = 16, side = a => ((Math.round(a / (Math.PI * 2 / SIDES)) % SIDES) + SIDES) % SIDES;
+export const heading = b => b.a ?? (b.dir < 0 ? Math.PI : 0);
+function steer(b, dt) {
+  const want = Math.atan2(P.hy || 0, P.hx || 0), d = Math.atan2(Math.sin(want - heading(b)), Math.cos(want - heading(b)));
+  b.a = Math.atan2(Math.sin(heading(b) + clamp(d, -7 * dt, 7 * dt)), Math.cos(heading(b) + clamp(d, -7 * dt, 7 * dt)));
+}
+export function paintBuggy(g) {
+  const b = buggy(), n = side(heading(b)), go = driving() && gm.buggyV > 20, o = { phase: Math.floor((gm.wheel || 0) / 1.1) & 3, driver: driving() ? 1 : 0, load: usedCells(b.items, 'trunk') ? 1 : 0, on: driving() && !b.flat ? 1 : 0, flat: b.flat ? 1 : 0 };
+  // a new picture takes a moment on a phone: never two shortly after each other, the wheels stand still for that long
+  const key = p => 'buggy' + n + p + o.driver + o.load + o.on + o.flat; if (!have(key(o.phase)) && gm.clock - (gm.baked ?? -9) < .12) o.phase = [0, 1, 2, 3].find(p => have(key(p))) ?? o.phase;
+  if (!have(key(o.phase))) gm.baked = gm.clock;
+  const c = picture(key(o.phase), () => buggyShapes(o), n * Math.PI * 2 / SIDES, 34); g.drawImage(c, Math.round(b.x) - c.ox, Math.round(b.y) - c.oy - (go && Math.sin(gm.wheel / 7) > .55 ? 1 : 0));
 }
 export function buggyLights(glow, ni) {
-  const b = buggy(); if (!b || b.flat) return;
-  if (driving()) { glow(b.x + b.dir * 46, b.y - 4, 52, '#fff0b8', .5 * ni); glow(b.x + b.dir * 20, b.y - 5, 22, '#fff0b8', .4 * ni); }
+  for (const o of gm.S.objs) if (o.k === 'garage' && powerOf(o)) { glow(o.x + o.w / 2, o.y + o.h + 6, 40, '#ffd98a', .1 + .4 * ni); glow(o.x + 18, o.y - 19, 9, '#ff6a55', Math.sin(gm.clock * 3) > 0 ? .5 * ni : 0); }
+  const b = buggy(); if (!b || b.flat || !driving()) return; const a = heading(b), x = Math.cos(a), y = Math.sin(a) * .7;
+  glow(b.x + x * 54, b.y + y * 54 - 3, 52, '#fff0b8', .5 * ni); glow(b.x + x * 26, b.y + y * 26 - 6, 22, '#fff0b8', .4 * ni);
 }
-export function paintGarage(o, R) {
-  const { x, y, w, h } = o, on = o.id && powerOf(o), t = y - 16, b = o.id && buggy(), busy = b && chargerFor(b) === o && b.e < CAP - .01 && on;
-  R(x - 1, y + h - 1, w + 4, 2, '#1d183055');
-  // the plate in front, where the buggy charges
-  R(x + 5, y + h, w - 10, 14, '#4b4660'); R(x + 5, y + h, w - 10, 1, '#5f5976'); R(x + 5, y + h + 13, w - 10, 1, '#353047');
-  for (let i = x + 7; i < x + w - 9; i += 6) R(i, y + h + 11, 3, 1, busy && (gm.clock * 5 + i / 6 | 0) % 3 === 0 ? '#9df08a' : '#e3a454');
-  // walls with an arched roof
-  R(x, t + 7, w, h + 9, '#5d6b9a'); R(x, t + 7, 2, h + 9, '#8993aa'); R(x + w - 2, t + 7, 2, h + 9, '#46507a');
-  R(x + 2, t + 4, w - 4, 4, '#a9b5d8'); R(x + 5, t + 1, w - 10, 3, '#c5cddb'); R(x + 10, t - 1, w - 20, 2, '#e4e8f2'); R(x + 2, t + 7, w - 4, 1, '#7f8cb8');
-  for (let i = x + 9; i < x + w - 6; i += 9) R(i, t + 1, 1, 7, '#8993aa');
-  // the open door
-  R(x + 6, t + 11, w - 12, h + 5, '#2b2640'); R(x + 6, t + 11, w - 12, 2, '#1d1830'); R(x + 5, t + 10, w - 10, 1, '#efc078');
-  for (let i = x + 8; i < x + w - 9; i += 8) R(i, t + 13, 4, 1, on ? '#ffe9a8' : '#46415e');
-  R(x + 9, y + h - 7, 7, 5, '#7a4f35'); R(x + 9, y + h - 7, 7, 1, '#c08a57'); R(x + w - 15, y + h - 9, 5, 7, '#46507a'); R(x + w - 14, y + h - 8, 3, 2, busy ? '#9df08a' : '#8fdcf2');
-  R(x + w - 5, t + 9, 2, 2, on ? '#8bd66f' : '#ef6f5b');
+export function paintGarage(o, g, R) {
+  const on = o.id && powerOf(o) ? 1 : 0, x = o.x + o.w / 2, y = o.y + o.h / 2, b = o.id && buggy(), busy = b && on && chargerFor(b) === o && b.e < CAP - .01;
+  const c = picture('hangar' + on, () => hangarShapes({ on }), 0, 66); g.drawImage(c, x - c.ox, y - c.oy);
+  if (busy) for (let i = 0; i < 7; i++) if ((gm.clock * 5 + i | 0) % 3 === 0) { R(x - 21 + i * 6, y + 26, 4, 1, '#c0f090'); }
 }

@@ -9,6 +9,7 @@ import { CH, area, chunkAt, node, nodesIn, obsIn, stone } from './terrain.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade, layPlan } from './input.js';
+import { astroPicture } from './astro.js';
 import { buggyLights, paintBuggy, paintGarage } from './buggy.js';
 import { paintRelief } from './heightmap.js';
 import { drawOre, oreGlints } from './ore-art.js';
@@ -87,16 +88,9 @@ if(n){const W0=n*10+2,x=r.x+12-W0/2,y=r.y-13+Math.round(Math.sin(gm.clock*4)*.8)
 if(h<.99){R(r.x+1,r.y+19,22,4,'#17132a');R(r.x+2,r.y+20,Math.max(1,Math.round(20*h)),2,h>.6?'#ffe08a':h>.3?'#ffb347':'#ff6a55');}}}
 
 
-export function astro(){const ride=riding(),x=Math.round(ride?BIKE.x+7:P.x),y=Math.round(ride?BIKE.y+7:P.y),mv=(P.path.length>0&&!P.lock)||ride,f=mv?Math.sin(ride?gm.clock*11:P.anim):0,b=mv&&Math.abs(f)>.6?-1:0,d=ride?1:P.dir,u=P.suit;
-if(!ride){g.fillStyle='#1d183644';g.fillRect(x-5,y,10,2);}
-const leg=u>0?'#c4cbdc':'#4d5f92',shoe=u>0?'#9da5be':'#ead5b4';for(const [ox,l] of [[-3,f>.3?-1:0],[1,f<-.3?-1:0]]){R(x+ox,y-3,3,3+l,leg);R(x+ox,y-1+l,3,1,shoe);}
-if(u>2)R(x-(d>0?6:-3),y-11+b,3,7,'#8b8fae');
-if(u>1){R(x-4,y-10+b,8,7,'#f0f1f7');R(x-4,y-5+b,8,1,'#ef8f53');R(x-1,y-9+b,2,2,'#e06656');}
-else{R(x-4,y-10+b,8,7,'#d9774f');R(x-4,y-8+b,8,1,'#f3d9ae');R(x-4,y-6+b,8,1,'#b95d42');R(x-2,y-10+b,4,1,'#f3d9ae');}
-const busy=P.lock||(P.need>0&&P.cur),wave=busy&&!ride?Math.round(Math.sin(gm.clock*16)*2):0,ax=x+(d>0?3:-5);R(ax,y-9+b+wave,2,5,u>1?'#dfe2ee':'#c4663f');if(u<2)R(ax,y-5+b+wave,2,1,'#f4bd92');
-if(u<4){R(x-4,y-17+b,8,7,'#f4bd92');R(x-5,y-19+b,10,4,'#7a4a35');R(d>0?x-5:x+3,y-16+b,2,3,'#7a4a35');if(gm.clock%3.7>.13){R(x+(d>0?0:-3),y-14+b,1,2,'#352640');R(x+(d>0?3:0),y-14+b,1,2,'#352640');}R(x+(d>0?2:-3),y-12+b,1,1,'#e88f7d');}
-else{R(x-5,y-18+b,10,8,'#f0f1f7');R(x-4,y-19+b,8,1,'#fff');R(x+(d>0?-2:-4),y-17+b,6,5,'#33507f');R(x+(d>0?1:-3),y-16+b,2,1,'#a8e3ff');}
-
+export function astro(){const ride=riding(),x=Math.round(ride?BIKE.x+7:P.x),y=Math.round(ride?BIKE.y+7:P.y),mv=(P.path.length>0&&!P.lock)||ride,busy=!ride&&(P.lock||(P.need>0&&P.cur));
+if(!ride){g.fillStyle='#1d183644';g.fillRect(x-5,y-1,11,2);g.fillRect(x-3,y+1,9,1);}
+const face=ride?'side':P.face||'front',c=astroPicture({face,suit:P.suit,step:mv?Math.floor((ride?gm.clock*7:P.anim/1.57))&3:0,arm:busy?Math.round(Math.sin(gm.clock*16)*2):null,blink:gm.clock%3.7>.13?0:1,flip:face==='side'&&!ride&&P.dir<0?1:0});g.drawImage(c,x-c.ox,y-c.oy);
 if(P.cur&&P.need>0&&!P.lock){R(x-7,y-31,14,3,'#17132a');R(x-6,y-30,Math.round(12*clamp(P.act/P.need,0,1)),1,'#ffc46b');}}
 
 export function at(r,ox,oy,fn){g.save();g.translate(r.x-ox,r.y-oy);fn();g.restore();}
@@ -204,7 +198,7 @@ import {isPort} from './ports.js';
 import {hasLink,linksOf,moving,netOf,online} from './datanet.js';
 import {paintCrate} from './salvage.js';
 import {isXMach,paintXMachine} from './machines.js';
-export function drawObj(o){if(o.k==='garage'){paintGarage(o,R);return;}if(isChest(o)){paintChest(o,R);return;}if(isData(o)){paintData(o,R,!!o.id&&online(netOf(o)),gm.clock);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
+export function drawObj(o){if(o.k==='garage'){paintGarage(o,g,R);return;}if(isChest(o)){paintChest(o,R);return;}if(isData(o)){paintData(o,R,!!o.id&&online(netOf(o)),gm.clock);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
 if(o.k==='rtg'){const w=o.w,h=o.h+6,t=y-6;R(x+1,y+o.h-1,w,2,'#4b456366');for(let i=0;i<w;i+=4)R(x+i,t+1,2,h-3,'#6d6886');R(x+3,t-2,w-6,h,'#3a344f');R(x+3,t-2,w-6,2,'#c5bfd2');const p=Math.sin(gm.clock*2+x)>0;for(let j=t+2;j<t+h-4;j+=3)R(x+5,j,w-10,2,p?'#ffb347':'#e08a3a');R(x+w/2-1,t-4,2,2,on?'#8bd66f':'#ef6f5b');R(x+4,y+o.h-3,w-8,2,'#ffe08a');for(let i=x+5;i<x+w-5;i+=4)R(i,y+o.h-3,2,2,'#2d2a3d');return;}
 if(o.big&&o.k==='solar'){R(x+8,y+20,3,5,'#6d6886');R(x+29,y+20,3,5,'#6d6886');R(x,y,40,21,'#d5d8e5');R(x+1,y+1,38,19,'#28497f');for(let k=5;k<38;k+=6)R(x+k,y+1,1,19,'#6d9fcb');R(x+1,y+7,38,1,'#6d9fcb');R(x+1,y+13,38,1,'#6d9fcb');if(daylight()>.5&&(o.dust||0)<.5)R(x+3+(gm.clock*4+x|0)%33,y+2,2,4,'#cfeeff');for(let k=0;k<(o.dust||0)*170;k++)R(x+1+(k*37)%38,y+1+(k*53+(k/38|0)*5)%19,k%3?1:2,1,k%2?'#a9a1b8':'#c3bacd');R(x+19,y+21,2,2,on?'#8bd66f':'#ef6f5b');return;}
 if(o.k==='bat'){drawBat(o,on);return;}if(o.k==='shelter'){shelterDraw(o);return;}
@@ -417,7 +411,7 @@ for(const m of gm.S.wall)drawWall(m);
 if(!gm.S.lockOff)airlock();
 if(up('lights'))for(let i=0;i<13;i++){const x=70+i*11,y=86+Math.round(Math.sin(i*Math.PI/3)**2*4);R(x,y-2,1,2,'#4d3b4e');const c=['#ffd36e','#ff9b7a','#9fe2c0','#c5a7f0'][i%4];R(x-1,y,3,3,c);if(Math.sin(gm.clock*1.4+i)>-.2)glow(x,y+1,10,c,.12+.23*ni);}
 drawBelts();drawPipes();drawWires();
-const list=[];for(let i=0;i<12;i++)list.push([PLOT(i).y+14,()=>drawPlot(i)]);for(const o of gm.S.objs)list.push([o.y+o.h,()=>drawObj(o)]);for(const b of rocks)list.push([b.y+b.h,()=>{const s=stone(b);g.drawImage(s.c,b.x-1,b.y-s.up);}]);for(const c of gm.S.salv)list.push([c.y+c.h,()=>paintCrate(c,R)]);list.push([riding()?BIKE.y+13:P.y,P.in||!gm.S.stepped?()=>{}:riding()?astro:smooth(P,astro)],...(up('pad')&&rocketDown()?[[padY(166),shifted(tower)],[padY(162),shifted(ship)]]:[]),[190,shipHere],...[['melt',26,melter],['furnace',14,furnaceDraw],['grinder',14,grinderDraw],['wtank',16,()=>tankDraw()],['o2gen',14,o2Draw],['press',14,pressDraw],['centrifuge',14,centDraw],['cot',14,cot],['shelf',12,shelf],['bike',12,bike],['print',14,printer],['term',14,terminal]].filter(a=>owned(a[0])).map(a=>[ITEMS[a[0]].y+a[1],a[2]]),[LAB.y+14,labDraw],...(up('pad')?[[BTN.y+9,()=>button()]]:[]));if(up('cat'))list.push([CAT.y,smooth(CAT,cat)]);if(gm.S.buggy)list.push([gm.S.buggy.y,smooth(gm.S.buggy,()=>paintBuggy(R))]);list.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());
+const list=[];for(let i=0;i<12;i++)list.push([PLOT(i).y+14,()=>drawPlot(i)]);for(const o of gm.S.objs)list.push([o.y+o.h,()=>drawObj(o)]);for(const b of rocks)list.push([b.y+b.h,()=>{const s=stone(b);g.drawImage(s.c,b.x-1,b.y-s.up);}]);for(const c of gm.S.salv)list.push([c.y+c.h,()=>paintCrate(c,R)]);list.push([riding()?BIKE.y+13:P.y,P.in||!gm.S.stepped?()=>{}:riding()?astro:smooth(P,astro)],...(up('pad')&&rocketDown()?[[padY(166),shifted(tower)],[padY(162),shifted(ship)]]:[]),[190,shipHere],...[['melt',26,melter],['furnace',14,furnaceDraw],['grinder',14,grinderDraw],['wtank',16,()=>tankDraw()],['o2gen',14,o2Draw],['press',14,pressDraw],['centrifuge',14,centDraw],['cot',14,cot],['shelf',12,shelf],['bike',12,bike],['print',14,printer],['term',14,terminal]].filter(a=>owned(a[0])).map(a=>[ITEMS[a[0]].y+a[1],a[2]]),[LAB.y+14,labDraw],...(up('pad')?[[BTN.y+9,()=>button()]]:[]));if(up('cat'))list.push([CAT.y,smooth(CAT,cat)]);if(gm.S.buggy)list.push([gm.S.buggy.y,smooth(gm.S.buggy,()=>paintBuggy(g))]);list.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());
 }
 arrange();
 shifted(drawSmoke)();

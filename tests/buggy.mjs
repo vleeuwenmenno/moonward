@@ -94,6 +94,14 @@ try {
   ok('it drives over 1600 units in under 15 seconds, stays in the seat and has air', [speed.t < 15, speed.d < 30, speed.e < 9.6 && speed.e > 8, speed.in, speed.same, speed.oxy], [true, true, true, 'buggy', true, true]);
   await shot('buggy-drive');
   ok('it never drives through something solid', await ev(`${Bg}let bad=0,far=0;for(const [x,y] of [[-900,1500],[2600,-700],[300,700]]){P.queue=[];P.cur=null;P.path=[];I.act(x,y);for(let i=0;i<2400&&(P.cur||P.queue.length);i++){M.update(1/30);if(W.solidAt(P.x,P.y))bad++;}if(Math.hypot(P.x-x,P.y-y)>60)far++;}return [bad,far]`), [0, 0]);
+  ok('it points where it goes, all around', await ev(`${Bg}const l=[];for(const [x,y] of [[1,0],[0,1],[-1,0],[0,-1]]){P.x=900;P.y=900;P.cur=null;P.queue=[];P.path=[[900+x*90,900+y*90]];for(let i=0;i<60&&P.path.length;i++){M.walk(P,.03,120);gm.buggyV=120;Bg.rolling(.03);}const a=Bg.heading(S.buggy);l.push(Math.abs(Math.cos(a)-x)+Math.abs(Math.sin(a)-y)<.2);}P.path=[];return l`), [true, true, true, true]);
+  ok('the astronaut turns: right, down, left, up', await ev(`${Bg}const l=[];for(const [x,y] of [[1,0],[0,1],[-1,0],[0,-1]]){P.path=[[P.x+x*40,P.y+y*40]];for(let i=0;i<60&&P.path.length;i++)M.walk(P,.03,47);l.push(P.face+P.dir);}P.path=[];return l`), ['side1', 'front1', 'side-1', 'back-1']);
+  for (const rate of [1, 4]) {
+    await cdp('Emulation.setCPUThrottlingRate', { rate });
+    const t = await ev(`${Bg}const R=await import('/js/render.js'),G=await import('/js/terrain.js');P.in='buggy';P.x=2000;P.y=2000;W.unstick(P);S.buggy.e=10;gm.panned=false;gm.camX=R.camT();gm.camY=R.camTY();P.cur=null;P.queue=[];M.addTask({k:'go',x:P.x+3000,y:P.y+1200});const l=[];let rough=0,all=0;for(let i=0;i<240;i++){await new Promise(requestAnimationFrame);const a=performance.now();M.update(1/60);R.draw();l.push(performance.now()-a);if(i>60)for(const c of G.chunks.values())if(c.cx*200<gm.camX+gm.VW&&c.cx*200+200>gm.camX&&c.cy*200<gm.camY+gm.VH&&c.cy*200+200>gm.camY){all++;if(!c.done)rough++;}}l.sort((a,b)=>a-b);P.cur=null;P.queue=[];P.path=[];return {ms:[l[120],l[228],l[239]].map(v=>+v.toFixed(1)),rough:+(rough/all*100).toFixed(1)}`);
+    console.log(`     driving, CPU ${rate}x slower: ms a frame [median, 95%, worst], rough ground on screen in %`, JSON.stringify(t));
+  }
+  await cdp('Emulation.setCPUThrottlingRate', { rate: 1 });
   // stepping out by itself
   ok('for ore you step out next to it, and the buggy waits', await ev(`${Bg}const {node}=await import('/js/terrain.js'),n=W.findOre(P.x,P.y,n=>n.k!=='uranium'&&Math.hypot(n.x-P.x,n.y-P.y)>250,8);S.bag={};S.up.printer=1;P.queue=[];P.cur=null;P.path=[];M.addTask({k:'ore',i:n.id});for(let i=0;i<1500&&!(S.bag[n.k]>0);i++)M.update(1/30);return [S.bag[n.k]>0,P.in,Math.hypot(S.buggy.x-n.x,S.buggy.y-n.y)<90]`), [true, null, true]);
   await start(`S.t=60;S.buggy={x:232,y:560,dir:1,e:10,flat:0,items:{}};P.x=232;P.y=560;P.in='buggy';`);

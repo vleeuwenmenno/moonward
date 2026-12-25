@@ -16,6 +16,7 @@ import { openSorter } from './sorter.js';
 import { isPort, newRule } from './ports.js';
 import { runAsks } from './requests.js';
 import { runKeeps } from './keep.js';
+import { lookAt, turnTo } from './astro.js';
 import { buggyRect, buggyStep, cabinAir, charge, chargeNeed, climbIn, drive, driveSpeed, driving, garage, rolling, sunCharge } from './buggy.js';
 import { checkGot, machineDone, printDone, readyOrders, runLinks, wanted } from './mach-link.js';
 
@@ -46,7 +47,7 @@ export function clear(ax,ay,bx,by){const n=Math.ceil(Math.hypot(bx-ax,by-ay)/2);
 // at the end of a path: true when the astronaut is there, false when the next leg has started or there is no way
 function arrived(r){const d=rectDist(r,P.x,P.y);if(d<=24)return true;if(d<P.legD-12){P.legD=d;P.path=path(P.x,P.y,r);if(P.path.length)return false;}if(P.cur.k==='go'||d<=48)return true;no('I cannot find a way there');P.cur=null;return false;}
 
-export function walk(e,dt,sp){let left=sp*dt;while(left>0&&e.path.length){const [x,y]=e.path[0],dx=x-e.x,dy=y-e.y,d=Math.hypot(dx,dy);if(Math.abs(dx)>1)e.dir=dx>0?1:-1;if(d<=left){e.x=x;e.y=y;e.path.shift();left-=d;}else{e.x+=dx/d*left;e.y+=dy/d*left;left=0;}}return !e.path.length;}
+export function walk(e,dt,sp){let left=sp*dt;while(left>0&&e.path.length){const [x,y]=e.path[0],dx=x-e.x,dy=y-e.y,d=Math.hypot(dx,dy);if(Math.abs(dx)>1)e.dir=dx>0?1:-1;turnTo(e,dx,dy,Math.min(d,left));if(d<=left){e.x=x;e.y=y;e.path.shift();left-=d;}else{e.x+=dx/d*left;e.y+=dy/d*left;left=0;}}return !e.path.length;}
 
 // ---------- game state ----------
 export const P={x:140,y:180,dir:1,path:[],queue:[],cur:null,act:0,need:0,legD:1e9,step:0,anim:0,suit:0,lock:null},CAT={x:148,y:180,dir:1,path:[],wait:3,love:0};
@@ -273,7 +274,7 @@ if(gm.mapOn);else if(gm.arr||gm.menuId||gm.panned||gm.lay)leash();else{const k=1
 buggyStep(dt);if(P.in&&P.in!=='buggy'&&((P.cur&&P.cur.k!=='ent')||(P.queue.length&&P.queue[0].k!=='ent'))){P.in=null;sfx('door');}
 if(!P.cur&&P.queue.length){P.cur=P.queue.shift();P.path=path(P.x,P.y,rectOf(P.cur));P.legD=1e9;P.act=0;P.need=-1;}
 if(P.cur&&driving())drive();if(P.lock)lockStep(dt);else if(P.cur){if(P.path.length&&driving()){walk(P,dt,driveSpeed(dt));rolling(dt);}else if(P.path.length){if(!needLock())walk(P,dt,worn('boots')?72:47);P.anim+=dt*9;P.step+=dt;if(P.step>.27){P.step=0;sfx('step');if(!indoors(P.x,P.y))puff(P.x,P.y,'#c8c1d5',2,-5);}}
-else if(P.need>=0||arrived(rectOf(P.cur))){if(P.need<0){P.need=begin(P.cur);const r=rectOf(P.cur);if(Math.abs(r.x+r.w/2-P.x)>3)P.dir=r.x+r.w/2>P.x?1:-1;}if(P.need===0)P.cur=null;else{const a=P.act;P.act+=dt;if(P.cur.k==='ore'&&(P.act/.4|0)>(a/.4|0)){sfx('mine');{const o=node(P.cur.i);if(o)puff(o.x+8,o.y+4,MCOL[o.k][1],4);}}
+else if(P.need>=0||arrived(rectOf(P.cur))){if(P.need<0){P.need=begin(P.cur);const r=rectOf(P.cur);if(Math.abs(r.x+r.w/2-P.x)>3)P.dir=r.x+r.w/2>P.x?1:-1;lookAt(P,r);}if(P.need===0)P.cur=null;else{const a=P.act;P.act+=dt;if(P.cur.k==='ore'&&(P.act/.4|0)>(a/.4|0)){sfx('mine');{const o=node(P.cur.i);if(o)puff(o.x+8,o.y+4,MCOL[o.k][1],4);}}
 if(P.cur.k==='bike'){gm.S.power=Math.min(powerCap(),gm.S.power+PEDAL*dt);if((P.act/.3|0)>(a/.3|0))sfx('pedal');}
 if(P.cur.k==='solar'&&(P.act/.3|0)>(a/.3|0)){sfx('brush');const r=rectOf(P.cur);puff(r.x+rnd(3,22),r.y+7,'#cfc8dc',4);}
 if(P.act>=P.need){const t=P.cur;P.cur=null;finish(t);}}}}
