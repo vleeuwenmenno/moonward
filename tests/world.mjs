@@ -1,5 +1,6 @@
 // Checks the endless world in headless Chromium: generation, walking, mining, the map and speed.
 // Run: node tests/world.mjs [folder for screenshots]
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -53,6 +54,63 @@ try {
   await ev(`S.map=1001;W.genWorld();W.relayout();`); // always the same land: on some maps a boulder stands where a check wants to build
 
   // ---------- generation ----------
+  // Gameplay snapshot from c4933324. Include actual salvage placement, not just an empty save.
+  const snapshot = await ev(`
+    const {dropCrate}=await import('/js/salvage.js');
+    const keep=S.map, nid=S.nid, salv=S.salv, data=[];
+    for(const seed of [1001,7919,314159]){
+      S.map=seed; S.salv=[]; W.genWorld();
+      dropCrate({iron:3},280,250);
+      data.push([seed,W.WRECK,S.wreck,W.CRATE,S.crate,S.salv]);
+      for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++){
+        const r=G.region(x,y), biomes=[];
+        for(let j=25;j<G.RG;j+=50)for(let i=25;i<G.RG;i+=50)
+          biomes.push(G.terrainAt(r.x+i,r.y+j));
+        data.push([x,y,r.nodes,r.areas,r.obs,r.big,biomes,[...r.mask]]);
+      }
+    }
+    S.map=keep; S.salv=salv; S.nid=nid; W.genWorld(); W.rebuild();
+    return JSON.stringify(data);`);
+  ok('867 regions retain resources, obstacles, wrecks, salvage, biomes and walkability',
+    createHash('sha256').update(snapshot).digest('hex'),
+    '155224bc502d488aadfbde75e670208df2b5c96230d4086a46e348fb68e311b9');
+
+  ok('craters match one uninterrupted image across chunk and region boundaries', await ev(`
+    const n=G.CH;
+    const paint=(x,y,size)=>{
+      const im=new ImageData(size,size);
+      im.data.fill(128);
+      G.paintCraters(im,x,y);
+      return new Uint32Array(im.data.buffer);
+    };
+    for(const [x,y] of [[400,2800],[2400,-3000],[-2600,-600]]){
+      const full=paint(x,y,2*n);
+      G.regions.clear();
+      let crossed=false;
+      for(const [dx,dy] of [[n,n],[0,n],[n,0],[0,0]]){
+        const piece=paint(x+dx,y+dy,n);
+        for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+          const pixel=piece[j*n+i];
+          if(pixel!==full[(dy+j)*2*n+dx+i])return false;
+          if(i+dx===n&&pixel!==0x80808080)crossed=true;
+        }
+      }
+      if(!crossed)return false;
+    }
+    return true;`));
+  ok('a newer impact fully covers the old rim and floor', await ev(`
+    const r=G.region(0,0), older={x:170,y:200,r:37}, newer={x:202,y:200,r:23};
+    const paint=craters=>{
+      r.craters=craters;
+      const im=new ImageData(100,100);
+      im.data.fill(128);
+      G.paintCraters(im,150,150);
+      return new Uint32Array(im.data.buffer);
+    };
+    const alone=paint([newer]),both=paint([newer,older]),old=paint([older]);
+    W.genWorld();
+    return alone.some((p,i)=>p!==0x80808080&&p!==old[i]&&old[i]!==0x80808080)
+      &&alone.every((p,i)=>p===0x80808080||p===both[i]);`));
   const print = `const one=(x,y)=>{const r=G.region(x,y);return JSON.stringify([r.nodes.map(n=>[n.id,n.k,n.x,n.y,n.m]),r.areas,r.obs,r.craters,r.deco,r.big,[...r.mask]])};`;
   ok('same land in any visiting order', await ev(`${print}const l=[];for(let y=-6;y<=6;y++)for(let x=-6;x<=6;x++)l.push([x,y]);W.genWorld();const a=l.map(p=>one(...p));W.genWorld();const b=l.slice().reverse().map(p=>one(...p)).reverse();return a.every((v,i)=>v===b[i])`));
   ok('another seed gives other land', await ev(`${print}const a=one(4,4),m=S.map;S.map=m+1;W.genWorld();const b=one(4,4);S.map=m;W.genWorld();return a!==b&&a===one(4,4)`));

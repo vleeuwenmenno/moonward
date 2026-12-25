@@ -106,14 +106,77 @@ if(al<.03){const low=L(5*N),up=L(4*N);if(low>.4||up>.4){const p=q+s,z=f[3],slope
 const dust=L(6*N);if(dust>.2&&Math.sin(j*.55+Math.sin(i*.034)*2.4+Math.sin(i*.011+j*.02)*3)>.62)m-=9*dust;
 const ice=L(7*N),k=(v*CH+u)*4;let r=L(0)+m,g=L(N)+m,b=L(2*N)+m;if(ice>.15&&n>.5&&n<.5+.05*ice){r+=48;g+=52;b+=46;}D[k]=r;D[k+1]=g;D[k+2]=b;D[k+3]=255;}}c.row=to;}
 
-function stamps(c){const D=c.im.data,B=new Uint8ClampedArray(D),X0=c.cx*CH,Y0=c.cy*CH,px=(i,j,r,g,b)=>{const k=((j-Y0)*CH+i-X0)*4;D[k]=B[k]+r;D[k+1]=B[k+1]+g;D[k+2]=B[k+2]+b;};
-const box=(a,r,fn)=>{const x1=Math.min(X0+CH-1,Math.ceil(a.x+r)),y1=Math.min(Y0+CH-1,Math.ceil(a.y+r/1.6));for(let j=Math.max(Y0,Math.floor(a.y-r/1.6));j<=y1;j++)for(let i=Math.max(X0,Math.floor(a.x-r));i<=x1;i++)fn(i,j,i-a.x,(j-a.y)*1.6);};
-const rx=Math.floor(X0/RG),ry=Math.floor(Y0/RG),near=[];for(let y=ry-1;y<=ry+1;y++)for(let x=rx-1;x<=rx+1;x++)near.push(region(x,y));
-for(const R of near)if(R.big){const a=R.big;box(a,a.r*1.75,(i,j,dx,dy)=>{const e=Math.hypot(dx,dy)/a.r,n=hash(i,j,0);if(e>1.08){if(e>1.75)return;const ray=Math.sin(Math.atan2(dy,dx)*13+a.turn*9)*.5+.5;if(n<ray*(1.75-e)*.8)px(i,j,18,18,17);return;}
-if(e>.94){px(i,j,30,29,30);return;}if(e>.8){const d=dx+dy<0?-44:14;px(i,j,d,d,d*.8);return;}if(e>.76){px(i,j,-34,-33,-26);return;}const d=dx+dy<-a.r*.55?-30:-17;px(i,j,d,d,d*.7);});
-// a small peak in the middle
-const p={x:a.x,y:a.y-a.r*.34};box(p,15,(i,j,dx,dy)=>{if(Math.hypot(dx,dy)<14-hash(i,j,1)*3){const d=dx+dy<0?34:-32;px(i,j,d,d,d);}});}
-for(const R of near)for(const a of R.craters){if(a.x+a.r+2<X0||a.x-a.r-2>X0+CH||a.y+a.r+2<Y0||a.y-a.r-2>Y0+CH)continue;box(a,a.r+1.5,(i,j,dx,dy)=>{const e=Math.sqrt(dx*dx+dy*dy);if(e<a.r){const d=dx+dy<-a.r*.4?-46:-23;px(i,j,d,d,d*.8);}else if(e<a.r+1.5&&j>a.y)px(i,j,32,31,34);});}}
+// Paint from undisturbed ground so even the lightest floor completely buries older rims.
+// All measurements (including the broken lip and ejecta) are in world pixels.
+export function paintCraters(im,X,Y){
+  const {width:w,height:h,data:D}=im,base=D.slice(),list=[];
+  const add=a=>{
+    const reach=a.r*1.45+6;
+    if(a.x+reach>=X&&a.x-reach<X+w&&a.y+reach>=Y&&a.y-reach<Y+h)list.push(a);
+  };
+  // Even the largest impact and its chips reach less than one region away.
+  for(let y=Math.floor(Y/RG)-1;y<=Math.floor((Y+h-1)/RG)+1;y++)
+    for(let x=Math.floor(X/RG)-1;x<=Math.floor((X+w-1)/RG)+1;x++){
+      const R=region(x,y);
+      if(R.big)add(R.big);
+      for(const a of R.craters)add(a);
+    }
+  // Large basins are oldest. Smaller impacts cut into them, even across region edges.
+  list.sort((a,b)=>b.r-a.r);
+  const shade=(x,y,d)=>{
+    const k=((y-Y)*w+x-X)*4;
+    D[k]=base[k]+d; D[k+1]=base[k+1]+d; D[k+2]=base[k+2]+d*.83;
+  };
+  for(const a of list){
+    const cx=Math.round(a.x),cy=Math.round(a.y),r=a.r;
+    const variant=hash(cx,cy,31),depth=.21+variant*.23;
+    const squash=r>50?1.6:1.47+.32*hash(cx,cy,30);
+    const facets=Math.min(24,r*.42);
+    const lip=Math.max(1.25,r*.115),outer=r+lip*2.2;
+    const right=Math.min(X+w,cx+outer),bottom=Math.min(Y+h,cy+outer/squash);
+    for(let y=Math.max(Y,Math.ceil(cy-outer/squash));y<bottom;y++){
+      const v=(y-cy)*squash;
+      for(let x=Math.max(X,Math.ceil(cx-outer));x<right;x++){
+        const u=x-cx,d=Math.sqrt(u*u+v*v);
+        if(d>outer)continue;
+        // Project onto the rim to keep each facet coherent along the slope.
+        const scale=facets/(d||1);
+        const facet=hash(cx+Math.round(u*scale),cy+Math.round(v*scale),32);
+        const chip=hash(x>>1,y>>1,33);
+        const edge=(d-r)/lip+(facet-.5)*.72+(chip-.5)*.26;
+        const light=(-u*.6-v*.8)/(d||1);
+        let tone;
+        if(edge>1.45+facet*.7)continue;
+        if(edge>.55){
+          // The raised bank casts a short shadow to the lower right.
+          tone=light<-.32?(edge<1.24?-25:-12):light>.35?12:4;
+        }else if(edge>-.35){
+          tone=light>.14?54:light<-.6?14:32;
+          if(facet<.29)tone-=19;
+        }else{
+          // Sun from the upper left. The offset sunlit floor leaves a crescent in shade.
+          const dx=u-r*depth*.6,dy=v-r*depth*.8;
+          const floor=Math.sqrt(dx*dx+dy*dy)/r+(chip-.5)*.035;
+          if(edge>-1.65&&light<-.18)tone=edge>-.92?31:4;
+          else if(floor>.85)tone=edge>-.96?-57:floor>1?-47:-38;
+          else tone=floor>.74?-26:-15;
+        }
+        shade(x,y,tone);
+      }
+    }
+    // Chips have a one-pixel highlight and a short foot, never a collision box.
+    const count=r<7?1:r<14?2:r<50?5:17;
+    for(let i=0;i<count;i++){
+      const angle=variant*6.28+i*2.4,dist=r*(1.22+.2*hash(cx,cy,40+i))+2;
+      const x=cx+Math.round(Math.cos(angle)*dist),y=cy+Math.round(Math.sin(angle)*dist/squash);
+      const size=r<10?1:2+(hash(cx,cy,60+i)>.5);
+      for(let j=0;j<=size/2+0.5;j++)for(let k=0;k<size+(j>0);k++){
+        const u=x+k,v=y+j;
+        if(u>=X&&v>=Y&&u<X+w&&v<Y+h)shade(u,v,j===0?39:j===1?-35:-15);
+      }
+    }
+  }
+}
 
 const PEB=[['#6f6474','#aaa4bb'],['#8d879f','#dcd7e6'],['#3f3a55','#7a7491'],['#5f5463','#a09aae'],['#5b5570','#9d97b0'],['#8a7674','#cdb8b2'],['#69bddf','#effcff']];
 function pebbles(c){const x=c.cv.getContext('2d'),X=c.cx*CH,Y=c.cy*CH;for(const d of region(Math.floor(X/RG),Math.floor(Y/RG)).deco){const u=d.x-X,v=d.y-Y;if(u<-6||v<-6||u>CH+6||v>CH+6)continue;const [a,b]=PEB[d.t];
@@ -121,7 +184,7 @@ if(d.t===6&&d.v<.6){x.fillStyle=a;x.fillRect(u,v,1,3);x.fillRect(u+2,v+1,1,2);x.
 
 // work on a chunk until the clock runs out; true once it is finished
 export function paintChunk(c,until){if(c.done)return true;if(!c.im)c.im=new ImageData(CH,CH);while(c.row<CH){rows(c,Math.min(CH,c.row+20));if(performance.now()>until)return false;}
-stamps(c);const cv=document.createElement('canvas');cv.width=cv.height=CH;cv.getContext('2d').putImageData(c.im,0,0);c.cv=cv;pebbles(c);c.done=true;c.im=c.f=null;return true;}
+paintCraters(c.im,c.cx*CH,c.cy*CH);const cv=document.createElement('canvas');cv.width=cv.height=CH;cv.getContext('2d').putImageData(c.im,0,0);c.cv=cv;pebbles(c);c.done=true;c.im=c.f=null;return true;}
 
 // ---------- boulders ----------
 const ROCK=[['#4f4860','#6f6474','#857a88','#aaa4bb'],['#6d6886','#8d879f','#a9a3b8','#d9d3e6'],['#2b2640','#443e56','#5b5570','#7f7998'],['#4a4050','#6b5a68','#857480','#aa9aa4'],['#47425e','#625c78','#7f7998','#a49eb6'],['#6b5a5c','#8a7674','#a8928e','#cdb8b2'],['#4d6480','#7390ac','#93b2ca','#d9f0fa']],stones={};
