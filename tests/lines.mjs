@@ -172,6 +172,13 @@ try {
   ok('mouse: the right button picks up a stretch', await lay('S.belts,S.bag.belt,gm.lay.del,gm.lay.a'), [{}, 6, false, null]);
   ok('a wall is left open for a wall pass', await base(`S.bag={belt:9};I.startLay('belt');I.layDown(348,332);I.layMove(380,332);const p=I.layPlan();I.layRun();return [p.wall,p.need,S.belts]`), [true, 4, { '43,41': 0, '44,41': 0, '46,41': 0, '47,41': 0 }]);
 
+  // how corners and joins are drawn
+  const rings = `const ring=(x,y,cw)=>{const p=(a,b,d)=>{S.belts[(x+a)+','+(y+b)]=d;};if(cw){p(0,0,0);p(1,0,0);p(2,0,1);p(2,1,1);p(2,2,2);p(1,2,2);p(0,2,3);p(0,1,3);}else{p(0,0,1);p(0,1,1);p(0,2,0);p(1,2,0);p(2,2,3);p(2,1,3);p(2,0,2);p(1,0,2);}};`;
+  ok('corners know where they come from, both ways round', await base(rings + `ring(47,39,1);ring(51,39,0);const s=k=>B.shape(k).bend;return [['47,39','49,39','49,41','47,41','48,39'].map(s),['51,39','51,41','53,41','53,39','51,40'].map(s)]`), [[3, 0, 1, 2, null], [2, 1, 0, 3, null]]);
+  ok('a line from the side joins a straight piece, it is no corner', await base(`belt(['50,41','51,41','52,41'],0);belt(['51,40'],1);belt(['51,42'],3);return B.shape('51,41')`), { bend: null, sides: [1, 3] });
+  ok('hatches in and tunnel entrances do not bend a belt', await base(`belt(['51,41'],0);hat('51,40','hin',1);const a=B.shape('51,41').bend;S.hat={};B.setPiece('51,40','under',1);return [a,B.shape('51,41').bend]`), [null, null]);
+  await base(rings + `ring(47,39,1);ring(51,39,0);ring(55,39,1);for(const x of [55,56,57])for(const y of [39,40,41])if(S.belts[x+','+y]!==undefined)S.tier[x+','+y]=3;belt(['59,41','60,41','61,41'],0);belt(['60,39','60,40'],1);S.bits['49,39']={k:'iron',p:.3};S.bits['53,41']={k:'copper',p:.7};S.bag={belt2:20};S.power=20;I.startLay('belt2');I.layDown(500,316);I.layMove(516,340);I.layUp(false);${view}gm.camY=330-gm.VH*.68;M.P.x=400;M.P.y=350;gm.camX=440-gm.VW/2;U.hud()`); await sleep(120); await shot('corners');
+
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

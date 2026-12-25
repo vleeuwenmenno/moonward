@@ -9,7 +9,7 @@ import { CH, chunkAt, nodesIn, obsIn, paintChunk, stone } from './terrain.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade, layPlan } from './input.js';
-import { SPEED, drawBit, drawPiece, isPiece, joins, mate, tierOf } from './belts.js';
+import { SPEED, drawBit, drawPiece, isPiece, joins, mate, shape, tierOf } from './belts.js';
 
 let g=cv.getContext('2d');
 
@@ -415,17 +415,22 @@ export function drawFade(){const f=clamp(gm.fade/GRACE,0,1);if(!f)return;const w
 v.addColorStop(0,'rgba(5,4,12,0)');v.addColorStop(1,`rgba(5,4,12,${Math.min(1,f*1.7)})`);g.save();g.fillStyle=v;g.fillRect(0,0,w+1,h+1);g.fillStyle=`rgba(5,4,12,${f**3})`;g.fillRect(0,0,w+1,h+1);g.restore();}
 
 const RAIL=['#8993aa','#8fdcf2','#86cf62','#b79cff'];
-export function beltPiece(k,d,c,t=0){const l=RAIL[t];const r=tileRect(k),{x,y}=r,v=d%2;R(x,y,8,8,c||'#4a4461');if(v){R(x,y,1,8,l);R(x+7,y,1,8,l);}else{R(x,y,8,1,l);R(x,y+7,8,1,l);}
+// a corner, drawn as if it came in from the left and went out below, then turned: u runs along the way in (q), v along the way out (d)
+function beltBend(k,d,c,t,q){const {x,y}=tileRect(k),l=RAIL[t],box=(u,v,w,h,c)=>{const [i,m,j,n]=q%2?[v,h,u,w]:[u,w,v,h],a=q%2?d:q,b=q%2?q:d;R(a===0?x+i:x+8-i-m,b===1?y+j:y+8-j-n,m,n,c);};
+box(0,0,6,8,c);box(6,2,2,6,c);box(0,0,6,1,l);box(6,1,1,1,l);box(7,2,1,6,l);box(0,7,1,1,l);
+const f=(gm.clock*8*SPEED[t]|0)%8;for(let i=0;i<2;i++){const s=(f+i*4)%8;if(s<4){box(s,3,1,2,'#ffd27a');box(s+1,2,1,1,'#b98d55');box(s+1,5,1,1,'#b98d55');}else{box(3,s,2,1,'#ffd27a');if(s<7){box(2,s+1,1,1,'#b98d55');box(5,s+1,1,1,'#b98d55');}}}}
+export function beltPiece(k,d,c,t=0,look){if(look&&look.bend!==null){beltBend(k,d,c||'#4a4461',t,look.bend);return;}const l=RAIL[t];const r=tileRect(k),{x,y}=r,v=d%2;R(x,y,8,8,c||'#4a4461');if(v){R(x,y,1,8,l);R(x+7,y,1,8,l);}else{R(x,y,8,1,l);R(x,y+7,8,1,l);}
+if(look)for(const q of look.sides)R(q===0?x:q===2?x+7:x+2,q===1?y:q===3?y+7:y+2,v?1:4,v?4:1,c||'#4a4461'); // where a side line joins, the rail is open
 const f=(gm.clock*8*SPEED[t]|0)%8;for(let i=0;i<2;i++){const t=(f+i*4)%8,u=d<2?t:7-t,w=d<2?-1:1;if(v){R(x+3,y+u,2,1,'#ffd27a');const q=u+w;if(q>=0&&q<8){R(x+2,y+q,1,1,'#b98d55');R(x+5,y+q,1,1,'#b98d55');}}else{R(x+u,y+3,1,2,'#ffd27a');const q=u+w;if(q>=0&&q<8){R(x+q,y+2,1,1,'#b98d55');R(x+q,y+5,1,1,'#b98d55');}}}}
 
 // show which two pieces belong together: dots along the tunnel and a frame around the other end
 function tunnel(a,b){const p=tileRect(a),q=tileRect(b),n=Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y))/4;for(let i=2;i<n-1;i++)R(p.x+3+(q.x-p.x)*i/n,p.y+3+(q.y-p.y)*i/n,2,2,'#ffb347');outline(p,'#9df08a');}
-export function drawBelts(){const seen=k=>{const r=tileRect(k);return r.x+8>gm.camX-8&&r.x<gm.camX+gm.VW+8&&r.y+8>gm.camY-8&&r.y<gm.camY+gm.VH+8;};for(const k in gm.S.belts){if(!seen(k))continue;const d=gm.S.belts[k];if(gm.S.hat[k]){const r=tileRect(k);drawPiece(gm.S.hat[k].t,r.x,r.y,d,gm.S.hat[k]);continue;}beltPiece(k,d,null,tierOf(k));const n=ahead(k,d);if(wallAhead(n)&&gm.S.belts[n]===undefined&&!inRoom(tileRect(k).x+4,tileRect(k).y+4)){const r=tileRect(k),hx=r.x+4+DX[d]*5,hy=r.y+4+DY[d]*5;R(hx-5,hy-5,10,10,'#cbd3df');R(hx-4,hy-4,8,8,'#2d2a3d');R(hx-4,hy-4,8,2,'#e6b05f');}}
+export function drawBelts(){const seen=k=>{const r=tileRect(k);return r.x+8>gm.camX-8&&r.x<gm.camX+gm.VW+8&&r.y+8>gm.camY-8&&r.y<gm.camY+gm.VH+8;};for(const k in gm.S.belts){if(!seen(k))continue;const d=gm.S.belts[k];if(gm.S.hat[k]){const r=tileRect(k);drawPiece(gm.S.hat[k].t,r.x,r.y,d,gm.S.hat[k]);continue;}beltPiece(k,d,null,tierOf(k),shape(k));const n=ahead(k,d);if(wallAhead(n)&&gm.S.belts[n]===undefined&&!inRoom(tileRect(k).x+4,tileRect(k).y+4)){const r=tileRect(k),hx=r.x+4+DX[d]*5,hy=r.y+4+DY[d]*5;R(hx-5,hy-5,10,10,'#cbd3df');R(hx-4,hy-4,8,8,'#2d2a3d');R(hx-4,hy-4,8,2,'#e6b05f');}}
 for(const k in gm.S.bits)if(gm.S.belts[k]!==undefined&&seen(k)&&gm.S.hat[k]?.t!=='wpass')drawBit(k,g);
 const m=String(gm.menuId).startsWith('belt:')&&gm.menuId.slice(5);if(m&&gm.S.hat[m]?.t==='under'){const o=mate(m);if(o)tunnel(o,m);}}
 
 export function layGhost(){const l=gm.lay;if(!l)return;const p=layPlan(),t=BELTS.indexOf(l.k);
-if(p){for(const {k,d,s,short} of p.tiles){const r=tileRect(k),no=s==='bad'||short;if(s==='new'||s==='up'||s==='turn'){g.globalAlpha=.75;beltPiece(k,d,no?'#8a3f45':'#3f6b4a',s==='turn'?tierOf(k):t);}else if(s!=='keep'){g.globalAlpha=.6;R(r.x,r.y,8,8,s==='wall'?'#ffc46b':'#ff7468');}}
+if(p){for(const [i,{k,d,s,short}] of p.tiles.entries()){const r=tileRect(k),from=p.tiles[i-1]?.d,no=s==='bad'||short;if(s==='new'||s==='up'||s==='turn'){g.globalAlpha=.75;beltPiece(k,d,no?'#8a3f45':'#3f6b4a',s==='turn'?tierOf(k):t,gm.S.belts[k]!==undefined?null:{bend:i&&from!==d&&from!==(d+2)%4?from:null,sides:[]});}else if(s!=='keep'){g.globalAlpha=.6;R(r.x,r.y,8,8,s==='wall'?'#ffc46b':'#ff7468');}}
 g.globalAlpha=1;const c=p.ok?l.del?'#ff7468':'#9df08a':'#ff7468';if(l.a!==l.b)outline(tileRect(l.a),'#fff3c0');const r=tileRect(l.b);outline(r,c);outline({x:r.x-2,y:r.y-2,w:12,h:12},c);return;}
 if(!gm.ptr)return;const k=tileKey(...gm.ptr),r=tileRect(k);g.globalAlpha=.6;if(!l.del&&gm.S.belts[k]===undefined)beltPiece(k,l.dir,beltOK(k)?'#3f6b4a':'#8a3f45',t);else if(!l.del&&canUpgrade(k))beltPiece(k,gm.S.belts[k],'#3f6b4a',t);g.globalAlpha=1;outline(r,l.del?'#ff7468':'#9df08a');}
 

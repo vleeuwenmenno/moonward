@@ -133,6 +133,10 @@ if(!b||b.p<1)return b?'Moving':'Empty';
 if(h==='split'||h==='sort'){const l=h==='sort'?waysFor(gm.S.hat[k],b.k).flat():[0,1,2];if(!l.length)return`No way out for ${ITEMN[b.k].toLowerCase()}`;return l.some(i=>{const q=sideDir(d,i),m=ahead(k,q);return gm.S.belts[m]!==undefined&&enter(k,m,q);})?'Every way out is full':'No belt leads away';}if(gm.S.belts[n]===undefined)return wallAhead(n)?b.k==='ice'&&!inside(k)?'The melter is full':'Needs a wall pass':'The line ends here';return enter(k,n,d)?gm.S.bits[n]?'The line is full':'Moving':'The next piece points the wrong way';}
 
 // ---------- drawing ----------
+// the directions in which items come onto a plain belt from the pieces around it
+const sends=(n,q)=>{const d=gm.S.belts[n],h=gm.S.hat[n];return d!==undefined&&(h?.t==='split'||h?.t==='sort'?q!==(d+2)%4:h?.t==='hin'||h?.t==='under'&&!h.e?false:d===q);};
+// how to draw a belt: bend is the direction items come from when it is a corner, sides are the lines that join a straight piece
+export function shape(k){const d=gm.S.belts[k],s=[(d+1)%4,(d+3)%4].filter(q=>sends(step1(k,(q+2)%4),q));return s.length===1&&!sends(step1(k,(d+2)%4),d)?{bend:s[0],sides:[]}:{bend:null,sides:s};}
 const TONE={hin:['#2f6b3d','#86cf62'],hout:['#a8571f','#ffb347'],fout:['#a8571f','#ffe08a'],under:['#5d6b9a','#ffb347'],wpass:['#5d6b9a','#c5cddb'],split:['#2f5d86','#8fdcf2'],merge:['#66458a','#d8b8ff'],pmerge:['#66458a','#ffe08a'],sort:['#86641f','#ffe08a']};
 // where each side of a tile is, for the lights on it: right, down, left, up
 const EDGE=[[6,3,2,2],[3,6,2,2],[0,3,2,2],[3,0,2,2]],ARM=[[4,3,2,2],[3,4,2,2],[2,3,2,2],[3,2,2,2]];
@@ -143,4 +147,5 @@ if(t==='merge'||t==='pmerge'){for(let i=0;i<3;i++)line((d+1+i)%4,'#8993aa');if(t
 R(x+3,y+3,2,2,b);return;}
 if(t==='wpass'){R(x-1,y-1,10,10,'#cbd3df');R(x,y,8,8,'#2d2a3d');}else{R(x,y,8,8,a);R(x+1,y+1,6,6,'#2d2a3d');const e=t==='hin'?d:(d+2)%4;if(t==='fout'){R(x+(d===0?6:0),y+(d===1?6:0),d%2?8:2,d%2?2:8,'#8fdcf2');}R(x+(e===0?6:0),y+(e===1?6:0),e%2?8:2,e%2?2:8,b);}
 const cx=x+4,cy=y+4;for(let i=0;i<3;i++){const u=1-i,w=1+i*2;if(d%2)R(cx-w/2,cy+(d===1?u:-u-1),w,1,b);else R(cx+(d===0?u:-u-1),cy-w/2,1,w,b);}}
-export function drawBit(k,g){const b=gm.S.bits[k],r=tileRect(k),d=gm.S.belts[k],h=gm.S.hat[k],t=h?.t,q=(['hin','split','sort'].includes(t)?Math.min(b.p,.5):t==='under'?h.e?Math.max(b.p,.6):Math.min(b.p,.3):b.p)-.5;g.drawImage(spr(b.k),r.x+1+Math.round(DX[d]*q*8),r.y+Math.round(DY[d]*q*8),6,6);}
+export function drawBit(k,g){const b=gm.S.bits[k],r=tileRect(k),d=gm.S.belts[k],h=gm.S.hat[k],t=h?.t,q=(['hin','split','sort'].includes(t)?Math.min(b.p,.5):t==='under'?h.e?Math.max(b.p,.6):Math.min(b.p,.3):b.p)-.5,e=!h&&q<0?shape(k).bend??d:d; // round a corner it first comes in, then turns
+g.drawImage(spr(b.k),r.x+1+Math.round(DX[e]*q*8),r.y+Math.round(DY[e]*q*8),6,6);}
