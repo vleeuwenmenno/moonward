@@ -40,6 +40,8 @@ return [
  ps('{Click|Tap} a rock and you keep mining until it is empty or your backpack is full. Each ore takes 1.6 seconds, or 0.8 with the iron pick. Ice takes 1.35.',
  'Ore rocks hold 3 to 5. When a whole patch is empty, a meteor brings a new load nearby after a few minutes.','Ice patches hold 4 and freeze over again by themselves, one ice about every 40 seconds.',
  'To build on a deposit, {right-click|press and hold} it and choose Clear permanently. That one never comes back.')},
+{t:'Nonstop printing',ic:'printer',k:'keep printing auto automatic repeat loop continuous production lines factory',h:
+ ps('Research <b>Production lines</b>, then <b>Nonstop printing</b> in Industry. Choose a recipe you can make more than once and {click|tap} <b>Keep printing</b>.','Each printer remembers its own recipe, even while you are away. It pays for one print at a time and waits for power, materials and room for the whole result.','Turn <b>Keep printing</b> off before switching recipes. This lets the current job finish. <b>Cancel</b> turns it off and returns the materials for unfinished prints.')},
 {t:'Printing',ic:'printer',k:'cancel stop abort refund printer print printing 3d craft crafting make build recipe batch queue materials tray',h:
  ps('Every print takes 8 seconds and is paid up front from that printer’s own materials.')+
  rows([['Shelter printer','Uses the 8 shelter slots'],['Base printer','Has 8 slots of its own'],['Extra 3D printer','Has 8 slots, one print at a time']])+

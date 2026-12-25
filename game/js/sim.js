@@ -2,12 +2,12 @@
 import { addWater, hasRoom, hasWater, settleWater, supplyNear, supplyOf, waterIn, waterText } from './water.js';
 import { gm } from './state.js';
 import { $, clamp, cv, over, rectDist, rnd } from './core.js';
-import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, STK, WHY, WKIND, airMax, beds, busyWith, canPay, capOf, crateItems, daylight, fitN, genOf, hasHangar, hasPrinter, inGreen, isRoom, jobLeft, made, single, elsewhere, keeps, known, lifeUse, lightUse, live, lvl, mode, o2Can, o2Rate, o2avg, pay, station, setStation, powerCap, recipeName, rtgNow, seedCost, spr, sunOn, up, worn } from './data.js';
+import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, STK, WHY, WKIND, airMax, beds, busyWith, capOf, crateItems, daylight, fitN, genOf, hasHangar, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, o2Can, o2Rate, o2avg, station, setStation, powerCap, recipeName, rtgNow, seedCost, spr, sunOn, up, worn } from './data.js';
 import { sfx } from './audio.js';
 import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PLOT, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, blk, cableLen, clearNode, cross, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, netInfo, nodeUnder, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, regrow, rocketRect, solidAt, tanks} from './world.js';
 import { node } from './terrain.js';
 import { restorePlace, save } from './save.js';
-import {currentXM,isXMach,ensureX,busyX,xBase,tickXMachines,XDEF as XDEFS} from './machines.js';
+import {currentXM,isXMach,ensureX,busyX,xBase,startPrint,printRecipe,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
 import { camT, camTY, rocketSmoke, size, skyH, wiltC } from './render.js';
 import { float, give, hideCtx, hud, isOn, modal, near, no, panel, settle, shopItem, sideOf, span, spotRect, use } from './ui.js';
 import { ctxRect, dragItem, endMove, layMove } from './input.js';
@@ -51,7 +51,7 @@ export function puff(x,y,c,n=6,vy=-12){for(let i=0;i<n;i++)gm.parts.push({x,y,vx
 
 export const leftOf=n=>!n||n.dead?0:gm.S.mined[n.id]?gm.S.mined[n.id][0]:n.m,nodeLeft=id=>leftOf(node(id)),homeTime=()=>Math.hypot(P.x-homeXY()[0],P.y-homeXY()[1])/(worn('boots')?72:47)*1.15,lowAir=()=>gm.oxy<Math.max(25,homeTime()+10);
 
-export function craft(id,n=1){const r=RECIPES.find(a=>a[0]===id);if(!r||!known(id))return;const l=lvl(id),s=station();if(s.job||l>=r[3].length||elsewhere(id)||!canPay(r[3][l]))return;const c=r[3][l],max=Math.min(...Object.keys(c).map(k=>Math.floor((s.mat[k]||0)/c[k])));n=single(id)?1:Math.max(1,Math.min(n,max));if(max<1)return;for(let i=0;i<n;i++)pay(c);s.job={id,t:8,n,done:0};gm.craftN=1;sfx('switch');save();hud();}
+export function craft(id,n=1){if(!startPrint(station(),printRecipe(id),n))return;gm.craftN=1;sfx('switch');save();hud();}
 
 export function trouble(p){const l=[];if(!p.c)return l;if(gm.S.air<.5)l.push('air');if(p.g<1){if(p.m<=0)l.push('water');if(daylight()<=.5&&(gm.lampsOff||!mode(p.l??1)))l.push('bulb');}return l;}
 
@@ -98,7 +98,7 @@ export function airWhy(){return!owned('o2gen')?'Place an oxygen generator.':!tan
 
 function runMachine(id,s,dt){const M=MACH[id],k=busyWith(id,s);if(!k){if(!Object.values(s[M.in]).some(v=>v>0))s.prog[id]=0;return;}s.prog[id]=Math.min(1,(s.prog[id]||0)+dt/M.t);if(s.prog[id]>=1){if(outFull(s[M.out],M.make[k]))return;s.prog[id]=0;s[M.in][k]-=M.need||1;s[M.out][M.make[k]]=(s[M.out][M.make[k]]||0)+1;}}
 export function machines(dt){for(const id in MACH)runMachine(id,gm.S,dt);tickXMachines(dt);}
-function runPrint(s,at,dt){const j=s.job;if(!j||!at)return;const n=j.n||1;j.t-=dt;if(j.t>0)return;const r=RECIPES.find(a=>a[0]===j.id);if(!r){s.job=null;return;}const made=r[0]==='beds'?'bed':r[0];if(outFull(s.out,made,STK[r[0]]||1)){j.t=0;return;}s.out[made]=(s.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;j.done=(j.done||0)+1;if(j.done>=n)s.job=null;else j.t+=8;if(gm.started){sfx('buy');float(r[1]+' printed!'+(n>1?` (${j.done}/${n})`:''),at.x+10,at.y-8,'#ffe08a');}}
+function runPrint(s,at,dt){const j=s.job;if(!j||!at)return;const n=j.n||1;j.t-=dt;if(j.t>0)return;const r=RECIPES.find(a=>a[0]===j.id);if(!r){s.job=null;return;}const made=r[0]==='beds'?'bed':r[0];if(outFull(s.out,made,STK[r[0]]||1)){j.t=0;return;}s.out[made]=(s.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;j.done=(j.done||0)+1;if(j.done>=n)s.job=null;else j.t+=8;if(gm.started&&!gm.away&&!j.auto){sfx('buy');float(r[1]+' printed!'+(n>1?` (${j.done}/${n})`:''),at.x+10,at.y-8,'#ffe08a');}}
 
 
 export function logPower(dt){const v=[gm.useNow*60,(gm.genNow+pedalling())*60,gm.S.power/powerCap()*100];gm.S.pwa=gm.S.pwa||PW.map(()=>[0,0,0,0]);
@@ -113,13 +113,18 @@ const f=Math.min(1,spare/use*clamp((p-1)/2,0,1)+clamp((p-3)/3,0,1),(spare+Math.m
 const printJobs=()=>[gm.S.job,gm.podNet?null:gm.S.sh.job,...gm.S.objs.filter(o=>o.k==='xprinter'&&gm.LINK.has('g'+o.id)).map(o=>o.job)].filter(j=>j&&j.t>0);
 
 // the shelter without a cable to the rooms lives on its own reactor and whatever is wired to it; returns its working time
-function shelterStep(dt,rigs){const n=gm.podNet;if(!n)return dt*gm.pace*(gm.lampsOff?0:1);const f=netInfo(n),B=gm.B,sh=gm.S.sh;
-const use=(sh.job&&sh.job.t>0?1.2:0)+(busyWith('furnace',sh)&&!(sh.prog.furnace>=1)?MACH.furnace.kw/60:0)+.05*rigs;
+function shelterStep(dt,rigs,pending){const n=gm.podNet;if(!n)return dt*gm.pace*(gm.lampsOff?0:1);const f=netInfo(n),B=gm.B,sh=gm.S.sh;
+const use=(pending||sh.job&&sh.job.t>0?1.2:0)+(busyWith('furnace',sh)&&!(sh.prog.furnace>=1)?MACH.furnace.kw/60:0)+.05*rigs;
 B.pace=paceFor(f.e,f.gen,use,dt,B.cut);B.cut=B.pace<=0;B.use=use*B.pace;B.gen=f.gen;const e=clamp(f.e+(f.gen-B.use)*dt,0,f.cap);for(const o of n.map(obj))if(o&&stores(o))o.e=e*capOf(o)/f.cap;B.off=B.cut||e<=0;return B.off?0:dt*B.pace;}
 
 export function sim(dt){gm.S.t+=dt;const dl=daylight();const n=beds(),d={lamps:0,melt:0,drip:0,rover:0,drill:0,print:0};let lit=0;
 for(let i=0;i<n;i++){const p=gm.S.plots[i];if(p.c&&p.g<1&&p.m>0&&dl<1&&mode(p.l??1)){d.lamps+=.07*(1-dl);lit++;}if(owned('p'+i)&&up('drip')&&mode(p.d??1))d.drip+=.01;}
-if(up('rover')&&live('rover'))d.rover=.08;const rigs=rigsDigging(),mining=rigs.filter(o=>gm.LINK.has('g'+o.id));if(mining.length)d.miner=.05*mining.length;if(!gm.away)d.room=lightUse();const works=q=>!(q>=1);d.print=1.2*printJobs().length; // finished work that waits for room uses no power
+// Include ready printers in demand before deciding speed. Only pay once their network can run.
+const pending=[],shLoop=gm.S.sh.loop&&pod()&&readyLoop(gm.S.sh);
+if(gm.S.loop&&owned('print')){const q=readyLoop(gm.S);if(q)pending.push([gm.S,q]);}
+if(shLoop&&!gm.podNet)pending.push([gm.S.sh,shLoop]);
+for(const o of gm.S.objs)if(o.k==='xprinter'&&o.loop&&gm.LINK.has('g'+o.id)){ensureX(o);const q=readyLoop(o);if(q)pending.push([o,q]);}
+if(up('rover')&&live('rover'))d.rover=.08;const rigs=rigsDigging(),mining=rigs.filter(o=>gm.LINK.has('g'+o.id));if(mining.length)d.miner=.05*mining.length;if(!gm.away)d.room=lightUse();const works=q=>!(q>=1);d.print=1.2*(printJobs().length+pending.length); // finished work that waits for room uses no power
 for(const id in MACH)if(busyWith(id)&&works(gm.S.prog[id]))d[id]=MACH[id].kw/60;if(!gm.podNet&&busyWith('furnace',gm.S.sh)&&works(gm.S.sh.prog.furnace))d.furnace=(d.furnace||0)+MACH.furnace.kw/60;for(const o of gm.S.objs)if(isXMach(o)&&gm.LINK.has('g'+o.id)&&o.k!=='xprinter'&&busyX(o)&&works(o.prog)){const b=xBase(o.k);d[b]=(d[b]||0)+XDEFS[o.k].kw/60;}if(gm.S.res)d.lab=.25;{let n=0;for(const k in gm.S.hat)if(smartAt(k))n++;if(n)d.sort=n*SORT_KW/60;}
 const melting=piped('melt','wtank')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt');if(melting)d.melt=.1;
 const use=Object.values(d).reduce((a,b)=>a+b,0),ls=gm.away?0:lifeUse()+(gm.genOn?O2KW/60:0);gm.litBeds=lit;
@@ -129,7 +134,9 @@ for(const n of gm.NETS){if(n===gm.podNet)continue;const f=netInfo(n),r=n.map(obj
 gm.pace=paceFor(gm.S.power,gen-ls,use,dt,gm.cut);gm.cut=gm.pace<=0;gm.wants=d;
 gm.draws=Object.assign(Object.fromEntries(Object.entries(d).map(([k,v])=>[k,v*gm.pace])),{air:gm.away?0:lifeUse(),o2:!gm.away&&gm.genOn?O2KW/60:0});gm.net=gen-use*gm.pace-ls;gm.genNow=gen;gm.useNow=use*gm.pace+ls;gm.S.power=clamp(gm.S.power+gm.net*dt,0,powerCap());sync();
 if(!gm.away)atmoStep(dt);
-gm.lampsOff=gm.cut||gm.S.power<=0;const on=!gm.lampsOff,wt=dt*gm.pace,st=shelterStep(dt,rigs.length-mining.length);if(on)machines(wt); // wt and st: working time of the base and of the shelter
+gm.lampsOff=gm.cut||gm.S.power<=0;const on=!gm.lampsOff,wt=dt*gm.pace,st=shelterStep(dt,rigs.length-mining.length,shLoop);
+if(st>0&&gm.podNet&&shLoop)startPrint(gm.S.sh,shLoop,1,true);
+if(on){for(const [s,q] of pending)startPrint(s,q,1,true);machines(wt);} // wt and st: working time of the base and of the shelter
 if(st>0)runMachine('furnace',gm.S.sh,st);
 if(melting&&on){gm.S.melt+=wt/4;if(gm.S.melt>=1){gm.S.melt=0;gm.S.ice--;addWater(supplyOf('melt'),2);}}
 beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.id)?wt:st)/dt);
