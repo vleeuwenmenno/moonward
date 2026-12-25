@@ -8,7 +8,7 @@ import { isChest } from './chests.js';
 
 export const TIERS={disk1:{n:'1K',cap:1024}},BAYS=4;
 const safe=n=>Number.isSafeInteger(n)&&n>0,plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
-export const isBlank=k=>Object.hasOwn(TIERS,k);
+export const isBlank=k=>typeof k==='string'&&Object.hasOwn(TIERS,k);
 export const isDrive=k=>typeof k==='string'&&k.startsWith('disk@')&&/^[1-9]\d*$/.test(k.slice(5))&&safe(+k.slice(5));
 export const isMedia=k=>isBlank(k)||isDrive(k),isRack=o=>!!o&&o.k==='drack';
 export const driveId=k=>+k.slice(5),token=id=>'disk@'+id;
@@ -27,7 +27,7 @@ export const rackUse=o=>{const l=o.bays.filter(Boolean).map(drive);return{n:l.le
 export function insertDrive(o,i,k){const S=gm.S;if(!isRack(o)||!S.objs.includes(o))return 'Cannot reach that device';if(!isMedia(k))return 'Only drives go in a rack';
 if(!(S.bag[k]>0))return 'Bring a drive in your backpack';if(o.bays[i]!==null)return 'Bay changed, choose again';
 if(isDrive(k)){delete S.bag[k];o.bays[i]=driveId(k);return '';}
-const id=S.nextDrive;S.bag[k]--;S.nextDrive=id+1;S.drives[id]={tier:k,items:{}};o.bays[i]=id;return '';}
+const id=S.nextDrive;if(!safe(id+1))return 'There are no drive numbers left';S.bag[k]--;S.nextDrive=id+1;S.drives[id]={tier:k,items:{}};o.bays[i]=id;return '';}
 
 export function ejectDrive(o,i,id){const S=gm.S;if(!isRack(o)||!S.objs.includes(o))return 'Cannot reach that device';if(!id||o.bays[i]!==id)return 'Bay changed, choose again';
 if(fitN(token(id))<1)return 'Backpack full';o.bays[i]=null;S.bag[token(id)]=1;return '';}
@@ -40,6 +40,7 @@ delete S.bag[k];delete S.drives[driveId(k)];S.bag[r.tier]=(S.bag[r.tier]||0)+1;r
 // Makes a loaded farm whole again and tells what was wrong. Nothing is made up: a drive without an owner goes into a
 // salvage crate, an owner too many is dropped, and goods on a drive stay, also when there are more than fit.
 export function repairDigital(S){const notes=[],tell=t=>{if(!notes.includes(t))notes.push(t);};
+for(const l of ['objs','salv']){const all=Array.isArray(S[l])?S[l]:[],good=all.filter(plain);if(good.length<all.length||all!==S[l])tell('A damaged entry was taken out of the farm.');S[l]=good;}
 if(!plain(S.drives)){S.drives={};tell('The list of data drives could not be read.');}
 for(const [key,r] of Object.entries(S.drives)){if(!isDrive('disk@'+key)||!plain(r)){delete S.drives[key];tell('A data drive could not be read and is gone.');continue;}
 if(!isBlank(r.tier)){r.tier='disk1';tell(`Drive #${key} had an unknown size and is a 1K drive now.`);}
@@ -50,14 +51,15 @@ for(const o of S.objs){if(!isRack(o)){delete o.bays;continue;}const old=Array.is
 if(!safe(id)||!S.drives[id]){tell('A rack pointed to a drive that does not exist.');return null;}if(owner.has(id)){twice(id);return null;}owner.add(id);return id;});}
 // the only places for a loose drive, in this order; anywhere else it does not count
 const homes=[S.bag,...S.objs.filter(isChest).map(o=>o.items),...S.salv.map(c=>c.items)].filter(plain);
-for(const o of homes)for(const k in o)if(k.startsWith('disk@')){const id=isDrive(k)?driveId(k):0;if(o[k]===0||!S.drives[id]){if(o[k]!==0)tell('A drive that does not exist was taken out of your items.');delete o[k];}else if(owner.has(id)){twice(id);delete o[k];}else{owner.add(id);o[k]=1;}}
-const boxes=[S,S.sh,...S.objs].flatMap(o=>Object.values(o||{})).filter(o=>plain(o)&&!homes.includes(o)&&o!==S.drives&&o!==S.sh);
-for(const o of boxes)for(const k in o)if(k.startsWith('disk@'))delete o[k];
-for(const t in S.bits)if(String(S.bits[t]?.k).startsWith('disk@'))delete S.bits[t];
+for(const o of homes)for(const k in o)if(k.startsWith('disk@')){const id=isDrive(k)?driveId(k):0;if(o[k]===0||!S.drives[id]){if(o[k]!==0)tell('A drive that does not exist was taken out of your items.');delete o[k];}else if(owner.has(id)){twice(id);delete o[k];}else{owner.add(id);if(o[k]!==1){tell(`Drive #${id} was counted more than once.`);o[k]=1;}}}
+const stray=()=>tell('A data drive was somewhere it cannot be, and was taken out of there.');
+const boxes=[S,S.sh,S.rv,...S.objs].flatMap(o=>Object.values(o||{})).filter(o=>plain(o)&&!homes.includes(o)&&o!==S.drives&&o!==S.sh);
+for(const o of boxes)for(const k in o)if(k.startsWith('disk@')){if(o[k])stray();delete o[k];}
+for(const t in S.bits)if(String(S.bits[t]?.k).startsWith('disk@')){stray();delete S.bits[t];}
 const lost=Object.keys(S.drives).filter(id=>!owner.has(+id));
 if(lost.length){const at=S.me&&Number.isFinite(S.me.x)&&Number.isFinite(S.me.y)?S.me:{x:108,y:198},x=Math.round(at.x)-7,y=Math.round(at.y)-5;let c=S.salv.find(c=>Math.hypot(c.x-x,c.y-y)<15&&plain(c.items));if(!c)S.salv.push(c={id:S.nid++,x,y,w:14,h:10,items:{}});
 for(const id of lost)c.items[token(id)]=1;tell(`${lost.length===1?`Drive #${lost[0]} was`:`${lost.length} drives were`} not in any rack, bag or chest. ${lost.length===1?'It is':'They are'} in a salvage crate at your feet.`);}
-const next=Math.max(0,...Object.keys(S.drives).map(Number))+1;if(!safe(S.nextDrive)||S.nextDrive<next){S.nextDrive=next;tell('The numbering of the drives was wrong and is corrected.');}
+const next=Math.min(Number.MAX_SAFE_INTEGER,Object.keys(S.drives).reduce((a,k)=>Math.max(a,+k),0)+1);if(!safe(S.nextDrive)||S.nextDrive<next){S.nextDrive=next;tell('The numbering of the drives was wrong and is corrected.');}
 return notes;}
 
 export function paintRack(o,R){const {x,y,w,h}=o;R(x+1,y+h-1,w,2,'#4b456366');R(x,y-5,w,h+5,'#332e46');R(x+1,y-4,w-2,h+2,'#5d5878');R(x+1,y-4,w-2,1,'#9a94b8');R(x+w-1,y+5,2,3,'#b48cff');

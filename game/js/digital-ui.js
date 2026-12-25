@@ -5,7 +5,7 @@ import { ITEMN, bagCap, bagCells, ic, overlaps } from './data.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
 import { P } from './sim.js';
-import { HINT, boxGrid, cap, handBar, hud, isOn, no, panel, putBack, say, showHand, tidy } from './ui.js';
+import { HINT, boxGrid, cap, handBar, hud, isOn, no, panel, putBack, say, showHand, slotAt, tidy } from './ui.js';
 import { BAYS, blankDrive, capOn, drive, driveUse, drivesIn, ejectDrive, fill, insertDrive, isBlank, isDrive, isMedia, isRack, rackUse, token, usedOn } from './digital.js';
 
 export const currentRack = () => gm.S.objs.find(o => o.id === gm.rackId && isRack(o));
@@ -24,7 +24,7 @@ function bay(o, i) {
   }
   if (gm.bayPick !== i) return `<div class="bay" data-bay="${i}"><b>${i + 1}</b><span class="bdisk none"></span><div>Empty</div><button data-x="bay:${i}" aria-label="Insert a drive in bay ${i + 1}">Insert</button></div>`;
   const l = choices();
-  return `<div class="bay" data-bay="${i}"><b>${i + 1}</b><span class="bdisk none"></span><div>${l.length ? 'Which drive?' : 'Bring a drive in your backpack'}</div><button data-x="bay:${i}">Cancel</button></div>`
+  return `<div class="bay" data-bay="${i}"><b>${i + 1}</b><span class="bdisk none"></span><div>${l.length ? 'Which drive?' : 'Bring a drive in your backpack'}</div><button data-x="bayx:${i}">Cancel</button></div>`
     + (l.length ? `<div class="bpick">${l.map(k => `<button data-x="ins:${i}:${k}">${ic(k)}<span>${label(k)}</span></button>`).join('')}</div>` : '');
 }
 
@@ -41,7 +41,17 @@ const done = (why, sound) => { if (why) say(why); else { sfx(sound); save(); hud
 function reach() { if (rackNear()) return currentRack(); panel(null); no('Cannot reach that device'); return null; }
 
 function insert(i, k) { const o = reach(); if (!o) return; gm.bayPick = null; gm.hand = null; done(insertDrive(o, i, k), 'drop'); }
-function eject(i, id) { const o = reach(); if (!o) return; gm.hand = null; done(ejectDrive(o, i, id), 'drop'); }
+// at: the slot it was dragged to
+function eject(i, id, at) {
+  const o = reach();
+  if (!o) return;
+  gm.hand = null;
+  const l = tidy('bag');
+  if (at && overlaps(l, at.x, at.y, 1, 1).length) { say('Choose an empty slot'); return; }
+  const why = ejectDrive(o, i, id);
+  if (!why && at) l.push({ k: token(id), n: 1, x: at.x, y: at.y });
+  done(why, 'drop');
+}
 
 // what is in hand goes into this bay; from = the slot it came from, for when it does not fit
 export function dropOnBay(i, from) { const h = gm.hand; if (!h) return; putBack(from); if (h.b === 'bag') insert(i, h.k); }
@@ -59,6 +69,7 @@ export function sendToRack(x, y) {
 export function rackCmd(v) {
   const [a, n, k] = v.split(':'), i = +n;
   if (a === 'bay') { if (gm.hand && isMedia(gm.hand.k)) { dropOnBay(i); return; } gm.bayPick = gm.bayPick === i ? null : i; sfx('tap'); hud(); }
+  else if (a === 'bayx') { gm.bayPick = null; sfx('tap'); hud(); }
   else if (a === 'ins') insert(i, k);
   else if (a === 'eject') eject(i, +k);
   else if (a === 'blank') {
@@ -86,6 +97,7 @@ export function wireRack() {
     const d = gm.bayD;
     if (!d || d.p !== e.pointerId) return;
     gm.bayD = null; showHand();
-    if (n === 'pointerup' && d.moved && document.elementFromPoint(e.clientX, e.clientY)?.closest('#digital [data-box="bag"]')) eject(d.i, d.id);
+    const c = n === 'pointerup' && d.moved ? slotAt(e.clientX, e.clientY, d.k) : null;
+    if (c && c.b === 'bag') eject(d.i, d.id, c);
   });
 }

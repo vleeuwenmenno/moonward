@@ -21,8 +21,8 @@ import { ctxRect, endMove, itemKey, layPlan, liftBelt, linksLeft, padBusy, start
 const BYHAND='Carry drives by hand to a rack or a chest';
 export const say=t=>{gm.sayT=gm.clock;gm.sayTx=t;sfx('no');hud();};
 // make the slot layout match what is really carried
-export function tidy(b){if(BOX[b].v){if(gm.hand&&gm.hand.b===b){gm.hand.n=Math.min(gm.hand.n,BOX[b].o()[gm.hand.k]||0);if(gm.hand.n<1)gm.hand=null;}return[];}const B=BOX[b],o=B.o(),W0=B.w(),H0=B.n()/W0,held=k=>gm.hand&&gm.hand.b===b&&gm.hand.k===k?gm.hand.n:0;let l=(gm.S[B.l]||[]).filter(s=>s.n>0&&s.x+dim(s.k)[0]<=W0&&s.y+dim(s.k)[1]<=H0),full=false;for(const s of l)s.n=Math.min(s.n,maxN(s.k,b));
-const keys=[...new Set([...ALL,...drivesIn(o),...l.map(s=>s.k)])];
+export function tidy(b){if(BOX[b].v){if(gm.hand&&gm.hand.b===b){gm.hand.n=Math.min(gm.hand.n,BOX[b].o()[gm.hand.k]||0);if(gm.hand.n<1)gm.hand=null;}return[];}const B=BOX[b],o=B.o(),W0=B.w(),H0=B.n()/W0,held=k=>gm.hand&&gm.hand.b===b&&gm.hand.k===k?gm.hand.n:0;let l=[],full=false;for(const s of gm.S[B.l]||[]){const [w,h]=dim(s.k);if(s.n>0&&s.x>=0&&s.y>=0&&s.x%1===0&&s.y%1===0&&s.x+w<=W0&&s.y+h<=H0&&!overlaps(l,s.x,s.y,w,h).length)l.push(s);}for(const s of l)s.n=Math.min(s.n,maxN(s.k,b));
+const keys=[...new Set([...ALL,...drivesIn(o),...l.map(s=>s.k),...(gm.hand&&gm.hand.b===b?[gm.hand.k]:[])])];
 for(const k of keys){let d=(o[k]||0)-held(k)-l.reduce((a,s)=>a+(s.k===k?s.n:0),0);
 for(let i=l.length-1;i>=0&&d<0;i--)if(l[i].k===k){const m=Math.min(l[i].n,-d);l[i].n-=m;d+=m;}if(d<0&&held(k)){gm.hand.n+=d;if(gm.hand.n<1)gm.hand=null;}l=l.filter(s=>s.n>0);
 for(const s of l)if(s.k===k&&d>0){const m=Math.min(d,maxN(k,b)-s.n);s.n+=m;d-=m;}
@@ -31,7 +31,7 @@ if(full){l=[];if(gm.hand&&gm.hand.b===b)gm.hand=null;for(const k of keys.sort((a
 return gm.S[B.l]=l;}
 
 // move the count of an item from one container to another
-export function xfer(a,b,k,n){if(a===b||n<1)return;const A=BOX[a].o(),B=BOX[b].o();A[k]-=n;B[k]=(B[k]||0)+n;if(isDrive(k)&&A[k]<1)delete A[k];if(b==='melt')gm.S.st.melt+=n;if(b==='hold'){gm.S.pad+=n*CROPS[k].sell;gm.S.st.sold+=n;}if(a==='hold'){gm.S.pad-=n*CROPS[k].sell;gm.S.st.sold-=n;if(!gm.S.pad&&!gm.S.buy)gm.S.go=0;}}
+export function xfer(a,b,k,n){if(a===b||n<1)return;const A=BOX[a].o(),B=BOX[b].o();if(isDrive(k)&&!(A[k]>=n))return;A[k]-=n;B[k]=(B[k]||0)+n;if(isDrive(k)&&A[k]<1)delete A[k];if(b==='melt')gm.S.st.melt+=n;if(b==='hold'){gm.S.pad+=n*CROPS[k].sell;gm.S.st.sold+=n;}if(a==='hold'){gm.S.pad-=n*CROPS[k].sell;gm.S.st.sold-=n;if(!gm.S.pad&&!gm.S.buy)gm.S.go=0;}}
 
 // a held item still counts as part of the container it came from, until it is put down
 // put gear on, swapping what was there; false when the smaller backpack would overflow
@@ -97,7 +97,9 @@ export function invPanel(){setHTML($('invinfo'),cap('Upgrades')+gearGrid()+cap(`
 export function showHand(){const el=$('hand'),H=gm.hand||(gm.bayD&&gm.bayD.moved?{k:gm.bayD.k,n:1}:null);el.style.display=H?'block':'none';if(!H)return;const [w,h]=dim(H.k);setHTML(el,`<img alt="" src="${spr(H.k).toDataURL()}" style="width:${w*44}px;height:${h*44}px">${H.n>1?`<b>${H.n}</b>`:''}`);}
 
 // after loading: whatever no longer fits in the backpack or the printer waits in a salvage crate
-export function settle(){const over={},trim=(b,o)=>{while(usedCells(o,b)>BOX[b].n()){const k=Object.keys(o).filter(k=>o[k]>0).sort((x,y)=>isDrive(x)-isDrive(y)||o[y]-o[x])[0],n=Math.min(o[k],maxN(k,b));o[k]-=n;over[k]=(over[k]||0)+n;}};trim('bag',gm.S.bag);trim('stock',gm.S.mat);dropCrate(over,P.x,P.y);}
+export function settle(){const over={},trim=(b,o)=>{while(usedCells(o,b)>BOX[b].n()){const k=Object.keys(o).filter(k=>o[k]>0&&!isDrive(k)).sort((x,y)=>o[y]-o[x])[0];if(!k)break;const n=Math.min(o[k],maxN(k,b));o[k]-=n;over[k]=(over[k]||0)+n;}};trim('bag',gm.S.bag);trim('stock',gm.S.mat);dropCrate(over,P.x,P.y);
+// a drive only leaves the backpack for a spot you can walk to
+for(const k of drivesIn(gm.S.bag)){if(usedCells(gm.S.bag,'bag')<=bagCap()||!dropCrate({[k]:1},P.x,P.y,true))break;delete gm.S.bag[k];}}
 
 export function float(txt,x,y,col){const d=document.createElement('div');d.className='float';d.textContent=txt;d.style.left=clamp((x-gm.camX)/gm.VW*100,$('wrap').clientWidth<600?22:8,$('wrap').clientWidth<600?78:92)+'%';d.style.top=(y-gm.camY)/gm.VH*100+'%';if(col)d.style.color=col;$('wrap').append(d);setTimeout(()=>d.remove(),1450);}
 
@@ -149,7 +151,7 @@ if(a==='gskip'){gm.S.mi++;sfx('tap');save();hud();return;}
 if(a==='ghide'){gm.S.gh=+k;sfx('tap');if(gm.S.gh)float('Missions are in the handbook, the ? button',gm.camX+gm.VW/2,gm.camY+60,'#ffe08a');save();hud();return;}
 if(a==='shall'){const b=boxAt('stock');let n=0,left=0;for(const i of ALL){if(b==='stock'&&!ingredient(i))continue;const m=Math.min(gm.S.bag[i]||0,fitN(i,b));if(m>0){xfer('bag',b,i,m);n+=m;}left+=gm.S.bag[i]||0;}if(n)sfx('drop');if(left)say(b==='sh'?'The shelter storage is full':'The printer is full');save();hud();return;}
 if(a==='salvall'||a==='mbag'){const b=a==='mbag'?boxAt(MACH[gm.curM].out):'salv';let n=0;for(const i of [...ALL,...drivesIn(BOX[b].o())]){const m=Math.min(BOX[b].o()[i]||0,fitN(i));if(m>0){xfer(b,'bag',i,m);n+=m;}}if(n)sfx('drop');else say('No room in your backpack');save();hud();return;}
-if(a==='bay'||a==='ins'||a==='eject'||a==='blank'){rackCmd(v);return;}
+if(a==='bay'||a==='bayx'||a==='ins'||a==='eject'||a==='blank'){rackCmd(v);return;}
 if(a==='pod'){setStation('pod');if(k==='out'){P.in=null;panel(null);sfx('door');save();return;}if(k==='furnace'){gm.xmId=null;gm.curM='furnace';panel('machine');}else if(k==='recycle')recycle();else panel(k);sfx('switch');return;}
 if(a==='stab'||a==='smode'||a==='sitem'){sorterCmd(a,k);return;}
 if(a==='meltsw'){gm.S.sw.melt=+k;sfx('switch');save();hud();return;}

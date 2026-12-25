@@ -14,7 +14,7 @@ function walkTo(r){const l=path(P.x,P.y,r),[x,y]=l.length?l[l.length-1]:[P.x,P.y
 
 // safe: only leave the crate where the player can get at it, else leave nothing and return null
 export function dropCrate(items,x,y,safe){const l=Object.entries(items).filter(([,n])=>n>0);if(!l.length)return null;
-const inside=indoors(x,y);if(safe)rebuild();let c=gm.S.salv.find(c=>Math.hypot(c.x+7-x,c.y+5-y)<50&&indoors(c.x+7,c.y+5)===inside&&(!safe||walkTo(c)));
+const inside=indoors(x,y);if(safe)rebuild();let c=gm.S.salv.find(c=>Math.hypot(c.x+7-x,c.y+5-y)<50&&indoors(c.x+7,c.y+5)===inside&&(!safe||!beltsIn(c)&&walkTo(c)));
 if(!c){rebuild();let found=false,tries=12;c={id:gm.S.nid,x:Math.round(x)-7,y:Math.round(y)-5,w:14,h:10,items:{}};for(let i=0;i<300;i++){const a=i*.8,d=i*.5,r={...c,x:Math.round(x+Math.cos(a)*d)-7,y:Math.round(y+Math.sin(a)*d)-5};if(free(r,inside)&&(!safe||walkTo(r))){c=r;found=true;break;}if(safe&&free(r,inside)&&!--tries)break;}if(safe&&!found)return null;gm.S.nid++;gm.S.salv.push(c);}
 for(const [k,n] of l)c.items[k]=(c.items[k]||0)+n;return c;}
 

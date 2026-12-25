@@ -168,6 +168,21 @@ try {
   ok('without a safe spot you keep them', await ev(kit + `S.bag={'disk@1':1,iron:3};const Z=await import('/js/world.js');S.salv=[];for(let a=-20;a<20;a++)for(let b=-20;b<20;b++)S.belts[Z.tileKey(M.P.x+a*8,M.P.y+b*8)]=0;S.cr=0;const n=S.nid;${faint}S.belts={};return [${own},S.bag,S.salv,S.nid===n,text.includes('you still have your data drive')]`), [['1 bag'], { 'disk@1': 1 }, [], true, true]);
   ok('a backpack that is too full gives up ordinary things first', await ev(kit + `S.bag={'disk@1':1,iron:8,copper:8,quartz:8,ice:1};U.settle();return [${own},S.salv.length]`), [['1 bag'], 1]);
 
+  // found in review
+  await ev(kit + `S.bag={iron:8,copper:8,quartz:8};S.up={...S.up};S.salv=[{id:S.nid++,x:M.P.x-7,y:M.P.y-5,w:14,h:10,items:{printer:1,'disk@1':1}}];gm.crateId=S.salv[0].id;gm.st='salv';U.panel('store')`);
+  await click(inBox('salv', '1K drive #1')); await click('[data-x="salvall"]'); await ev(`S.bag.iron=0;U.hud()`); await click('[data-cell="bag,0,0"]');
+  ok('Take all with a drive in hand does not double it', await owners(), ['1 bag']);
+  await ev(kit + `S.bag={'disk@1':1,iron:8}`); await open(); await click('[data-x="bay:1"]'); await click(inBox('bag', '1K drive #1')); await click('[data-x="bayx:1"]');
+  ok('Cancel does not insert the drive in hand', await owners(), ['1 bag']);
+  await ev(`U.panel(null);S.objs[0].bays=[2,null,null,null]`); await open(); await drag('[data-disk="0:2"]', inBox('bag', 'Iron ore'));
+  ok('a drive dragged onto an item stays in its bay', [await owners(), await said()], [['1 bag', '2 bay0'], 'Choose an empty slot']);
+  await drag('[data-disk="0:2"]', '[data-cell="bag,1,1"]');
+  ok('and goes to the slot you choose', await ev(`return S.inv.filter(s=>s.k==='disk@2')`), [{ k: 'disk@2', n: 1, x: 1, y: 1 }]);
+  ok('two drives saved in one slot get their own', await ev(kit + `S.bag={'disk@1':1,'disk@2':1};S.inv=[{k:'disk@1',n:1,x:0,y:0},{k:'disk@2',n:1,x:0,y:0}];const l=U.tidy('bag');return [l.length,l[0].x!==l[1].x||l[0].y!==l[1].y]`), [2, true]);
+  ok('no two drives share a number when they run out', await ev(kit + `const G2=await import('/js/digital.js');S.nextDrive=Number.MAX_SAFE_INTEGER;S.bag={disk1:1};return [G2.insertDrive(rack,0,'disk1'),S.bag.disk1,rack.bays[0]]`), ['There are no drive numbers left', 1, null]);
+  ok('too many drives stay in the backpack when no crate can stand here', await ev(kit + `for(const i of [3,4,5])S.drives[i]={tier:'disk1',items:{}};S.bag=Object.fromEntries([1,2,3,4,5].map(i=>['disk@'+i,1]));for(let a=-20;a<20;a++)for(let b=-20;b<20;b++)S.belts[W.tileKey(M.P.x+a*8,M.P.y+b*8)]=0;U.settle();const n=S.salv.length;S.belts={};U.settle();return [n,${own}]`), [0, ['1 crate', '2 bag', '3 bag', '4 bag', '5 bag']]);
+  ok('a crate under belts is not used', await ev(kit + `S.bag={'disk@1':1};S.cr=0;S.salv=[{id:S.nid++,x:M.P.x-7,y:M.P.y-5,w:14,h:10,items:{iron:1}}];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)S.belts[W.tileKey(M.P.x+a*8,M.P.y+b*8)]=0;${faint}return [S.salv.length,S.salv[0].items]`), [2, { iron: 1 }]);
+
   // reload and save code
   await ev(kit + `rack.bays=[1,null,null,null];chest.items={'disk@2':1};S.les={};U.panel(null);V.save()`);
   await load(); await click('[data-m="view:load"]'); await click('[data-m="play:1"]');
@@ -186,8 +201,10 @@ try {
   ok('two owners: the rack keeps it', await fix(`chest.items['disk@1']=1;d.bag['disk@1']=1`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 1]);
   ok('twice in a rack: the first bay keeps it', await fix(`rack.bays=[1,1,null,null]`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 1]);
   ok('a drive that does not exist is dropped', await fix(`d.bag['disk@9']=1;d.bag['disk@07']=1;rack.bays[2]=8`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 2]);
-  ok('more than one of a drive becomes one', await fix(`chest.items['disk@2']=5`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 0]);
-  ok('on a belt or in a printer: back to a crate', await fix(`delete chest.items['disk@2'];d.mat['disk@2']=1;d.bits['1,1']={k:'disk@2',p:0}`), [['1 bay0', '2 crate'], { 1: A, 2: W7 }, 3, 1]);
+  ok('more than one of a drive becomes one', await fix(`chest.items['disk@2']=5`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 1]);
+  ok('on a belt or in a printer: back to a crate', await fix(`delete chest.items['disk@2'];d.mat['disk@2']=1;d.bits['1,1']={k:'disk@2',p:0}`), [['1 bay0', '2 crate'], { 1: A, 2: W7 }, 3, 2]);
+  ok('in the rover: taken out', await fix(`d.rv={x:0,y:0,h:{'disk@1':1}}`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 1]);
+  ok('a tier that is no text does not stop the farm from opening', await fix(`d.drives[1].tier={toString:'disk1'};d.salv=[null]`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 2]);
   ok('a counter that is too low goes up', await fix(`d.nextDrive=1`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 1]);
   ok('too much on a drive stays', await fix(`d.drives[1].items.ironbar=5000`), [['1 bay0', '2 chest'], { 1: { ironbar: 5000, ice: 2 }, 2: W7 }, 3, 0]);
   ok('unknown goods and wrong numbers go', await fix(`Object.assign(d.drives[1].items,{plasma:4,glass:-3,iron:1.5,copper:0})`), [['1 bay0', '2 chest'], { 1: A, 2: W7 }, 3, 1]);
