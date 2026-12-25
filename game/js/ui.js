@@ -369,12 +369,12 @@ if(mountOf(id))gm.S.wall=gm.S.wall.filter(m=>'w'+m.id!==id);
 else if(isRm(id)){const [x,y]=rmAt(id),box=rmRect(x,y);regrid(()=>{gm.S.rooms=gm.S.rooms.filter(r=>r[0]!==x||r[1]!==y);remap();const n=gm.S.wires.length;gm.S.wires=gm.S.wires.filter(w=>(gm.S.rooms.length||!w.includes('base'))&&cableLen(w[0],w[1])<=CABLE);if(!gm.S.rooms.length)gm.S.bar=gm.S.air=0;if(n>gm.S.wires.length)give('cable',n-gm.S.wires.length);});rebuild();
 for(const e of [P,V,CAT])if(hit(box,e.x,e.y)){const to=freeNear(e.x,e.y,inRoom);if(to){[e.x,e.y]=to;e.path=[];}}}
 else if(id==='lock')gm.S.lockOff=1;
-else if(['drill','rover','cat','lights','pad'].includes(id)){if(!up(id))return;gm.S.up[id]=0;if(id==='pad'&&!landerHere()){gm.S.rocket='gone';gm.S.rkt=0;}if(id==='rover'){V.path=[];V.job=null;gm.S.pad+=V.cargo;for(const c in V.h)gm.S.hold[c]=(gm.S.hold[c]||0)+V.h[c];V.cargo=0;V.load=0;V.h={};}}
+else if(['rover','cat','lights','pad'].includes(id)){if(!up(id))return;gm.S.up[id]=0;if(id==='pad'&&!landerHere()){gm.S.rocket='gone';gm.S.rkt=0;}if(id==='rover'){V.path=[];V.job=null;gm.S.pad+=V.cargo;for(const c in V.h)gm.S.hold[c]=(gm.S.hold[c]||0)+V.h[c];V.cargo=0;V.load=0;V.h={};}}
 else{if(!owned(id))return;gm.S.off[id]=1;if(id==='print'){gm.S.up.printer=0;gm.S.loop=null;}if(id==='lab')gm.S.up.lab=0;if(id==='rug')gm.S.up.rug=0;if(MACH[id])gm.S.up[id]=0;}
 {const n=gm.S.pipes.length;gm.S.pipes=gm.S.pipes.filter(p=>!p.includes(id));give('pipe',n-gm.S.pipes.length);}
 gm.S.bag[k]=(gm.S.bag[k]||0)+1;relayout();sfx('drop');puff(P.x,P.y-6,'#cfc8dc',10);float(ITEMN[k]+' picked up',P.x,P.y-26,'#c9f29b');save();hud();}
 
-export const NAMES={pad:'landing pad',wtank:'water tank',o2gen:'oxygen generator',press:'press',centrifuge:'centrifuge',furnace:'furnace',grinder:'grinder',cat:'moon cat',rover:'rover',drill:'ice drill',lights:'fairy lights',lab:'research station',term:'shop terminal',print:'3D printer',melt:'ice melter',cot:'bed',shelf:'shelf',bike:'bike',rug:'rug',lock:'airlock'},nameOf=id=>mountOf(id)?ITEMN[mountOf(id).k].toLowerCase():isRm(id)?'room':NAMES[id]||(obj(id)?PART[kindOf(obj(id))].toLowerCase().replace('rtg','RTG'):'garden bed');
+export const NAMES={pad:'landing pad',wtank:'water tank',o2gen:'oxygen generator',press:'press',centrifuge:'centrifuge',furnace:'furnace',grinder:'grinder',cat:'moon cat',rover:'rover',lights:'fairy lights',lab:'research station',term:'shop terminal',print:'3D printer',melt:'ice melter',cot:'bed',shelf:'shelf',bike:'bike',rug:'rug',lock:'airlock'},nameOf=id=>mountOf(id)?ITEMN[mountOf(id).k].toLowerCase():isRm(id)?'room':NAMES[id]||(obj(id)?PART[kindOf(obj(id))].toLowerCase().replace('rtg','RTG'):'garden bed');
 
 export function placeCtx(id){const r=ctxRect(id),c=$('ctx'),below=r.y+r.h+36<gm.camY+gm.VH;c.style.display='flex';const half=c.offsetWidth/2,w=$('wrap').clientWidth;c.style.left=clamp((r.x+r.w/2-gm.camX)/gm.VW*w,half+2,w-half-2)+'px';c.style.top=clamp((below?r.y+r.h+5-gm.camY:r.y-5-gm.camY)/gm.VH*$('wrap').clientHeight-(below?0:c.offsetHeight),2,$('wrap').clientHeight-c.offsetHeight-2)+'px';}
 
@@ -384,10 +384,10 @@ export function menuHTML(id){const btn=(attr,icon,text,tip,cls='')=>`<button cla
 if(id.startsWith('ore:'))return `<button data-cmd="clearAsk">Clear permanently</button>`;
 if(isBelt(id))return (smartAt(id.slice(5))?btn('data-cmd="bsort"',gm.S.hat[id.slice(5)].t,'Set up','Choose what goes where'):'')+btn('data-cmd="brot"','move','Turn','Turn this piece')+(gm.S.hat[id.slice(5)]?'':btn('data-cmd="bgo"',beltItem(id.slice(5)),'Lay more','Drag to lay belt'))+btn('data-cmd="bdel"','take','Pick up','Pick up this piece');
 if(/^p\d/.test(id)){const i=+id.slice(1),p=gm.S.plots[i];h+=sw('lamp:'+i,'lamp','Grow lamp',p.l??1);if(up('drip'))h+=sw('drip:'+i,'water','Drip irrigation',p.d??1);}
-if(id==='melt'||id==='rover'||id==='drill')h+=sw(id,id==='melt'?'ice':'power',id==='melt'?'Melter':id==='rover'?'Rover':'Drill',gm.S.sw[id]);
+if(id==='melt'||id==='rover')h+=sw(id,id==='melt'?'ice':'power',id==='melt'?'Melter':'Rover',gm.S.sw[id]);
 if(id==='ship'&&landerHere())h+=btn('data-cmd="recy"','take','Recycle','Recycle the lander for parts');else if(obj(id)&&obj(id).k==='shelter')h+=btn('data-cmd="recy"','take','Recycle','Recycle the shelter');else if(obj(id)){h+=btn('data-cmd="take"','take','Pick up','Pick up');if(gm.S.wires.some(w=>w.includes(id)))h+=btn('data-cmd="unplug"','unplug','Unplug','Unplug the cables');}
 if(gm.S.pipes.some(p=>p.includes(id)))h+=btn('data-cmd="unpipe"','unplug','Unpipe','Take the pipes off');
-if(item(id))h+=btn(`data-move="${id}"`,'move','Move','Move '+nameOf(id));if(!obj(id)&&(item(id)||isRm(id)||['drill','rover','cat','lights'].includes(id)))h+=btn('data-cmd="decon"','take','Pick up','Deconstruct '+nameOf(id));return h;}
+if(item(id))h+=btn(`data-move="${id}"`,'move','Move','Move '+nameOf(id));if(!obj(id)&&(item(id)||isRm(id)||['rover','cat','lights'].includes(id)))h+=btn('data-cmd="decon"','take','Pick up','Deconstruct '+nameOf(id));return h;}
 
 export const near=id=>rectDist(ctxRect(id),P.x,P.y)<=18;
 

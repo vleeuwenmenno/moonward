@@ -185,6 +185,9 @@ try {
   ok('phone: a tap brings it forward, and it lets the drop through to the slot', await ev(`return [S.objs.at(-1).items,S.chestGrid901.map(s=>[s.x,s.y])]`), [{ iron: 1 }, [[1, 1]]]);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true }); await sleep(300); await field(); await sleep(200); await shot('dev-phone-wide');
   ok('phone on its side: fits the screen', await ev(`const r=document.querySelector('#dev').getBoundingClientRect(),g=document.querySelector('#devgrid').getBoundingClientRect();return [r.top>=0,r.bottom<=innerHeight,r.right<=innerWidth,g.height>90,[...document.querySelectorAll('#dev button')].every(b=>b.getBoundingClientRect().right<r.right),!!document.elementFromPoint(...(q=>[q.right-3,q.top+20])(document.querySelector('#binv').getBoundingClientRect())).closest('#binv')]`), [true, true, true, true, true, true]);
+  // the ice drill of older versions did nothing: only the ice mining rig is left
+  ok('there is one item for ice, and searching for a drill finds it', await ev(`const {found}=await import('/js/dev.js');return [D.ALL.includes('drill'),found('ice drill').includes('miner')]`), [false, true]);
+  ok('an old ice drill becomes an ice mining rig', await ev(`const d=JSON.parse(JSON.stringify(V.fresh()));d.v=V.VERSION;d.bag={drill:1};d.up.drill=1;d.salv=[{x:0,y:0,items:{drill:2}}];const s=V.merge(d);return [s.bag.miner,s.bag.drill,s.up.drill,s.salv[0].items]`), [2, null, null, { miner: 2 }]);
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.stack, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

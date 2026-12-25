@@ -3,7 +3,7 @@ import { gm } from './state.js';
 import { $, cv, hit, over } from './core.js';
 import { BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PNODE, SIZE, beds, fitN, isRoom, up } from './data.js';
 import { sfx } from './audio.js';
-import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, DRILL, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PLOT, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, rebuild, regrid, relayout, rmAt, rmRect, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, rocketDown, tanks, stretch, rigPatch } from './world.js';
+import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PLOT, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, rebuild, regrid, relayout, rmAt, rmRect, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, rocketDown, tanks, stretch, rigPatch } from './world.js';
 import { save } from './save.js';
 import { node, nodesIn } from './terrain.js';
 import { CAT, P, V, addTask, pod, puff, rectOf, rigText } from './sim.js';
@@ -22,10 +22,10 @@ export const padBusy=()=>gm.RK.s!=='idle'||gm.S.go&&(gm.S.pad||gm.S.buy)?'Wait f
 export const itemKey=id=>mountOf(id)?mountOf(id).k:isRm(id)?(gm.S.rooms.find(r=>r[0]===rmAt(id)[0]&&r[1]===rmAt(id)[1])||[])[2]||'room':/^p\d/.test(id)?'bed':id==='print'?'printer':id==='lock'?'door':id;
 
 const oreAt=(x,y)=>nodesIn({x:x-5,y:y-5,w:10,h:10}).find(n=>hit(n,x,y,4));
-export const itemAt=(x,y)=>{if(up('rover')&&Math.hypot(x-V.x,y-V.y+7)<11)return'rover';if(up('cat')&&Math.hypot(x-CAT.x,y-CAT.y+4)<9)return'cat';{const k=tileKey(x,y);if(gm.S.belts[k]!==undefined)return'belt:'+k;}const m=gm.S.wall.find(m=>hit(wallRect(m.k,m.at),x,y,3));if(m)return'w'+m.id;if(up('drill')&&hit(DRILL,x,y,3))return'drill';const o=objAt(x,y,3);if(o)return'g'+o.id;if(landerHere()&&hit({x:93,y:90,w:30,h:102},x,y))return'ship';if(!gm.S.lockOff&&hit(item('lock'),x,y))return'lock';
+export const itemAt=(x,y)=>{if(up('rover')&&Math.hypot(x-V.x,y-V.y+7)<11)return'rover';if(up('cat')&&Math.hypot(x-CAT.x,y-CAT.y+4)<9)return'cat';{const k=tileKey(x,y);if(gm.S.belts[k]!==undefined)return'belt:'+k;}const m=gm.S.wall.find(m=>hit(wallRect(m.k,m.at),x,y,3));if(m)return'w'+m.id;const o=objAt(x,y,3);if(o)return'g'+o.id;if(landerHere()&&hit({x:93,y:90,w:30,h:102},x,y))return'ship';if(!gm.S.lockOff&&hit(item('lock'),x,y))return'lock';
 const f=Object.keys(ITEMS).filter(owned).sort((a,b)=>(a==='rug')-(b==='rug')).find(k=>hit(ITEMS[k],x,y,3));if(f)return f;if(up('lights')&&hit(lightsRect,x,y))return'lights';const n=oreAt(x,y);if(n)return 'ore:'+n.id;if(onPad(x,y))return'pad';return inRoom(x,y)?'room:'+gxOf(x)+','+gyOf(y):null;};
 
-export const ctxRect=id=>id.startsWith('ore:')?node(id.slice(4))||COT:id==='ship'?{x:93,y:86,w:30,h:104}:isBelt(id)?tileRect(id.slice(5)):isRm(id)?rmRect(...rmAt(id)):id==='rover'?{x:V.x-8,y:V.y-15,w:16,h:15}:id==='cat'?{x:CAT.x-6,y:CAT.y-8,w:12,h:10}:id==='lights'?lightsRect:id==='drill'?DRILL:item(id)||COT;
+export const ctxRect=id=>id.startsWith('ore:')?node(id.slice(4))||COT:id==='ship'?{x:93,y:86,w:30,h:104}:isBelt(id)?tileRect(id.slice(5)):isRm(id)?rmRect(...rmAt(id)):id==='rover'?{x:V.x-8,y:V.y-15,w:16,h:15}:id==='cat'?{x:CAT.x-6,y:CAT.y-8,w:12,h:10}:id==='lights'?lightsRect:item(id)||COT;
 export const valid=id=>id==='new'?isPiece(gm.NEW.k)?pieceOK(gm.NEW.k,tileKey(gm.NEW.x,gm.NEW.y)):(isRoom(gm.NEW.k)?fitsRoom(gm.NEW):fitsOut(gm.NEW)):id==='lock'?fitsLock(gm.arrD.cand||gm.S.lock):id==='pad'?fitsOut(PADZ,id):obj(id)?fitsOut(obj(id),id):fits(id);
 
 export const look2=(r,id)=>{gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y+r.h/2-gm.VH/2;placeCtx(id);};
@@ -46,7 +46,7 @@ import { isRack } from './digital.js';
 import { beltItem, dragPiece, isPiece, newPiece, pieceOK, smartAt, tierOf, turnPiece } from './belts.js';
 import { isXKey,isXMach } from './machines.js';
 // set up at once, with no ghost to position
-export const noGhost=k=>INST.includes(k)&&k!=='pad'||['drill','rover','cat','lights'].includes(k);
+export const noGhost=k=>INST.includes(k)&&k!=='pad'||['rover','cat','lights'].includes(k);
 // what a pipe can be fixed to
 export const pipeNodes=()=>[...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks()];
 

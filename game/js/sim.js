@@ -117,7 +117,7 @@ function shelterStep(dt,rigs,pending){const n=gm.podNet;if(!n)return dt*gm.pace*
 const use=(pending||sh.job&&sh.job.t>0?1.2:0)+(busyWith('furnace',sh)&&!(sh.prog.furnace>=1)?MACH.furnace.kw/60:0)+rigs;
 B.pace=paceFor(f.e,f.gen,use,dt,B.cut);B.cut=B.pace<=0;B.use=use*B.pace;B.gen=f.gen;const e=clamp(f.e+(f.gen-B.use)*dt,0,f.cap);for(const o of n.map(obj))if(o&&stores(o))o.e=e*capOf(o)/f.cap;B.off=B.cut||e<=0;return B.off?0:dt*B.pace;}
 
-export function sim(dt){gm.S.t+=dt;const dl=daylight();const n=beds(),d={lamps:0,melt:0,drip:0,rover:0,drill:0,print:0};let lit=0;
+export function sim(dt){gm.S.t+=dt;const dl=daylight();const n=beds(),d={lamps:0,melt:0,drip:0,rover:0,print:0};let lit=0;
 for(let i=0;i<n;i++){const p=gm.S.plots[i];if(p.c&&p.g<1&&p.m>0&&dl<1&&mode(p.l??1)){d.lamps+=.07*(1-dl);lit++;}if(owned('p'+i)&&up('drip')&&mode(p.d??1))d.drip+=.01;}
 // Include ready printers in demand before deciding speed. Only pay once their network can run.
 const pending=[],shLoop=gm.S.sh.loop&&pod()&&readyLoop(gm.S.sh);
@@ -313,7 +313,7 @@ if(gm.intro>=6){gm.S.landed=1;gm.S.blasted=1;P.x=108;P.y=155;relayout();float('T
 
 export const PEDAL=.2,pedalling=()=>riding()?PEDAL:0;
 
-export function forecast(){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,beds0=gm.S.plots.slice(0,beds()).filter(p=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).length,fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.lab||0)+(d.drip||0)+(d.rover||0)+(d.drill||0),step=2;let melt=gm.S.ice*4;const prints=printJobs().map(j=>jobLeft(j));
+export function forecast(){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,beds0=gm.S.plots.slice(0,beds()).filter(p=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).length,fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.lab||0)+(d.drip||0)+(d.rover||0),step=2;let melt=gm.S.ice*4;const prints=printJobs().map(j=>jobLeft(j));
 let e=gm.S.power,off=null,stopped=gm.cut;
 for(let t=0;t<CYCLE;t+=step){const dl=daylight(gm.S.t+t),gen=suns*sunOn(dl)+rt,use=fixed+beds0*.07*(1-dl)+(melt>0?d.melt||0:0)+1.2*prints.filter(s=>s>0).length;
 const air=lifeUse()+o2avg(),f=paceFor(e,gen-air,use,step,stopped);stopped=f<=0;if(f<.99&&off===null)off=t;melt-=step*f;prints.forEach((s,i)=>{prints[i]=s-step*f;});

@@ -9,7 +9,7 @@ import { repairDigital } from './digital.js';
 
 
 export function fresh(){return{v:VERSION,rocket:'lander',rkt:0,blasted:0,cyc:CYCLE,mi:0,gh:0,les:{},did:{},landed:0,stepped:0,pw:[[],[],[]],rng:2,pipes:[],belts:{},tier:{},bits:{},hat:{},bar:0,setbar:1,off:{p0:1,p1:1,p2:1,p3:1,term:1,print:1,melt:1,wtank:1,o2gen:1,bike:1,shelf:1,rug:1,cot:1},lockOff:1,rooms:[],lock:[1,1,'E'],objs:[],wires:[],nid:1,inv:[],hopInv:[],gift:1,tech:{},sci:0,res:null,hold:{},go:0,auto:1,hop:{},zm:1,mm:0,ma:0,wreck:[0,0,0],wall:[],core:20,air:0,t:15,cr:0,water:10,tankw:{},ice:0,melt:0,power:20,seed:'lettuce',up:{},plots:Array.from({length:12},()=>({c:null,g:0,m:0})),
-bag:{},pad:0,st:{plant:0,water:0,harvest:0,mine:0,melt:0,sold:0},sw:{lamps:1,melt:1,drip:1,rover:1,drill:1},heat:0,pos:{},ship:0,flying:0,buy:null,crate:0,fin:{},fout:{},gin:{},gout:{},pin:{},pout:{},cin:{},cout:{},prog:{},worn:{},out:{},mat:{},cargo:{shelter:1,printer:1},sh:{mat:{},out:{},job:null,fin:{},fout:{},prog:{}},salv:[],nextDrive:1,drives:{},mined:{},fallen:{},wait:{},seen:{},map:1+Math.random()*2e9|0,job:null,mv:.6,sv:.7,last:Date.now()};}
+bag:{},pad:0,st:{plant:0,water:0,harvest:0,mine:0,melt:0,sold:0},sw:{lamps:1,melt:1,drip:1,rover:1},heat:0,pos:{},ship:0,flying:0,buy:null,crate:0,fin:{},fout:{},gin:{},gout:{},pin:{},pout:{},cin:{},cout:{},prog:{},worn:{},out:{},mat:{},cargo:{shelter:1,printer:1},sh:{mat:{},out:{},job:null,fin:{},fout:{},prog:{}},salv:[],nextDrive:1,drives:{},mined:{},fallen:{},wait:{},seen:{},map:1+Math.random()*2e9|0,job:null,mv:.6,sv:.7,last:Date.now()};}
 
 // older farms are not converted: v6 had a fixed map with other ore numbers
 export const VERSION=7;
@@ -17,6 +17,9 @@ export function merge(d){if(d&&d.v<VERSION)throw Error('old save');if(!d||d.v!==
 for(const k in s.bits)if(typeof s.bits[k]==='number')s.bits[k]={k:'ice',p:s.bits[k]};
 // storage terminals were taken out while Phase 1C was being built
 if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,s.hop,s.out,s.sh.mat,s.sh.out,...s.objs.flatMap(o=>[o.items,o.inv,o.out])])if(o){delete o.store;delete o.wstore;}}
+// the old ice drill did nothing and was only in the dev window; it becomes an ice mining rig
+if(s.up?.drill){s.bag.drill=(s.bag.drill||0)+1;delete s.up.drill;}
+for(const o of [s.bag,s.mat,s.hop,s.sh.mat,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...s.objs.map(o=>o?.items)])if(o?.drill!==undefined){if(o.drill>0)o.miner=(o.miner||0)+o.drill;delete o.drill;}
 // what had to be repaired; not part of the save
 Object.defineProperty(s,'fixes',{value:repairDigital(s)});return s;}
 // the untouched text of a farm that had to be repaired is kept next to its slot, as a way back

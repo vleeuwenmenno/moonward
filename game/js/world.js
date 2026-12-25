@@ -70,7 +70,7 @@ export const indoors=(x,y)=>inRoom(x,y)||inLock(x,y);
 
 export const PLOTS=Array.from({length:12},(_,i)=>({x:88+(i%4)*32,y:[128,100,156][i/4|0],w:24,h:16})),PLOT=i=>PLOTS[i];
 
-export const MELT={x:36,y:92,w:22,h:26},DRILL={x:346,y:78,w:18,h:16},COT={x:36,y:166,w:26,h:14},SHELF={x:66,y:90,w:12,h:12},BIKE={x:216,y:92,w:16,h:12},PRINT={x:66,y:166,w:20,h:14},TERM={x:222,y:122,w:14,h:14},LAB={x:190,y:166,w:20,h:14},FURNACE={x:150,y:170,w:18,h:14},GRINDER={x:126,y:170,w:16,h:14},PRESS={x:100,y:170,w:18,h:14},TANK={x:64,y:112,w:14,h:16},O2GEN={x:62,y:140,w:18,h:14},CENT={x:170,y:112,w:16,h:14},RUG={x:110,y:168,w:54,h:14};
+export const MELT={x:36,y:92,w:22,h:26},COT={x:36,y:166,w:26,h:14},SHELF={x:66,y:90,w:12,h:12},BIKE={x:216,y:92,w:16,h:12},PRINT={x:66,y:166,w:20,h:14},TERM={x:222,y:122,w:14,h:14},LAB={x:190,y:166,w:20,h:14},FURNACE={x:150,y:170,w:18,h:14},GRINDER={x:126,y:170,w:16,h:14},PRESS={x:100,y:170,w:18,h:14},TANK={x:64,y:112,w:14,h:16},O2GEN={x:62,y:140,w:18,h:14},CENT={x:170,y:112,w:16,h:14},RUG={x:110,y:168,w:54,h:14};
 
 export const WRECK=[0,1,2].map(i=>({x:274+i*30,y:62,w:25,h:14}));
 
