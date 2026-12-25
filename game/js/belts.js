@@ -14,7 +14,7 @@ import { XDEF, ensureX, isXMach } from './machines.js';
 import { P, outlet } from './sim.js';
 import { node } from './terrain.js';
 import { beltOK } from './input.js';
-import { portWhy, runPorts } from './ports.js';
+import { hatchWhy, portWhy, runPorts } from './ports.js';
 
 export const isPiece=k=>['hin','hout','fout','wpass','split','merge','pmerge','sort','under'].includes(k),isRoute=k=>['split','merge','pmerge','sort','under'].includes(k),isOut=k=>k==='hout'||k==='fout',
 // the pieces with a window of their own; they use power
@@ -38,7 +38,7 @@ export const outFull=(o,k,n=1)=>roomFor(o,SLOTS,k)<n;
 const store=(name,o,n,ok)=>({name,room:k=>ok(k)?roomFor(o,n,k):0,put:k=>{o[k]=(o[k]||0)+1;}});
 const wanted=(o,cost)=>k=>cost.some(c=>c[k])&&(o[k]||0)<64; // printers take one stack of each material they need
 // data: a port of the data network. It takes items at its own pace, see runPorts(), so there is never room for one here
-export function portAt(k){const p=gm.DP.of.get(k);if(p)return{name:ITEMN[p.k],room:()=>0,put(){},from:null,data:p};const r=tileRect(k),o=gm.S.objs.find(b=>(isChest(b)||isXMach(b))&&over(b,r));
+export function portAt(k){const p=gm.DP.of.get(k);if(p)return{name:ITEMN[p.k],room:()=>0,put(){},from:p.k==='dout'?{}:null,data:p};const r=tileRect(k),o=gm.S.objs.find(b=>(isChest(b)||isXMach(b))&&over(b,r));
 if(o&&isChest(o)){o.items??={};return{...store(o.label||ITEMN[o.k],o.items,capacities[o.k],()=>true),from:o.items};}
 if(o){ensureX(o);const x=XDEF[o.k];if(o.k==='xprinter'){const q=RECIPES.find(a=>a[0]===o.recipe);return{...store(x.name,o.inv,8,wanted(o.inv,q?q[3]:[])),from:o.out};}return{...store(x.name,o.inv,1,x.inOK),from:o.out};}
 for(const id in MACH)if(owned(id)&&over(ITEMS[id],r)){const M=MACH[id];return{...store(ITEMN[id],gm.S[M.in],1,i=>!!M.make[i]),from:gm.S[M.out]};}
@@ -75,7 +75,7 @@ export function joins(k,d){const a=inLine(k,d,-1);if(a&&!gm.S.hat[a].e&&!mate(a)
 export function setPiece(k,t,d){const h=gm.S.hat[k]?.t===t?gm.S.hat[k]:{t,c:0};delete gm.S.hat[k];if(t==='under'){const j=joins(k,d);if(j.e)h.e=1;else{delete h.e;if(j.n)gm.S.hat[j.n].e=1;}}gm.S.belts[k]=d;gm.S.hat[k]=h;}
 
 // the directions a piece can face on a tile; the first is the best guess
-export function pieceDirs(t,k){if(isRoute(t)){const s=d=>score(k,d)+(t==='under'&&joins(k,d).n?4:0);return[0,1,2,3].sort((a,b)=>s(b)-s(a));}const l=[0,1,2,3].filter(d=>{const a=ahead(k,d),b=back(k,d);if(t==='hin')return!!portAt(a);if(isOut(t))return!!portAt(b)?.from;return(floor(a)&&!inside(b))||(floor(b)&&!inside(a));});
+export function pieceDirs(t,k){if(isRoute(t)){const s=d=>score(k,d)+(t==='under'&&joins(k,d).n?4:0);return[0,1,2,3].sort((a,b)=>s(b)-s(a));}const l=[0,1,2,3].filter(d=>{const a=ahead(k,d),b=back(k,d);if(t==='hin'){const p=portAt(a);return!!p&&p.data?.k!=='dout';}if(isOut(t))return!!portAt(b)?.from;return(floor(a)&&!inside(b))||(floor(b)&&!inside(a));});
 if(t==='wpass')l.sort((a,b)=>flows(k,b)-flows(k,a)||+floor(ahead(k,b))-+floor(ahead(k,a)));return l;}
 const score=(k,d)=>(gm.S.belts[k]===d?2:0)+flows(k,d);
 const flows=(k,d)=>+(gm.S.belts[back(k,d)]===d); // a belt already runs into it this way
@@ -124,15 +124,16 @@ for(let i=1;i<=4;i++){const s=waits((m.c+i)%4);if(s)return s;}return null;};
 // one of these ways out, starting after the one that was used last; a way that is full does not cost its turn
 const fair=(k,o,l,c='c')=>{for(let i=1;i<=3;i++){const s=((o[c]??2)+i)%3;if(l.includes(s)&&pass(k,sideDir(belts[k],s))){o[c]=s;return true;}}return false;};
 keys.forEach(go);
-if(gm.DP.list.length&&runPorts(dt))busy=true;
+if(gm.DP.list.length&&runPorts(dt,false))busy=true;
 for(const k in hat){const h=hat[k];if(!isOut(h.t))continue;if(h.c>0)busy=true;h.c=Math.max(-dt,h.c-dt);if(h.c>1e-9||bits[k]||h.t==='fout'&&sortersOff())continue;const o=portAt(back(k,belts[k]))?.from,i=o&&Object.keys(o).find(q=>o[q]>=1&&!isDrive(q)&&(h.t==='hout'||letsOut(h,q)));if(!i)continue;if(--o[i]<=0)delete o[i];bits[k]={k:i,p:0};h.c=Math.max(0,h.c+EVERY[feeds(k)]);busy=true;}
+if(gm.DP.list.length&&runPorts(dt,true))busy=true;
 return busy;}
 
 // why a piece is waiting, for its menu
-export function pieceState(k){const b=gm.S.bits[k],h=gm.S.hat[k]?.t,d=gm.S.belts[k],n=ahead(k,d);if(h==='hin'){const o=portAt(n);return!o?'Not touching a machine or chest':o.data?b&&b.p>=1&&portWhy(o.data,b.k)||'Into the storage':b&&b.p>=1&&o.room(b.k)<1?`${o.name} has no room for this`:'Into '+o.name;}
+export function pieceState(k){const b=gm.S.bits[k],h=gm.S.hat[k]?.t,d=gm.S.belts[k],n=ahead(k,d);if(h==='hin'){const o=portAt(n);return!o?'Not touching a machine or chest':o.data?o.data.k==='dout'?'This port only gives items out':b&&b.p>=1&&portWhy(o.data,b.k)||'Into the storage':b&&b.p>=1&&o.room(b.k)<1?`${o.name} has no room for this`:'Into '+o.name;}
 if(h==='under'){const e=gm.S.hat[k].e,m=mate(k);if(!m)return e?'No entrance in line behind it':`No exit yet: place another up to ${DEEP} pieces ahead`;if(!e)return!b?'Empty':b.p>=1&&gm.S.bits[m]?'The line is full':'Moving';}
 if(isSmart(h)&&sortersOff())return'No power';
-if(isOut(h)&&!b){const o=portAt(back(k,d)),r=h==='fout'&&rulesOf(gm.S.hat[k])[0];return!o?.from?'Not touching a machine or chest':r&&r.m==='items'&&!(r.l||[]).length?'Nothing chosen yet':'Waiting for '+o.name;}
+if(isOut(h)&&!b){const o=portAt(back(k,d)),r=h==='fout'&&rulesOf(gm.S.hat[k])[0];return!o?.from?o?.data?'This port only takes items in':'Not touching a machine or chest':r&&r.m==='items'&&!(r.l||[]).length?'Nothing chosen yet':o.data?hatchWhy(o.data,gm.S.hat[k])||'Out of the storage':'Waiting for '+o.name;}
 if(!b||b.p<1)return b?'Moving':'Empty';
 if(h==='split'||h==='sort'){const l=h==='sort'?waysFor(gm.S.hat[k],b.k).flat():[0,1,2];if(!l.length)return`No way out for ${ITEMN[b.k].toLowerCase()}`;return l.some(i=>{const q=sideDir(d,i),m=ahead(k,q);return gm.S.belts[m]!==undefined&&enter(k,m,q);})?'Every way out is full':'No belt leads away';}if(gm.S.belts[n]===undefined)return wallAhead(n)?b.k==='ice'&&!inside(k)?'The melter is full':'Needs a wall pass':'The line ends here';return enter(k,n,d)?gm.S.bits[n]?'The line is full':'Moving':'The next piece points the wrong way';}
 

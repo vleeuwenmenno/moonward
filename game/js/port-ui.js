@@ -12,9 +12,10 @@ import { isPort, portHatches } from './ports.js';
 
 const HELP = {
   din: { items: 'Only the items you choose go into the storage.', not: 'Everything goes into the storage, except the items you choose.', any: 'Every bulk item goes into the storage.' },
+  dout: { items: 'Only the items you choose come out. The first one you chose goes first.', not: 'Everything comes out, except the items you choose.', any: 'Everything comes out, until the storage is empty.' },
 };
 export const portReset = () => { $('portq').value = ''; $('portgrid').scrollTop = 0; };
-export const portRow = o => ['Takes in', ruleText(o.r[0])];
+export const portRow = o => [o.k === 'dout' ? 'Gives out' : 'Takes in', ruleText(o.r[0])];
 
 export function portPanel(o) {
   const r = o.r[0], n = portHatches(o).length, q = $('portq').value.trim().toLowerCase(), pick = r.m !== 'any';

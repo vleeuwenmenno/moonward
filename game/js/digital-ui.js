@@ -60,7 +60,7 @@ function bay(o, i) {
 
 const ctrlPanel = (o, c) => {
   const n = k => c.objs.filter(q => q.k === k).length, kw = dataDemand().by.get('g' + o.id) || 0, on = online(c) ? kw * gm.pace : 0;
-  setHTML($('diginfo'), `<p>${[count(n('drack'), 'rack'), count(c.bays.length, 'drive'), count(n('dterm'), 'terminal'), ...(n('din') ? [count(n('din'), 'import port')] : [])].join(' · ')}</p><p>${on.toFixed(1)} / ${kw.toFixed(1)} kW</p>`);
+  setHTML($('diginfo'), `<p>${[count(n('drack'), 'rack'), count(c.bays.length, 'drive'), count(n('dterm'), 'terminal'), ...(n('din') ? [count(n('din'), 'import port')] : []), ...(n('dout') ? [count(n('dout'), 'export port')] : [])].join(' · ')}</p><p>${on.toFixed(1)} / ${kw.toFixed(1)} kW</p>`);
 };
 
 export function devPanel() {

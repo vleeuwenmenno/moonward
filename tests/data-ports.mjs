@@ -98,6 +98,23 @@ try {
   ok('picked up: the hatch keeps its item, the port forgets its rule', await ev(net + `port.r=[{m:'items',l:[]}];S.bits['54,40']={k:'iron',p:1};U.use('g3','take');return [S.bag.din,S.bag.dcable,!!S.bits['54,40'],!!S.hat['54,40']]`), [1, 1, true, true]);
   ok('a hatch that is turned away does nothing', await ev(net + `S.belts['54,40']=2;S.bits['54,40']={k:'iron',p:1};sim(3);return on()`), {});
 
+  // export: port 4 to the right, with an output hatch and a belt to a chest
+  const out = `${net}rack.bays[0]=1;const ex=dev(4,'dout',440,320),box={id:30,k:'silo',x:504,y:316,w:16,h:14,e:0,dust:0,items:{}};S.objs=S.objs.filter(o=>o!==port);S.objs.push(box);S.belts={};S.hat={};S.bits={};S.dataLinks=[['g1','g2'],['g2','g4']];S.drives[1].items={iron:200,copper:50,ice:20};ex.r=[{m:'items',l:['iron']}];const away=['58,40','59,40','60,40','61,40'];hat('57,40','hout',0);belt(away,0);hat('62,40','hin',0);W.relayout();sim(.1);const got=()=>box.items,on4=()=>gm.DG.of.get('g4').n,all=()=>{let n=0;for(const d of Object.values(S.drives))for(const k in d.items)n+=d.items[k];for(const k in box.items)n+=box.items[k];return n+Object.keys(S.bits).length;};`;
+  ok('a new export port gives nothing', await ev(out + `ex.r=O.newRule('dout');sim(5);return [got(),B.pieceState('57,40'),O.portState(ex)]`), [{}, 'Nothing chosen in the port yet', { on: false, t: 'Nothing chosen in the port yet' }]);
+  ok('only what is chosen comes out, and nothing is lost', await ev(out + `sim(20);return [Object.keys(got()),on4().copper,all()]`), [['iron'], 50, 270]);
+  const pace = t => ev(out + `tiers(away,${t});sim(10);const a=on4().iron;sim(60);return a-on4().iron`);
+  ok('plain, Mk II, III and IV belts: 30, 60, 60 and 60 a minute', [await pace(0), await pace(1), await pace(2), await pace(3)], [30, 60, 60, 60]);
+  ok('big steps give the same', await ev(out + `tiers(away,3);const a=on4().iron;sim(60,1);return Math.abs(a-on4().iron-60)<=1`));
+  ok('two hatches share one port', await ev(out + `tiers(away,3);hat('57,41','hout',0);belt(['58,41','59,41','60,41','61,41'],0);hat('62,41','hin',0);sim(10);const a=on4().iron;sim(60);return a-on4().iron`), 60);
+  ok('the first choice goes first, then the next', await ev(out + `S.drives[1].items={iron:3,copper:5};N.relinkData();ex.r=[{m:'items',l:['copper','iron']}];const seen=[];for(let i=0;i<20*20;i++){const b=S.bits['57,40'];if(b&&b.p===0)seen.push(b.k);sim(.05);}return [on4(),seen.join(),got(),all()]`), [{}, 'copper,copper,copper,copper,copper,iron,iron,iron', { copper: 5, iron: 3 }, 8]);
+  ok('a filter hatch narrows it down', await ev(out + `ex.r=[{m:'any',l:[]}];hat('57,40','fout',0,{r:[{m:'items',l:['ice']}]});sim(60);return [got(),B.pieceState('57,40'),O.portState(ex).t]`), [{ ice: 20 }, 'Nothing in storage that may go out here', 'Nothing in storage that may go out here']);
+  ok('All but chosen', await ev(out + `ex.r=[{m:'not',l:['iron','ice']}];sim(150);return got()`), { copper: 50 });
+  ok('a full chest: the line fills up and the rest stays', await ev(out + `box.items={wafer:4096};sim(60);const a=all();sim(30);return [on4().iron,Object.keys(S.bits).length,all()-a,O.portState(ex).t]`), [194, 6, 0, 'Waiting, the line is full']);
+  ok('no power or no controller: what is on the belt goes on', await ev(out + `sim(1.2);const n=on4().iron;S.dataLinks=[['g2','g4']];N.relinkData();sim(20);return [n-(S.drives[1].items.iron),got(),B.pieceState('57,40')]`), [0, { iron: 1 }, 'No controller on this line']);
+  ok('hatches the wrong way round say so', await ev(out + `hat('54,40','hin',0);S.objs.push(port);port.x=472;port.y=336;W.relayout();hat('58,42','hout',2);return [B.pieceState('54,40'),B.pieceState('58,42'),B.pieceDirs('hin','54,40')]`), ['This port only gives items out', 'This port only takes items in', []]);
+  ok('in and out on one drive with one free place: a ring keeps its number', await ev(net + `const ex=dev(4,'dout',480,320);S.dataLinks.push(['g3','g4']);S.drives[1].items={iron:1024};ex.r=[{m:'any',l:[]}];S.belts={};S.hat={};S.bits={};hat('59,40','hout',2);belt(['58,40'],2);hat('57,40','hin',2);W.relayout();sim(.1);const a=sum();sim(200);const b=sum();S.power=0;for(let i=0;i<40;i++){S.power=0;M.sim(.05);}const c=sum();const m=V.merge(JSON.parse(JSON.stringify(S)));return [a,b,c,Object.keys(m.bits).length+Object.values(m.drives[1].items).reduce((x,y)=>x+y,0),m.fixes.length]`), [1024, 1024, 1024, 1024, 0]);
+  ok('a printer takes what it needs and the line waits', await ev(net + `const ex=dev(4,'dout',440,320);S.objs=S.objs.filter(o=>o!==port);S.dataLinks=[['g1','g2'],['g2','g4']];S.objs.push({id:31,k:'xprinter',x:480,y:316,w:20,h:13,e:0,dust:0,recipe:'cable',inv:{},out:{}});S.drives[1].items={ironbar:200};ex.r=[{m:'items',l:['ironbar']}];S.belts={};S.hat={};S.bits={};hat('57,40','hout',0);belt(['58,40'],0);hat('59,40','hin',0);W.relayout();sim(.1);for(let i=0;i<200;i++){S.power=20;M.sim(1);}const x=S.objs.at(-1);return [x.inv.ironbar,S.drives[1].items.ironbar+x.inv.ironbar+Object.keys(S.bits).length]`), [64, 200]);
+
   // two networks
   ok('a drive goes from one network to the other', await ev(net + `const c2=dev(5,'dctrl',500,336),r2=dev(6,'drack',480,336);S.wires.push(['g5','base']);S.dataLinks.push(['g5','g6']);W.relayout();sim(.1);line(3);sim(6);const l=()=>[on().iron||0,gm.DG.of.get('g6').n.iron||0];const a=l();G.ejectDrive(rack,0,1);G.insertDrive(r2,0,'disk@1');sim(.1);return [a,l()]`), [[3, 0], [0, 3]]);
 
@@ -113,6 +130,9 @@ try {
 
   // a full night away
   ok('eight hours away: 28,800 at most, and it stops when full', await ev(net + `S.objs.push({id:30,k:'chest',x:368,y:312,w:16,h:10,e:0,dust:0,items:{iron:5000}});S.belts={};S.hat={};S.bits={};hat('48,39','hout',0);belt(['49,39','50,39','51,39','52,39','53,39','54,39'],0);hat('55,39','hin',1);W.relayout();for(let i=0;i<3600;i++){S.power=20;M.sim(1);}return [on().iron,S.objs.at(-1).items.iron+on().iron+Object.keys(S.bits).length,B.pieceState('55,39')]`), [1024, 5000, 'Storage full']);
+
+  await ev(out + `sim(3);M.P.x=448;M.P.y=344;gm.panned=true;Y.openDevice(ex)`); await shot('port-export');
+  await ev(out + `S.objs.push(port);port.x=464;port.y=336;W.relayout();sim(3.2);M.P.x=420;M.P.y=344;U.panel(null);gm.panned=true;gm.camX=440-gm.VW/2;gm.camY=330-gm.VH/2`); await sleep(120); await shot('ports-world');
 
   // phone
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

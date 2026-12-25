@@ -12,7 +12,7 @@ import { MODESF } from './belts.js';
 
 export const TIERS={disk1:{n:'1K',cap:1024}},BAYS=4;
 // every device of the data network, with the power it takes. Only the controller has a place for an ordinary power cable
-export const DEV={dctrl:{kw:1},drack:{kw:.25},dterm:{kw:.25},din:{kw:.25}},isData=o=>!!o&&Object.hasOwn(DEV,o.k),passive=o=>isData(o)&&o.k!=='dctrl';
+export const DEV={dctrl:{kw:1},drack:{kw:.25},dterm:{kw:.25},din:{kw:.25},dout:{kw:.25}},isData=o=>!!o&&Object.hasOwn(DEV,o.k),passive=o=>isData(o)&&o.k!=='dctrl';
 const safe=n=>Number.isSafeInteger(n)&&n>0,plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 export const isBlank=k=>typeof k==='string'&&Object.hasOwn(TIERS,k);
 export const isDrive=k=>typeof k==='string'&&k.startsWith('disk@')&&/^[1-9]\d*$/.test(k.slice(5))&&safe(+k.slice(5));
@@ -78,15 +78,15 @@ const next=Math.min(Number.MAX_SAFE_INTEGER,Object.keys(S.drives).reduce((a,k)=>
 return notes;}
 
 // how far a device sticks out above its floor space
-export const riseOf=o=>({dctrl:6,dterm:8,din:2})[o.k]||5;
+export const riseOf=o=>({dctrl:6,dterm:8,din:2,dout:2})[o.k]||5;
 // on: the network it belongs to works. The purple socket takes data cables, the yellow one on the controller power
 export function paintData(o,R,on,clock){if(isRack(o)){paintRack(o,R);return;}if(o.k==='dterm'){paintTerm(o,R,on,clock);return;}if(isPort(o)){paintPort(o,R,on);return;}const {x,y,w,h}=o,lit=on?'#9df08a':'#ef6f5b';
 R(x+1,y+h-1,w,2,'#4b456366');R(x,y-6,w,h+6,'#332e46');R(x+1,y-5,w-2,h+3,'#5d5878');R(x+1,y-5,w-2,1,'#9a94b8');R(x+w-1,y+5,2,3,'#b48cff');
 if(o.k==='dctrl'){R(x-1,y+5,2,3,'#ffd27a');R(x+3,y-3,10,9,'#17132a');R(x+5,y-1,6,5,on?'#7a55c8':'#3a3154');R(x+6,y,4,3,on?'#d8ccff':'#5b5570');for(let i=0;i<4;i++)R(x+3+i*3,y+8,2,1,on&&Math.sin(clock*5+i*2)>-.2?'#b48cff':'#3a3154');R(x+3,y+11,7,1,'#46415e');R(x+12,y+11,2,1,lit);}}
 
-// low and flat, with arrows on all four sides that point in
-function paintPort(o,R,on){const {x,y,w,h}=o,c=on?'#9df08a':'#5f7a5c';R(x+1,y+h-1,w,2,'#4b456366');R(x,y-2,w,h+2,'#332e46');R(x+1,y-1,w-2,h,'#5d5878');R(x+1,y-1,w-2,1,'#9a94b8');R(x+4,y+3,8,8,'#17132a');R(x+5,y+4,6,6,on?'#7a55c8':'#3a3154');R(x+7,y+6,2,2,on?'#d8ccff':'#5b5570');
-for(const [a,b,v] of [[7,0,1],[7,13,1],[1,6,0],[13,6,0]]){if(v){R(x+a-1,y+(b?b+1:b),4,1,c);R(x+a,y+(b?b:b+1),2,1,c);}else{R(x+(a>7?a+1:a),y+b-1,1,4,c);R(x+(a>7?a:a+1),y+b,1,2,c);}}}
+// low and flat, with arrows on all four sides: green ones that point in, or orange ones that point out
+function paintPort(o,R,on){const {x,y,w,h}=o,out=o.k==='dout',c=out?on?'#ffb347':'#8a6a45':on?'#9df08a':'#5f7a5c';R(x+1,y+h-1,w,2,'#4b456366');R(x,y-2,w,h+2,'#332e46');R(x+1,y-1,w-2,h,'#5d5878');R(x+1,y-1,w-2,1,'#9a94b8');R(x+4,y+3,8,8,'#17132a');R(x+5,y+4,6,6,on?'#7a55c8':'#3a3154');R(x+7,y+6,2,2,on?'#d8ccff':'#5b5570');
+for(const [a,b,v] of [[7,0,1],[7,13,1],[1,6,0],[13,6,0]]){if(v){const f=!b!==out;R(x+a-1,y+(f?b:b+1),4,1,c);R(x+a,y+(f?b+1:b),2,1,c);}else{const f=a<7!==out;R(x+(f?a:a+1),y+b-1,1,4,c);R(x+(f?a+1:a),y+b,1,2,c);}}}
 
 function paintTerm(o,R,on,clock){const {x,y,w,h}=o;R(x+1,y+h-1,w,2,'#4b456366');R(x,y+3,w,h-3,'#332e46');R(x+1,y+4,w-2,h-5,'#5d5878');R(x+1,y+4,w-2,1,'#9a94b8');R(x+3,y+6,w-6,2,'#c5cddb');for(let i=0;i<4;i++)R(x+3+i*3,y+6,1,2,'#8d86ab');R(x+w-1,y+6,2,3,'#b48cff');
 R(x+1,y-8,w-2,11,'#332e46');R(x+2,y-7,w-4,9,on?'#2b2350':'#17132a');if(on){for(let i=0;i<3;i++){R(x+3,y-6+i*3,2,2,['#d8ccff','#ffb347','#9df08a'][i]);R(x+6,y-6+i*3,[5,3,6][i],1,'#b48cff');}if(clock%1<.5)R(x+12,y,1,1,'#fff6e0');}}
