@@ -1,0 +1,266 @@
+// js/data.js - Little Moon Farm: static game data: items, recipes, research, crops, shop, sprites and derived lookups
+import { chestBox } from './chests.js';
+import { gm } from './state.js';
+import { PLOT, T, gxOf, gyOf, owned } from './world.js';
+import { piped, pod } from './sim.js';
+
+
+// ---------- data ----------
+export const CROPS={lettuce:{n:'Lettuce',cost:2,sell:6,time:45},potato:{n:'Potato',cost:5,sell:16,time:120},strawberry:{n:'Strawberry',cost:12,sell:42,time:280}};
+
+export const KEYS=Object.keys(CROPS),DAY=360,CYCLE=720;
+
+export const SHOP=[
+['Base'],
+['pack','Bigger backpack','Carry more in one trip.',[100,280]],
+['boots','Springy boots','Walk a good bit faster.',[120]],
+['tank','Bigger water tank','Double the water storage.',[90,260]],
+['lock','Quick airlock','Suit up in half the time.',[180]],
+['Cozy things'],
+['lights','Fairy lights','They do nothing. They are lovely.',[60]],
+['rug','Woven rug','A soft spot indoors.',[90]],
+['cat','Moon cat','Naps professionally.',[400]]];
+export const up=k=>gm.S.up[k]||0,beds=()=>4+up('beds'),bagCap=()=>[4,8,16][packLvl()],waterCap=()=>[12,24,48][up('tank')],CORE=20,BATC=60,capOf=o=>o.big?200:BATC,powerCap=()=>CORE+gm.S.objs.reduce((a,o)=>a+(o.k==='bat'&&gm.LINK.has('g'+o.id)?capOf(o):0),0);
+
+export const kindOf=o=>o.k+(o.big?'2':''),asObj=n=>({...n,k:n.k.replace('2',''),big:n.k.endsWith('2')?1:0}),isRoom=k=>k==='room'||k==='green'||k==='hangar';
+
+// sun on a panel: fades in after sunrise, out before nightfall, and is 0 all night
+export const sunOn=dl=>Math.max(0,2*dl-1);
+
+export const genOf=(o,dl)=>o.k==='shelter'?.05:o.k==='rtg'?(o.big?.5:.2):o.k==='solar'?.1*(o.big?2.5:1)*sunOn(dl)*(1-.55*(o.dust||0)):0;
+
+export const heatCap=()=>up('heat')*120,mode=v=>v===1||(v===2&&daylight()>.5),live=k=>mode(gm.S.sw[k]);
+
+// upgrades you wear, and the slot each one goes in
+export const GEAR={pack:'back',pack2:'back',airtank:'air',ipick:'tool',boots:'feet'},GSLOT={back:['Backpack','pack'],air:['Air tank','airtank'],tool:['Tool','ipick'],feet:['Boots','boots']};
+
+export const FURNI={wtank:'wtank',o2gen:'o2gen',press:'press',centrifuge:'centrifuge',furnace:'furnace',grinder:'grinder',printer:'print',term:'term',store:'store',melt:'melt',cot:'cot',shelf:'shelf',bike:'bike',lab:'lab',rug:'rug',bed:'bed',door:'lock',drill:'drill',rover:'rover',cat:'cat',lights:'lights'};
+
+export const worn=k=>gm.S.worn[k]>0,packLvl=()=>worn('pack2')?2:worn('pack')?1:0,wornIn=z=>Object.keys(GEAR).find(k=>GEAR[k]===z&&worn(k)),keeps=k=>!!FURNI[k]||!!GEAR[k]||INST.includes(k),crateItems=()=>gm.S.crate?String(gm.S.crate).split(','):[];
+
+// item sizes in slots; machines do not stack, the rest stacks to 8 in the backpack and 64 elsewhere
+export const DIM={shelter:[2,2],solar:[2,1],solar2:[2,2],bat2:[2,1],rtg2:[2,2],room:[2,2],green:[2,2],hangar:[2,2],printer:[2,2]},ONE=["xfurnace","xgrinder","xpress","xcentrifuge","xprinter","chest", "locker", "vault", "silo",'shelter','pad','drip','seeder','miner','brush','cargo','hop2','wtank','o2gen','press','centrifuge','furnace','grinder','beacon','wbeacon','wterm','wstore','term','store','melt','cot','shelf','bike','lab','rug','bed','door','drill','rover','cat','lights','solar','solar2','bat','bat2','rtg','rtg2','room','green','hangar','printer','airtank','ipick','boots','pack','pack2'];
+
+export const dim=k=>DIM[k]||[1,1],cellsOf=k=>dim(k)[0]*dim(k)[1],maxN=(k,b)=>ONE.includes(k)?1:b==='bag'?8:64,usedCells=(o,b)=>Object.keys(o).reduce((a,k)=>a+Math.ceil((o[k]||0)/maxN(k,b))*cellsOf(k),0);
+
+export const ICEBOX={get ice(){return gm.S.ice;},set ice(v){gm.S.ice=v;}};
+
+const outN=o=>Math.max(8,Math.ceil(usedCells(o,'x')/4)*4);
+export const anyItem=()=>true,BOX={chest:chestBox,bag:{o:()=>gm.S.bag,l:'inv',w:()=>packLvl()?4:2,n:()=>bagCap(),ok:anyItem},hop:{o:()=>gm.S.hop,l:'hopInv',w:()=>8,n:()=>hopCap(),ok:anyItem},
+hold:{o:()=>gm.S.hold,l:'holdInv',w:()=>8,n:()=>Math.max(8,Math.ceil(usedCells(gm.S.hold)/8)*8),ok:k=>KEYS.includes(k)},stock:{o:()=>gm.S.mat,v:1,ok:anyItem},out:{o:()=>gm.S.out,l:'outInv',w:()=>4,n:()=>outN(gm.S.out),ok:()=>false},gear:{o:()=>gm.S.worn,v:1,g:1,ok:k=>!!GEAR[k]},melt:{o:()=>ICEBOX,l:'meltInv',w:()=>1,n:()=>1,ok:k=>k==='ice'},furn:{o:()=>gm.S.fin,l:'finInv',w:()=>1,n:()=>1,ok:k=>['iron','copper','qsand','silicon'].includes(k)},grind:{o:()=>gm.S.gin,l:'ginInv',w:()=>1,n:()=>1,ok:k=>['quartz','titanium','uranium'].includes(k)},press:{o:()=>gm.S.pin,l:'pinInv',w:()=>1,n:()=>1,ok:k=>k==='tipow'||k==='uenr'},cent:{o:()=>gm.S.cin,l:'cinInv',w:()=>1,n:()=>1,ok:k=>k==='upow'},fout:{o:()=>gm.S.fout,l:'foutInv',w:()=>4,n:()=>outN(gm.S.fout),ok:()=>false},gout:{o:()=>gm.S.gout,l:'goutInv',w:()=>4,n:()=>outN(gm.S.gout),ok:()=>false},pout:{o:()=>gm.S.pout,l:'poutInv',w:()=>4,n:()=>outN(gm.S.pout),ok:()=>false},cout:{o:()=>gm.S.cout,l:'coutInv',w:()=>4,n:()=>outN(gm.S.cout),ok:()=>false}};
+
+// how many more of an item fit (the grid sorts itself when that is needed)
+export function fitN(k,b='bag'){if(BOX[b].v)return 1e6;const o=BOX[b].o(),n=o[k]||0,m=maxN(k,b);return Math.ceil(n/m)*m-n+Math.max(0,Math.floor((BOX[b].n()-usedCells(o,b))/cellsOf(k)))*m;}
+
+export const overlaps=(l,x,y,w,h)=>l.filter(s=>{const [a,b]=dim(s.k);return s.x<x+w&&x<s.x+a&&s.y<y+h&&y<s.y+b;});
+export const canDoff=(k,b)=>GEAR[k]!=='back'||usedCells(gm.S.bag,'bag')+(b==='bag'?1:0)<=4,FULL='You carry too much for a smaller backpack. Store some first.';
+// what a slot holds, shown beside the cursor
+export const INFO={shelter:'Place it on open ground. Air, storage, a printer and a furnace in one.',sci1:'For research.',sci2:'For research.',sci3:'For research.',sci4:'For research.',pad:'Install it to build the pad.',drip:'Install it to water the beds.',seeder:'Install it on the rover.',miner:'Place it on an ice patch.',belt:'Carries ice. Drag to lay it.',brush:'Install it to keep panels clean.',cargo:'Install it to get a hopper.',hop2:'Install it for twice the hopper slots.',lettuce:'Crop. Sell it, or study it.',potato:'Crop. Sell it, or study it.',strawberry:'Crop. Sell it, or study it.',ice:'Melts into water.',iron:'Ore. Smelt in the furnace.',copper:'Ore. Smelt in the furnace.',silicon:'Smelt into wafers.',quartz:'Grind into sand.',qsand:'Fire into glass in the furnace.',titanium:'Ore. Grind into powder.',uranium:'Ore. Grind into powder.',tipow:'Press into alloy.',upow:'Enrich in the centrifuge.',uenr:'Press into fuel pellets.',
+ironbar:'Used for printing.',copperbar:'Used for printing.',glass:'Used for printing.',wafer:'Used for printing.',talloy:'Used for printing.',pellet:'Fuel for RTGs.',cable:'Connects power.',pipe:'Carries water.',airtank:'Wear it for more suit air.',ipick:'Wear it to mine faster.',boots:'Wear them to walk faster.',pack:'Wear it to carry more.',pack2:'Wear it to carry more.'};
+
+export const cellOf=v=>{const [b,x,y]=v.split(',');return[b,BOX[b].v?x:+x,+y];};
+export const hasPrinter=()=>crateItems().includes('printer')||gm.S.bag.printer||gm.S.hop.printer||gm.S.mat.printer,canPlace=k=>!!FURNI[k]||INST.includes(k)||(k!=='cable'&&k!=='pipe'&&k!=='belt'&&!/^sci/.test(k)&&STK[k]>0);
+
+export const CATS={all:['All',anyItem],crop:['Crops',k=>KEYS.includes(k)],ore:['Materials',k=>k==='ice'||MATS.includes(k)],part:['Parts',k=>!!FURNI[k]||!!STK[k]||INST.includes(k)],gear:['Upgrades',k=>!!GEAR[k]]};
+
+export const leftIn=(b,k)=>(BOX[b].o()[k]||0)-(gm.hand&&gm.hand.b===b&&gm.hand.k===k?gm.hand.n:0),inStore=k=>leftIn('stock',k);
+export const bagCells=()=>usedCells(gm.S.bag,'bag'),bagN=()=>Object.values(gm.S.bag).reduce((a,b)=>a+b,0);
+
+export const owns=k=>k==='lettuce'||up(k)>0;
+
+export const seedCost=k=>k==='lettuce'&&gm.S.cr<2?0:CROPS[k].cost;
+
+export function daylight(at=gm.S.t){const t=at%CYCLE;if(t<20)return .5+t/40;if(t<DAY-20)return 1;if(t<DAY+20)return 1-(t-DAY+20)/40;if(t>CYCLE-20)return (t-CYCLE+20)/40;return 0;}
+
+// ---------- pixel sprites ----------
+export const PAL={'q':'#f0a8d0','Q':'#fff0f8','s':'#8f7ad6','S':'#d8ccff','e':'#3fae8c','E':'#a8f0d4','t':'#9aa3c4','T':'#ffffff','u':'#7acb3e','U':'#e2ffb0','k':'#8a7f86','K':'#c0b4b6','j':'#554c5c','g':'#4f9a4a','G':'#86cf62','d':'#2f6b3d','b':'#b07a45','B':'#d9a968','n':'#7a5030','r':'#d8434e','R':'#ff7d78','y':'#ffe08a','w':'#fff6e0','c':'#8fdcf2','C':'#4aa3d8','l':'#d9f7ff','o':'#ffb347','O':'#d97b2d'};
+
+export const SPR={
+factory:['.KKKKKK.','KyyyyyyK','KyKKKKyK','KyyoyyKK','KyyKKyyK','KyyyyyyK','.kkkkkk.','..k..k..'],
+xfurnace:['..kkkk..','..k..k..','KKKKKKKK','KjjjjjjK','KjoyyojK','KjOooOjK','KKKKKKKK','.k....k.'],
+xgrinder:['.KKKKKK.','..KQqK..','...KK...','wwwwwwww','wjKjjKjw','wjjKKjjw','wwwwwwww','.k....k.'],
+xpress:['KKKKKKKK','.k.kk.k.','.k.kk.k.','.kKKKKk.','.k....k.','.koooOk.','KKKKKKKK','kkkkkkkk'],
+xcentrifuge:['........','..KKKK..','.KuUUuK.','KKKKKKKK','wjjjjjjw','wjUjjkjw','wwwwwwww','.k....k.'],
+xprinter:['KKKKKKKK','K..oo..K','K..oo..K','K...y..K','K..cc..K','K.cccc.K','kkkkkkkk','kGkkkkkk'],
+"chest": ["........", ".tttttt.", "tBBBBBBt", "jkkkkkkj", "jttwwttj", "jBBjjBBj", "jkkkkkkj", ".j....j."], "locker": ["........", ".tttttt.", "tcccccct", "jkkkkkkj", "jttwwttj", "jccjjccj", "jkkkkkkj", ".j....j."], "vault": ["........", ".tttttt.", "tGGGGGGt", "jkkkkkkj", "jttwwttj", "jGGjjGGj", "jkkkkkkj", ".j....j."], "silo": ["........", ".tttttt.", "tsssssst", "jkkkkkkj", "jttwwttj", "jssjjssj", "jkkkkkkj", ".j....j."],
+pause:['........','.KK..KK.','.KK..KK.','.KK..KK.','.KK..KK.','.KK..KK.','.KK..KK.','........'],
+shelter:['.....K..','..wwww..','.wTTwww.','wyyKKwcw','OOOKKOOO','wwwKKwww','.wwKKww.','..kkkk..'],
+sci1:['...ww...','...KK...','...KK...','..KGGK..','.KGGGGK.','KGGGGGGK','KggggggK','.KKKKKK.'],
+sci2:['...ww...','...KK...','...KK...','..KccK..','.KccccK.','KccccccK','KCCCCCCK','.KKKKKK.'],
+sci3:['...ww...','...KK...','...KK...','..KSSK..','.KSSSSK.','KSSSSSSK','KssssssK','.KKKKKK.'],
+sci4:['...ww...','...KK...','...KK...','..KyyK..','.KyyyyK.','KyyyyyyK','KooooooK','.KKKKKK.'],
+pad:['........','...yy...','..KKKK..','.KooooK.','KoKKKKoK','KooooooK','.KKKKKK.','........'],
+drip:['KKKKKKKK','.k.k.k.k','.c...c..','...c...c','.c...c..','........','nnnnnnnn','nbnbnbnb'],
+seeder:['..KKKK..','.K....K.','.K.....K','OOOO..gg','O..O.gG.','OOOO..g.','..nn....','.nnnn...'],
+miner:['...oo...','..oKKo..','.K.cc.K.','.K.cc.K.','.K.ll.K.','OOOOOOOO','Ok.ll.kO','k..cc..k'],
+belt:['kkkkkkkk','jjjjjjjj','y..y..y.','.y..y..y','y..y..y.','jjjjjjjj','kkkkkkkk','........'],
+brush:['......bb','.....bb.','....bb..','...bb...','.KKKK...','.KKKK...','.yyyy...','.y.y.y..'],
+wtank:['..KKKK..','.KllllK.','.KccccK.','.KCCCCK.','.KCCCCK.','.KCCCCK.','.KKKKKK.','.k....k.'],
+o2gen:['.wwwwww.','wcllccww','wclllcww','wccccjww','wwwwwwww','wjGjjjjw','wwwwwwww','.k....k.'],
+pipe:['KK......','KK......','Kl......','KlKKKKKK','KllllllK','KKKKKKKK','........','........'],
+wafer:['..KKKK..','.KSssSK.','KSsSSsSK','KsSwsSsK','KsSssSsK','KSsSSsSK','.KSssSK.','..KKKK..'],
+tipow:['........','........','...T....','..TtT...','.tTtTt..','ttTttTt.','jjjjjjj.','........'],
+talloy:['........','..TTTTTT','.TTTTTTt','TTTTTTtt','tCCCCCt.','ttttttt.','........','........'],
+upow:['........','........','...U....','..UuU...','.uUuUu..','uuUuuUu.','jjjjjjj.','........'],
+uenr:['...kk...','...kk...','..kKKk..','..kUUk..','.kUUUUk.','.kuUUuk.','.kkkkkk.','........'],
+pellet:['........','..UUUU..','.uUUUUu.','.uuuuuu.','.uuuuuu.','.duuuud.','..dddd..','........'],
+press:['KKKKKKKK','.k.kk.k.','.k.kk.k.','.kKKKKk.','.k....k.','.koooOk.','KKKKKKKK','kkkkkkkk'],
+centrifuge:['........','..KKKK..','.KuUUuK.','KKKKKKKK','wjjjjjjw','wjUjjkjw','wwwwwwww','.k....k.'],
+ironbar:['........','........','..KKKKKK','.KKKKKKk','KKKKKKkk','kkkkkkk.','........','........'],
+copperbar:['........','........','...oooo.','..ooooO.','.OOOOOOO','.OOOOOOn','........','........'],
+qsand:['........','........','...Qq...','..QqQq..','.qQqqQq.','qqqQqqqq','jjjjjjjj','........'],
+glass:['.llllll.','lwlcccCl','llcccwCl','lccclcCl','lcclcccl','lcwccccl','lCCCCCCl','.llllll.'],
+furnace:['..kkkk..','..k..k..','KKKKKKKK','KjjjjjjK','KjoyyojK','KjOooOjK','KKKKKKKK','.k....k.'],
+grinder:['.KKKKKK.','..KQqK..','...KK...','wwwwwwww','wjKjjKjw','wjjKKjjw','wwwwwwww','.k....k.'],
+beacon:['...rr...','..rRRr..','...rr...','...KK...','..kKKk..','...KK...','..kKKk..','.kkkkkk.'],
+wbeacon:['wwwwwwww','wjjrrjjw','wjrRRrjw','wjjrrjjw','wjjKKjjw','wjkkkkjw','wwwwwwww','........'],
+quartz:['...Qq...','...Qq...','.Q.Qq...','.Qq.q.Qq','.Qq.QqQq','QqqQqqq.','.qqqqqq.','..jjjj..'],
+window:['wwwwwwww','wClwCCCw','wlCwCClw','wwwwwwww','wCCwClCw','wCCwlCCw','wwwwwwww','kkkkkkkk'],
+wterm:['wwwwwwww','wjjjjjjw','wjGoojjw','wjooooGw','wjjoojjw','wwwwwwww','...kk...','........'],
+wstore:['wwwwwwww','wBjEjsjw','wjjjjjjw','wsjBjEjw','wjjjjjjw','wwwwwwww','...kk...','........'],
+term:['wwwwwwww','wjjjjjjw','wjGGjjjw','wjjjjjjw','wjGGGjjw','wwwwwwww','...KK...','.KKKKKK.'],
+store:['KKKKKKKK','KjjjjjjK','KjGGGGjK','KjjjjjjK','KBKeKsKK','KBKeKsKK','KKKKKKKK','.k....k.'],
+melt:['..KKKK..','.wwwwwwk','.wjjjjwk','.wjccjwk','.wjCCjwk','.wjCCjwk','.wwwwwwk','.kkkkkkk'],
+cot:['........','........','b.......','bww.....','bwwCCCCb','bbbbbbbb','n......n','n......n'],
+shelf:['.gG.....','.nn.....','bbbbbbbb','brbybebb','bbbbbbbb','bebrbybb','bbbbbbbb','n......n'],
+bike:['.....KK.','.kk...r.','..r...r.','..rrrrr.','..r..kkk','.kk..kKk','.....kkk','nnnnnnnn'],
+rug:['........','y.y.y.y.','rrrrrrrr','rOOOOOOr','rOrrrrOr','rOOOOOOr','rrrrrrrr','y.y.y.y.'],
+bed:['........','.gG..gG.','..G...G.','BBBBBBBB','bnnnnnnb','bnnnnnnb','bbbbbbbb','n......n'],
+door:['.wwwwww.','wwKKKKww','wKjjjjKw','wKjccjKw','wKjccjKw','wKjjjjKw','wKjjjjKw','kkkkkkkk'],
+drill:['.OOOOOO.','.o....o.','.o.ww.o.','.o.ww.o.','.o.cc.o.','.o..c.o.','.o..c.o.','KKKKKKKK'],
+rover:['....ww..','....wcw.','.....K..','OOOOOOOO','yyyyyyyy','OOOOOOOO','jkj..jkj','jjj..jjj'],
+cat:['o......o','oo....oo','oooooooo','ojooooj.','ooorrooo','.oooooo.','..wwww..','..o..o..'],
+lights:['k......k','.kk..kk.','...kk...','.y....r.','yyy..rrr','.y.ee.r.','..eeee..','...ee...'],
+airtank:['.kk..kk.','.wwjjww.','wccwwccw','wccwwccw','wccwwccw','wccwwccw','wwwwwwww','.kk..kk.'],
+ipick:['.KKKKK..','K..BkKK.','...BbkK.','..Bb..kK','.Bb....K','Bb......','b.......','........'],
+boots:['.oo..oo.','.oo..oo.','.oo..oo.','.oO..oO.','.ooo.ooo','.ooo.ooo','.www.www','........'],
+pack:['..kkkk..','.gGGGGg.','gGGGGGGg','gGnnnnGg','gGnyynGg','gGnnnnGg','gGGGGGGg','.gggggg.'],
+pack2:['..kkkk..','.sSSSSs.','sSSSSSSs','sSnnnnSs','sSnyynSs','sSnnnnSs','sSSSSSSs','.ssssss.'],
+bag:['..kkkk..','..k..k..','.bBBBBb.','bBBBBBBb','bBnnnnBb','bBnyynBb','bBBBBBBb','.bbbbbb.'],
+printer:['KKKKKKKK','K..oo..K','K..oo..K','K...y..K','K..cc..K','K.cccc.K','kkkkkkkk','kGkkkkkk'],
+rocket:['...ww...','..wwjj..','..wcjj..','..wwjj..','..wwjj..','.kwwjjj.','kkwwjjjj','..oooo..'],
+move:['...ww...','..wwww..','.w.ww.w.','wwwwwwww','wwwwwwww','.w.ww.w.','..wwww..','...ww...'],
+take:['...GG...','..GGGG..','.GGGGGG.','...GG...','B..GG..B','B......B','BBBBBBBB','bbbbbbbb'],
+unplug:['.K..K...','.K..K...','kkkkkk.r','kKKKKkr.','.kkkk.r.','..kk....','...kk...','....kkkk'],
+lamp:['..yyyy..','.ywwyyy.','.ywyyyy.','.yyyyyy.','..yyoy..','..kkkk..','..KKKK..','...KK...'],
+silicon:['...SS...','..SssS..','..Ssss..','.SsssS..','.SssSss.','SssSsss.','.sssss..','..jjj...'],
+copper:['........','..eEe...','.eEEkke.','.keEkke.','kkeekkEe','keEkkeee','.kekkee.','..jjjj..'],
+titanium:['........','..TTTT..','.TttttT.','TtttTttt','tttTtttt','ttTttttj','.ttttjj.','..jjjj..'],
+uranium:['........','...uU...','..uUUu..','.kuUuuk.','kkuuukUk','kUukkuuk','.kuukkk.','..jjjj..'],
+map:['KK....KK','KBKKKKbK','KBBgbBbK','KBgGbBgK','KgGBbGgK','KBBBbBBK','KBKKKKbK','KK....KK'],
+solar2:['KKKKKKKK','KClCClCK','KClCClCK','KKKKKKKK','KClCClCK','KClCClCK','KKKKKKKK','..k..k..'],
+bat2:['.kk..kk.','wwwwwwww','wjjjjjjw','wjGGGGjw','wjGGGGjw','wjGGGGjw','wwwwwwww','kkkkkkkk'],
+rtg:['..K..K..','.KKKKKK.','K.oOOo.K','KKoOOoKK','K.oOOo.K','KKoOOoKK','.KKKKKK.','.k....k.'],
+rtg2:['K.K..K.K','KKKKKKKK','KoOOOOoK','KoOyyOoK','KoOyyOoK','KoOOOOoK','KKKKKKKK','k..kk..k'],
+green:['.KKKKKK.','KllllllK','KlGllGlK','KGGGGGGK','KlGggGlK','KllggllK','KnnnnnnK','.KKKKKK.'],
+hangar:['..KKKK..','.KwwwwK.','KwwwwwwK','KkkkkkkK','KjjjjjjK','KkkkkkkK','KjjjjjjK','KKKKKKKK'],
+lab:['..wwww..','...ww...','...ww...','..wccw..','.wccccw.','wcclcccw','wccccccw','.wwwwww.'],
+cargo:['KKKKKKKK','KjjjjjjK','.KbbBbK.','.KbBbbK.','..KbbK..','..KkkK..','...KK...','...KK...'],
+hop2:['KKKKKKKK','KBbBbBbK','KbBbBbBK','KBbBbBbK','.KbBbBK.','..KkkK..','...KK...','...KK...'],
+bulb:['..kkkk..','.kjjjjk.','.kjjjjk.','.kjjjjk.','..kjjk..','..kkkk..','..KKKK..','...KK...'],
+o2:['...kk...','..kKKk..','..wwww..','.wwccCw.','.wwccCw.','.wwccCw.','.wwwwww.','..kkkk..'],
+air:['...KK...','..KKKK..','.KKKKKK.','KKKKKKKK','.wccccw.','.wcllcw.','.wccccw.','.wwwwww.'],
+snd:['...w....','..ww..w.','wwww...w','wwww.w.w','wwww.w.w','wwww...w','..ww..w.','...w....'],
+solar:['KKKKKKKK','KCClCClK','KllllllK','KCClCClK','KCClCClK','KKKKKKKK','...kk...','..kkkk..'],
+bat:['..kkkk..','.wwwwww.','.wjjjjw.','.wjGGjw.','.wjGGjw.','.wjGGjw.','.wwwwww.','.kkkkkk.'],
+pole:['...rr...','.kkkkkk.','.k.KK.k.','...KK...','...KK...','...KK...','...KK...','..kkkk..'],
+room:['.KKKKKK.','KwwwwwwK','KwBBBBwK','KwBbBBwK','KwBBBbwK','KwBBBBwK','KwwwwwwK','.KKKKKK.'],
+cable:['oo......','oO......','.y......','.y...yy.','.y..y..y','..yy...y','......oo','......oO'],
+gear:['...KK...','.KKKKKK.','.KK..KK.','KK....KK','KK....KK','.KK..KK.','.KKKKKK.','...KK...'],
+hammer:['.kkkkk..','.KKKKKk.','.kkkkkk.','...BB...','...BB...','...BB...','...bb...','...bb...'],
+note:['..wwwwww','..wwwwww','..w....w','..w....w','..w....w','.ww...ww','www..www','.w....w.'],
+lettuce:['..GGGG..','.GgGGgG.','GGgGGgGG','GgGwwGgG','GGgwwgGG','.GGwwGG.','.dGggGd.','..dddd..'],
+potato:['........','..BBBb..','.BBBnBb.','.BBBBBb.','BBnBBBbb','BBBBBbb.','.bBBnbb.','..bbbb..'],
+strawberry:['..g.dg..','.ggggg..','..rRrr..','.rRyrrr.','.rrrryr.','.ryrrrr.','..rrrr..','...rr...'],
+water:['...c....','...cc...','..clc...','..lccc..','.clcccC.','.ccccCC.','.cccCCC.','..CCCC..'],
+power:['....yy..','...yy...','..yyo...','.yyyyo..','...yyo..','..yyo...','..yo....','.yo.....'],
+coin:['..yyyy..','.yooooy.','yooyyooO','yoyooooO','yoyooooO','yooyyooO','.yooooO.','..OOOO..'],
+iron:['........','..kkk...','.kKKkk..','.kKOkkk.','kkkkKKk.','kOkkkOkk','.kkkkkk.','..jjjj..'],
+ice:['...ll...','..lccl..','.lcccCl.','lcclcCCl','.cccCCC.','.ccCCCC.','..cCCC..','...CC...']};
+
+export const cache={};
+
+export function spr(k){if(cache[k])return cache[k];const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');SPR[k].forEach((r,j)=>[...r].forEach((q,i)=>{if(PAL[q]){x.fillStyle=PAL[q];x.fillRect(i,j,1,1);}}));return cache[k]=c;}
+
+export const urls={};
+export const ic=k=>`<img class="i" alt="" src="${urls[k]||(urls[k]=spr(k).toDataURL())}">`;
+
+export const WKIND=['iron','silicon','silicon'];
+export const RECIPES=[["xfurnace","Extra furnace","An independent machine. Place it indoors; it uses its own input and output boxes.",[{"ironbar":6,"wafer":2}]],["xgrinder","Extra grinder","An independent machine. Place it indoors; it uses its own input and output boxes.",[{"ironbar":4,"copperbar":1,"wafer":2}]],["xpress","Extra press","An independent machine. Place it indoors; it uses its own input and output boxes.",[{"ironbar":5,"copperbar":3,"wafer":2}]],["xcentrifuge","Extra centrifuge","An independent machine. Place it indoors; it uses its own input and output boxes.",[{"ironbar":6,"wafer":3,"talloy":2}]],["xprinter","Extra 3D printer","An independent machine. Place it indoors; it uses its own input and output boxes.",[{"ironbar":6,"copperbar":2,"wafer":4}]],["chest", "Small chest", "8 local slots. Place indoors. No power needed.", [{"ironbar": 2}]],["locker", "Storage chest", "16 local slots. Place indoors. No power needed.", [{"ironbar": 4, "copperbar": 2}]],["vault", "Large chest", "32 local slots. Place indoors. No power needed.", [{"ironbar": 6, "copperbar": 3, "wafer": 2}]],["silo", "Industrial chest", "64 local slots. Place indoors. No power needed.", [{"talloy": 4, "glass": 2, "wafer": 4}]],['door','Airlock','The way in. Goes on any outer wall.',[{ironbar:4,wafer:1}]],['wtank','Water tank','Holds water for air, plants and the melter.',[{ironbar:3}]],['o2gen','Oxygen generator','Fills the base with air. Pipe it to the water tank.',[{ironbar:3,copperbar:2}]],['melt','Ice melter','Turns ice into water. Pipe it to the water tank.',[{ironbar:3,copperbar:1}]],['store','Storage terminal','Reach your storage from inside the base.',[{ironbar:3,wafer:1}]],['cot','Bed','A place to wake up.',[{ironbar:2}]],['sci1','Field pack','Basic research.',[{ironbar:1,lettuce:1}]],['sci2','Tech pack','Second-tier research.',[{potato:1,wafer:1,copperbar:1}]],['sci3','Advanced pack','Third-tier research.',[{strawberry:1,glass:1,talloy:1}]],['sci4','Deep space pack','The last word in research.',[{strawberry:2,pellet:1,talloy:1}]],
+['pad','Landing pad','Lets the rocket trade with Earth. Goes on the site east of the lander.',[{ironbar:6,copperbar:2}]],['term','Shop terminal','Order from Earth.',[{ironbar:2,wafer:2}]],['bike','Exercise bike','A little power from your legs.',[{ironbar:3}]],
+['drip','Drip irrigation','Waters every bed for you.',[{ironbar:3,copperbar:3}]],['rover','Rover','Harvests crops and takes them to the rocket.',[{ironbar:6,copperbar:4,wafer:4}]],['seeder','Rover seed arm','Replants what the rover harvests.',[{ironbar:2,wafer:4,glass:2}]],['miner','Ice mining rig','Mines the ice patch it stands on. Needs a cable.',[{ironbar:4,copperbar:2}]],['belt','Belt, 8 pieces','Carries ice from a rig into the base. Drag to lay it.',[{ironbar:1}]],['pipe','Pipe, 4 pieces','Carries water between the melter, tank and oxygen generator.',[{ironbar:1}]],['press','Press','A heated press for titanium alloy and fuel pellets.',[{ironbar:6,copperbar:2,wafer:2}]],['centrifuge','Centrifuge','Enriches uranium powder.',[{talloy:3,copperbar:4,wafer:3}]],['furnace','Furnace','Smelts ore into plates and ingots, and sand into glass.',[{iron:5,silicon:2}]],['grinder','Grinder','Crushes quartz into sand for the furnace.',[{ironbar:3,wafer:1}]],['beacon','Beacon','Shows the way on screen. Stands indoors, or outside with a cable.',[{ironbar:2,wafer:2}]],['wbeacon','Wall beacon','Shows the way home. Goes on any outer wall.',[{ironbar:2,wafer:2}]],['window','Window','A view of space. Goes on any outer wall.',[{glass:2,ironbar:1}]],['wterm','Wall shop screen','The shop, hung on an outer wall.',[{ironbar:2,wafer:1,glass:1}]],['wstore','Wall storage screen','Base storage, hung on an outer wall.',[{ironbar:3,wafer:1,glass:1}]],['solar','Solar panel','Power from the sun. Place it and run a cable.',[{ironbar:2,wafer:3}]],['lab','Research station','Turns crops into new ideas.',[{ironbar:4,wafer:2}]],['cable','Cable, 4 pieces','Each piece connects two things.',[{ironbar:1}]],['pole','Cable poles, 2 pieces','A cable reaches about two rooms. Poles take it further.',[{ironbar:1}]],['bat','Battery','Stores 60 kWh outside.',[{ironbar:2,copperbar:3}]],['room','Base room','The first one goes on any open ground, the next ones snap onto it. Uses 0.3 kW and takes longer to fill with air.',[{ironbar:5,wafer:2}]],
+['beds','Garden bed','One more bed to plant in.',[{ironbar:2},{ironbar:2},{ironbar:3},{ironbar:3,wafer:1},{ironbar:4,wafer:1},{ironbar:4,wafer:2},{ironbar:5,wafer:2},{ironbar:5,wafer:3}]],['airtank','Bigger air tank','Twice as much suit air.',[{ironbar:3,copperbar:2}]],['ipick','Iron pick','Mine ore twice as fast.',[{ironbar:4,copperbar:2}]],['brush','Panel brushes','Keep the solar panels free of dust.',[{ironbar:3,wafer:3}]],
+['solar2','Large solar panel','Two and a half times the power.',[{ironbar:4,wafer:6,copperbar:2}]],['bat2','Large battery','Stores 200 kWh outside.',[{ironbar:4,copperbar:6,talloy:2}]],['rtg','RTG','A little power, day and night.',[{copperbar:3,talloy:4,pellet:2}]],['rtg2','Large RTG','Steady power for a whole base.',[{copperbar:6,talloy:8,pellet:5}]],
+['cargo','Cargo airlock','Adds a hopper you can reach from both sides.',[{ironbar:6,talloy:3}]],['hop2','Bigger hopper','Twice the slots.',[{ironbar:6,talloy:4}]],['green','Greenhouse room','Beds inside grow 50% faster by day.',[{ironbar:5,wafer:8}]],['hangar','Hangar','The rover drives faster and carries twice as much.',[{ironbar:10,copperbar:4,talloy:6}]]];
+
+export const ORES=['iron','silicon','quartz','copper','titanium','uranium'],MATS=[...ORES,'ironbar','copperbar','qsand','glass','wafer','tipow','talloy','upow','uenr','pellet'],MCOL={quartz:['#f0a8d0','#fff0f8'],ice:['#69bddf','#d9f7ff'],iron:['#a5593f','#e8ab92'],silicon:['#8f7ad6','#d8ccff'],copper:['#3fae8c','#a8f0d4'],titanium:['#c3c9e0','#ffffff'],uranium:['#7acb3e','#e2ffb0']};
+
+export const canPay=c=>Object.keys(c).every(k=>(gm.S.mat[k]||0)>=c[k]),pay=(c,f=1)=>{for(const k in c)gm.S.mat[k]=(gm.S.mat[k]||0)-f*c[k];},have=k=>(gm.S.mat[k]||0)+(gm.S.bag[k]||0);
+
+export const INST=['pad','drip','seeder','brush','cargo','hop2'],made=k=>['out','bag','mat','hop'].reduce((a,b)=>a+(gm.S[b][k]||0),0);
+
+export const STK={"xfurnace":1,"xgrinder":1,"xpress":1,"xcentrifuge":1,"xprinter":1,"chest": 1, "locker": 1, "vault": 1, "silo": 1,shelter:1,sci1:1,sci2:1,sci3:1,sci4:1,miner:1,belt:8,pipe:4,press:1,centrifuge:1,furnace:1,grinder:1,beacon:1,wbeacon:1,window:1,wterm:1,wstore:1,cable:4,solar:1,solar2:1,bat:1,bat2:1,rtg:1,rtg2:1,pole:2,room:1,green:1,hangar:1},lvl=id=>STK[id]?0:id==='door'?+(!gm.S.lockOff||made('door')>0):['term','bike','wtank','o2gen','melt','store','cot'].includes(id)?+(owned(id)||made(id)>0):id==='beds'?up('beds')+Math.max(0,made('bed')-Object.keys(gm.S.off).filter(k=>/^p\d/.test(k)).length):up(id)||(made(id)?1:0),airMax=()=>worn('airtank')?180:90;
+
+// id: [branch, points, seconds, needs, short text]
+export const TECH={
+locker:['Logistics',1,2,[],'16 slots per chest','Storage chest'],vault:['Logistics',2,3,['locker'],'32 slots per chest','Large chest'],silo:['Logistics',3,4,['vault'],'64 slots per chest','Industrial chest'],
+
+beds:['Farming',1,2,[],'Print more garden beds','Garden beds'],potato:['Farming',1,4,['beds'],'A second crop, and Tech packs','Potatoes'],
+drip:['Farming',2,3,['potato'],'Waters the beds for you','Drip irrigation'],strawberry:['Farming',2,5,['potato'],'A third crop, and Advanced packs','Strawberries'],
+green:['Farming',2,6,['strawberry'],'Beds grow 50% faster by day','Greenhouse'],rover:['Farming',2,8,['drip'],'Harvests and ships for you','Rover'],
+seeder:['Farming',3,5,['rover'],'The rover replants too','Seed arm'],
+factory:['Industry',2,8,['grinder'],'Build more furnaces, grinders, presses, centrifuges and printers','Production lines'],grinder:['Industry',1,3,[],'Sand and ore powder','Grinder'],press:['Industry',1,8,['grinder'],'Titanium alloy','Press'],
+centrifuge:['Industry',3,5,['press'],'Fuel, and Deep space packs','Centrifuge'],airtank:['Industry',1,3,[],'Twice the suit air','Air tank'],ipick:['Industry',1,3,[],'Mine twice as fast','Iron pick'],
+bike:['Power',1,2,[],'Pedal in an emergency','Exercise bike'],bat2:['Power',1,5,[],'Holds 200 kWh','Large battery'],solar2:['Power',1,6,[],'2.5x the power','Large solar'],
+brush:['Power',2,3,['solar2'],'No more dust','Panel brushes'],rtg:['Power',3,6,['centrifuge','bat2'],'Works at night','RTG'],rtg2:['Power',4,5,['rtg'],'Runs a whole base','Large RTG'],
+miner:['Logistics',1,6,[],'Rigs and belts for ice','Ice mining'],pad:['Logistics',1,8,[],'Trade with Earth, and the shop','Landing pad'],
+cargo:['Logistics',2,5,['pad'],'A hopper through the wall','Cargo airlock'],hop2:['Logistics',3,4,['cargo'],'32 hopper slots','Bigger hopper'],
+window:['Base',1,2,[],'A view of space','Windows'],beacon:['Base',1,2,[],'Find your way home','Beacons'],screens:['Base',2,3,['pad'],'Shop and storage on any wall','Wall screens'],
+hangar:['Base',4,4,['rover','green'],'Faster rover, double load','Hangar']};
+
+export const PACKS=['sci1','sci2','sci3','sci4'],costOf=id=>{const [,t,n]=TECH[id];return t>1?{['sci'+(t-1)]:n,['sci'+t]:n}:{sci1:n};},openTech=id=>TECH[id][3].every(k=>gm.S.tech[k]);
+
+export const GATE={shelter:'never',wbeacon:'beacon',term:'pad',belt:'miner',wterm:'screens',wstore:'screens',sci2:'potato',sci3:'strawberry',sci4:'centrifuge',xfurnace:'factory',xgrinder:'factory',xpress:'factory',xcentrifuge:'factory',xprinter:'factory'};
+
+export const known=id=>{const t=GATE[id]||(TECH[id]?id:null);return !t||!!gm.S.tech[t];},recipeName=id=>TECH[id]?TECH[id][5]:RECIPES.find(r=>r[0]===id)[1];
+
+export const hasHangar=()=>gm.S.rooms.some(r=>r[2]==='hangar'),inGreen=i=>{const r=PLOT(i);return gm.KM.get(gxOf(r.x+12)+','+gyOf(r.y+8))==='green';};
+
+export const rtgNow=()=>gm.S.objs.reduce((a,o)=>a+((o.k==='rtg'||o.k==='shelter')&&gm.LINK.has('g'+o.id)?genOf(o,1):0),0);
+
+export const jobP=()=>{const j=gm.S.job;return j?((j.done||0)+(1-Math.min(1,Math.max(0,j.t/8))))/(j.n||1):0;},jobLeft=()=>{const j=gm.S.job;return j?Math.max(0,Math.ceil(j.t))+8*Math.max(0,(j.n||1)-(j.done||0)-1):0;};
+export const ITEMN={"xfurnace":"Furnace machine","xgrinder":"Grinder machine","xpress":"Press machine","xcentrifuge":"Centrifuge machine","xprinter":"3D printer unit","chest": "Small chest", "locker": "Storage chest", "vault": "Large chest", "silo": "Industrial chest",shelter:'Starter shelter',sci1:'Field pack',sci2:'Tech pack',sci3:'Advanced pack',sci4:'Deep space pack',pad:'Landing pad',drip:'Drip irrigation',seeder:'Seed arm',miner:'Ice mining rig',belt:'Belt',brush:'Panel brushes',cargo:'Cargo airlock',hop2:'Bigger hopper',lettuce:'Lettuce',potato:'Potato',strawberry:'Strawberry',ice:'Ice',iron:'Iron ore',silicon:'Silicon',copper:'Copper ore',titanium:'Titanium',uranium:'Uranium',cable:'Cable',pole:'Cable pole',solar:'Solar panel',solar2:'Large solar panel',bat:'Battery',bat2:'Large battery',rtg:'RTG',rtg2:'Large RTG',room:'Base room',green:'Greenhouse room',hangar:'Hangar',printer:'3D printer',airtank:'Bigger air tank',ipick:'Iron pick',boots:'Springy boots',pack:'Bigger backpack',pack2:'Large backpack',term:'Shop terminal',store:'Storage terminal',melt:'Ice melter',cot:'Bed',shelf:'Shelf',bike:'Exercise bike',lab:'Research station',rug:'Woven rug',bed:'Garden bed',door:'Airlock',drill:'Ice drill',rover:'Rover',cat:'Moon cat',lights:'Fairy lights',quartz:'Quartz',window:'Window',wterm:'Wall shop screen',wstore:'Wall storage screen',beacon:'Beacon',wbeacon:'Wall beacon',ironbar:'Iron plate',copperbar:'Copper ingot',qsand:'Quartz sand',glass:'Glass',wtank:'Water tank',o2gen:'Oxygen generator',pipe:'Pipe',wafer:'Silicon wafer',tipow:'Titanium powder',talloy:'Titanium alloy',upow:'Uranium powder',uenr:'Enriched uranium',pellet:'Fuel pellet',press:'Press',centrifuge:'Centrifuge',furnace:'Furnace',grinder:'Grinder'},ALL=Object.keys(ITEMN),hopN=()=>usedCells(gm.S.hop),hopCap=()=>up('hop2')?32:16;
+
+export const RGRP=[['Storage',["chest", "locker", "vault", "silo"]],['First base',['room','door','wtank','o2gen','melt','store','cot']],['Science',['sci1','sci2','sci3','sci4']],['Farming',['drip','rover','seeder']],['Trade',['pad','term','bike']],['Mining',['miner','belt']],['Machines',['furnace','grinder','press','centrifuge','lab','xfurnace','xgrinder','xpress','xcentrifuge','xprinter']],['Power',['solar','solar2','bat','bat2','rtg','rtg2','cable','pole']],['Base',['pipe','green','hangar','cargo','hop2','window','beds']],['Gear and gadgets',['airtank','ipick','brush','beacon','wbeacon','wterm','wstore']]];
+
+// refined material: the raw ore it starts as, and how
+export const FROM={ironbar:['iron','Smelt iron ore in the furnace'],copperbar:['copper','Smelt copper ore in the furnace'],glass:['quartz','Grind quartz, then fire the sand'],wafer:['silicon','Smelt silicon in the furnace'],talloy:['titanium','Grind titanium, then press the powder'],pellet:['uranium','Grind, centrifuge (2 to 1), then press',2]};
+
+// seconds in each machine for one of each refined material
+export const STEPS={ironbar:{furnace:8},copperbar:{furnace:8},wafer:{furnace:8},glass:{grinder:5,furnace:8},talloy:{grinder:5,press:10},pellet:{grinder:10,centrifuge:15,press:10}},PRE={glass:['qsand'],talloy:['tipow'],pellet:['uenr','upow']};
+
+export const WHERE={lettuce:'Grow it in a bed and store it',potato:'Grow it in a bed and store it',strawberry:'Grow it in a bed and store it',iron:'Mine it to the east',silicon:'Purple crystals to the south',copper:'Mine it a bit further out',titanium:'Mine it far out',uranium:'Mine it furthest out'};
+
+export const recIcon=id=>ic(id==='beds'?'bed':id==='brush'?'gear':id);
+
+export function recState(r){const [id,,,c]=r,l=lvl(id);return l>=c.length?['done','Done']:gm.S.job&&gm.S.job.id===id?['busy',(gm.S.job.n||1)>1?`Printing ${(gm.S.job.done||0)+1}/${gm.S.job.n}`:'Printing']:canPay(c[l])?['ok','Ready']:['no','Missing'];}
+
+export const TAG={miner:'Ice rig',wtank:'Water tank',o2gen:'O2 gen',press:'Press',centrifuge:'Centrifuge',furnace:'Furnace',grinder:'Grinder',beacon:'Beacon',wbeacon:'Wall beacon',printer:'Printer',solar2:'Big solar',bat2:'Big battery',rtg:'RTG',rtg2:'Big RTG',green:'Greenhouse',hangar:'Hangar',solar:'Solar',bat:'Battery',pole:'Pole',room:'Room'};
+
+export const PART={"xfurnace":"Furnace","xgrinder":"Grinder","xpress":"Press","xcentrifuge":"Centrifuge","xprinter":"3D printer","chest": "Small chest", "locker": "Storage chest", "vault": "Large chest", "silo": "Industrial chest",shelter:'Shelter',miner:'Ice rig',beacon:'Beacon',solar:'Solar panel',bat:'Battery',pole:'Cable pole',room:'Base room',solar2:'Large solar panel',bat2:'Large battery',rtg:'RTG',rtg2:'Large RTG',green:'Greenhouse room',hangar:'Hangar'},SIZE={"xfurnace":[18,13],"xgrinder":[16,13],"xpress":[18,13],"xcentrifuge":[18,13],"xprinter":[20,13],"chest": [16, 10], "locker": [18, 12], "vault": [20, 12], "silo": [22, 14],shelter:[44,20],miner:[16,16],beacon:[8,8],solar:[25,16],bat:[16,14],pole:[6,6],room:[T,T],green:[T,T],hangar:[T,T],solar2:[40,24],bat2:[26,18],rtg:[16,12],rtg2:[24,16]};
+
+// what is wrong with a bed, and what that does to it
+export const WHY={air:'no air',water:'no water',bulb:'no light'};
+export const lifeUse=()=>gm.S.rooms.length*.2/60;
+ // ventilation only
+// pressure: the oxygen generator tops the base up from the water tank, and the base slowly leaks
+export const PNODE=['melt','wtank','o2gen'],LEAK=.004,O2KW=8;
+export const o2Rate=()=>.24/Math.max(1,gm.S.rooms.length),o2Can=()=>piped('wtank','o2gen')&&gm.S.water>0,o2avg=()=>o2Can()?O2KW/60*Math.min(1,LEAK*gm.S.setbar/o2Rate()):0;
+export const lightUse=()=>gm.S.rooms.length*.1/60;
+export const MACH={furnace:{box:'furn',in:'fin',out:'fout',kw:3,t:8,make:{iron:'ironbar',copper:'copperbar',qsand:'glass',silicon:'wafer'},takes:'iron, copper, silicon or quartz sand'},grinder:{box:'grind',in:'gin',out:'gout',kw:1.5,t:5,make:{quartz:'qsand',titanium:'tipow',uranium:'upow'},takes:'quartz, titanium or uranium'},press:{box:'press',in:'pin',out:'pout',kw:4,t:10,make:{tipow:'talloy',uenr:'pellet'},takes:'titanium powder or enriched uranium'},centrifuge:{box:'cent',in:'cin',out:'cout',kw:6,t:15,need:2,make:{upow:'uenr'},takes:'uranium powder, 2 at a time'}};
+
+export const busyWith=id=>{const M=MACH[id];return(owned(id)||(id==='furnace'&&pod()))&&Object.keys(gm.S[M.in]).find(k=>gm.S[M.in][k]>=(M.need||1)&&M.make[k]);};
+// power history, saved with the farm: a point every 2s (5 min), 15s (30 min) and 2 min (5 h)
+export const PW=[{step:2,keep:150},{step:15,keep:120},{step:120,keep:150}];
+
+export const RANGES=[['1m',60],['5m',300],['15m',900],['30m',1800],['1h',3600],['3h',10800],['5h',18000]];

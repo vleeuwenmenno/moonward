@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Little Moon Farm</title>
+<link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet"></head><body>
+<div id="menu"></div>
+<div id="pause" role="dialog" aria-modal="true" aria-label="Paused"></div>
+<div id="top"><div id="hud"></div><button id="bsave" style="display:none">Copy save</button><button id="bhelp" class="icon" aria-label="Handbook" title="Handbook">?</button><button id="bset" class="icon" aria-label="Quick menu" aria-expanded="false" title="Quick menu"></button><div id="quick"></div></div>
+<div id="gcard"></div>
+<div id="stage"><div id="wrap"><canvas id="c" width="384" height="216"></canvas><div id="tip"></div><div id="ctx"></div></div>
+<div class="panel" id="shop"></div>
+<div class="panel" id="settings"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Settings</h2>
+<h3>Sound</h3>
+<label class="srow"><span>Music</span><input id="mv" type="range" min="0" max="1" step=".05"></label>
+<label class="srow"><span>Sounds</span><input id="sv" type="range" min="0" max="1" step=".05"></label>
+<button id="mall" class="wideb">All sound: on</button>
+<h3>Save</h3><p id="saveinfo" class="note"></p>
+<textarea id="code" aria-label="Save code" placeholder="Paste a save code here"></textarea>
+<div class="btnrow"><button id="exp">Copy code</button><button id="imp">Load code</button></div>
+<h3>Save slots</h3><p id="slotinfo" class="note"></p>
+<div class="btnrow"><button id="tomenu">Main menu</button><button id="reset" class="danger">Start over</button></div>
+<h3>Developer</h3><button id="devopen" class="wideb">Open dev tools (`)</button>
+<p class="tips">Scroll or pinch to zoom · drag the ground to look around · Esc pauses the game.</p></div>
+<div class="panel" id="power"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Power</h2><div id="pinfo"></div></div>
+<div class="panel" id="craft"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>3D printer</h2><div id="cinfo"></div></div>
+<div class="panel" id="tech"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Research</h2><div id="techinfo"></div></div>
+<div class="panel" id="rocket"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Launch console</h2><div id="rocketinfo"></div></div>
+<div class="panel" id="chest"><button class="close" data-close aria-label="Close">✕</button><h2>Storage chest</h2><input id="chestName" maxlength="24" aria-label="Chest name" autocomplete="off"><div id="chestinfo"></div></div>
+<div class="panel" id="hopper"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Airlock hopper</h2><div id="hopperinfo"></div></div>
+<div class="panel" id="map"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Map</h2><canvas id="mapc" width="280" height="160"></canvas><div id="mapinfo"></div></div>
+<div class="panel" id="pod"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Shelter</h2><div id="podinfo"></div></div>
+<div class="panel" id="help"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Handbook</h2><input id="helpq" type="search" placeholder="Search the handbook" aria-label="Search the handbook" autocomplete="off"><div id="helpinfo"></div></div>
+<div class="panel" id="dev"><div id="devinfo"></div></div>
+<div class="panel" id="inv"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Backpack</h2><div id="invinfo"></div></div>
+<div class="panel" id="store"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Base storage</h2><input id="storeq" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off"><div id="storeinfo"></div></div>
+<div class="panel" id="melter"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Ice melter</h2><div id="meltstat"></div><div id="meltinv"></div><div id="meltsw"></div></div>
+<div class="panel" id="machine"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2 id="mtitle">Furnace</h2><div id="mstat"></div><div id="minv"></div><div id="mout"></div></div>
+<div class="panel" id="atmo"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Atmosphere</h2><div id="atmoinfo"></div></div>
+<div class="modal" id="modal"></div></div>
+<div id="guide" role="status"></div><div id="itip" role="tooltip"></div><div id="drop"></div><div id="hand"></div><div id="dock"><div id="goal"></div><div id="podbar"></div><div id="laybar"></div><div id="build"></div><div id="bar"><span id="seeds"></span><span class="div"></span><button id="bbuild" class="tool"></button><button id="bmap" class="tool"></button><button id="binv" class="tool"></button></div></div>
+<script type="module" src="js/main.js"></script></body></html>
