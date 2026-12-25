@@ -115,6 +115,26 @@ try {
   ok('both stand, and the old belt came back', await ev(`return [B.mate('50,41'),${some('S.bag')},S.tier]`.replace('B.', `(await import('/js/belts.js')).`)), ['54,41', { belt3: 1 }, {}]);
   await ev(`S.bits['49,41']={k:'iron',p:.5};${view}U.openMenu('belt:54,41')`); await sleep(120); await shot('under-menu');
   ok('its menu says which half it is', await ev(`const t=document.querySelector('#ctx').textContent;U.hideCtx();return /Exit/.test(t)`));
+  // found in review
+  ok('upgrading a line from its end back to its start keeps it straight', await base(`belt(['50,41','51,41','52,41'],0);S.bag={belt4:5};I.startLay('belt4');I.layDown(420,332);I.layMove(404,332);return [['50,41','51,41','52,41'].map(k=>S.belts[k]),Object.keys(S.tier).length]`), [[0, 0, 0], 3]);
+  ok('a better belt can still turn off from the end of a line', await base(`belt(['50,41','51,41','52,41'],0);S.bag={belt4:5};I.startLay('belt4');I.layDown(420,332);I.layMove(420,316);return ['52,41','52,40','52,39'].map(k=>[S.belts[k],S.tier[k]])`), [[3, 3], [3, 3], [3, 3]]);
+  ok('an entrance placed right behind a loose piece in a line pairs with it', await base(`belt(['49,41','50,41','51,41','52,41'],0);B.setPiece('51,41','under',0);B.setPiece('50,41','under',0);return [B.mate('50,41'),B.mate('51,41')]`), ['51,41', '50,41']);
+  ok('a hatch sees a fast belt round the corner of a splitter', await base(line(3) + `for(const k of L){delete S.belts[k];delete S.tier[k];}hat('49,41','split',0);belt(['49,40'],3);S.tier['49,40']=3;return B.feeds('48,41')`), 3);
+  ok('and behind a row of pieces, also in a ring', await base(line(3) + `for(const k of L.slice(0,6)){hat(k,'merge',0);delete S.tier[k];}const z=B.feeds('48,41');hat('55,41','merge',3);hat('55,40','merge',2);for(const x of [54,53,52,51,50])hat(x+',40','merge',2);hat('49,40','merge',1);return [z,B.feeds('48,41')]`), [3, 0]);
+  ok('mixed belts: the same distance at any step', await base(`const out=[];for(const dt of [.016,.05,1]){S.belts={};S.bits={};S.tier={};const l=Array.from({length:300},(_,i)=>(-320+i)+',-100');belt(l,0);l.forEach((k,i)=>{if(i%2)S.tier[k]=3;});S.bits[l[0]]={k:'iron',p:0};for(let s=0;s<60-1e-6;s+=dt){S.power=20;M.sim(dt);}out.push(+Object.keys(S.bits)[0].split(',')[0]+320);}return out.every(v=>Math.abs(v-240)<=1)||out`));
+
+  // two fingers zoom and lay nothing; one finger still does
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(200);
+  await base(`belt(['50,41','51,41'],0);S.bag={belt4:9};S.power=20;I.startLay('belt4');${view}U.hud()`);
+  const touch = (type, ...p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p.map((q, id) => ({ x: q.x, y: q.y, id })) });
+  { const a = await px(404, 332), b = await px(436, 332); await touch('touchStart', a); await touch('touchStart', a, b); await touch('touchMove', { x: a.x - 20, y: a.y }, { x: b.x + 20, y: b.y }); await touch('touchEnd'); await sleep(80); }
+  ok('touch: a pinch lays nothing', await ev(`return [S.bag.belt4,S.tier]`), [9, {}]);
+  await ev(view + 'U.hud()'); await sleep(60);
+  { const a = await px(404, 332); await touch('touchStart', a); await touch('touchEnd'); await sleep(80); }
+  ok('touch: a tap lays one', await ev(`return [S.bag.belt4,S.tier,!!gm.lay.drag]`), [8, { '50,41': 3 }, false]);
+  { const a = await px(412, 332), b = await px(436, 332); await touch('touchStart', a); for (let i = 1; i <= 6; i++) await touch('touchMove', { x: a.x + (b.x - a.x) * i / 6, y: a.y }); await touch('touchEnd'); await sleep(80); }
+  ok('touch: a drag lays a line from where it began', await ev(`return [51,52,53,54].map(x=>[S.belts[x+',41'],S.tier[x+',41']])`), [[0, 3], [0, 3], [0, 3], [0, 3]]);
+
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

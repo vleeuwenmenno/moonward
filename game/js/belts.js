@@ -21,7 +21,11 @@ export const HATCH_S=2,SLOTS=8; // a hatch on a plain belt hands out one item ev
 // Belts come in four tiers, in gm.S.tier[tile] (0 when missing). Tiles a second, and the seconds a hatch needs for each item it puts on them
 export const SPEED=[3,4,5,6],EVERY=[HATCH_S,1,.5,.25],tierOf=k=>gm.S.tier[k]||0,beltItem=k=>BELTS[tierOf(k)];
 // the belt an output hatch feeds sets its pace, also with a few pieces in between
-export function feeds(k){let n=ahead(k,gm.S.belts[k]);for(let i=0;i<4&&gm.S.hat[n];i++)n=gm.S.hat[n].t==='under'&&!gm.S.hat[n].e&&mate(n)||ahead(n,gm.S.belts[n]);return gm.S.belts[n]===undefined||gm.S.hat[n]?0:tierOf(n);}
+export function feeds(k){const {belts,hat}=gm.S,seen=new Set([k]),todo=[k];let best=0;
+while(todo.length&&seen.size<64){const n=todo.pop(),h=hat[n];if(n!==k&&!h){best=Math.max(best,tierOf(n));continue;}
+if(h.t==='under'&&!h.e){const m=mate(n);if(m&&!seen.has(m)){seen.add(m);todo.push(m);}continue;}
+for(const q of h.t==='split'||h.t==='sort'?[0,1,2].map(i=>sideDir(belts[n],i)):[belts[n]]){const m=ahead(n,q);if(!seen.has(m)&&enter(n,m,q)){seen.add(m);todo.push(m);}}}
+return best;}
 const mid=k=>{const r=tileRect(k);return[r.x+4,r.y+4];},back=(k,d)=>ahead(k,(d+2)%4),inside=k=>inRoom(...mid(k)),floor=k=>onFloor(...mid(k));
 
 // how many more of k fit in a set of slots
@@ -63,7 +67,7 @@ function inLine(k,d,s){const w=inside(k);let n=k;for(let i=0;i<DEEP;i++){n=s>0?a
 // the other end of an entrance or exit, or null
 export function mate(k){const h=gm.S.hat[k],n=inLine(k,gm.S.belts[k],h.e?-1:1);return n&&!gm.S.hat[n].e!==!h.e?n:null;}
 // what a new piece here would be the exit of, or else the loose piece ahead that would become its exit
-export function joins(k,d){const a=inLine(k,d,-1);if(a&&!gm.S.hat[a].e&&!mate(a))return{e:1,n:a};const b=inLine(k,d,1);return{e:0,n:b&&!mate(b)&&(gm.S.hat[b].e||!flows(b,d))?b:null};}
+export function joins(k,d){const a=inLine(k,d,-1);if(a&&!gm.S.hat[a].e&&!mate(a))return{e:1,n:a};const b=inLine(k,d,1);return{e:0,n:b&&!mate(b)&&(gm.S.hat[b].e||!flows(b,d)||back(b,d)===k)?b:null};}
 // put a piece on a tile, or turn the one that is there
 export function setPiece(k,t,d){const h=gm.S.hat[k]?.t===t?gm.S.hat[k]:{t,c:0};delete gm.S.hat[k];if(t==='under'){const j=joins(k,d);if(j.e)h.e=1;else{delete h.e;if(j.n)gm.S.hat[j.n].e=1;}}gm.S.belts[k]=d;gm.S.hat[k]=h;}
 
@@ -91,23 +95,25 @@ export function beltStep(dt,digging,work=()=>1){let top=0;for(const k in gm.S.ti
 function moveItems(dt,digging,work,top){const S=gm.S,{belts,bits,hat,tier}=S;let busy=false;
 for(const o of digging){if(o.buf)continue;o.t=(o.t||0)+dt*work(o);if(o.t>=6){o.t=0;dig(node(nodeUnder(o)));o.buf=1;}}
 for(const o of S.objs)if(o.k==='miner'&&o.buf){const k=outlet(o);if(k){o.buf=0;bits[k]={k:'ice',p:0};busy=true;}}
-const keys=Object.keys(bits),done=new Set(),over1=new Map();// over1: how far an item could have gone past its tile in this step
-for(const k of keys){const b=bits[k];if(b.p<1){b.p+=dt*(hat[k]?top:SPEED[tier[k]||0])+1e-9;busy=true;if(b.p>=1){if(b.p>1.001)over1.set(k,b.p-1);b.p=1;}}}
+const keys=Object.keys(bits),done=new Set(),over1=new Map();// over1: the seconds of this step an item has left after reaching the end of its tile
+for(const k of keys){const b=bits[k];if(b.p<1){b.p+=dt*(hat[k]?top:SPEED[tier[k]||0])+1e-9;busy=true;if(b.p>=1){if(b.p>1.001)over1.set(k,(b.p-1)/(hat[k]?top:SPEED[tier[k]||0]));b.p=1;}}}
 // the tile in front goes first, so a full line moves as one and nothing moves twice
-const go=k=>{if(done.has(k))return;done.add(k);const b=bits[k],d=belts[k],h=hat[k];if(!b||b.p<1||h?.t==='pmerge'&&sortersOff())return;const n=step1(k,d);
+const go=k=>{if(done.has(k))return;done.add(k);const b=bits[k],d=belts[k],h=hat[k];if(!b||b.p<1||h&&isSmart(h.t)&&sortersOff())return;const n=step1(k,d);
 if(h?.t==='under'&&!h.e){const x=mate(k);if(!x)return;if(bits[x])go(x);if(!bits[x])put(k,x);return;}
 if(h?.t==='split'){fair(k,h,[0,1,2]);return;}
-if(h?.t==='sort'){if(sortersOff())return;const [a,o]=waysFor(h,b.k);const n=h.n??={};fair(k,n,a,b.k)||fair(k,n,o,b.k);return;}
+if(h?.t==='sort'){const [a,o]=waysFor(h,b.k);const n=h.n??={};fair(k,n,a,b.k)||fair(k,n,o,b.k);return;}
 if(hat[k]?.t==='hin'){const o=portAt(n);if(o&&o.room(b.k)>0){o.put(b.k);delete bits[k];busy=true;}}
 else if(belts[n]!==undefined)pass(k,d);
 else if(b.k==='ice'&&!inside(k)&&wallAhead(n)&&S.ice<64){delete bits[k];S.ice++;S.st.melt++;busy=true;}};
-const put=(k,n)=>{bits[n]={k:bits[k].k,p:over1.get(k)||0};delete bits[k];done.add(n);busy=true;return true;};
+const put=(k,n)=>{bits[n]={k:bits[k].k,p:Math.min(1,(over1.get(k)||0)*(hat[n]?top:SPEED[tier[n]||0]))};delete bits[k];done.add(n);busy=true;return true;};
 // hand the item on to the next tile, if that is free
 const pass=(k,q)=>{const n=step1(k,q);if(belts[n]===undefined||!enter(k,n,q))return false;if(bits[n])go(n);if(bits[n])return false;const m=(hat[n]?.t==='merge'||hat[n]?.t==='pmerge')&&hat[n];
 if(m){const f=m.t==='pmerge'?inDir(belts[n],m.p??1):-1;if(f>=0&&f!==q&&comes(n,f))return false;const w=turn(n,m);if(w&&w!==k&&!done.has(w)){go(w);if(bits[n])return false;}if(q!==f)m.c=q;}
 return put(k,n);};
 // something is on its way into the side of a priority merger that goes first: keep the place free
-const comes=(n,q)=>{const s=step1(n,(q+2)%4);return belts[s]!==undefined&&bits[s]?.p<1&&outs(s).includes(q);};
+const comes=(n,q)=>{const s=step1(n,(q+2)%4);return belts[s]!==undefined&&bits[s]?.p<1&&sure(s)===q;};
+// the one way an item will leave a tile, or null when that is not certain yet
+const sure=s=>{const h=hat[s],d=belts[s];if(h?.t!=='split'&&h?.t!=='sort')return outs(s)[0]??null;const l=(h.t==='split'?[0,1,2]:sortersOff()?[]:waysFor(h,bits[s].k)[0]).map(i=>sideDir(d,i)).filter(w=>enter(s,step1(s,w),w));return l.length===1?l[0]:null;};
 // a merger takes the next waiting side after the one that went last
 const turn=(n,m)=>{const waits=q=>{const s=step1(n,(q+2)%4);return q!==(belts[n]+2)%4&&belts[s]!==undefined&&bits[s]?.p>=1&&outs(s).includes(q)?s:null;};
 if(m.t==='pmerge'){const s=waits(inDir(belts[n],m.p??1));if(s)return s;}
@@ -121,7 +127,7 @@ return busy;}
 // why a piece is waiting, for its menu
 export function pieceState(k){const b=gm.S.bits[k],h=gm.S.hat[k]?.t,d=gm.S.belts[k],n=ahead(k,d);if(h==='hin'){const o=portAt(n);return!o?'Not touching a machine or chest':b&&b.p>=1&&o.room(b.k)<1?`${o.name} has no room for this`:'Into '+o.name;}
 if(h==='under'){const e=gm.S.hat[k].e,m=mate(k);if(!m)return e?'No entrance in line behind it':`No exit yet: place another up to ${DEEP} pieces ahead`;if(!e)return!b?'Empty':b.p>=1&&gm.S.bits[m]?'The line is full':'Moving';}
-if(isSmart(h)&&sortersOff()&&!(h==='fout'&&b))return'No power';
+if(isSmart(h)&&sortersOff())return'No power';
 if(isOut(h)&&!b){const o=portAt(back(k,d)),r=h==='fout'&&rulesOf(gm.S.hat[k])[0];return!o?.from?'Not touching a machine or chest':r&&r.m==='items'&&!(r.l||[]).length?'Nothing chosen yet':'Waiting for '+o.name;}
 if(!b||b.p<1)return b?'Moving':'Empty';
 if(h==='split'||h==='sort'){const l=h==='sort'?waysFor(gm.S.hat[k],b.k).flat():[0,1,2];if(!l.length)return`No way out for ${ITEMN[b.k].toLowerCase()}`;return l.some(i=>{const q=sideDir(d,i),m=ahead(k,q);return gm.S.belts[m]!==undefined&&enter(k,m,q);})?'Every way out is full':'No belt leads away';}if(gm.S.belts[n]===undefined)return wallAhead(n)?b.k==='ice'&&!inside(k)?'The melter is full':'Needs a wall pass':'The line ends here';return enter(k,n,d)?gm.S.bits[n]?'The line is full':'Moving':'The next piece points the wrong way';}
