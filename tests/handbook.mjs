@@ -1,7 +1,7 @@
 // Handbook checks in headless Chromium: search ranking, content and phone layout.
 // node tests/handbook.mjs [screenshot folder]
 import http from 'node:http';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isDeepStrictEqual } from 'node:util';
@@ -89,6 +89,7 @@ try {
   for (const q of ['power', 'iron plate', 'storage']) { await find(q); ok(`phone: "${q}" fits the screen`, await ev(`const i=document.querySelector('#helpinfo');return i.scrollWidth<=i.clientWidth+1&&document.querySelector('#help').getBoundingClientRect().right<=innerWidth`)); await shot('hb-phone-' + q.replace(' ', '-')); }
   await find('iron'); await tap('#helpinfo details:not([open]) summary'); ok('phone: a result opens on tap', await ev(`return document.querySelectorAll('#helpinfo details[open]').length`), 2);
   ok('no script errors', errors, []);
+  ok('the addresses of the scripts and the checksums are up to date (node stamp.mjs)', spawnSync(process.execPath, [join(root, '..', 'stamp.mjs'), '--check']).status, 0);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
 console.log(failed ? `${failed} failed` : 'all passed');
