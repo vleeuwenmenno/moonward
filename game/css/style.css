@@ -53,7 +53,7 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 .inv{display:grid;gap:3px;padding:5px;background:#2b2443;border:2px solid;border-color:#0d0b18 #5b4d7c #5b4d7c #0d0b18;border-radius:4px;width:max-content;max-width:100%}#inv .inv{margin:0 auto}
 .it{z-index:1;aspect-ratio:auto;min-height:0;background:#241e3d}.it img.i{position:absolute;inset:12%;width:76%;height:76%;object-fit:contain}
 .act{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;min-height:46px;margin-top:10px}.act span{flex-basis:100%;text-align:center;color:#ffe08a}
-.inv{touch-action:none}.inv .slot{cursor:grab}#drop{position:fixed;z-index:29;pointer-events:none;display:none;border:3px solid #9df08a;background:#9df08a33;border-radius:3px}#drop.no{border-color:#ff7468;background:#ff746833}
+.slot.sel{border-color:#9df08a;background:#3b5a44}.inv{touch-action:none}.inv .slot{cursor:grab}#drop{position:fixed;z-index:29;pointer-events:none;display:none;border:3px solid #9df08a;background:#9df08a33;border-radius:3px}#drop.no{border-color:#ff7468;background:#ff746833}
 #hand{position:fixed;z-index:30;pointer-events:none;display:none;transform:translate(-50%,-50%)}#hand img{display:block;image-rendering:pixelated;object-fit:contain;filter:drop-shadow(0 3px 0 #0008)}#hand b{position:absolute;right:0;bottom:-4px;font-weight:400;text-shadow:1px 1px 0 #000}
 @media(max-width:600px){.tool,.seed{min-width:42px;font-size:11px}}
 #shop,#craft,#rocket,#hopper,#store,#melter,#machine,#atmo{width:min(740px,calc(100% - 16px))}

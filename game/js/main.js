@@ -55,7 +55,7 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('.panel [da
 const fresh=!gm.hand,[box,...from]=cellOf(b.dataset.cell),pn=b.closest('.panel');if(fresh&&e.shiftKey){const o=pn.id==='machine'?machineInputBox():{rocket:'hold',hopper:'hop',chest:'chest',craft:boxAt('stock'),store:gm.st==='ship'?'cargo':gm.st==='salv'?'salv':'sh',inv:'gear',melter:'melt'}[pn.id];if(pn.id==='digital'&&box==='bag')sendToDevice(...from);else if(o)sendCell(box,...from,box==='bag'?o:'bag');return;}if(fresh)clickCell(box,...from,false);if(!gm.hand)return;
 gm.dragI={id:e.pointerId,x:e.clientX,y:e.clientY,fresh,from,moved:false};try{pn.setPointerCapture(e.pointerId);}catch(z){}showDrop(e.clientX,e.clientY);});
 
-document.addEventListener('pointermove',e=>{if(gm.dragI&&e.pointerId===gm.dragI.id&&Math.hypot(e.clientX-gm.dragI.x,e.clientY-gm.dragI.y)>6)gm.dragI.moved=true;if(gm.hand)showDrop(e.clientX,e.clientY);});
+document.addEventListener('pointermove',e=>{if(gm.dragI&&e.pointerId===gm.dragI.id&&!gm.dragI.moved&&Math.hypot(e.clientX-gm.dragI.x,e.clientY-gm.dragI.y)>(gm.touchy?12:6)){gm.dragI.moved=true;if(gm.touchy)hud();}if(gm.hand)showDrop(e.clientX,e.clientY);});
 
 document.addEventListener('pointercancel',e=>{if(gm.dragI&&e.pointerId===gm.dragI.id){const f=gm.dragI.fresh?gm.dragI.from:null;gm.dragI=null;putBack(f);}});
 

@@ -48,7 +48,7 @@ else{const src=gm.hand.b,old=wear(gm.hand.k,src);if(old===false){say(FULL);retur
 sfx('tap');save();hud();}
 
 export function clickCell(b,x,y,half){const had=!!gm.hand;if(had)tidy(gm.hand.b);if(BOX[b].v){if(had&&!gm.hand)hud();else clickGear(x);return;}const B=BOX[b],l=tidy(b),W0=B.w(),H0=B.n()/W0;if(had&&!gm.hand){hud();return;}
-if(!gm.hand){const s=overlaps(l,x,y,1,1)[0];if(!s)return;const n=half?Math.ceil(s.n/2):s.n;gm.hand={k:s.k,n,b};s.n-=n;gm.blankAsk=null;}
+if(!gm.hand){const s=overlaps(l,x,y,1,1)[0];if(!s)return;const n=half?Math.ceil(s.n/2):s.n;gm.hand={k:s.k,n,b,at:[s.x,s.y]};s.n-=n;gm.blankAsk=null;}
 else{const [w,h]=dim(gm.hand.k),src=gm.hand.b,X=clamp(x,0,W0-w),Y=clamp(y,0,H0-h),on=overlaps(l,X,Y,w,h),s=on[0];if(!B.ok(gm.hand.k)){sfx('no');return;}if(src==='gear'&&!canDoff(gm.hand.k,b)){say(FULL);return;}
 if(!s){const n=Math.min(half?1:gm.hand.n,maxN(gm.hand.k,b));l.push({k:gm.hand.k,n,x:X,y:Y});xfer(src,b,gm.hand.k,n);gm.hand.n-=n;}
 else if(on.length===1&&s.k===gm.hand.k&&s.n<maxN(s.k,b)){const n=Math.min(half?1:gm.hand.n,maxN(s.k,b)-s.n);s.n+=n;xfer(src,b,gm.hand.k,n);gm.hand.n-=n;}
@@ -77,11 +77,15 @@ export function toSink(){if(!gm.hand)return;const b='sh',k=gm.hand.k;if(isDrive(
 const n=Math.min(gm.hand.n,fitN(k,b));if(n<1){say('The shelter storage is full');return;}xfer(gm.hand.b,b,k,n);gm.hand.n-=n;if(gm.hand.n<1)gm.hand=null;else say('The shelter storage is full');sfx('tap');save();hud();}
 
 
+// On a touch screen a tapped item stays in its slot with a border around it; it only comes along with a finger that drags it
+export const chosen=()=>gm.touchy&&!!gm.hand&&gm.hand.b!=='dev'&&!gm.toolD&&!(gm.dragI&&gm.dragI.moved);
+// where a chosen item is drawn: its own slot, or after a swap any free one. What is left of a split stack stands in for it
+function chosenAt(b,l,W0,H0){const h=gm.hand;if(!chosen()||h.b!==b)return null;const [w,q]=dim(h.k),on=h.at?overlaps(l,...h.at,w,q):[],p=h.at&&!on.length?h.at:on.length===1&&on[0].k===h.k?null:freeSpot(l,h.k,W0,H0);return p?{k:h.k,n:h.n,x:p[0],y:p[1],sel:1}:on[0]?{of:on[0]}:null;}
 export const boxGrid=b=>{const l=tidy(b),B=BOX[b],W0=B.w(),H0=B.n()/W0;let h='';for(let y=0;y<H0;y++)for(let x=0;x<W0;x++)h+=`<button class="slot" style="grid-area:${y+1}/${x+1}" data-cell="${b},${x},${y}" aria-label="Slot"></button>`;
-for(const s of l){const [w,q]=dim(s.k),tip=ITEMN[s.k]+(isDrive(s.k)?', '+driveUse(s.k):s.n>1?` x${s.n}`:'');h+=`<button class="slot it" style="grid-area:${s.y+1}/${s.x+1}/span ${q}/span ${w}" data-cell="${b},${s.x},${s.y}" aria-label="${tip}">${ic(s.k)}${isDrive(s.k)?`<b>#${driveId(s.k)}</b>`:s.n>1?`<b>${s.n}</b>`:''}</button>`;}
+const c=chosenAt(b,l,W0,H0);for(const s of c&&c.sel?[...l,c]:l){const [w,q]=dim(s.k),sel=s.sel||c&&c.of===s,tip=ITEMN[s.k]+(isDrive(s.k)?', '+driveUse(s.k):s.n>1?` x${s.n}`:'');h+=`<button class="slot it${sel?' sel':''}"${sel?' aria-pressed="true"':''} style="grid-area:${s.y+1}/${s.x+1}/span ${q}/span ${w}" data-cell="${b},${s.x},${s.y}" aria-label="${tip}">${ic(s.k)}${isDrive(s.k)?`<b>#${driveId(s.k)}</b>`:s.n>1?`<b>${s.n}</b>`:''}</button>`;}
 return`<div class="inv" data-box="${b}" style="grid-template-columns:repeat(${W0},minmax(0,52px))">${h}</div>`;};
 
-export function gearGrid(){return`<div class="inv" data-box="gear" style="grid-template-columns:repeat(4,minmax(0,52px))">${Object.keys(GSLOT).map(z=>{const w=wornIn(z),k=w&&leftIn('gear',w)>0?w:null,[name,ghost]=GSLOT[z],tip=k?ITEMN[k]+', in use':name+' slot, empty';return`<button class="slot ${k?'':'ghost'}" data-cell="gear,${z},0" aria-label="${tip}">${ic(k||ghost)}</button>`;}).join('')}</div>`;}
+export function gearGrid(){return`<div class="inv" data-box="gear" style="grid-template-columns:repeat(4,minmax(0,52px))">${Object.keys(GSLOT).map(z=>{const w=wornIn(z),sel=!!w&&chosen()&&gm.hand.b==='gear'&&gm.hand.k===w,k=w&&(sel||leftIn('gear',w)>0)?w:null,[name,ghost]=GSLOT[z],tip=k?ITEMN[k]+', in use':name+' slot, empty';return`<button class="slot ${k?sel?'sel':'':'ghost'}" data-cell="gear,${z},0" aria-label="${tip}">${ic(k||ghost)}</button>`;}).join('')}</div>`;}
 
 export function meltPanel(){const sup=supplyOf('melt'),full=sup.length>0&&!hasRoom(sup,2),run=gm.S.ice>0&&sup.length>0&&!full&&live('melt')&&!gm.lampsOff,why=!gm.S.sw.melt?'Switched off':!piped('melt','wtank')?'No pipe to the water tank':!gm.S.ice?'Waiting for ice':full?'The water tank is full':!live('melt')?'Waiting for the sun':gm.lampsOff?'No power':`Melting, 2 water in ${Math.max(1,Math.ceil((1-gm.S.melt)*4/(gm.pace||1)))}s`;
 setHTML($('meltstat'),`<p>${why}</p><div class="wide">${mini(gm.S.ice?gm.S.melt:0,run?'#8fdcf2':'#6d6886')}</div><p>${ic('water')} ${sup.length?waterText(sup)+' water':'no tank'}, ${ic('power')} ${run?6:0} kW</p>`);
@@ -98,7 +102,7 @@ export function handBar(hint){if(gm.touchy&&hint===HINT)hint='Drag items across,
 
 export function invPanel(){setHTML($('invinfo'),cap('Upgrades')+gearGrid()+cap(`Items ${bagCells()}/${bagCap()}`)+boxGrid('bag')+handBar('Drag items where you want them, drop a part on the map to build it, or put gear in an upgrade slot.'));}
 
-export function showHand(){const el=$('hand'),H=gm.hand||(gm.bayD&&gm.bayD.moved?{k:gm.bayD.k,n:1}:gm.digD&&gm.digD.moved?gm.digD:null);el.style.display=H?'block':'none';if(!H)return;const [w,h]=dim(H.k);setHTML(el,`<img alt="" src="${spr(H.k).toDataURL()}" style="width:${w*44}px;height:${h*44}px">${H.n>1?`<b>${H.n}</b>`:''}`);}
+export function showHand(){const el=$('hand'),H=gm.hand&&!chosen()?gm.hand:(gm.bayD&&gm.bayD.moved?{k:gm.bayD.k,n:1}:gm.digD&&gm.digD.moved?gm.digD:null);el.style.display=H?'block':'none';if(!H)return;const [w,h]=dim(H.k);setHTML(el,`<img alt="" src="${spr(H.k).toDataURL()}" style="width:${w*44}px;height:${h*44}px">${H.n>1?`<b>${H.n}</b>`:''}`);}
 
 // after loading: whatever no longer fits in the backpack or the printer waits in a salvage crate
 export function settle(){const over={},trim=(b,o)=>{while(usedCells(o,b)>BOX[b].n()){const k=Object.keys(o).filter(k=>o[k]>0&&!isDrive(k)).sort((x,y)=>o[y]-o[x])[0];if(!k)break;const n=Math.min(o[k],maxN(k,b));o[k]-=n;over[k]=(over[k]||0)+n;}};trim('bag',gm.S.bag);trim('stock',gm.S.mat);dropCrate(over,P.x,P.y);
@@ -471,7 +475,7 @@ export function quick(on){if(on&&anyPanel())panel(null);$('quick').classList.tog
 export function slotAt(cx,cy,k){const at=document.elementFromPoint(cx,cy),st=at&&at.closest('[data-tostore]');if(st){const r=st.getBoundingClientRect();return{b:'sh',sink:1,x:k,y:0,w:1,h:1,left:r.left,top:r.top,width:0,height:0};}const el=at&&at.closest('.inv[data-box]');if(!el)return null;const b=el.dataset.box,B=BOX[b],r=el.getBoundingClientRect();if(B.g&&GEAR[k]){const q=el.querySelector(`[data-cell="gear,${GEAR[k]},0"]`).getBoundingClientRect();return{b,x:GEAR[k],y:0,w:1,h:1,left:q.left,top:q.top,width:q.width,height:q.height};}if(B.v)return{b,x:'',y:0,w:1,h:1,left:r.left,top:r.top,width:r.width,height:r.height};const W0=B.w(),H0=B.n()/W0,pw=(r.width-11)/W0,ph=(r.height-11)/H0,[w,h]=dim(k),x=clamp(Math.round((cx-r.left-7)/pw-w/2),0,Math.max(0,W0-w)),y=clamp(Math.round((cy-r.top-7)/ph-h/2),0,Math.max(0,H0-h));
 return{b,x,y,w,h,left:r.left+7+x*pw,top:r.top+7+y*ph,width:w*pw-3,height:h*ph-3};}
 
-export function showDrop(cx,cy){const d=$('drop'),c=gm.hand?slotAt(cx,cy,gm.hand.k):null,at=document.elementFromPoint(cx,cy);if(isOn('digital')){const y=at&&at.closest('[data-bay]');document.querySelectorAll('.bay').forEach(b=>b.classList.toggle('over',b===y&&!!gm.hand));$('diggrid').classList.toggle('over',!!gm.hand&&!!at&&!!at.closest('#diggrid'));}document.querySelectorAll('.sink').forEach(s=>s.classList.toggle('over',!!(at&&at.closest&&at.closest('[data-tostore]'))));const plain=!c||c.sink;d.style.display=plain?'none':'block';if(plain)return;
+export function showDrop(cx,cy){const d=$('drop'),c=gm.hand&&!chosen()?slotAt(cx,cy,gm.hand.k):null,at=document.elementFromPoint(cx,cy);if(isOn('digital')){const y=at&&at.closest('[data-bay]');document.querySelectorAll('.bay').forEach(b=>b.classList.toggle('over',b===y&&!!gm.hand));$('diggrid').classList.toggle('over',!!gm.hand&&!!at&&!!at.closest('#diggrid'));}document.querySelectorAll('.sink').forEach(s=>s.classList.toggle('over',!!(at&&at.closest&&at.closest('[data-tostore]'))));const plain=!c||c.sink;d.style.display=plain?'none':'block';if(plain)return;
 for(const k of ['left','top','width','height'])d.style[k]=c[k]+'px';const on=overlaps(gm.S[BOX[c.b].l]||[],c.x,c.y,c.w,c.h),s=on[0];d.classList.toggle('no',!BOX[c.b].ok(gm.hand.k)||on.length>1||(!!s&&(s.k===gm.hand.k?s.n>=maxN(s.k,c.b):!canSwap(gm.hand.b,c.b,s))));}
 
 export function putBack(from){if(gm.hand&&from&&!BOX[gm.hand.b].v){const [w,h]=dim(gm.hand.k),B=BOX[gm.hand.b],W0=B.w(),l=gm.S[B.l]||(gm.S[B.l]=[]);if(from[0]+w<=W0&&from[1]+h<=B.n()/W0&&!overlaps(l,from[0],from[1],w,h).length)l.push({k:gm.hand.k,n:gm.hand.n,x:from[0],y:from[1]});}gm.hand=null;$('drop').style.display='none';save();hud();}

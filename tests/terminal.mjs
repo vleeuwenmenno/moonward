@@ -120,7 +120,7 @@ try {
   // storing
   await ev(open + `S.bag={ironbar:20,wafer:5};`); await click(inBox('bag', 'Iron plate'));
   await click('[data-x="dstore:1"]');
-  ok('Store 1 keeps the rest in hand', await ev(`return [S.bag.ironbar,gm.hand,sumOn()];function sumOn(){return gm.DG.comps[0].n.ironbar}`), [19, { k: 'ironbar', n: 7, b: 'bag' }, 26]);
+  ok('Store 1 keeps the rest in hand', await ev(`return [S.bag.ironbar,gm.hand,sumOn()];function sumOn(){return gm.DG.comps[0].n.ironbar}`), [19, { k: 'ironbar', n: 7, b: 'bag', at: [0, 0] }, 26]);
   await shot('term-hand');
   await click('[data-x="dstore:hand"]');
   ok('then what is in hand', await ev(`return [S.bag.ironbar,gm.hand]`), [12, null]);

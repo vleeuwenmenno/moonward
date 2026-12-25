@@ -263,6 +263,19 @@ try {
   ok('phone: ghost follows the finger', await under(to)); await touch('touchEnd'); await sleep(100);
   ok('phone: buttons after release', [await under(to), await ev(buttons)], [true, true]); await shot('phone-build-drop');
   await tap('[data-mv="0"]'); await ev(base); await tap('[data-place="solar"]'); ok('phone: tap still starts placing', await ev(`return !!gm.NEW`));
+  // a tap chooses an item where it lies; only a finger that moves takes it along
+  await ev(base + `;U.hideCtx();S.bag={cargo:1,iron:5};S.inv=[{k:'cargo',n:1,x:0,y:0},{k:'iron',n:5,x:1,y:0}];U.panel('inv')`);
+  const look = () => ev(`const s=document.querySelector('#invinfo .slot.sel'),shown=i=>getComputedStyle(document.querySelector(i)).display!=='none';return [gm.hand?.k||null,s&&s.dataset.cell,s&&s.getAttribute('aria-label'),shown('#hand'),shown('#drop')]`);
+  await tap(inBox('bag', 'Cargo airlock')); await shot('phone-chosen');
+  ok('phone: a tapped item stays in its slot, marked', await look(), ['cargo', 'bag,0,0', 'Cargo airlock', false, false]);
+  ok('phone: with its button below', await ev(`return !!document.querySelector('#invinfo [data-place="cargo"]')`));
+  await tap(inBox('bag', 'Cargo airlock')); ok('phone: a second tap lets go', await look(), [null, null, null, false, false]);
+  await tap(inBox('bag', 'Iron ore')); await tap('[data-x="half"]'); ok('phone: half a stack: the slot stays marked', (await look()).slice(0, 2), ['iron', 'bag,1,0']);
+  await tap('[data-cell="bag,1,1"]'); ok('phone: and the other half goes where you tap', await ev(`return S.inv.filter(s=>s.k==='iron').map(s=>[s.n,s.x,s.y])`), [[2, 1, 0], [3, 1, 1]]);
+  from = await at(inBox('bag', 'Cargo airlock')); to = await at('[data-cell="bag,0,1"]');
+  await touch('touchStart', from); await touch('touchMove', { x: from.x + 5, y: from.y + 5 }); ok('phone: a finger that trembles does not drag', (await look()).slice(1), ['bag,0,0', 'Cargo airlock', false, false]);
+  await touch('touchMove', { x: from.x, y: from.y + 20 }); await touch('touchMove', to); ok('phone: one that moves does', await look(), ['cargo', null, null, true, true]);
+  await touch('touchEnd'); await sleep(100); ok('phone: and drops it there', await ev(`return [S.inv.find(s=>s.k==='cargo').y,gm.hand,getComputedStyle(document.querySelector('#hand')).display]`), [1, null, 'none']);
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
