@@ -1,4 +1,6 @@
 // js/terrain.js - Little Moon Farm: the endless ground. Regions, terrain types, ores and boulders all follow from the seed and the coordinates alone
+import { roughTone } from './heightmap.js';
+import { grounded } from './relief-art.js';
 import { gm } from './state.js';
 import { LIM, clamp, over } from './core.js';
 import { BX, BY, T } from './world.js';
@@ -12,9 +14,9 @@ const LIKES=[{},{silicon:2.6,quartz:2,iron:.6},{iron:2.6,titanium:2},{copper:2.4
 const NEAR={ice:1,iron:2,silicon:2,copper:1,quartz:.4},MIDDLE={ice:1,iron:1,silicon:1,copper:2,titanium:1,quartz:.6},FAR={ice:1,iron:1,silicon:.6,copper:1,titanium:2,uranium:1.2,quartz:.8};
 
 // ---------- numbers from the seed ----------
-const hash=(x,y,c)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(c,1442695041)+gm.HS|0;h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>15,-2048144789);return((h^h>>>16)>>>0)/4294967296;};
+export const hash=(x,y,c)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(c,1442695041)+gm.HS|0;h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>15,-2048144789);return((h^h>>>16)>>>0)/4294967296;};
 export function rng(s){s=s|0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-const noise=(x,y,c)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const a=hash(i,j,c),b=hash(i+1,j,c),d=hash(i,j+1,c),e=hash(i+1,j+1,c);return a+(b-a)*u+(d-a)*v+(a-b-d+e)*u*v;};
+export const noise=(x,y,c)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const a=hash(i,j,c),b=hash(i+1,j,c),d=hash(i,j+1,c),e=hash(i+1,j+1,c);return a+(b-a)*u+(d-a)*v+(a-b-d+e)*u*v;};
 const ramp=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 
 // the landing site: open plains, no ore patches and no boulders
@@ -91,44 +93,54 @@ const byKey=(id,l)=>{const [x,y,i]=String(id).split(',').map(Number);return Numb
 export const node=id=>byKey(id,'nodes'),area=id=>byKey(id,'areas'),homeOf=n=>{const [x,y]=n.id.split(',').map(Number);return region(x,y);};
 
 // ---------- painting the ground ----------
-// a chunk starts as a rough coloured tile and gets its detail over a few frames
-export const chunks=new Map();const ckey=(cx,cy)=>(cy+16384)*32768+cx+16384,N=26;
-export function chunkAt(cx,cy,make){const k=ckey(cx,cy);let c=chunks.get(k);if(c){chunks.delete(k);chunks.set(k,c);return c;}if(!make)return null;
-const f=[0,1,2,3,4,5,6,7].map(()=>new Float32Array(N*N)),o=new Float32Array(9),cv=document.createElement('canvas'),bigs=[];for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const b=greatCrater(Math.floor(cx*CH/RG)+i,Math.floor(cy*CH/RG)+j);if(b)bigs.push(b);}
-for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=j*N+i;ground(cx*CH+i*8,cy*CH+j*8,o);colour(o,f,q);f[3][q]=o[7];const line=bigs.some(b=>ring(b,cx*CH+i*8,cy*CH+j*8)<1.15)?0:1;f[4][q]=o[1]*line;f[5][q]=o[2]*line;f[6][q]=o[5];f[7][q]=o[6];}
-cv.width=cv.height=25;const x=cv.getContext('2d'),im=x.createImageData(25,25);for(let j=0;j<25;j++)for(let i=0;i<25;i++){const q=j*N+i,d=(j*25+i)*4;im.data[d]=f[0][q];im.data[d+1]=f[1][q];im.data[d+2]=f[2][q];im.data[d+3]=255;}x.putImageData(im,0,0);
-c={cx,cy,cv,done:false,f,row:0,im:null};chunks.set(k,c);if(chunks.size>CHUNKS)chunks.delete(chunks.keys().next().value);return c;}
-
-const line=new Float32Array(8*N);
-function rows(c,to){const D=c.im.data,X0=c.cx*CH,Y0=c.cy*CH,f=c.f;for(let v=c.row;v<to;v++){const j=Y0+v,q=(v>>3)*N,t=(v&7)/8;for(let a=0;a<8;a++)for(let i=0;i<N;i++)line[a*N+i]=f[a][q+i]+(f[a][q+i+N]-f[a][q+i])*t;
-for(let u=0;u<CH;u++){const i=X0+u,s=u>>3,w=(u&7)/8,L=a=>line[a+s]+(line[a+s+1]-line[a+s])*w,n=hash(i,j,0);let m=n>.9?8:n<.1?-7:0;const rl=L(3*N)-.5,al=rl<0?-rl:rl;
-if(al<.03){const low=L(5*N),up=L(4*N);if(low>.4||up>.4){const p=q+s,z=f[3],slope=Math.hypot(z[p+1]-z[p],z[p+N]-z[p])/8,e=al/(slope*clamp((slope-.0007)/.0007,.01,1));if(low>.4)m+=e<4?-34:e<5.6?(rl>0?26:-14):0;else m+=e<2.2?20:e<5?(rl>0?-24:9):0;}}
-const dust=L(6*N);if(dust>.2&&Math.sin(j*.55+Math.sin(i*.034)*2.4+Math.sin(i*.011+j*.02)*3)>.62)m-=9*dust;
-const ice=L(7*N),k=(v*CH+u)*4;let r=L(0)+m,g=L(N)+m,b=L(2*N)+m;if(ice>.15&&n>.5&&n<.5+.05*ice){r+=48;g+=52;b+=46;}D[k]=r;D[k+1]=g;D[k+2]=b;D[k+3]=255;}}c.row=to;}
-
-function stamps(c){const D=c.im.data,B=new Uint8ClampedArray(D),X0=c.cx*CH,Y0=c.cy*CH,px=(i,j,r,g,b)=>{const k=((j-Y0)*CH+i-X0)*4;D[k]=B[k]+r;D[k+1]=B[k+1]+g;D[k+2]=B[k+2]+b;};
-const box=(a,r,fn)=>{const x1=Math.min(X0+CH-1,Math.ceil(a.x+r)),y1=Math.min(Y0+CH-1,Math.ceil(a.y+r/1.6));for(let j=Math.max(Y0,Math.floor(a.y-r/1.6));j<=y1;j++)for(let i=Math.max(X0,Math.floor(a.x-r));i<=x1;i++)fn(i,j,i-a.x,(j-a.y)*1.6);};
-const rx=Math.floor(X0/RG),ry=Math.floor(Y0/RG),near=[];for(let y=ry-1;y<=ry+1;y++)for(let x=rx-1;x<=rx+1;x++)near.push(region(x,y));
-for(const R of near)if(R.big){const a=R.big;box(a,a.r*1.75,(i,j,dx,dy)=>{const e=Math.hypot(dx,dy)/a.r,n=hash(i,j,0);if(e>1.08){if(e>1.75)return;const ray=Math.sin(Math.atan2(dy,dx)*13+a.turn*9)*.5+.5;if(n<ray*(1.75-e)*.8)px(i,j,18,18,17);return;}
-if(e>.94){px(i,j,30,29,30);return;}if(e>.8){const d=dx+dy<0?-44:14;px(i,j,d,d,d*.8);return;}if(e>.76){px(i,j,-34,-33,-26);return;}const d=dx+dy<-a.r*.55?-30:-17;px(i,j,d,d,d*.7);});
-// a small peak in the middle
-const p={x:a.x,y:a.y-a.r*.34};box(p,15,(i,j,dx,dy)=>{if(Math.hypot(dx,dy)<14-hash(i,j,1)*3){const d=dx+dy<0?34:-32;px(i,j,d,d,d);}});}
-for(const R of near)for(const a of R.craters){if(a.x+a.r+2<X0||a.x-a.r-2>X0+CH||a.y+a.r+2<Y0||a.y-a.r-2>Y0+CH)continue;box(a,a.r+1.5,(i,j,dx,dy)=>{const e=Math.sqrt(dx*dx+dy*dy);if(e<a.r){const d=dx+dy<-a.r*.4?-46:-23;px(i,j,d,d,d*.8);}else if(e<a.r+1.5&&j>a.y)px(i,j,32,31,34);});}}
-
-const PEB=[['#6f6474','#aaa4bb'],['#8d879f','#dcd7e6'],['#3f3a55','#7a7491'],['#5f5463','#a09aae'],['#5b5570','#9d97b0'],['#8a7674','#cdb8b2'],['#69bddf','#effcff']];
-function pebbles(c){const x=c.cv.getContext('2d'),X=c.cx*CH,Y=c.cy*CH;for(const d of region(Math.floor(X/RG),Math.floor(Y/RG)).deco){const u=d.x-X,v=d.y-Y;if(u<-6||v<-6||u>CH+6||v>CH+6)continue;const [a,b]=PEB[d.t];
-if(d.t===6&&d.v<.6){x.fillStyle=a;x.fillRect(u,v,1,3);x.fillRect(u+2,v+1,1,2);x.fillStyle=b;x.fillRect(u,v-1,1,2);continue;}const w=d.v<.5?2:d.v<.85?3:5,h=w>3?3:2;x.fillStyle='#1d183055';x.fillRect(u,v+h,w+1,1);x.fillStyle=a;x.fillRect(u,v,w,h);x.fillStyle=b;x.fillRect(u,v,w-1,1);}}
-
-// work on a chunk until the clock runs out; true once it is finished
-export function paintChunk(c,until){if(c.done)return true;if(!c.im)c.im=new ImageData(CH,CH);while(c.row<CH){rows(c,Math.min(CH,c.row+20));if(performance.now()>until)return false;}
-stamps(c);const cv=document.createElement('canvas');cv.width=cv.height=CH;cv.getContext('2d').putImageData(c.im,0,0);c.cv=cv;pebbles(c);c.done=true;c.im=c.f=null;return true;}
+// a chunk starts as a rough tile in the tones of the ground and gets its detail over a few frames, see heightmap.js
+export const chunks=new Map();const ckey=(cx,cy)=>(cy+16384)*32768+cx+16384;
+export function chunkAt(cx,cy,make){
+  const k=ckey(cx,cy);
+  let c=chunks.get(k);
+  if(c){chunks.delete(k);chunks.set(k,c);return c;}
+  if(!make)return null;
+  const o=new Float32Array(9),cv=document.createElement('canvas');
+  cv.width=cv.height=25;
+  const x=cv.getContext('2d'),im=x.createImageData(25,25);
+  for(let j=0;j<25;j++)for(let i=0;i<25;i++){
+    const rgb=roughTone(ground(cx*CH+i*8,cy*CH+j*8,o)),d=(j*25+i)*4;
+    im.data[d]=rgb>>16;im.data[d+1]=rgb>>8&255;im.data[d+2]=rgb&255;im.data[d+3]=255;
+  }
+  x.putImageData(im,0,0);
+  chunks.set(k,c={cx,cy,cv,done:false,work:null});
+  if(chunks.size>CHUNKS)chunks.delete(chunks.keys().next().value);
+  return c;
+}
 
 // ---------- boulders ----------
 const ROCK=[['#4f4860','#6f6474','#857a88','#aaa4bb'],['#6d6886','#8d879f','#a9a3b8','#d9d3e6'],['#2b2640','#443e56','#5b5570','#7f7998'],['#4a4050','#6b5a68','#857480','#aa9aa4'],['#47425e','#625c78','#7f7998','#a49eb6'],['#6b5a5c','#8a7674','#a8928e','#cdb8b2'],['#4d6480','#7390ac','#93b2ca','#d9f0fa']],stones={};
-export function stone(b){const k=[b.w,b.h,b.v,b.t].join();if(stones[k])return stones[k];const up=Math.round(b.h*.3)+2,H=b.h+up,c=document.createElement('canvas');c.width=b.w+4;c.height=H+3;const x=c.getContext('2d'),q=rng(b.v*977+b.w*31+b.t),col=ROCK[b.t],lean=(q()-.5)*b.w*.2;
-x.fillStyle='#1d183055';x.fillRect(1,H-2,b.w+3,4);for(let j=0;j<H;j++){const t=j/(H-1),half=Math.min(b.w/2,b.w/2*Math.sqrt(1-Math.pow(1-Math.min(1,t*1.5+.1),2.4)))-(j>H-3?1:0),m=1+b.w/2+lean*(1-t),l=Math.max(1,Math.round(m-half+(q()<.3?1:0))),r=Math.min(b.w+1,Math.round(m+half));
-x.fillStyle=col[1];x.fillRect(l,j,r-l,1);x.fillStyle=col[0];const s=Math.round((r-l)*(.22+t*.2));x.fillRect(r-s,j,s,1);x.fillStyle=col[2];x.fillRect(l,j,Math.round((r-l)*(.55-t*.4)),1);if(t<.32){x.fillStyle=col[3];x.fillRect(l+1,j,Math.max(1,Math.round((r-l)*.4)),1);}}
-x.fillStyle=col[0];for(let i=0;i<b.w/7;i++)x.fillRect(3+q()*(b.w-5)|0,up*.8+q()*(b.h-3)|0,2+(q()*3|0),1);return stones[k]={c,up};}
+// A rounded top with its own bulge left and right of the highest point, never a straight edge. Two empty rows on top keep the outline whole
+const TOP=2;
+export function stone(b){
+  const key=[b.w,b.h,b.v,b.t].join();
+  if(stones[key])return stones[key];
+  const up=Math.round(b.h*.3)+2+TOP,H=b.h+up,c=document.createElement('canvas');
+  c.width=b.w+4;c.height=H+3;
+  const x=c.getContext('2d'),q=rng(b.v*977+b.w*31+b.t),col=ROCK[b.t];
+  const peak=1+b.w*(.36+q()*.24),steep=[.5+q()*.3,.6+q()*.35],n=H-TOP;
+  // how far a side has come at this height: 0 at the top, 1 at the widest
+  const side=(t,a)=>{const s=Math.min(1,.05+t/a);return (1-(1-s)**2.3)**.55;};
+  for(let j=TOP;j<H;j++){
+    const t=(j-TOP+.35)/(n-1),foot=j>H-3?1:0;
+    const l=Math.max(1,Math.round(peak-(peak-1)*side(t,steep[0])+(t>.2&&q()<.3?1:0))+foot);
+    const r=Math.max(l+2,Math.min(b.w+1,Math.round(peak+(b.w+1-peak)*side(t,steep[1])))-foot),w=r-l;
+    x.fillStyle=col[1];x.fillRect(l,j,w,1);
+    const s=Math.round(w*(.22+t*.2));
+    x.fillStyle=col[0];x.fillRect(r-s,j,s,1);
+    x.fillStyle=col[2];x.fillRect(l,j,Math.round(w*(.55-t*.4)),1);
+    if(t<.32){x.fillStyle=col[3];x.fillRect(l+(t>.08?1:0),j,Math.max(1,Math.round(w*.4)),1);}
+  }
+  x.globalCompositeOperation='source-atop';
+  x.fillStyle=col[0];
+  for(let i=0;i<b.w/7;i++)x.fillRect(3+q()*(b.w-5)|0,up*.8+q()*(b.h-3)|0,2+(q()*3|0),1);
+  return stones[key]={c:grounded(c,c.width,H,{rock:true,buried:b.v===2}),up};
+}
 
 // ---------- colours for the map ----------
 const GREY=[88,124,46,72,60,104,142];

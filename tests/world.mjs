@@ -1,5 +1,6 @@
 // Checks the endless world in headless Chromium: generation, walking, mining, the map and speed.
 // Run: node tests/world.mjs [folder for screenshots]
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -53,10 +54,31 @@ try {
   await ev(`S.map=1001;W.genWorld();W.relayout();`); // always the same land: on some maps a boulder stands where a check wants to build
 
   // ---------- generation ----------
+  // Gameplay snapshot from c4933324. Include actual salvage placement, not just an empty save.
+  const snapshot = await ev(`
+    const {dropCrate}=await import('/js/salvage.js');
+    const keep=S.map, nid=S.nid, salv=S.salv, data=[];
+    for(const seed of [1001,7919,314159]){
+      S.map=seed; S.salv=[]; W.genWorld();
+      dropCrate({iron:3},280,250);
+      data.push([seed,W.WRECK,S.wreck,W.CRATE,S.crate,S.salv]);
+      for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++){
+        const r=G.region(x,y), biomes=[];
+        for(let j=25;j<G.RG;j+=50)for(let i=25;i<G.RG;i+=50)
+          biomes.push(G.terrainAt(r.x+i,r.y+j));
+        data.push([x,y,r.nodes,r.areas,r.obs,r.big,biomes,[...r.mask]]);
+      }
+    }
+    S.map=keep; S.salv=salv; S.nid=nid; W.genWorld(); W.rebuild();
+    return JSON.stringify(data);`);
+  ok('867 regions retain resources, obstacles, wrecks, salvage, biomes and walkability',
+    createHash('sha256').update(snapshot).digest('hex'),
+    '155224bc502d488aadfbde75e670208df2b5c96230d4086a46e348fb68e311b9');
+
   const print = `const one=(x,y)=>{const r=G.region(x,y);return JSON.stringify([r.nodes.map(n=>[n.id,n.k,n.x,n.y,n.m]),r.areas,r.obs,r.craters,r.deco,r.big,[...r.mask]])};`;
   ok('same land in any visiting order', await ev(`${print}const l=[];for(let y=-6;y<=6;y++)for(let x=-6;x<=6;x++)l.push([x,y]);W.genWorld();const a=l.map(p=>one(...p));W.genWorld();const b=l.slice().reverse().map(p=>one(...p)).reverse();return a.every((v,i)=>v===b[i])`));
   ok('another seed gives other land', await ev(`${print}const a=one(4,4),m=S.map;S.map=m+1;W.genWorld();const b=one(4,4);S.map=m;W.genWorld();return a!==b&&a===one(4,4)`));
-  ok('ground pixels do not depend on what was drawn before', await ev(`const px=()=>{const c=G.chunkAt(7,-9,true);G.paintChunk(c,1e15);return c.cv.toDataURL()};W.genWorld();const a=px();W.genWorld();for(let i=-3;i<3;i++)G.paintChunk(G.chunkAt(7+i,-8,true),1e15);return a===px()`));
+  ok('ground pixels do not depend on what was drawn before', await ev(`const {paintRelief:paint}=await import('/js/heightmap.js');const px=()=>{const c=G.chunkAt(7,-9,true);paint(c,1e15);return c.cv.toDataURL()};W.genWorld();const a=px();W.genWorld();for(let i=-3;i<3;i++)paint(G.chunkAt(7+i,-8,true),1e15);return a===px()`));
   // for every ore: this many pieces must lie within this distance of the landing site
   const seeds = await ev(`const keep=S.map,bad=[],mins={},lim={ice:[260,6],iron:[460,5],silicon:[640,5],quartz:[560,3],copper:[740,4],titanium:[1040,4],uranium:[1290,4]};for(let s=1;s<=400;s++){S.map=s*7919;W.genWorld();
 const all={};for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const R=G.region(x,y);for(const n of R.nodes)(all[n.k]??=[]).push(Math.round(Math.hypot(n.x+8-280,n.y+6-168)));if(R.obs.some(b=>G.atHome(b.x,b.y)))bad.push([s,'boulder at home']);}
@@ -92,7 +114,46 @@ const p=M.path(500,-300,{x:815,y:-285,w:1,h:1}),e=p[p.length-1];r.end=Math.round
   await ev(`gm.zT=1;S.bag={};const n=G.node('${far}');M.addTask({k:'ore',i:n.id});run(90,()=>{gm.oxy=90;return M.leftOf(n)<=n.m-2});M.P.queue=[];M.P.cur=null;M.P.path=[];A.look();V.save()`);
   const before = await ev(`return [S.mined['${far}'],Math.round(M.P.x),Math.round(M.P.y),G.node('${far}').k]`);
   ok('mines far out at negative coordinates', before[0].length === 1 && before[1] < -4000 && before[2] < -4000);
+  // Exercise every piece count and variant on a separate canvas, including
+  // depleted sites. Compare actual pixels after navigation clears the cache.
+  const deposits = `
+    const {drawOre,oreGlints}=await import('/js/ore-art.js');
+    const c=document.createElement('canvas');c.width=24;c.height=20;
+    const g=c.getContext('2d'), images=[], bad=[];
+    g.imageSmoothingEnabled=false;
+    for(const k of [...D.ORES,'ice']){
+      const n=W.findOre(-5200,-5200,q=>q.k===k,12), before=JSON.stringify(n);
+      const picks=(x,y)=>I.pick(n.x+x,n.y+y)?.i===n.id;
+      if(n.w!==16||n.h!==12||!picks(-4,-4)||!picks(19,15)||picks(-5,6)||picks(20,6)||picks(8,-5)||picks(8,16))bad.push(k+' bounds');
+      const paint=(node,left)=>{
+        g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);
+        g.translate(3-node.x,4-node.y);drawOre(g,node,left);
+        return c.toDataURL();
+      };
+      images.push(paint(n,M.leftOf(n)));
+      if(before!==JSON.stringify(n))bad.push(k+' mutated');
+      const full=k==='ice'?4:5, variants=new Set();
+      for(let i=0;i<3;i++){
+        const states=new Set();
+        for(let left=0;left<=full;left++){
+          const sample=Object.freeze({...n,id:'-3,2,'+i,m:left,x:1000,y:1000});
+          const pixels=paint(sample,left);
+          if(!g.getImageData(0,0,c.width,c.height).data.some(Boolean))bad.push(k+' blank');
+          images.push(pixels);states.add(pixels);
+          if(left===full)variants.add(pixels);
+          g.fillStyle=W.NIGHT;g.fillRect(sample.x-3,sample.y-4,c.width,c.height);
+          oreGlints(g,[sample],1);
+          images.push(c.toDataURL());
+        }
+        if(states.size!==full+1)bad.push(k+' missing state');
+      }
+      if(variants.size!==3)bad.push(k+' missing variant');
+    }
+    return {bad,images}`;
+  const sprites=await ev(deposits);
+  ok('all ore variants and counts draw without changing node data or pick bounds',sprites.bad,[]);
   await load(); await click('[data-m="play:1"]'); await ev(`document.querySelector('#modal').style.display='none';gm.started=true`);
+  ok('ore sprites are identical after reload',isDeepStrictEqual(await ev(deposits),sprites));
   ok('after a reload the ore is still mined and you stand there', await ev(`const n=G.node('${far}');return [S.mined['${far}'],Math.abs(M.P.x-(${before[1]}))<12,Math.abs(M.P.y-(${before[2]}))<12,n.k,M.leftOf(n),A.seenAt(M.P.x,M.P.y),A.seenAt(M.P.x+900,M.P.y)]`), [before[0], true, true, before[3], before[0][0], true, false]);
   ok('a mined-out patch gets a meteor, also far from the player', await ev(`const n=G.node('${far}'),a=G.area(n.a);for(const i of a.ids){const q=G.node(i);while(M.leftOf(q)>0)W.dig(q);}const w=S.wait[a.id]>0;M.P.x=280;M.P.y=250;gm.oxy=180;S.wait[a.id]=.1;for(let i=0;i<60;i++)W.meteors(.05);
 const full=a.ids.every(i=>M.leftOf(G.node(i))===G.node(i).m),pos=JSON.stringify(a.ids.map(i=>[G.node(i).x,G.node(i).y]));V.save();G.regions.clear();const same=pos===JSON.stringify(a.ids.map(i=>[G.node(i).x,G.node(i).y]));return [w,full,!(a.id in S.wait),!!S.fallen[a.id],same]`), [true, true, true, true, true]);
@@ -140,7 +201,7 @@ S.bag={room:1};S.rooms=[];S.lockOff=1;W.relayout();M.P.x=-900;M.P.y=-1200;W.unst
   const size = await ev(`const s0=JSON.stringify(S.seen).length;const e={x:0,y:0};let n=0;for(let r=1;r<=30;r++)for(let i=0;i<r*8;i++){const a=i/(r*8)*6.2832;e.x=Math.cos(a)*r*330;e.y=Math.sin(a)*r*330;A.reveal(e);n++;}for(let i=0;i<300;i++){const x=i*400-60000;R.draw();gm.camX=x;gm.camY=i*37;G.region(Math.floor(x/400),i%50);}return {steps:n,regionsSeen:Object.keys(S.seen).length,bytes:JSON.stringify(S.seen).length,save:JSON.stringify(S).length,regions:G.regions.size,chunks:G.chunks.size}`);
   console.log('     after exploring a disc of 20,000 units across', JSON.stringify(size));
   ok('memory stays bounded and the save small', size.regions <= 220 && size.chunks <= 80 && size.save < 60000);
-  const build = await ev(`const t=(f,n)=>{const l=[];for(let i=0;i<n;i++){const a=performance.now();f(i);l.push(performance.now()-a);}l.sort((a,b)=>a-b);return [+(l.reduce((a,b)=>a+b)/n).toFixed(2),+l[Math.floor(n*.95)].toFixed(2)]};G.regions.clear();return {region:t(i=>G.region(500+i,7),200),roughTile:t(i=>G.chunkAt(900+i,3,true),60),wholeChunk:t(i=>G.paintChunk(G.chunkAt(900+i,40,true),1e15),60)}`);
+  const build = await ev(`const {paintRelief:paint}=await import('/js/heightmap.js');const t=(f,n)=>{const l=[];for(let i=0;i<n;i++){const a=performance.now();f(i);l.push(performance.now()-a);}l.sort((a,b)=>a-b);return [+(l.reduce((a,b)=>a+b)/n).toFixed(2),+l[Math.floor(n*.95)].toFixed(2)]};G.regions.clear();return {region:t(i=>G.region(500+i,7),200),roughTile:t(i=>G.chunkAt(900+i,3,true),60),wholeChunk:t(i=>paint(G.chunkAt(900+i,40,true),1e15),60)}`);
   console.log('     building [mean ms, 95% ms]', JSON.stringify(build));
   // walk with boots through new land, timing every update and drawing, and the time between frames
   const speed = `const at=[],gap=[],ground=[];M.P.in=null;S.worn={boots:1,airtank:1};S.objs=[];M.P.x=2000;M.P.y=-2000;W.unstick(M.P);gm.panned=false;gm.camX=R.camT();gm.camY=R.camTY();M.P.queue=[];M.P.cur=null;G.chunks.clear();G.regions.clear();M.addTask({k:'go',x:60000,y:-40000});let was=0;for(let i=0;i<260;i++){const now=await new Promise(requestAnimationFrame);if(was)gap.push(now-was);was=now;gm.oxy=180;const a=performance.now();M.update(1/60);R.draw();at.push(performance.now()-a);ground.push(gm.groundMs);}const q=(l,p)=>+l.slice().sort((a,b)=>a-b)[Math.floor(l.length*p)].toFixed(1);M.P.queue=[];M.P.cur=null;M.P.path=[];return {work:[q(at,.5),q(at,.95),q(at,.999)],ground:[q(ground,.5),q(ground,.95)],between:[q(gap,.5),q(gap,.95)]}`;
@@ -176,6 +237,28 @@ S.bag={room:1};S.rooms=[];S.lockOff=1;W.relayout();M.P.x=-900;M.P.y=-1200;W.unst
         for(let i=0;i<n;i++){const d=g.getImageData(Math.round(i*50*k),Math.round((gm.skyOff-gm.camY)*k),Math.round(50*k),h).data;let s=0;for(let p=0;p<d.length;p+=4)if((d[p]===105&&d[p+1]===98&&d[p+2]===150)||(d[p]===230&&d[p+1]===220&&d[p+2]===255))s++;if(!s)bad.push([x,i]);}}
       return bad`), []);
   }
+  ok('drawing the ground does not change the save',await ev(`gm.camX=3550;gm.camY=5660;const before=JSON.stringify(S);for(let i=0;i<100;i++){R.draw();if([...G.chunks.values()].every(c=>c.done))break;}return before===JSON.stringify(S)&&G.chunkAt(18,29,true).done`));
+  ok('no boulder has a flat or cut-off top',await ev(`const bad=[];for(const w of [10,13,16,21,26,33])for(let v=0;v<4;v++){const b={w,h:Math.round(w*.62),v,t:v},s=G.stone(b),d=s.c.getContext('2d').getImageData(0,0,w+4,s.c.height).data;const row=y=>{let n=0;for(let x=0;x<w+4;x++)if(d[(y*(w+4)+x)*4+3]>200)n++;return n;};let y=0;while(!row(y))y++;if(y<1||row(y)>w*.5+2)bad.push([w,v,y,row(y)]);}return bad`),[]);
+  ok('height tiles match continuous relief, including shadows across both edges',await ev(`
+    const {relief}=await import('/js/heightmap.js'),n=G.CH;
+    const paint=(x,y,size)=>{
+      const work=relief(x,y,size);
+      let step;
+      do{step=work.next();}while(!step.done);
+      return new Uint32Array(step.value.data.buffer);
+    };
+    for(const [x,y] of [[3600,5600],[-1600,-2400]]){
+      const whole=paint(x,y,n*2);
+      G.regions.clear();
+      for(const [dx,dy] of [[n,n],[n,0],[0,n],[0,0]]){
+        const tile=paint(x+dx,y+dy,n);
+        for(let j=0;j<n;j++)for(let i=0;i<n;i++)
+          if(tile[j*n+i]!==whole[(dy+j)*2*n+dx+i])return false;
+      }
+      const count=new Set(whole).size;
+      if(count<6||count>8)return false;
+    }
+    return true;`));
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.stack, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

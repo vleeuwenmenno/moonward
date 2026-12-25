@@ -5,10 +5,12 @@ import { $, D, W, clamp, cv, hit, rnd } from './core.js';
 import { BELTS, podOff, wired, ALL, MCOL, PAL, PNODE, SPR, asObj, beds, busyWith, cache, capOf, daylight, hopCap, hopN, isRoom, live, mode, o2Can, spr, up, jobP } from './data.js';
 import { BIKE, BTN, BX, BY, CABLE, CENT, COT, CRATE, DIRS, DX, DY, FURNACE, GRINDER, ITEMS, LAB, MELT, NIGHT, O2GEN, PAD0, PADZ, PLOT, PRESS, padX, padY, PRINT, RUG, SHELF, T, TANK, TERM, WRECK, ahead, anchor, baseC, darkC, earthC, gxOf, gyOf, hill, inRoom, indoors, item, nightC, nodeUnder, rigNode, rigPatch, onFloor, owned, slab, tileKey, tileRect, wallAhead, wallPoint, wallRect, landerHere, rocketDown, tanks, cableLen, mid, nodeAt, obj, plugs, reach, topOf } from './world.js';
 import { CAT, FLY, GRACE, P, V, beacons, burning, lift, leftOf, lowAir, nodeLeft, rectOf, riding, rocketBack, trouble, wilt } from './sim.js';
-import { CH, area, chunkAt, node, nodesIn, obsIn, paintChunk, stone } from './terrain.js';
+import { CH, area, chunkAt, node, nodesIn, obsIn, stone } from './terrain.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade, layPlan } from './input.js';
+import { paintRelief } from './heightmap.js';
+import { drawOre, oreGlints } from './ore-art.js';
 import { SPEED, drawBit, drawPiece, isPiece, joins, mate, shape, tierOf } from './belts.js';
 
 let g=cv.getContext('2d');
@@ -19,8 +21,8 @@ export function R(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y
 // ground chunks in view, and one ring around them. Missing ones show as rough tiles and are finished within a few milliseconds per frame
 export function drawGround(){const x0=Math.floor((gm.camX-2)/CH),x1=Math.floor((gm.camX+gm.VW+2)/CH),y0=Math.floor((Math.max(gm.camY,gm.skyOff+36)-2)/CH),y1=Math.floor((gm.camY+gm.VH+2)/CH),todo=[];
 for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){const c=chunkAt(cx,cy,true);if(!c.done)todo.push(c);}
-const t=performance.now(),until=t+(todo.length?7:2.5);if(todo.length){const mx=gm.camX+gm.VW/2,my=gm.camY+gm.VH/2,d=c=>Math.hypot((c.cx+.5)*CH-mx,(c.cy+.5)*CH-my);todo.sort((a,b)=>d(a)-d(b));for(const c of todo)if(!paintChunk(c,until))break;}
-else ahead:for(let cy=y0-1;cy<=y1+1;cy++)for(let cx=x0-1;cx<=x1+1;cx++){if(cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1)continue;const c=chunkAt(cx,cy,true);if(!c.done&&!paintChunk(c,until))break ahead;if(performance.now()>until)break ahead;}
+const t=performance.now(),until=t+(todo.length?7:2.5);if(todo.length){const mx=gm.camX+gm.VW/2,my=gm.camY+gm.VH/2,d=c=>Math.hypot((c.cx+.5)*CH-mx,(c.cy+.5)*CH-my);todo.sort((a,b)=>d(a)-d(b));for(const c of todo)if(!paintRelief(c,until))break;}
+else ahead:for(let cy=y0-1;cy<=y1+1;cy++)for(let cx=x0-1;cx<=x1+1;cx++){if(cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1)continue;const c=chunkAt(cx,cy,true);if(!c.done&&!paintRelief(c,until))break ahead;if(performance.now()>until)break ahead;}
 gm.groundMs=performance.now()-t;for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){const c=chunkAt(cx,cy,true);g.drawImage(c.cv,cx*CH,cy*CH,CH,CH);}}
 
 
@@ -395,11 +397,7 @@ g.translate(-snap(gm.camX)+Math.round(dx*amp*gm.SC)/gm.SC,-snap(gm.camY)+Math.ro
 WRECK.forEach((w,i)=>{if(!gm.S.wreck[i])return;const x=w.x,o=i%2;R(x+11,73,3,6,'#6d6886');R(x,65+o,25,12,'#8b85a1');R(x+1,66+o,23,10,'#2b2942');for(let k=0;k<9;k++)R(x+4+i*3+k,67+o+(k*(3+i))%8,1,2,'#aaa4bb');R(x+24-i*6,77,5,2,'#44607f');R(x-4+i*5,79,3,2,'#44607f');});
 // ice and ores
 const view={x:gm.camX-30,y:gm.camY-30,w:gm.VW+60,h:gm.VH+60},ores=nodesIn(view),rocks=obsIn(view);
-ores.forEach(r=>{const n=leftOf(r),x=r.x,y=r.y,[c,hi]=MCOL[r.k];
-if(r.k==='ice'){R(x+1,y+10,15,3,'#77728f');R(x+2,y+5,12,6,'#918ba6');R(x+4,y+3,7,3,'#aaa4bb');if(n>0){R(x+3,y+1,3,8,'#69bddf');R(x+3,y+1,1,7,'#d9f7ff');}if(n>1){R(x+8,y-2,4,10,'#83d7ee');R(x+8,y-2,1,9,'#effcff');}if(n>2){R(x+12,y+3,3,6,'#4aa3d8');R(x+12,y+3,1,5,'#c2f1ff');}if(n>3)R(x+6,y+5,2,5,'#d9f7ff');return;}
-R(x,y+10,17,3,'#77728f');R(x+1,y+5,14,6,'#6f6474');R(x+3,y+2,9,4,'#857a88');
-if(r.k==='silicon'||r.k==='quartz'){for(let k=0;k<n;k++){const a=x+1+k*3,h=[6,9,7,10,5][k];R(a,y+8-h,2,h,c);R(a,y+8-h,1,h-1,hi);}}
-else for(let k=0;k<n;k++){const a=x+[2,7,11,4,9][k],b=y+[3,6,3,7,2][k];R(a,b,3,3,c);R(a,b,1,1,hi);if(r.k==='titanium')R(a+1,b,2,1,hi);}});
+for(const r of ores)drawOre(g,r,leftOf(r));
 // signpost and iron
 g.save();g.translate(96,0);
 R(378,104,2,10,'#6d6886');R(372,98,14,7,'#c98d58');R(375,101,7,1,'#fff6e0');R(380,99,1,5,'#fff6e0');R(381,100,1,3,'#fff6e0');
@@ -422,7 +420,7 @@ if(gm.landFx>=0)landRing();
 // queued jobs
 [P.cur,...P.queue].forEach(t=>{if(!t)return;const r=rectOf(t);if(t.k==='go'){R(t.x-1,t.y,3,1,'#ffe3ab');R(t.x,t.y-1,1,3,'#ffe3ab');}else for(const [x,y,a,b] of [[r.x-3,r.y-3,1,1],[r.x+r.w+2,r.y-3,-1,1],[r.x-3,r.y+r.h+2,1,-1],[r.x+r.w+2,r.y+r.h+2,-1,-1]]){R(a>0?x:x-3,y,4,1,'#ffe3ab');R(x,b>0?y:y-3,1,4,'#ffe3ab');}});
 for(const p of gm.parts){g.fillStyle=p.c;g.fillRect(p.x|0,p.y|0,p.l>.4?2:1,p.l>.4?2:1);}
-if(ni>0){g.globalAlpha=ni;drawNight();g.globalAlpha=1;}
+if(ni>0){g.globalAlpha=ni;drawNight();oreGlints(g,ores,ni);}
 drawFlow();
 if(gm.S.landed)drawDark(dl);
 g.globalCompositeOperation='lighter';const f=1+Math.sin(gm.clock*2.2)*.02;if(!gm.lampsOff){if(busyWith('centrifuge'))glow(CENT.x+8,CENT.y,22,'#8be04a',.2+.25*ni);if(owned('furnace')&&busyWith('furnace'))glow(FURNACE.x+9,FURNACE.y+6,28,'#ff8a3d',.25+.25*ni);for(const m of gm.S.wall)if(m.k==='window'){const r=wallRect(m.k,m.at),[dx,dy]=DIRS[m.at[2]];glow(r.x+r.w/2+dx*8,r.y+r.h/2+dy*8,18,'#ffc46b',.4*ni);}for(const [x,y] of gm.S.rooms)glow(BX+x*T+28,BY+y*T+28,50*f,'#ff9a45',.05+.2*ni);if(!gm.S.lockOff)glow(gm.LK.ex+gm.LK.dx*10,gm.LK.ey+gm.LK.dy*10,34,'#ffb766',.3*ni);if(up('rover')&&!indoors(V.x,V.y))glow(V.x,V.y-8,25,'#7de8dd',.3*ni);for(let i=0;i<beds();i++){const p=gm.S.plots[i],r=PLOT(i);if(p.c&&p.g<1&&p.m>0&&mode(p.l??1))glow(r.x+12,r.y+7,18,'#d65bd0',.2*ni);}}for(const o of ores)if(o.k==='uranium')glow(o.x+8,o.y+5,16,'#8be04a',.12+.22*ni);for(const o of gm.S.objs)if(o.k==='bat'&&o.e>=1)glow(o.x+o.w/2,o.y+4,o.big?20:15,batCol(o,wired('g'+o.id)),.28*ni);for(const o of gm.S.objs)if(o.k==='rtg')glow(o.x+o.w/2,o.y,o.big?26:18,'#ff9a45',.12+.25*ni);if(!indoors(P.x,P.y))glow(P.x,P.y-9,34,'#ffe0a0',.36*ni);if(burning()){const h=lift();glow(padX(),padY(166)-h,46,'#ffb257',.3+.3*ni+Math.random()*.08);if(h<80)glow(padX(),padY(168),70,'#ff8a3d',(.14+.22*ni)*(1-h/80));}else if(Math.sin(gm.clock*3)>0)glow(padX(),padY(166),14,'#ff6a55',.3*ni);g.globalCompositeOperation='source-over';

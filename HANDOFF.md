@@ -58,6 +58,13 @@ Menno paused implementation to switch tools. At that point no Phase 1C changes h
 
 The pin is the class `pin` on `#dev`. `anyPanel()` does not count a pinned window, and `panel()` and `startMove()` leave it open, so new code that closes windows must do the same. Pin, position and amount are kept in the browser under `moonfarm_dev`, never in the farm. On a phone the list scrolls up and down, so an item is picked up sideways or by holding it for 0.35 s; the window turns see-through while dragging and shrinks to its title while something is placed. Test: `node tests/dev.mjs`. **Not verified:** a real phone, and Safari or Firefox.
 
+## Ground, rocks and ores (26 December 2026)
+- **The ground is a height map** (`js/heightmap.js`), a pure function of seed and position, so chunks have no seams and the order of visiting does not matter. `hills()` gives rolling land and the tone of each terrain type, `impacts()` lists the craters with the oldest first, `carve()` cuts each one into what is already there, and `relief()` lights the result from the upper left, with cast shadows, in eight tones. `paintRelief()` does this in small steps within the time that `drawGround()` allows. `turned()` is noise on a rotated grid: noise along the screen axes shows as square patches.
+- Only the picture changed. Regions, ores, boulders, biomes and walkable land still come from `terrain.js`; `tests/world.mjs` compares 867 regions with a fingerprint from before.
+- **Boulders** (`stone()`) have a rounded top and two empty rows above it, so the outline is never cut off. `grounded()` in `js/relief-art.js` adds the shaped shadow and half-buries some of them.
+- **Ores** (`js/ore-art.js`): three layouts for each material, one piece for each unit that is left. The outline is a deeper tone of the material itself and lighter on the side of the sun; keep it soft, or the ores look pasted on.
+- Still open: ridges and cracks (the old lines are gone), props and textures for each terrain type, and grouping of loose rocks.
+
 ## Endless world and exploration map (25 December 2026)
 The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 by 400 units from `gm.S.seed` and the region's coordinates only, so the order in which a player visits places never matters. Regions and painted ground tiles are loaded near the player and dropped again (at most 220 and 80). There are seven terrains, plus rilles, ridges and rare great craters with a rock wall and a gap. The opening ores are placed separately (`startPatches`) so every seed starts at similar distances. The sky, the Earth and the horizon are a view effect that stays ahead of the player.
 
@@ -67,6 +74,9 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **Fixed on the way:** after a reload, the ice under an ice rig was marked as removed and the rig stopped digging.
 - **Limits:** coordinates stop at one million units from home (`LIM` in core.js), far beyond what suit air allows.
 - **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, a full playthrough, and long belts or cables laid by hand far from home.
+
+## World resource art (26 December 2026)
+`js/ore-art.js` draws a piece per remaining unit on the same 16 by 12 node. The node id selects one of three layouts. Only the artwork is cached, so exploring does not grow the cache. Empty pits keep a trace of the material, ice builds up again and the existing uranium light stays in the lighting pass. Inventory icons, terrain generation and saves are unchanged. `node tests/world.mjs` checks the pick bounds, node data, piece counts and pixel stability across a reload. Phone checks use Chromium emulation.
 
 ## Run and protect progress
 - The ZIP includes the unchanged game in `game/`. From the extracted folder run `python3 -m http.server 8080 --bind 127.0.0.1 --directory game` and visit http://127.0.0.1:8080/ . No npm, bundler or backend needed to serve the ES modules. Tiny5 loads from Google Fonts; offline fallback can change measurements. Local serving has not been tested here.
