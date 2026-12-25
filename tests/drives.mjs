@@ -18,7 +18,10 @@ const server = http.createServer((q, r) => {
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}/`, profile = mkdtempSync(join(tmpdir(), 'moonfarm-'));
-const browser = spawn('chromium', ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
+const browser = spawn('chromium', ['--headless=new', '--mute-audio', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
+// silent, and never left running: also not after Ctrl+C, a timeout or a crash
+process.on('exit', () => browser.kill('SIGKILL'));
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
 const port = await new Promise((r, x) => { let s = ''; browser.on('error', x); browser.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) r(m[1]); }); });
 const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
 const ws = new WebSocket(page.webSocketDebuggerUrl);
@@ -111,6 +114,10 @@ try {
   ok('ore does not go into a bay', [await said(), await ev(`return [S.bag.iron,gm.hand,S.objs[0].bays]`)], ['Only drives go in a rack', [8, null, [2, null, 1, null]]]);
   await drag('[data-disk="0:2"]', '[data-cell="bag,1,1"]');
   ok('dragging a drive out of its bay', await owners(), ['1 bay2', '2 bag']);
+  await drag('[data-disk="2:1"]', '[data-row="3"]'); ok('dragging a drive to an empty bay', await owners(), ['1 bay3', '2 bag']);
+  await ev(`S.objs[0].bays[0]=2;delete S.bag['disk@2'];U.hud()`); await drag('[data-disk="3:1"]', '[data-row="0"]'); ok('onto another drive: they trade places', await owners(), ['1 bay0', '2 bay3']);
+  await drag('[data-disk="0:1"]', '[data-row="0"] small'); ok('back on its own bay: nothing changes', await owners(), ['1 bay0', '2 bay3']);
+  await ev(`S.objs[0].bays=[null,null,1,null];S.bag['disk@2']=1;U.hud()`);
   await click('[data-disk="2:1"]', { modifiers: 8 });
   ok('Shift-click takes a drive out', await owners(), ['1 bag', '2 bag']);
   await shift(inBox('bag', '1K drive #1')); await ev(`S.bag={'disk@2':1,iron:8,copper:8,quartz:8};U.hud()`); await click('[data-x="eject:0:1"]');
@@ -228,6 +235,10 @@ try {
   await shot('phone-rack');
   { const a = await at('[data-disk="0:1"]'), b = await at('[data-cell="bag,1,1"]'); await touch('touchStart', a); await touch('touchMove', { x: a.x, y: a.y + 20 }); await touch('touchMove', b); await sleep(300); /* lifting at full speed is a fling, after which Chromium ignores one tap */ await touch('touchEnd'); await sleep(120); }
   ok('phone: drag a drive out', await owners(), ['1 bag', '2 bay3']);
+  const slide = async (a, b) => { const p = await at(a), q = await at(b); await touch('touchStart', p); for (const t of [.3, .6, 1]) { await touch('touchMove', { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }); await sleep(30); } await sleep(300); await touch('touchEnd'); await sleep(120); };
+  await slide('[data-disk="3:2"]', '[data-row="1"]');
+  ok('phone: drag a drive to another bay', await owners(), ['1 bag', '2 bay1']);
+  await slide('[data-disk="1:2"]', '[data-row="3"]');
   await tap('[data-x="eject:3:2"]');
   ok('phone: Eject', [await owners(), await goods()], [['1 bag', '2 bag'], FULL]);
   await ev(`M.P.x+=120;run(.2)`);

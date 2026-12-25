@@ -32,6 +32,10 @@ const id=S.nextDrive;if(!safe(id+1))return 'There are no drive numbers left';S.b
 export function ejectDrive(o,i,id){const S=gm.S;if(!isRack(o)||!S.objs.includes(o))return 'Cannot reach that device';if(!id||o.bays[i]!==id)return 'Bay changed, choose again';
 if(fitN(token(id))<1)return 'Backpack full';o.bays[i]=null;S.bag[token(id)]=1;return '';}
 
+// to another bay of the same rack; a drive that is already there takes its place
+export function moveDrive(o,i,id,j){if(!isRack(o)||!gm.S.objs.includes(o))return 'Cannot reach that device';if(!id||o.bays[i]!==id||!(j in o.bays))return 'Bay changed, choose again';
+[o.bays[i],o.bays[j]]=[o.bays[j],id];return '';}
+
 // an empty drive in the backpack becomes an ordinary blank again. Its number is never used for another one
 export function blankDrive(k){const S=gm.S,r=isDrive(k)&&S.bag[k]>0?drive(driveId(k)):null;if(!r)return 'Bring a drive in your backpack';if(usedOn(r))return 'Empty the drive first';
 delete S.bag[k];delete S.drives[driveId(k)];S.bag[r.tier]=(S.bag[r.tier]||0)+1;return '';}
