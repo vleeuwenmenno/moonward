@@ -59,6 +59,10 @@ export function drawMeteors(){for(const r of gm.rocks){const q=r.t/1.7,c=Math.si
 g.fillStyle='#1d183655';g.fillRect(Math.round(r.x-2-q*4),Math.round(r.y-1),Math.round(4+q*8),3);
 const x=r.x+r.side*(1-q)*120,y=r.y-(1-q)*170;for(let i=1;i<9;i++){g.globalAlpha=1-i/9;R(x+r.side*i*2.6-1,y-i*3.7-1,i<4?3:2,i<4?3:2,i<3?'#ffe08a':'#ff8a3d');}g.globalAlpha=1;R(x-3,y-3,7,6,'#6b5a68');R(x-2,y-4,4,8,'#6b5a68');R(x-2,y-3,3,2,'#a5909a');R(x-1,y+1,3,2,'#ffb347');}}
 
+// how far the view can move away from the astronaut. Around the base it is free, so building stays easy. True when it was held back
+const LEASH=[400,300],near=(v,a,b)=>v>=a&&v<=b;
+export function leash(){const x=gm.camX+gm.VW/2,y=gm.camY+gm.VH/2,q=gm.BQ;if(gm.S.rooms.length&&near(x,q.x-120,q.x+q.w+120)&&near(y,q.y-90,q.y+q.h+90))return false;
+const u=clamp(x,P.x-LEASH[0],P.x+LEASH[0]),v=clamp(y,P.y-LEASH[1],P.y+LEASH[1]);if(u===x&&v===y)return false;gm.camX+=u-x;gm.camY+=v-y;return true;}
 export const camT=()=>P.x-gm.VW/2,camTY=()=>P.y-10-gm.VH/2;
 // ---------- drawing ----------
 export function drawPlot(i){const r=PLOT(i),p=gm.S.plots[i];if(!owned('p'+i))return;
@@ -387,7 +391,8 @@ export function shipSky(ni){if(!gm.S.landed){landing();return;}if(!landerHere())
 const main=g;g=shipC.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,64,120);g.save();g.translate(-76,-78);shipHere();g.restore();g.globalCompositeOperation='source-atop';g.globalAlpha=ni;g.fillStyle=NIGHT;g.fillRect(0,0,64,120);g.globalAlpha=1;g.globalCompositeOperation='source-over';g=main;
 const n=Math.min(120,Math.round(hz+FADE-78));g.save();g.globalAlpha=fade;g.drawImage(shipC,0,0,64,n,76,78,64,n);g.restore();}
 
-export function draw(){gm.skyOff=snap(gm.camY)-Math.max(0,52-Math.round(gm.VH*.26));const dl=daylight(),ni=1-dl;g.setTransform(gm.SC,0,0,gm.SC,0,0);g.imageSmoothingEnabled=false;g.save();if(!gm.S.landed && gm.intro>0){
+// on the map there is no horizon, and it is always day
+export function draw(){gm.skyOff=snap(gm.camY)-(gm.mapOn?400:Math.max(0,52-Math.round(gm.VH*.26)));const dl=gm.mapOn?1:daylight(),ni=1-dl;g.setTransform(gm.SC,0,0,gm.SC,0,0);g.imageSmoothingEnabled=false;g.save();if(!gm.S.landed && gm.intro>0){
 // Move the entire view in screen pixels, never the descent timer or rocket path.
 const t=gm.intro, approach=clamp((t-.65)/4.35,0,1), impact=Math.max(0,t-5);
 const amp=Math.min(1.25,5/gm.SC)*approach**2*(1+0.55*Math.exp(-impact*18)*Number(t>=5))*Math.exp(-impact*6);
@@ -425,7 +430,7 @@ if(ni>0){g.globalAlpha=ni;drawNight();oreGlints(g,ores,ni);}
 drawFlow();
 if(gm.S.landed)drawDark(dl);
 g.globalCompositeOperation='lighter';const f=1+Math.sin(gm.clock*2.2)*.02;if(!gm.lampsOff){if(busyWith('centrifuge'))glow(CENT.x+8,CENT.y,22,'#8be04a',.2+.25*ni);if(owned('furnace')&&busyWith('furnace'))glow(FURNACE.x+9,FURNACE.y+6,28,'#ff8a3d',.25+.25*ni);for(const m of gm.S.wall)if(m.k==='window'){const r=wallRect(m.k,m.at),[dx,dy]=DIRS[m.at[2]];glow(r.x+r.w/2+dx*8,r.y+r.h/2+dy*8,18,'#ffc46b',.4*ni);}for(const [x,y] of gm.S.rooms)glow(BX+x*T+28,BY+y*T+28,50*f,'#ff9a45',.05+.2*ni);if(!gm.S.lockOff)glow(gm.LK.ex+gm.LK.dx*10,gm.LK.ey+gm.LK.dy*10,34,'#ffb766',.3*ni);if(up('rover')&&!indoors(V.x,V.y))glow(V.x,V.y-8,25,'#7de8dd',.3*ni);for(let i=0;i<beds();i++){const p=gm.S.plots[i],r=PLOT(i);if(p.c&&p.g<1&&p.m>0&&mode(p.l??1))glow(r.x+12,r.y+7,18,'#d65bd0',.2*ni);}}for(const o of ores)if(o.k==='uranium')glow(o.x+8,o.y+5,16,'#8be04a',.12+.22*ni);for(const o of gm.S.objs)if(o.k==='bat'&&o.e>=1)glow(o.x+o.w/2,o.y+4,o.big?20:15,batCol(o,wired('g'+o.id)),.28*ni);for(const o of gm.S.objs)if(o.k==='rtg')glow(o.x+o.w/2,o.y,o.big?26:18,'#ff9a45',.12+.25*ni);buggyLights(glow,ni);if(!indoors(P.x,P.y))glow(P.x,P.y-9,34,'#ffe0a0',.36*ni);if(burning()){const h=lift();glow(padX(),padY(166)-h,46,'#ffb257',.3+.3*ni+Math.random()*.08);if(h<80)glow(padX(),padY(168),70,'#ff8a3d',(.14+.22*ni)*(1-h/80));}else if(Math.sin(gm.clock*3)>0)glow(padX(),padY(166),14,'#ff6a55',.3*ni);g.globalCompositeOperation='source-over';
-plotSigns();drawSky(ni);drawTall(ni);shipSky(ni);g.restore();homeSign();guideArrow();drawFade();}
+plotSigns();if(!gm.mapOn){drawSky(ni);drawTall(ni);shipSky(ni);}g.restore();if(gm.mapOn)return;homeSign();guideArrow();drawFade();}
 
 // out of air: the edges close in on the astronaut, then all goes black. Slow at first, so there is time to find the way
 export function drawFade(){const f=clamp(gm.fade/GRACE,0,1);if(!f)return;const w=gm.VW,h=gm.VH,d=Math.hypot(w,h),x=clamp(P.x-gm.camX,0,w),y=clamp(P.y-8-gm.camY,0,h),r=d*(.75-.63*f),v=g.createRadialGradient(x,y,r*.25,x,y,r);
@@ -459,7 +464,7 @@ export function smooth(e,fn){return()=>{g.save();g.translate(snap(e.x)-Math.roun
 
 export function zlim(r){const base=r.width/r.height<W/216*.85?r.height/270:Math.min(r.width/W,r.height/216),lo=.65;return[base,lo,2];}
 
-export function size(ax=.5,ay=.5){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;const [base,lo,hi]=zlim(r);gm.S.zm=clamp(gm.S.zm||1,lo,hi);gm.zT=clamp(gm.zT,lo,hi);const k=base*gm.S.zm,w0=r.width/k,h0=r.height/k,
+export function size(ax=.5,ay=.5){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;const [base,lo,hi]=zlim(r);gm.S.zm=clamp(gm.S.zm||1,lo,hi);gm.zT=clamp(gm.zT,lo,hi);const k=gm.mapZ||base*gm.S.zm,w0=r.width/k,h0=r.height/k,
 sc=clamp(Math.min(Math.round(k*(window.devicePixelRatio||1)),Math.floor(Math.sqrt(4.5e6/(w0*h0)))),1,6),v=Math.ceil(w0*sc)/sc,h=Math.ceil(h0*sc)/sc;
 if(v!==gm.VW||h!==gm.VH||sc!==gm.SC){const wx=gm.camX+gm.VW*ax,wy=gm.camY+gm.VH*ay;gm.VW=v;gm.VH=h;gm.SC=sc;cv.width=Math.round(v*sc);cv.height=Math.round(h*sc);gm.camX=wx-v*ax;gm.camY=wy-h*ay;}
 $('wrap').style.flexShrink='0';$('wrap').style.width=gm.VW*k+'px';$('wrap').style.height=gm.VH*k+'px';}

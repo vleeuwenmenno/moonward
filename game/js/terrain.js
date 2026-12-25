@@ -143,11 +143,9 @@ export function stone(b){
 }
 
 // ---------- colours for the map ----------
-const GREY=[88,124,46,72,60,104,142];
-// one map tile: s world units per pixel, 50 x 50 pixels, seen(x,y) says where the player has been
-export function mapTile(X,Y,s,seen,any){const M=11,o=new Float32Array(9),f=Array.from({length:9},()=>new Float32Array(M*M)),col=[0,1,2].map(()=>new Float32Array(M*M));for(let j=0;j<M;j++)for(let i=0;i<M;i++){ground(X+i*5*s,Y+j*5*s,o);for(let a=0;a<9;a++)f[a][j*M+i]=o[a];colour(o,col,j*M+i);}
+// one rough map tile: s world units per pixel, 50 x 50 pixels, in the colours of the ground itself
+export function mapTile(X,Y,s){const M=11,o=new Float32Array(9),f=Array.from({length:7},()=>new Float32Array(M*M));for(let j=0;j<M;j++)for(let i=0;i<M;i++){ground(X+i*5*s,Y+j*5*s,o);for(let a=0;a<7;a++)f[a][j*M+i]=o[a];}
 const im=new ImageData(50,50),D=im.data,bigs=[],n=s*50/RG;for(let b=-1;b<=n;b++)for(let a=-1;a<=n;a++){const g=greatCrater(Math.floor(X/RG)+a,Math.floor(Y/RG)+b);if(g)bigs.push(g);}
-for(let j=0;j<50;j++)for(let i=0;i<50;i++){const q=(j/5|0)*M+(i/5|0),u=i%5/5,v=j%5/5,at=l=>{const a=l[q],b=l[q+1],c=l[q+M];return a+(b-a)*u+(c-a)*v+(a-b-c+l[q+M+1])*u*v;},x=X+(i+.5)*s,y=Y+(j+.5)*s,k=(j*50+i)*4;let r,g,b,e=9;for(const c of bigs)e=Math.min(e,ring(c,x,y));
-if(any&&seen(x,y)){r=at(col[0]);g=at(col[1]);b=at(col[2]);const h=hash(x|0,y|0,0);if(h<.08){r-=14;g-=14;b-=12;}const l=Math.abs(at(f[7])-.5);if(l<.02&&at(f[2])>.4){r-=26;g-=26;b-=22;}if(e<1.1){const d=e>.9?34:-26;r+=d;g+=d;b+=d;}}
-else{let t=0;for(let a=6;a>0;a--)if(at(f[a])>.5){t=a;break;}g=GREY[t]*.68;if(e<1.1)g+=e>.9?26:-12;r=g*.98;b=g*1.12;}D[k]=r;D[k+1]=g;D[k+2]=b;D[k+3]=255;}
+for(let j=0;j<50;j++)for(let i=0;i<50;i++){const q=(j/5|0)*M+(i/5|0),u=i%5/5,v=j%5/5,x=X+(i+.5)*s,y=Y+(j+.5)*s,k=(j*50+i)*4;let e=9;for(let a=0;a<7;a++){const l=f[a],p=l[q],b=l[q+1],c=l[q+M];o[a]=p+(b-p)*u+(c-p)*v+(p-b-c+l[q+M+1])*u*v;}
+for(const c of bigs)e=Math.min(e,ring(c,x,y));const c=roughTone(o),d=(e<1.1?e>.9?30:-22:0)-(hash(x|0,y|0,0)<.08?12:0);D[k]=(c>>16)+d;D[k+1]=(c>>8&255)+d;D[k+2]=(c&255)+d;D[k+3]=255;}
 return im;}

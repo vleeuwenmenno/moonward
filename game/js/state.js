@@ -54,6 +54,9 @@ export const gm = {
   smokeT: 0,
   VW: W,
   panned: false,
+  mapOn: false, // the map is open: the camera is the map's
+  mapLive: false, // zoomed in so far that the game itself is drawn under the map
+  mapZ: 0, // its scale then, instead of the zoom of the game
   pan: null,
   draws: {},
   litBeds: 0,

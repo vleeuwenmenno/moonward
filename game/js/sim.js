@@ -8,7 +8,7 @@ import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PLOT
 import { node } from './terrain.js';
 import { restorePlace, save } from './save.js';
 import {currentXM,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
-import { camT, camTY, rocketSmoke, size, skyH, wiltC } from './render.js';
+import { camT, camTY, leash, rocketSmoke, size, skyH, wiltC } from './render.js';
 import { float, give, hideCtx, hud, isOn, modal, near, no, panel, settle, shopItem, sideOf, span, spotRect, use } from './ui.js';
 import { ctxRect, dragItem, endMove, layMove } from './input.js';
 import { SORT_KW, beltItem, beltStep, isPiece, outFull, pieceOK, setPiece, smartAt } from './belts.js';
@@ -267,7 +267,7 @@ if(gm.AC){const m=P.suit===4,far=1-.8*Math.min(1,gm.fade/GRACE);gm.lpM.frequency
 
 export function update(dt){gm.clock+=dt;if(!gm.S.stepped){land0(dt);return;}if(gm.lay&&gm.lay.drag){const q=gm.lay.drag,d=q.sx<.08?-1:q.sx>.92?1:0,e=q.sy<(skyH()+8)/gm.VH?-1:q.sy>.92?1:0;if(d||e){gm.camX+=d*90*dt;gm.camY+=e*90*dt;layMove(gm.camX+q.sx*gm.VW,gm.camY+q.sy*gm.VH);}}if(gm.arr&&gm.arrD.drag){const d=gm.arrD.sx<.1?-1:gm.arrD.sx>.9?1:0,e=gm.arrD.sy<(skyH()+8)/gm.VH?-1:gm.arrD.sy>.9?1:0;if(d||e){gm.camX+=d*80*dt;gm.camY+=e*80*dt;dragItem(gm.camX+gm.arrD.sx*gm.VW,gm.camY+gm.arrD.sy*gm.VH);}}sim(dt);doors(dt);if(clearCrates()&&isOn('store')&&gm.st==='salv')panel(null);if(isOn('chest')&&(!currentChest()||rectDist(currentChest(),P.x,P.y)>22))panel(null);if(isOn('digital')&&!deviceNear())panel(null);if(isOn('sorter')&&(!smartAt(gm.sortK)||rectDist(tileRect(gm.sortK),P.x,P.y)>30))panel(null);if($('shop').classList.contains('on')&&shops().every(o=>rectDist(o.r,P.x,P.y)>30))$('shop').classList.remove('on');for(const [i,r] of [['tech',[LAB]],['store',gm.st==='pod'?podR():gm.st==='ship'?[rocketRect()]:[currentCrate()].filter(Boolean)],['pod',podR()],['garage',[garage()].filter(Boolean)],['trunk',gm.S.buggy?[buggyRect()]:[]],['melter',[MELT]],['machine',currentXM()?[currentXM()]:gm.st==='pod'?podR():[ITEMS[gm.curM]]],['craft',gm.st==='pod'?podR():[PRINT]],['rocket',[PADR,BTN,rocketRect()]],['hopper',[hopSpot()]]])if($(i).classList.contains('on')&&r.every(b=>rectDist(b,P.x,P.y)>26))$(i).classList.remove('on');
 breathe(dt);if(!gm.started)return;meteors(dt);logPower(dt);
-if(!(gm.arr||gm.menuId||gm.panned||gm.lay)){const k=1-Math.exp(-dt*7);gm.camX+=(camT()-gm.camX)*k;gm.camY+=(camTY()-gm.camY)*k;}
+if(gm.mapOn);else if(gm.arr||gm.menuId||gm.panned||gm.lay)leash();else{const k=1-Math.exp(-dt*7);gm.camX+=(camT()-gm.camX)*k;gm.camY+=(camTY()-gm.camY)*k;}
 
 // player
 buggyStep(dt);if(P.in&&P.in!=='buggy'&&((P.cur&&P.cur.k!=='ent')||(P.queue.length&&P.queue[0].k!=='ent'))){P.in=null;sfx('door');}

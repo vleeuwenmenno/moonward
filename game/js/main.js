@@ -9,14 +9,14 @@ import { ask, askSlot, copySave, fresh, hostKey, fixText, merge, restorePlace, s
 import { showMenu, leaveToMenu } from './menu.js';
 import { pauseOn, pauseOff, pauseBack, pauseQuit } from './pause.js';
 import { CAT, P, V, addTask, buy, catchUp, craft, nodeLeft, resetActors, rigText, trouble, update } from './sim.js';
-import { drawMap, wireMap } from './map.js';
+import { drawMap, seenAt, wireMap } from './map.js';
 import { closePop, wireTree } from './tree.js';
 import { node } from './terrain.js';
 import { devClick, devStart } from './dev.js';
 import { wireSorter } from './sorter.js';
 import { pieceState } from './belts.js';
 import { toggleFlow } from './flow.js';
-import { camT, camTY, draw, shipC, size, starC, zoom, zoomStep } from './render.js';
+import { camT, camTY, draw, leash, shipC, size, starC, zoom, zoomStep } from './render.js';
 import { anyPanel, clickCell, doX, fitWin, float, goBack, hideCtx, hud, itemTip, machineInputBox, modal, mute, need, openMenu, panel, placeCtx, putBack, quick, quickMenu, sendCell, showDrop, slotAt, toSink, tapGauge, watts, winAt, winHome } from './ui.js';
 import { act, dragItem, dropPress, endMove, inSky, itemAt, layCmd, layDown, layGrab, layMove, layTap, layUp, linkAt, pick, pos, pts, spread, startLay, startPlace, placeAt, holdGhost, noGhost, putAway, turnNew } from './input.js';
 
@@ -114,7 +114,7 @@ $('bmap').onclick=()=>panel('map');
 $('binv').innerHTML=ic('bag')+'<span>Backpack</span>';
 $('binv').onclick=()=>panel('inv');
 
-wireMap((x,y)=>{panel(null);act(x,y);});
+wireMap((x,y)=>{panel(null);if(seenAt(x,y)||!gm.S.stepped)act(x,y);else{P.queue=[];P.cur=null;P.path=[];addTask({k:'go',x,y});}}); // what lies on unvisited land stays a surprise
 wireTree(()=>{sfx('tap');hud();});
 $('bbuild').onclick=()=>panel('build');
 $('bhelp').onclick=()=>panel('help');
@@ -155,7 +155,7 @@ for(const n of ['pointerup','pointercancel'])window.addEventListener(n,e=>{pts.d
 cv.addEventListener('pointermove',e=>{if(!gm.started)return;if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1){if(gm.pinch&&pts.size===2){const d=spread(),[a,b]=[...pts.values()];zoom(d/gm.pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);gm.pinch=d;}return;}
 const [x,y]=pos(e);gm.ptr=e.pointerType==='mouse'?[x,y]:null;if(gm.lay&&!gm.arr){const w=gm.lay.wait;if(w&&w.p===e.pointerId&&Math.hypot(e.clientX-w.cx,e.clientY-w.cy)>6){gm.lay.wait=null;gm.pan={x:w.cx,y:w.cy,cam:gm.camX,camY:gm.camY};}if(gm.lay.drag){gm.lay.drag.sx=(x-gm.camX)/gm.VW;gm.lay.drag.sy=(y-gm.camY)/gm.VH;layMove(x,y);return;}if(!gm.pan){$('tip').style.display='none';return;}}if(gm.arr){if(gm.arrD.drag){gm.arrD.sx=(x-gm.camX)/gm.VW;gm.arrD.sy=(y-gm.camY)/gm.VH;dragItem(x,y);}return;}
 if(gm.press){if(Math.hypot(e.clientX-gm.press.cx,e.clientY-gm.press.cy)<10)return;const a=gm.wire||inSky(gm.press.x,gm.press.y)?null:pick(gm.press.x,gm.press.y),sx=gm.press.cx,press0=gm.press.cy;dropPress();if(a&&a.k==='plot'&&a.i<beds()){gm.drag=true;addTask(a);}else gm.pan={x:sx,y:press0,cam:gm.camX,camY: gm.camY};}
-if(gm.pan){gm.camX=gm.pan.cam-(e.clientX-gm.pan.x)/cv.getBoundingClientRect().width*gm.VW;gm.camY=gm.pan.camY-(e.clientY-gm.pan.y)/cv.getBoundingClientRect().height*gm.VH;gm.panned=true;gm.S.did.pan=1;hideCtx();return;}
+if(gm.pan){gm.camX=gm.pan.cam-(e.clientX-gm.pan.x)/cv.getBoundingClientRect().width*gm.VW;gm.camY=gm.pan.camY-(e.clientY-gm.pan.y)/cv.getBoundingClientRect().height*gm.VH;gm.panned=true;gm.S.did.pan=1;if(leash()&&gm.clock-(gm.leashT||-9)>6){gm.leashT=gm.clock;float('Open the map to look further',gm.camX+gm.VW/2,gm.camY+gm.VH*.4,'#ffe08a');}hideCtx();return;}
 if(gm.menuId)return;const sky=inSky(x,y),t=sky?null:pick(x,y);if(gm.drag&&t&&t.k==='plot'&&t.i<beds())addTask(t);if(e.pointerType!=='mouse')return;let s='';if(t){if(t.k==='plot'){const p=gm.S.plots[t.i];s=t.i>=beds()?'A spot for another bed':p.x?'Clear the withered plants':!p.c?`Plant ${CROPS[gm.S.seed].n.toLowerCase()}, ${seedCost(gm.S.seed)?'costs '+seedCost(gm.S.seed):'free'}`:p.g>=1?'Harvest '+CROPS[p.c].n.toLowerCase():`${CROPS[p.c].n}, ${Math.floor(p.g*100)}% grown${trouble(p).map(k=>', '+WHY[k]).join('')}${(p.h??1)<.99?`, health ${Math.ceil(p.h*100)}%`:''}`;}if(t.k==='melt')s=`Melter: ${gm.S.ice} ice, 1 ice makes 2 water`;if(t.k==='pad')s='Load crops and open the launch console';if(t.k==='btn')s='Launch console';if(t.k==='bug')s=`${driving()?'Open the trunk':'Climb into the buggy'}, battery ${Math.round(gm.S.buggy.e*10)}%`;if(t.k==='garage')s=gm.S.buggy?'Hangar':'Hangar: build a buggy';if(t.k==='salv')s='Salvage crate';if(t.k==='sorter')s=ITEMN[gm.S.hat[t.i].t]+': '+pieceState(t.i).toLowerCase();if(t.k==='lab')s=gm.S.res?`Research station, ${Math.ceil(gm.S.res.t)}s left`:'Research station';if(t.k==='hop')s=`Airlock hopper, ${hopN()}/${hopCap()}`;if(t.k==='chest')s=t.o.label||ITEMN[t.o.k];if(t.k==='data')s=devTip(t.o);if(t.k==='xmach')s=ITEMN[t.o.k];if(t.k==='cat')s='Pet the cat';if(t.k==='ore')s=`${ITEMN[node(t.i).k]}, ${nodeLeft(t.i)} left`;if(t.k==='print')s='3D printer';if(t.k==='rig')s=rigText(t.o);if(t.k==='ent')s=t.i==='pod'?'Shelter, climb in':'Rocket: cargo hold and air';if(t.k==='mach')s=ITEMN[t.m];if(t.k==='atmo')s=`Oxygen generator, ${gm.S.bar.toFixed(2)} bar`;if(t.k==='tank')s=`Water tank, ${waterText(supplyOf(t.i))}`;if(t.k==='term')s='Shop terminal';if(t.k==='crate')s='Unpack the delivery';if(t.k==='bike')s='Pedal for power';if(t.k==='wreck')s=`Broken panel, 1 ${WKIND[t.i]} to salvage`;if(t.k==='solar'){const o=obj('g'+t.i);s=`${PART[kindOf(o)]}, ${watts(genOf(o,daylight()))} now`+(o.dust<.08?'':`, ${Math.round((o.dust||0)*55)}% lost to dust`)+(wired('g'+t.i)?'':', no cable');}}const ob=sky?null:objAt(x,y);if(!t&&ob)s=ob.k==='rtg'?`${PART[kindOf(ob)]}, ${Math.round(genOf(ob,1)*60)} kW${wired('g'+ob.id)?'':', no cable'}`:ob.k==='bat'?`${PART[kindOf(ob)]}, ${Math.round(ob.e)}/${capOf(ob)} kWh${wired('g'+ob.id)?'':', no cable'}`:ob.k==='beacon'?`Beacon${indoorB(ob)?'':wired('g'+ob.id)?', on':', needs a cable'}`:'Cable pole';const q=$('tip');q.style.display=s?'block':'none';if(s){q.textContent=s;q.style.left=clamp((x-gm.camX)/gm.VW*100,2,72)+'%';q.style.top=clamp((y-gm.camY)/gm.VH*100+5,2,92)+'%';}});
 
 cv.addEventListener('wheel',e=>{e.preventDefault();if(!gm.started)return;zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-120,120)*.0015),e.clientX,e.clientY);},{passive:false});
@@ -173,7 +173,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){gm.hideAt=
 
 window.addEventListener('pagehide',()=>{if(gm.started)save();});
 
-export function frame(n){let dt=Math.min((n-gm.lastF)/1000,.1);gm.lastF=n;if(gm.paused){dt=0;}else if(gm.started){if(dt>0)update(dt);gm.saveT+=dt;if(gm.saveT>(indoors(P.x,P.y)?10:4)){gm.saveT=0;save();}}else gm.clock+=dt;zoomStep(dt);if(!gm.paused){melterSound(dt);printerSound(dt);}draw();drawMap();gm.hudT+=dt;if(gm.hudT>.2){gm.hudT=0;hud();}requestAnimationFrame(frame);}
+export function frame(n){let dt=Math.min((n-gm.lastF)/1000,.1);gm.lastF=n;if(gm.paused){dt=0;}else if(gm.started){if(dt>0)update(dt);gm.saveT+=dt;if(gm.saveT>(indoors(P.x,P.y)?10:4)){gm.saveT=0;save();}}else gm.clock+=dt;zoomStep(dt);if(!gm.paused){melterSound(dt);printerSound(dt);}drawMap(dt);if(!gm.mapOn||gm.mapLive)draw();gm.hudT+=dt;if(gm.hudT>.2){gm.hudT=0;hud();}requestAnimationFrame(frame);}
 
 placeNew();
 [P,V,CAT].forEach(unstick);
