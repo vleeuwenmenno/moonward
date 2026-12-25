@@ -2,9 +2,9 @@
 import { addWater, hasRoom, hasWater, settleWater, supplyNear, supplyOf, waterIn, waterText } from './water.js';
 import { gm } from './state.js';
 import { $, clamp, cv, over, rectDist, rnd } from './core.js';
-import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, STK, WHY, WKIND, airMax, beds, busyWith, capOf, crateItems, daylight, fitN, genOf, hasHangar, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, o2Can, o2Rate, o2avg, station, setStation, powerCap, recipeName, rtgNow, seedCost, spr, sunOn, up, worn } from './data.js';
+import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, beds, busyWith, capOf, crateItems, daylight, fitN, genOf, hasHangar, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, o2Can, o2Rate, o2avg, station, setStation, powerCap, recipeName, rtgNow, seedCost, spr, sunOn, up, worn } from './data.js';
 import { sfx } from './audio.js';
-import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PLOT, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, blk, cableLen, clearNode, cross, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, netInfo, nodeUnder, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, regrow, rocketRect, solidAt, tanks} from './world.js';
+import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PLOT, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, blk, cableLen, clearNode, cross, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, regrow, rocketRect, solidAt, tanks} from './world.js';
 import { node } from './terrain.js';
 import { restorePlace, save } from './save.js';
 import {currentXM,isXMach,ensureX,busyX,xBase,startPrint,printRecipe,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
@@ -114,7 +114,7 @@ const printJobs=()=>[gm.S.job,gm.podNet?null:gm.S.sh.job,...gm.S.objs.filter(o=>
 
 // the shelter without a cable to the rooms lives on its own reactor and whatever is wired to it; returns its working time
 function shelterStep(dt,rigs,pending){const n=gm.podNet;if(!n)return dt*gm.pace*(gm.lampsOff?0:1);const f=netInfo(n),B=gm.B,sh=gm.S.sh;
-const use=(pending||sh.job&&sh.job.t>0?1.2:0)+(busyWith('furnace',sh)&&!(sh.prog.furnace>=1)?MACH.furnace.kw/60:0)+.05*rigs;
+const use=(pending||sh.job&&sh.job.t>0?1.2:0)+(busyWith('furnace',sh)&&!(sh.prog.furnace>=1)?MACH.furnace.kw/60:0)+rigs;
 B.pace=paceFor(f.e,f.gen,use,dt,B.cut);B.cut=B.pace<=0;B.use=use*B.pace;B.gen=f.gen;const e=clamp(f.e+(f.gen-B.use)*dt,0,f.cap);for(const o of n.map(obj))if(o&&stores(o))o.e=e*capOf(o)/f.cap;B.off=B.cut||e<=0;return B.off?0:dt*B.pace;}
 
 export function sim(dt){gm.S.t+=dt;const dl=daylight();const n=beds(),d={lamps:0,melt:0,drip:0,rover:0,drill:0,print:0};let lit=0;
@@ -124,7 +124,7 @@ const pending=[],shLoop=gm.S.sh.loop&&pod()&&readyLoop(gm.S.sh);
 if(gm.S.loop&&owned('print')){const q=readyLoop(gm.S);if(q)pending.push([gm.S,q]);}
 if(shLoop&&!gm.podNet)pending.push([gm.S.sh,shLoop]);
 for(const o of gm.S.objs)if(o.k==='xprinter'&&o.loop&&gm.LINK.has('g'+o.id)){ensureX(o);const q=readyLoop(o);if(q)pending.push([o,q]);}
-if(up('rover')&&live('rover'))d.rover=.08;const rigs=rigsDigging(),mining=rigs.filter(o=>gm.LINK.has('g'+o.id));if(mining.length)d.miner=.05*mining.length;if(!gm.away)d.room=lightUse();const works=q=>!(q>=1);d.print=1.2*(printJobs().length+pending.length); // finished work that waits for room uses no power
+if(up('rover')&&live('rover'))d.rover=.08;const rigs=rigsDigging(),mining=rigs.filter(o=>gm.LINK.has('g'+o.id));const rigKW=l=>l.reduce((a,o)=>a+RIG[o.k].kw,0)/60;if(mining.length)d.miner=rigKW(mining);if(!gm.away)d.room=lightUse();const works=q=>!(q>=1);d.print=1.2*(printJobs().length+pending.length); // finished work that waits for room uses no power
 for(const id in MACH)if(busyWith(id)&&works(gm.S.prog[id]))d[id]=MACH[id].kw/60;if(!gm.podNet&&busyWith('furnace',gm.S.sh)&&works(gm.S.sh.prog.furnace))d.furnace=(d.furnace||0)+MACH.furnace.kw/60;for(const o of gm.S.objs)if(isXMach(o)&&gm.LINK.has('g'+o.id)&&o.k!=='xprinter'&&busyX(o)&&works(o.prog)){const b=xBase(o.k);d[b]=(d[b]||0)+XDEFS[o.k].kw/60;}if(gm.S.res)d.lab=.25;{let n=0;for(const k in gm.S.hat)if(smartAt(k))n++;if(n)d.sort=n*SORT_KW/60;}
 const melting=piped('melt','wtank')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt');if(melting)d.melt=.1;
 const use=Object.values(d).reduce((a,b)=>a+b,0),ls=gm.away?0:lifeUse()+(gm.genOn?O2KW/60:0);gm.litBeds=lit;
@@ -134,7 +134,7 @@ for(const n of gm.NETS){if(n===gm.podNet)continue;const f=netInfo(n),r=n.map(obj
 gm.pace=paceFor(gm.S.power,gen-ls,use,dt,gm.cut);gm.cut=gm.pace<=0;gm.wants=d;
 gm.draws=Object.assign(Object.fromEntries(Object.entries(d).map(([k,v])=>[k,v*gm.pace])),{air:gm.away?0:lifeUse(),o2:!gm.away&&gm.genOn?O2KW/60:0});gm.net=gen-use*gm.pace-ls;gm.genNow=gen;gm.useNow=use*gm.pace+ls;gm.S.power=clamp(gm.S.power+gm.net*dt,0,powerCap());sync();
 if(!gm.away)atmoStep(dt);
-gm.lampsOff=gm.cut||gm.S.power<=0;const on=!gm.lampsOff,wt=dt*gm.pace,st=shelterStep(dt,rigs.length-mining.length,shLoop);
+gm.lampsOff=gm.cut||gm.S.power<=0;const on=!gm.lampsOff,wt=dt*gm.pace,st=shelterStep(dt,rigKW(rigs)-rigKW(mining),shLoop);
 if(st>0&&gm.podNet&&shLoop)startPrint(gm.S.sh,shLoop,1,true);
 if(on){for(const [s,q] of pending)startPrint(s,q,1,true);machines(wt);} // wt and st: working time of the base and of the shelter
 if(st>0)runMachine('furnace',gm.S.sh,st);
@@ -142,7 +142,7 @@ if(melting&&on){gm.S.melt+=wt/4;if(gm.S.melt>=1){gm.S.melt=0;gm.S.ice--;addWater
 beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.id)?wt:st)/dt);
 for(let i=0;i<n;i++){const p=gm.S.plots[i];if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on){const s=supplyNear(PLOT(i).x,PLOT(i).y);if(s){addWater(s,-1);p.m=1;}}if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=Math.min(1,p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(i)?1.5:1)/CROPS[p.c].time);p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60);}}}
 if(!gm.away)for(let i=0;i<n;i++)tend(i,dt);
-regrow(dt);
+regrow(dt);if(gm.away)meteorsAway(dt);
 if(gm.S.res&&on){gm.S.res.t-=wt;if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id]){gm.S.up[id]=1;gm.S.seed=id;}if(gm.started){sfx('buy');float('Discovered: '+recipeName(id),LAB.x+10,LAB.y-10,'#ffe08a');}}}
 if(on)runPrint(gm.S,PRINT,wt);if(st>0)runPrint(gm.S.sh,pod(),st);
 return on;}
@@ -354,8 +354,10 @@ export function resetActors(){genWorld();remap();gm.LK=geo(gm.S.lock);gm.HELD=nu
 // the belt piece a rig drops its ice on: any piece touching it that does not point back into it
 export function outlet(o){const big={x:o.x-TL,y:o.y-TL,w:o.w+2*TL,h:o.h+2*TL};return Object.keys(gm.S.belts).find(k=>over(big,tileRect(k))&&!over(o,tileRect(ahead(k,gm.S.belts[k])))&&!gm.S.hat[k]&&gm.S.bits[k]===undefined);}
 
-export function rigsDigging(){return gm.S.objs.filter(o=>{if(o.k!=='miner'||o.buf||!wired('g'+o.id))return false;const i=nodeUnder(o);return i!==null&&nodeLeft(i)>0;});}
+export function rigsDigging(){return gm.S.objs.filter(o=>isRig(o.k)&&!o.buf&&wired('g'+o.id)&&rigNode(o)!==null);}
+export const patchLeft=a=>a?a.ids.reduce((n,i)=>n+nodeLeft(i),0):0;
 
-export function rigText(o){const i=nodeUnder(o);return'Ice rig, '+(!wired('g'+o.id)?'needs a cable':(gm.LINK.has('g'+o.id)?gm.lampsOff:gm.B.off)?'no power':o.buf?(Object.keys(gm.S.belts).some(k=>over({x:o.x-TL,y:o.y-TL,w:o.w+2*TL,h:o.h+2*TL},tileRect(k)))?'belt is full':'needs a belt'):i===null||nodeLeft(i)<1?'waiting for more frost':'digging, '+nodeLeft(i)+' ice left');}
+export const rigText=o=>`${o.k==='orerig'?'Ore rig':'Ice rig'}, ${rigState(o)}`;
+export function rigState(o){const i=rigNode(o),ore=o.k==='orerig',a=ore&&rigPatch(o),w=a&&gm.S.wait[a.id];return(!wired('g'+o.id)?'needs a cable':(gm.LINK.has('g'+o.id)?gm.lampsOff:gm.B.off)?'no power':o.buf?(Object.keys(gm.S.belts).some(k=>over({x:o.x-TL,y:o.y-TL,w:o.w+2*TL,h:o.h+2*TL},tileRect(k)))?'belt is full':'needs a belt'):ore&&!a?'no ore here any more, move it':i===null?ore?w>0?`waiting for a meteor, about ${w>90?Math.ceil(w/60)+' min':Math.ceil(w/10)*10+' s'}`:'a meteor is coming':'waiting for more frost':ore?`digging, ${patchLeft(a)} ${ITEMN[a.k].toLowerCase()} left`:'digging, '+nodeLeft(i)+' ice left');}
 
 

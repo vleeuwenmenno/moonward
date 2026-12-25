@@ -5,8 +5,8 @@
 // gm.S.bits[tile] = {k,p}: the one item on that tile and how far along it is.
 import { gm } from './state.js';
 import { over } from './core.js';
-import { BELTS, ITEMN, MACH, RECIPES, cellsOf, maxN, spr, usedCells } from './data.js';
-import { DX, DY, ITEMS, TL, ahead, inRoom, inLock, dig, nodeUnder, onFloor, owned, tileKey, tileRect, wallAhead, wallRect } from './world.js';
+import { BELTS, RIG, isRig, ITEMN, MACH, RECIPES, cellsOf, maxN, spr, usedCells } from './data.js';
+import { DX, DY, ITEMS, TL, ahead, inRoom, inLock, dig, rigNode, onFloor, owned, tileKey, tileRect, wallAhead, wallRect } from './world.js';
 import { R } from './render.js';
 import { capacities, isChest } from './chests.js';
 import { XDEF, ensureX, isXMach } from './machines.js';
@@ -93,8 +93,8 @@ const step1=(k,d)=>{let n=NEXT.get(k);if(!n){if(NEXT.size>20000)NEXT.clear();NEX
 export function beltStep(dt,digging,work=()=>1){let top=0;for(const k in gm.S.tier)if(gm.S.tier[k]>top)top=gm.S.tier[k];top=SPEED[top];const n=Math.ceil(dt*top-1e-6);if(n<2){moveItems(dt,digging,work,top);return;}for(let i=0;i<n;i++)if(!moveItems(dt/n,digging,work,top)&&!digging.length)break;}
 // returns whether anything changed
 function moveItems(dt,digging,work,top){const S=gm.S,{belts,bits,hat,tier}=S;let busy=false;
-for(const o of digging){if(o.buf)continue;o.t=(o.t||0)+dt*work(o);if(o.t>=6){o.t=0;dig(node(nodeUnder(o)));o.buf=1;}}
-for(const o of S.objs)if(o.k==='miner'&&o.buf){const k=outlet(o);if(k){o.buf=0;bits[k]={k:'ice',p:0};busy=true;}}
+for(const o of digging){if(o.buf)continue;o.t=(o.t||0)+dt*work(o);if(o.t>=RIG[o.k].t){o.t=0;const n=node(rigNode(o));dig(n);o.buf=1;o.item=n.k;}}
+for(const o of S.objs)if(isRig(o.k)&&o.buf){const k=outlet(o);if(k){o.buf=0;bits[k]={k:o.item||'ice',p:0};busy=true;}}
 const keys=Object.keys(bits),done=new Set(),over1=new Map();// over1: the seconds of this step an item has left after reaching the end of its tile
 for(const k of keys){const b=bits[k];if(b.p<1){b.p+=dt*(hat[k]?top:SPEED[tier[k]||0])+1e-9;busy=true;if(b.p>=1){if(b.p>1.001)over1.set(k,(b.p-1)/(hat[k]?top:SPEED[tier[k]||0]));b.p=1;}}}
 // the tile in front goes first, so a full line moves as one and nothing moves twice
