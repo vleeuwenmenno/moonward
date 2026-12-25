@@ -110,6 +110,13 @@ return [
  ps('An oxygen generator fills the base. It needs power, a water tank, and a pipe between the two. Below 0.5 bar you cannot breathe and crops wither.')+
  rows([['Pressure you can set','0.5 to 1.2 bar'],['Growing at 0.5 / 1.0 / 1.2 bar','90% / 100% / 104%'],['Airlock trip at 1.0 bar','3.4 s, 1 kWh'],['With the quick airlock','1.7 s'],['If the generator stops at 1.0 bar',`About ${Math.round(Math.log(2)/LEAK/60)} minutes of air`]])+
  ps('Lower pressure makes the airlock faster and cheaper. More rooms take longer to fill.')},
+{t:'Rooms, tubes and floors',ic:'room',k:'room shape round rounded half dome circle tube corridor hallway tunnel bend corner crossing junction connect turn rotate floor tile carpet pattern colour color decorate design style',h:
+ ps('A <b>Base room</b> takes a square of 56 by 56 steps. Square and rounded rooms side by side become one open space. With the project Round rooms you choose the shape while placing: square, rounded, half round or round.',
+ 'A <b>tube</b> is a narrow corridor, wide enough to walk through with a belt beside you. Choose straight, a corner, a round bend, a T piece or a crossing.')+
+ rows([['Turn the piece','{R|The ↻ button}'],['Change the shape','{S, or the pictures below it|The pictures below it}'],['Green arrow','This end joins the base'],['White arrow','This end is closed until something joins it']])+
+ ps('Round rooms and tubes join their neighbours through a doorway. A wall without an arrow never opens. Tubes use air, light and power like any other room, and machines and chests stand in them wherever they fit.',
+ 'Airlocks, windows and wall screens go on a free outer wall: the closed end or the straight side of a tube, or any free side of a round room. A round bend only has room for them at its ends.',
+ '<b>Floors</b> are free. {Right-click|Press and hold} the floor of a room and choose Floor. A greenhouse stays a greenhouse with any floor: its walls keep a green edge.')},
 {t:'Suit air and passing out',ic:'o2',k:'respawn bed wake suit oxygen o2 air breathe die death dead faint pass out rescue lose tank survive outside',h:
  ps('Outside, your suit holds 90 seconds of air, or 180 with the bigger air tank. It refills in about 4 seconds in the rocket, the shelter or a base with air.',
  'A warning tells you when you have just enough left to walk home. At zero you do not pass out at once: the view turns black over 8 seconds, and any place with air saves you. Too late? You wake up in your bed if you have one in a base with air. Otherwise in the shelter or the lander, then at the landing pad, and else on the floor of your base. You lose 10% of your coins (50 at most) and what is loose in your backpack: ore, parts, crops, packs, panels, cables and chests. Gear, furniture and the basic machines stay with you. Data drives wait in a salvage crate where you fell, with everything on them.')},
@@ -133,7 +140,7 @@ return [
 {t:'Saving your farm',ic:'note',k:'save saving load slot slots backup code export import browser device transfer lost',h:
  ps('The game saves by itself in one of three slots. To move a farm or keep a backup, open Settings and press Copy code, then keep that text somewhere safe. Load code brings it back.','Farms from an older version may not open. They stay in their slot until you replace them.')},
 {t:'Controls',ic:'gear',k:'control controls key keys keyboard shortcut shortcuts mouse touch button zoom hotkey tap click',h:
- `{${ps('Click to walk or use. Right-click for options. Drag the ground to look around, scroll to zoom.')+rows([['E','Backpack'],['N','Map'],['P','Power'],['H','Handbook'],['B','Walk to the shop'],['M','Sound on or off'],['1 2 3','Pick a seed'],['R','Turn a belt'],['Enter','Confirm a move'],['Esc','Close, stop or pause'],['Shift-click','Send a whole stack'],['Right-click a stack','Take half']])}`+
+ `{${ps('Click to walk or use. Right-click for options. Drag the ground to look around, scroll to zoom.')+rows([['E','Backpack'],['N','Map'],['P','Power'],['H','Handbook'],['B','Walk to the shop'],['M','Sound on or off'],['1 2 3','Pick a seed'],['R','Turn a belt or a room'],['S','Change the shape of a room'],['Enter','Confirm a move'],['Esc','Close, stop or pause'],['Shift-click','Send a whole stack'],['Right-click a stack','Take half']])}`+
  `|${ps('Tap to walk or use. Press and hold for options. Drag the ground to look around, pinch to zoom.','Tap an item and then a slot to move it, or drag it. Tap an icon at the top for details.')}}`}];}
 
 // ---------- facts about one item ----------
