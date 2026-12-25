@@ -8,6 +8,7 @@ import { save } from './save.js';
 import { CAT, P, links, path, pod, rectOf } from './sim.js';
 import { paintBase, paintDark } from './render.js';
 import { float, give } from './ui.js';
+import { boxOnFloor, cellAt, connects, joined as joinedRooms, makeShapes, nearEdge, newRoom, wallInset } from './rooms.js';
 import { RG, area, homeOf, newTerrain, node, nodesIn, obsIn, region, remask } from './terrain.js';
 
 
@@ -48,16 +49,16 @@ export const landerHere=()=>((gm.S.rocket||'lander')==='lander'),rocketDown=()=>
 export const rocketRect=()=>(gm.S.rocket==='pad'?PADR:HULL);
 export const T=56,BX=24,BY=80;
 
-export const gxOf=x=>Math.floor((x-BX)/T),gyOf=y=>Math.floor((y-BY)/T),inRoom=(x,y)=>gm.RM.has(gxOf(x)+','+gyOf(y));
+export const gxOf=x=>Math.floor((x-BX)/T),gyOf=y=>Math.floor((y-BY)/T),inRoom=(x,y)=>cellAt(x,y)>0;
 
-export function remap(){gm.KM=new Map(gm.S.rooms.map(r=>[r[0]+','+r[1],r[2]]));gm.RM=new Set(gm.S.rooms.map(r=>r[0]+','+r[1]));}
+export function remap(){gm.KM=new Map(gm.S.rooms.map(r=>[r[0]+','+r[1],r[2]]));gm.RM=new Set(gm.S.rooms.map(r=>r[0]+','+r[1]));gm.SH=makeShapes(gm.S.rooms);}
 
-export const onFloor=(x,y)=>{for(const a of [-8,0,8])for(const b of [-8,0,8])if(!inRoom(x+a,y+b))return false;return true;};
+export const onFloor=(x,y)=>cellAt(x,y)===2;
 
 // the airlock sits on any outer wall: "along" runs outward from the wall, "cross" sideways
 export const DIRS={E:[1,0],W:[-1,0],S:[0,1],N:[0,-1]};
 
-export function geo(l){const [dx,dy]=DIRS[l[2]],x0=BX+l[0]*T,y0=BY+l[1]*T;return{dx,dy,ex:dx>0?x0+T:dx<0?x0:x0+32,ey:dy>0?y0+T:dy<0?y0:y0+32};}
+export function geo(l){const [dx,dy]=DIRS[l[2]],i=wallInset(l)||0,x0=BX+l[0]*T,y0=BY+l[1]*T;return{dx,dy,ex:dx>0?x0+T-i:dx<0?x0+i:x0+32,ey:dy>0?y0+T-i:dy<0?y0+i:y0+32};}
 
 export const along=(x,y)=>(x-gm.LK.ex)*gm.LK.dx+(y-gm.LK.ey)*gm.LK.dy,cross=(x,y)=>Math.abs((x-gm.LK.ex)*gm.LK.dy)+Math.abs((y-gm.LK.ey)*gm.LK.dx);
 
@@ -104,13 +105,13 @@ export function solids(r,skip){const o=up('pad')&&skip!=='pad'?[PADW,BTN]:[];if(
 
 export function rebuild(extra){gm.OV=new Map();gm.gridV=(gm.gridV||0)+1;let k0='',a=null;
 const put=(x,y,v)=>{const i=Math.floor(x/8),j=Math.floor(y/8),rx=Math.floor(i/NC),ry=Math.floor(j/NC),k=rx+','+ry;if(k!==k0){a=gm.OV.get(k);if(!a)gm.OV.set(k,a=new Uint8Array(NC*NC));k0=k;}a[(j-ry*NC)*NC+i-rx*NC]=v;};
-for(const [gx,gy] of gm.S.rooms)for(let y=BY+gy*T+4;y<BY+gy*T+T;y+=8)for(let x=BX+gx*T+4;x<BX+gx*T+T;x+=8)put(x,y,onFloor(x,y)?2:1);
+for(const [gx,gy] of gm.S.rooms)for(let y=BY+gy*T+4;y<BY+gy*T+T;y+=8)for(let x=BX+gx*T+4;x<BX+gx*T+T;x+=8){const c=cellAt(x,y);if(c)put(x,y,c);}
 if(!gm.S.lockOff)for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++){const x=cellMid(gm.LK.ex+i*8),y=cellMid(gm.LK.ey+j*8),a=along(x,y),k=cross(x,y);if(a>-8&&a<32){if(k<8)put(x,y,2);else if(a>0&&k<26)put(x,y,1);}}
 const mark=r=>{for(let y=Math.ceil((r.y-4)/8)*8+4;y<r.y+r.h;y+=8)for(let x=Math.ceil((r.x-4)/8)*8+4;x<r.x+r.w;x+=8)put(x,y,1);};
 solids().forEach(mark);if(landerHere())mark(HULL);for(const k in ITEMS)if(k!=='rug'&&owned(k))mark(ITEMS[k]);if(extra)mark(extra);}
 
 // a free spot on the base floor
-export function inCell(){for(const [a,b] of gm.S.rooms)for(let y=BY+b*T+28,x=BX+a*T+12;x<BX+a*T+T-8;x+=8)if(!solidAt(x,y))return[cellMid(x),cellMid(y)];const r=gm.S.rooms[0];return r?[cellMid(BX+r[0]*T+28),cellMid(BY+r[1]*T+28)]:[cellMid(P.x),cellMid(P.y)];}
+export function inCell(){for(const [a,b] of gm.S.rooms)for(let y=BY+b*T+28,x=BX+a*T+12;x<BX+a*T+T-8;x+=8)if(!solidAt(x,y)&&onFloor(x,y))return[cellMid(x),cellMid(y)];const r=gm.S.rooms[0];return r?[cellMid(BX+r[0]*T+28),cellMid(BY+r[1]*T+28)]:[cellMid(P.x),cellMid(P.y)];}
 
 // the free cell closest to a point, searched outward
 export function freeNear(x,y,ok,rings=90){const ci=Math.floor(x/8),cj=Math.floor(y/8);let b=1e9,o=null;for(let r=0;r<=rings&&(r-1)*8<b;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i+=Math.abs(j)===r||!r?1:2*r){if(blk(ci+i,cj+j))continue;const u=(ci+i)*8+4,v=(cj+j)*8+4,d=Math.hypot(u-x,v-y);if(d<b&&ok(u,v)){b=d;o=[u,v];}}return o;}
@@ -123,9 +124,9 @@ const want=[...(gm.S.lockOff?[]:[...(up('pad')?[PADR]:[]),...gm.S.objs]),...Obje
 return want.every(r=>{const by=[];for(let y=r.y-12;y<r.y+r.h+16;y+=8)for(let x=r.x-12;x<r.x+r.w+16;x+=8){const i=Math.floor(x/8),j=Math.floor(y/8);if(blk(i,j)||rectDist(r,i*8+4,j*8+4)>=9)continue;if(seen.has(key(i,j)))return true;by.push([i,j]);}
 if(!far||inRoom(r.x+r.w/2,r.y+r.h/2))return false;const tried=new Set();return by.some(([i,j])=>{if(tried.has(key(i,j)))return false;const own=new Set(),ok=flood(i,j,2500,own);for(const k of own)(ok?seen:tried).add(k);return ok;});});}
 
-export function fits(id){const r=ITEMS[id];for(const x of [r.x,r.x+r.w-1])for(const y of [r.y,r.y+r.h-1])if(!onFloor(x,y))return false;if(id==='rug')return true;if(beltsIn(r)||over(r,slab(gm.LK,-28,0,12))||crowded(id)||gm.S.objs.some(o=>over(r,o))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at))))return false;rebuild();return reachOK();}
+export function fits(id){const r=ITEMS[id];if(!boxOnFloor(r))return false;if(id==='rug')return true;if(beltsIn(r)||over(r,slab(gm.LK,-28,0,12))||crowded(id)||gm.S.objs.some(o=>over(r,o))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at))))return false;rebuild();return reachOK();}
 
-export function fitsIn(r,skip){if(beltsIn(r))return false;for(const x of [r.x,r.x+r.w-1])for(const y of [r.y,r.y+r.h-1])if(!onFloor(x,y))return false;
+export function fitsIn(r,skip){if(beltsIn(r)||!boxOnFloor(r))return false;
 if(over(r,slab(gm.LK,-28,0,12))||Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],r))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at)))||gm.S.objs.some(o=>'g'+o.id!==skip&&over(r,o)))return false;rebuild(skip?null:r);const ok=reachOK(r);rebuild();return ok;}
 
 import { isChest } from './chests.js';
@@ -136,11 +137,11 @@ export function fitsOut(r,skip){if(isXKey(r.k)||r.k==='wtank'||isData(r))return 
 if(beltsIn(r))return false;if(r.k==='beacon'&&inRoom(r.x+r.w/2,r.y+r.h/2))return fitsIn(r,skip);if(!inWorld(r))return false;for(const x of [r.x-3,r.x+r.w/2,r.x+r.w+3])for(const y of [r.y-3,r.y+r.h/2,r.y+r.h+3])if(inRoom(x,y))return false;
 if([...(gm.S.lockOff?[]:[slab(gm.LK,0,48,26)]),...padBox(skip),...(landerHere()?[HULL]:[]),...solids(r,skip)].some(b=>over(r,b)))return false;rebuild(skip?null:r);const ok=reachOK(r);rebuild();return ok;}
 
-export function fitsRoom(r){if(beltsIn(r))return false;const x=gxOf(r.x+1),y=gyOf(r.y+1),k=x+','+y;if(!inWorld(r)||gm.RM.has(k)||(gm.S.rooms.length&&!Object.values(DIRS).some(([a,b])=>gm.RM.has((x+a)+','+(y+b)))))return false;if([...(gm.S.lockOff?[]:[slab(gm.LK,0,40,26)]),...padBox(),...(landerHere()?[HULL]:[]),...solids(r)].some(b=>over(r,b)))return false;gm.RM.add(k);rebuild();const ok=reachOK();gm.RM.delete(k);rebuild();return ok;}
+export function fitsRoom(r){if(beltsIn(r))return false;const x=gxOf(r.x+1),y=gyOf(r.y+1),k=x+','+y;if(!inWorld(r)||gm.RM.has(k)||(gm.S.rooms.length&&!connects(newRoom({...r,kind:r.kind||r.k},x,y))))return false;if([...(gm.S.lockOff?[]:[slab(gm.LK,0,40,26)]),...padBox(),...(landerHere()?[HULL]:[]),...solids(r)].some(b=>over(r,b)))return false;gm.S.rooms.push(newRoom({...r,kind:r.kind||r.k},x,y));remap();rebuild();const ok=reachOK();gm.S.rooms.pop();remap();rebuild();return ok;}
 
-export function fitsLock(l){const [dx,dy]=DIRS[l[2]],k=geo(l);if(!gm.RM.has(l[0]+','+l[1])||gm.RM.has((l[0]+dx)+','+(l[1]+dy))||!inWorld(slab(k,0,42,26)))return false;if(beltsIn(slab(k,-28,26,12)))return false;if([...padBox(),...solids(slab(k,0,42,26))].some(b=>over(slab(k,0,42,26),b)))return false;if(gm.S.wall.some(m=>m.at.join()===l.join()))return false;const d=slab(k,-28,0,12);if(Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],d)))return false;const old=gm.LK;gm.LK=k;rebuild();const ok=reachOK();gm.LK=old;rebuild();return ok;}
+export function fitsLock(l){if(wallInset(l)===null)return false;const [dx,dy]=DIRS[l[2]],k=geo(l);if(!gm.RM.has(l[0]+','+l[1])||gm.RM.has((l[0]+dx)+','+(l[1]+dy))||!inWorld(slab(k,0,42,26)))return false;if(beltsIn(slab(k,-28,26,12)))return false;if([...padBox(),...solids(slab(k,0,42,26))].some(b=>over(slab(k,0,42,26),b)))return false;if(gm.S.wall.some(m=>m.at.join()===l.join()))return false;const d=slab(k,-28,0,12);if(Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],d)))return false;const old=gm.LK;gm.LK=k;rebuild();const ok=reachOK();gm.LK=old;rebuild();return ok;}
 
-export function nearWall(x,y){let b=null,bd=1e9;for(const [gx,gy] of gm.S.rooms)for(const z in DIRS){if(gm.RM.has((gx+DIRS[z][0])+','+(gy+DIRS[z][1])))continue;const k=geo([gx,gy,z]),d=Math.hypot(k.ex+k.dx*8-x,k.ey+k.dy*8-y);if(d<bd){bd=d;b=[gx,gy,z];}}return b;}
+export function nearWall(x,y){let b=null,bd=1e9;for(const [gx,gy] of gm.S.rooms)for(const z in DIRS){if(!outer([gx,gy,z]))continue;const k=geo([gx,gy,z]),d=Math.hypot(k.ex+k.dx*8-x,k.ey+k.dy*8-y);if(d<bd){bd=d;b=[gx,gy,z];}}return b;}
 
 export function findSpot(id){const r=ITEMS[id],ox=r.x,oy=r.y;if(fits(id))return true;for(let y=gm.BQ.y;y<gm.BQ.y+gm.BQ.h;y+=4)for(let x=gm.BQ.x;x<gm.BQ.x+gm.BQ.w;x+=4){r.x=x;r.y=y;if(fits(id)){gm.S.pos[id]=[x,y];return true;}}r.x=ox;r.y=oy;return false;}
 
@@ -158,7 +159,7 @@ export const CABLE=90;
 
 export const mid=o=>[o.x+o.w/2,o.y+o.h/2];
 
-export function wallPoint(x,y){let b=1e9,o=[BX,BY];for(const [gx,gy] of gm.S.rooms){const px=clamp(x,BX+gx*T+2,BX+gx*T+T-3),py=clamp(y,BY+gy*T+2,BY+gy*T+T-3),d=Math.hypot(px-x,py-y);if(d<b){b=d;o=[px,py];}}return o;}
+export function wallPoint(x,y){let b=1e9,o=[BX,BY];for(const [gx,gy] of gm.S.rooms){const e=nearEdge(gx,gy,x,y);if(e){const d=Math.hypot(e[0]-x,e[1]-y);if(d<b){b=d;o=e;}continue;}const px=clamp(x,BX+gx*T+2,BX+gx*T+T-3),py=clamp(y,BY+gy*T+2,BY+gy*T+T-3),d=Math.hypot(px-x,py-y);if(d<b){b=d;o=[px,py];}}return o;}
 
 export function cableLen(a,b){if(a==='base')[a,b]=[b,a];const p=mid(obj(a)),q=b==='base'?wallPoint(...p):mid(obj(b));return Math.hypot(p[0]-q[0],p[1]-q[1]);}
 
@@ -180,7 +181,7 @@ export function tooLong(){return new Set(gm.S.wires.filter(w=>w.every(i=>i==='ba
 export function stretch(){const l=tooLong(),old=gm.loose;if(l.size!==old.size||[...l].some(w=>!old.has(w)))regrid(()=>{});}
 
 // what takes a cable, and what a cable from this spot could reach: [id, distance], nearest first
-export const plugs=o=>!isChest(o)&&!passive(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!['pad','room','green','hin','hout','wpass','split','merge','sort','fout','pmerge','under'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
+export const plugs=o=>!isChest(o)&&!passive(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!['pad','room','green','tube','hin','hout','wpass','split','merge','sort','fout','pmerge','under'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
 export function reach(r,skip){const [x,y]=mid(r),l=gm.S.objs.filter(o=>'g'+o.id!==skip&&plugs(o)).map(o=>['g'+o.id,Math.hypot(mid(o)[0]-x,mid(o)[1]-y)]);if(gm.S.rooms.length){const q=wallPoint(x,y);l.push(['base',Math.hypot(q[0]-x,q[1]-y)]);}return l.filter(a=>a[1]<=CABLE).sort((a,b)=>a[1]-b[1]);}
 
 export function relink(){gm.loose=tooLong();gm.LINK=flood('base');for(const o of gm.S.objs)if(indoorB(o))gm.LINK.add('g'+o.id);gm.NETS=[];const seen=new Set(gm.LINK);for(const o of gm.S.objs){const i='g'+o.id;if(isChest(o)||passive(o)||seen.has(i))continue;const f=flood(i);f.forEach(x=>seen.add(x));gm.NETS.push([...f]);}const p=pod();gm.podNet=p&&gm.NETS.find(n=>n.includes('g'+p.id))||null;const h=held();if(gm.HELD!==h){gm.HELD=h;count();}settleWater();relinkData();}
@@ -250,15 +251,15 @@ export const isRm=id=>typeof id==='string'&&id.startsWith('room:'),rmAt=id=>id.s
 
 export const lightsRect={x:68,y:84,w:148,h:10};
 
-export const floorOK=k=>{const r=ITEMS[k];return[r.x,r.x+r.w-1].every(x=>[r.y,r.y+r.h-1].every(y=>onFloor(x,y)));};
+export const floorOK=k=>boxOnFloor(ITEMS[k]);
 
-export function joined(rooms){const all=new Set(rooms.map(r=>r[0]+','+r[1])),seen=new Set([rooms[0][0]+','+rooms[0][1]]),q=[rooms[0]];for(let i=0;i<q.length;i++)for(const [a,b] of Object.values(DIRS)){const x=q[i][0]+a,y=q[i][1]+b,k=x+','+y;if(all.has(k)&&!seen.has(k)){seen.add(k);q.push([x,y]);}}return seen.size===rooms.length;}
+export const joined=joinedRooms;
 
 export const WALLK={wbeacon:1,window:1,wterm:1};
 
-export const outer=([x,y,z])=>gm.RM.has(x+','+y)&&!gm.RM.has((x+DIRS[z][0])+','+(y+DIRS[z][1]));
+export const outer=([x,y,z])=>gm.RM.has(x+','+y)&&wallInset([x,y,z])!==null&&!gm.RM.has((x+DIRS[z][0])+','+(y+DIRS[z][1]));
 
-export function wallRect(k,[x,y,z]){const X=BX+x*T,Y=BY+y*T,win=k==='window',bc=k==='wbeacon',a=win?24:bc?10:18,b=win?8:bc?10:13;if(z==='N')return{x:X+28-a/2,y:win?Y:Y+3,w:a,h:b};if(z==='S')return{x:X+28-a/2,y:win?Y+T-8:Y+T-b-3,w:a,h:b};if(z==='W')return{x:win?X:X+3,y:Y+28-a/2,w:b,h:a};return{x:win?X+T-8:X+T-b-3,y:Y+28-a/2,w:b,h:a};}
+export function wallRect(k,[x,y,z]){const i=wallInset([x,y,z])||0,X=BX+x*T+(z==='W'?i:z==='E'?-i:0),Y=BY+y*T+(z==='N'?i:z==='S'?-i:0),win=k==='window',bc=k==='wbeacon',a=win?24:bc?10:18,b=win?8:bc?10:13;if(z==='N')return{x:X+28-a/2,y:win?Y:Y+3,w:a,h:b};if(z==='S')return{x:X+28-a/2,y:win?Y+T-8:Y+T-b-3,w:a,h:b};if(z==='W')return{x:win?X:X+3,y:Y+28-a/2,w:b,h:a};return{x:win?X+T-8:X+T-b-3,y:Y+28-a/2,w:b,h:a};}
 
 export function mountOf(id){return typeof id==='string'&&/^w\d+$/.test(id)?gm.S.wall.find(m=>'w'+m.id===id):undefined;}
 

@@ -20,6 +20,7 @@ export const gm = {
   ICE: new Set(), // mined ice that is growing back
   KM: new Map(),
   RM: new Set(),
+  SH: new Map(), // the shape of every room and tube, see rooms.js
   LK: undefined,
   LINK: new Set(['base']),
   podNet: null, // the shelter's own network while no cable joins it to the rooms
