@@ -11,6 +11,7 @@ import { sfx } from './audio.js';
 import { save } from './save.js';
 import { P } from './sim.js';
 import { dropCrate } from './salvage.js';
+import { isData } from './digital.js';
 import { dragItem, endMove, holdGhost, inSky, noGhost, placeAt, pos, startLay, valid } from './input.js';
 import { clickCell, give, hideCtx, hud, isOn, panel, phone, pinned, placeCtx, putBack, showHand, slotAt, tidy, toSink, winAt, xfer } from './ui.js';
 
@@ -28,7 +29,7 @@ function keep() {
 }
 
 let tab = 'all', msg = '', tileClick = 0;
-const LINKS = ['cable', 'pipe', 'belt', 'belt2', 'belt3', 'belt4'], AMOUNTS = [1, 8, 64], TABS = { all: 'All', build: 'Build', mats: 'Materials', other: 'Other', cheats: 'Cheats' };
+const LINKS = ['cable', 'dcable', 'pipe', 'belt', 'belt2', 'belt3', 'belt4'], AMOUNTS = [1, 8, 64], TABS = { all: 'All', build: 'Build', mats: 'Materials', other: 'Other', cheats: 'Cheats' };
 const builds = k => canPlace(k) || LINKS.includes(k);
 const sortOf = k => builds(k) ? 'build' : KEYS.includes(k) || GEAR[k] || /^sci/.test(k) ? 'other' : 'mats';
 const nameOf = k => ITEMN[k] || k, byName = (a, b) => nameOf(a).localeCompare(nameOf(b));
@@ -190,9 +191,10 @@ function toGround(k, e, live) {
   if (gm.arr) endMove(false);
   if (LINKS.includes(k)) {
     if (k === 'cable' && !gm.S.objs.length) { tell('There is nothing to connect yet.'); sfx('no'); return; }
+    if (k === 'dcable' && !gm.S.objs.some(isData)) { tell('Place a data device first.'); sfx('no'); return; }
     if (!spawn(k, n) && !(gm.S.bag[k] > 0)) return;
     panel(null);
-    if (k.startsWith('belt')) startLay(k); else { gm.wire = k === 'pipe' ? { a: null, pipe: 1 } : { a: null }; sfx('tap'); }
+    if (k.startsWith('belt')) startLay(k); else { gm.wire = k === 'pipe' ? { a: null, pipe: 1 } : k === 'dcable' ? { a: null, data: 1 } : { a: null }; sfx('tap'); }
   } else if (canPlace(k)) {
     if (place(k, x, y, n)) { if (live) holdGhost(e); else placeCtx(gm.arrD.id); }
   } else if (inSky(x, y)) spawn(k, n);

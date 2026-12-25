@@ -133,6 +133,7 @@ export const gm = {
   darkSig: '',
   darkWin: null,
   darkLit: null,
+  DG: {of:new Map(),comps:[]}, // the data networks, see datanet.js
   loose: new Set(), // cables that are stretched too far
 };
 

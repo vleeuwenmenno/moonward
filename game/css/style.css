@@ -269,4 +269,5 @@ button.loop{width:100%;min-height:44px;margin-top:6px}button.loop[aria-pressed=t
 .bay.over{border-color:#9df08a;background:#9df08a22}
 .bdisk{flex:none;width:36px;height:36px;display:grid;place-items:center;background:#17132a;border-radius:4px;cursor:grab;touch-action:none}.bdisk.none{cursor:auto;border:2px dashed #5b4d7c}
 .bdisk img.i{width:28px;height:28px}
+#digstat{margin:0 0 8px}#digstat b{color:#9df08a;font-weight:400}#digstat b.off{color:#ffc2b0}#digconn{margin-top:8px}#digconn .item button{min-height:44px}#digital .act button,#digital .cap button{min-height:40px}
 .bpick{display:grid;gap:4px;padding:0 0 4px 22px}.bpick button{display:flex;align-items:center;gap:10px;min-height:48px;text-align:left}.bpick img.i{width:28px;height:28px}

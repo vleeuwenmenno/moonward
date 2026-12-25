@@ -1,16 +1,42 @@
-// js/digital-ui.js - Little Moon Farm: the window of a drive rack
+// js/digital-ui.js - Little Moon Farm: the window of the devices in a data network
 import { gm } from './state.js';
 import { $, mini, rectDist, setHTML } from './core.js';
 import { ITEMN, bagCap, bagCells, ic, overlaps } from './data.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
-import { P } from './sim.js';
-import { HINT, boxGrid, cap, handBar, hud, isOn, no, panel, putBack, say, showHand, slotAt, tidy } from './ui.js';
-import { BAYS, blankDrive, capOn, drive, driveUse, drivesIn, ejectDrive, fill, insertDrive, isBlank, isDrive, isMedia, isRack, moveDrive, rackUse, token, usedOn } from './digital.js';
+import { P, addTask } from './sim.js';
+import { obj } from './world.js';
+import { dataDemand, linksOf, netOf, offWhy, online, otherEnd, relinkData } from './datanet.js';
+import { bagFits, boxGrid, cap, give, handBar, hud, isOn, no, panel, putBack, say, showHand, slotAt, tidy } from './ui.js';
+import { BAYS, blankDrive, capOn, drive, driveUse, drivesIn, ejectDrive, fill, insertDrive, isBlank, isData, isDrive, isMedia, isRack, moveDrive, rackUse, token, usedOn } from './digital.js';
 
-export const currentRack = () => gm.S.objs.find(o => o.id === gm.rackId && isRack(o));
-export const rackNear = () => { const o = currentRack(); return !!o && rectDist(o, P.x, P.y) <= 22; };
-export function openRack(o) { if (isOn('digital')) panel(null); gm.rackId = o.id; gm.bayPick = null; panel('digital'); }
+export const currentDevice = () => gm.S.objs.find(o => o.id === gm.devId && isData(o));
+export const deviceNear = () => { const o = currentDevice(); return !!o && rectDist(o, P.x, P.y) <= 22; };
+export function openDevice(o) { if (isOn('digital')) panel(null); gm.devId = o.id; gm.bayPick = null; panel('digital'); }
+const currentRack = () => { const o = currentDevice(); return isRack(o) ? o : null; };
+
+// ---------- how a device is doing ----------
+const called = o => `${ITEMN[o.k]} #${o.id}`, count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+// a few words, for the first line of the window and the menu of the device
+export function devState(o) {
+  const why = offWhy(o), c = netOf(o);
+  if (why) return { on: false, t: why };
+  if (!c.racks.length) return { on: true, t: 'Online. Connect a drive rack' };
+  if (!c.bays.length) return { on: true, t: 'Online. Insert a drive' };
+  return { on: true, t: gm.pace < .995 ? 'Low power' : c.free < 1 ? 'Online. Storage full' : 'Online' };
+}
+export const devRows = o => [['Status', devState(o).t]];
+export const devTip = o => `${ITEMN[o.k]}, ${isRack(o) ? `${rackUse(o).n} of ${BAYS} bays used` : devState(o).t.toLowerCase()}`;
+// what the whole network holds; how much is on it is only known while it works
+const totals = c => !c.cap ? '' : online(c) ? `${fill(c.used, c.cap)} items` : `${c.cap.toLocaleString('en-US')} capacity unavailable`;
+
+function connections(o) {
+  const id = 'g' + o.id, l = linksOf(id), power = o.k === 'dctrl' && !gm.LINK.has(id);
+  return cap(`Connections ${l.length}`, gm.S.bag.dcable ? 'dlink' : '', 'Add')
+    + (power ? `<div class="item">${ic('cable')}<div>Base power<small>${gm.S.bag.cable ? 'Not connected yet. This takes one ordinary cable.' : 'Not connected yet. Bring an ordinary cable.'}</small></div><button data-x="dplug" ${gm.S.bag.cable ? '' : 'disabled'}>Plug in</button></div>` : '')
+    + (l.map(w => { const q = obj(otherEnd(w, id)); return `<div class="item">${ic(q.k)}<div>${called(q)}</div><button data-x="dcut:${w.join(':')}">Disconnect</button></div>`; }).join('')
+      || `<p class="note">${gm.S.bag.dcable ? 'Press Add, then the device to connect.' : 'Bring data cables to connect it to other devices.'}</p>`);
+}
 
 // the drives in the backpack that could go into a bay
 const choices = () => [...drivesIn(gm.S.bag), ...Object.keys(gm.S.bag).filter(k => isBlank(k) && gm.S.bag[k] > 0)];
@@ -28,17 +54,42 @@ function bay(o, i) {
     + (l.length ? `<div class="bpick">${l.map(k => `<button data-x="ins:${i}:${k}">${ic(k)}<span>${label(k)}</span></button>`).join('')}</div>` : '');
 }
 
-export function rackPanel() {
-  const o = currentRack();
+const ctrlPanel = (o, c) => {
+  const n = k => c.objs.filter(q => q.k === k).length, kw = dataDemand().by.get('g' + o.id) || 0, on = online(c) ? kw * gm.pace : 0;
+  setHTML($('diginfo'), `<p>${[count(n('drack'), 'rack'), count(c.bays.length, 'drive')].join(' · ')}</p><p>${on.toFixed(1)} / ${kw.toFixed(1)} kW</p>`);
+};
+
+export function devPanel() {
+  const o = currentDevice();
   if (!o) return;
+  const c = netOf(o), s = devState(o), t = totals(c);
+  setHTML($('digtitle'), called(o));
+  setHTML($('digstat'), `<b class="${s.on ? '' : 'off'}">${s.t}</b>${t ? ` · ${t}` : ''}`);
+  setHTML($('digconn'), connections(o));
+  if (isRack(o)) rackPanel(o); else ctrlPanel(o, c);
+}
+
+function rackPanel(o) {
   const u = rackUse(o);
-  setHTML($('digtitle'), `Drive rack #${o.id}`);
   setHTML($('diginfo'), `<p class="note">${u.n}/${BAYS} bays${u.n ? ` · ${fill(u.used, u.cap)} items` : ''}</p><div class="bays">${o.bays.map((_, i) => bay(o, i)).join('')}</div>`
     + `${cap(`Backpack ${bagCells()}/${bagCap()}`)}${boxGrid('bag')}${handBar(gm.touchy ? 'Tap a drive and then an empty bay, or press Insert.' : 'Drag a drive to a bay, or Shift-click it.')}`);
 }
 
+// the buttons that belong to every device
+function linkCmd(a, v) {
+  const o = currentDevice(), id = o && 'g' + o.id;
+  if (!deviceNear()) { panel(null); no('Cannot reach that device'); return; }
+  if (a === 'dlink') { panel(null); gm.wire = { a: id, data: 1 }; sfx('tap'); hud(); return; }
+  if (a === 'dplug') { addTask({ k: 'wire', a: id, b: 'base', i: id + 'base' }); return; }
+  if (!bagFits({ dcable: 1 })) { say('No room in your backpack for the data cable'); return; }
+  const w = gm.S.dataLinks.find(l => l.join(':') === v);
+  if (!w) return;
+  gm.S.dataLinks = gm.S.dataLinks.filter(l => l !== w);
+  give('dcable', 1); relinkData(); sfx('switch'); save(); hud();
+}
+
 const done = (why, sound) => { if (why) say(why); else { sfx(sound); save(); hud(); } return !why; };
-function reach() { if (rackNear()) return currentRack(); panel(null); no('Cannot reach that device'); return null; }
+function reach() { if (deviceNear()) return currentRack(); panel(null); no('Cannot reach that device'); return null; }
 
 function insert(i, k) { const o = reach(); if (!o) return; gm.bayPick = null; gm.hand = null; done(insertDrive(o, i, k), 'drop'); }
 // at: the slot it was dragged to
@@ -67,9 +118,12 @@ export function sendToRack(x, y) {
   if (i < 0) say('All four bays are occupied'); else insert(i, s.k);
 }
 
+const CMDS = ['bay', 'bayx', 'ins', 'eject', 'blank', 'dlink', 'dplug', 'dcut'];
+export const isDevCmd = a => CMDS.includes(a);
 // buttons: bay:<bay> opens or closes the list, ins:<bay>:<item>, eject:<bay>:<number>, blank
-export function rackCmd(v) {
+export function devCmd(v) {
   const [a, n, k] = v.split(':'), i = +n;
+  if (a === 'dlink' || a === 'dplug' || a === 'dcut') { linkCmd(a, v.slice(5)); return; }
   if (a === 'bay') { if (gm.hand && isMedia(gm.hand.k)) { dropOnBay(i); return; } gm.bayPick = gm.bayPick === i ? null : i; sfx('tap'); hud(); }
   else if (a === 'bayx') { gm.bayPick = null; sfx('tap'); hud(); }
   else if (a === 'ins') insert(i, k);

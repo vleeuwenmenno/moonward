@@ -3,12 +3,12 @@ import { gm } from './state.js';
 import { $, cv, hit, over } from './core.js';
 import { BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PNODE, SIZE, beds, fitN, isRoom, up } from './data.js';
 import { sfx } from './audio.js';
-import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PLOT, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, rebuild, regrid, relayout, rmAt, rmRect, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, rocketDown, tanks, stretch, rigPatch } from './world.js';
+import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PLOT, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, rebuild, regrid, relayout, rmAt, rmRect, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, rocketDown, tanks, stretch, rigPatch, topOf } from './world.js';
 import { save } from './save.js';
 import { node, nodesIn } from './terrain.js';
 import { CAT, P, V, addTask, pod, puff, rectOf, rigText } from './sim.js';
 import { padSeen, skyY } from './render.js';
-import { flags, float, give, hideCtx, hud, no, pinned, placeCtx, say } from './ui.js';
+import { bagFits, flags, float, give, hideCtx, hud, no, pinned, placeCtx, say } from './ui.js';
 import { devPlaced } from './dev.js';
 
 
@@ -42,9 +42,12 @@ export function placeWall(k){if(!inBase()){no('Go inside the base first');return
 const m={id:gm.S.nid++,k,at};gm.S.wall.push(m);gm.S.bag[k]--;startMove('w'+m.id);if(!gm.arr)return;gm.arrD.fresh=k;look2(item(gm.arrD.id),gm.arrD.id);}
 
 import { isChest } from './chests.js';
-import { isRack } from './digital.js';
+import { isData, passive } from './digital.js';
+import { linkWhy, linksOf, netOf, relinkData } from './datanet.js';
 import { beltItem, dragPiece, isPiece, newPiece, pieceOK, smartAt, tierOf, turnPiece } from './belts.js';
 import { isXKey,isXMach } from './machines.js';
+// the steps a ghost moves in
+const gridOf=k=>k==='pad'?8:4;
 // set up at once, with no ghost to position
 export const noGhost=k=>INST.includes(k)&&k!=='pad'||['rover','cat','lights'].includes(k);
 // what a pipe can be fixed to
@@ -64,7 +67,7 @@ if(k==='miner'){const f=findOre(P.x,P.y,n=>n.k==='ice'&&fitsOut({k,x:n.x,y:n.y-4
 if(k==='orerig'){const f=findOre(P.x,P.y,n=>n.a&&RIGORE.includes(n.k),3);if(f){x=f.x;y=f.y;for(let i=0;i<60;i++){const a=i*.8,d=22+i*1.2,u=Math.round((f.x+Math.cos(a)*d)/4)*4,v=Math.round((f.y+Math.sin(a)*d)/4)*4;if(fitsOut({k,x:u,y:v,w,h})){x=u;y=v;break;}}}}
 if(isXKey(k)||more){if(!inBase()){no(`Go inside your base to place a ${more?'water tank':'machine'}`);return;}x=Math.round((P.x+16)/4)*4;y=Math.round((P.y-4)/4)*4;}
 if(isChest({k})){if(!inBase()){no('Go inside your base to place a chest');return;}x=Math.round((P.x+8)/4)*4;y=Math.round((P.y-8)/4)*4;}
-if(isRack({k})){if(!inBase()){no('Go inside your base to place a drive rack');return;}x=Math.round((P.x+8)/4)*4;y=Math.round((P.y-8)/4)*4;}
+if(isData({k})){if(!inBase()){no('Go inside your base to place this');return;}const s=gridOf(k),on=v=>Math.round(v/s)*s;x=on(P.x+8);y=on(P.y-8);for(let i=0;i<160;i++){const a=i*.8,d=16+i*.6,u=on(P.x+Math.cos(a)*d-w/2),v=on(P.y+Math.sin(a)*d-h/2);if(fitsOut({k,x:u,y:v,w,h})){x=u;y=v;break;}}}
 if(k==='beacon'&&inRoom(P.x,P.y)){x=Math.round((P.x+10)/4)*4;y=Math.round((P.y-4)/4)*4;}
 gm.NEW={k,x,y,w,h,e:0,dust:0};startMove('new');gm.arrD.ok=valid('new');gm.camX=x+w/2-gm.VW/2;gm.camY=y+h/2-gm.VH/2;placeCtx('new');}
 
@@ -73,11 +76,14 @@ export function placeAt(k,x,y){const cam=[gm.camX,gm.camY];startPlace(k);if(!gm.
 // the pointer that brought the icon here now drags its ghost, until release
 export function holdGhost(e){const [x,y]=pos(e);gm.arrD.drag=true;gm.arrD.sx=(x-gm.camX)/gm.VW;gm.arrD.sy=(y-gm.camY)/gm.VH;$('ctx').style.display='none';if(e.pointerType==='touch')pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId);}catch(z){}}
 
-export function startMove(id){const r=item(id);if(!r)return;if(gm.arr&&id!=='new')endMove(false);gm.lay=null;if(id==='lock'&&(P.lock||inLock(P.x,P.y))){no('Step out of the airlock first');return;}if(id==='pad'&&padBusy()){no(padBusy());return;}gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','sorter','digital','dev'])if(p!=='dev'||!pinned())$(p).classList.remove('on');gm.arr=true;if(r.k==='orerig')rigPatch(r);gm.arrD={patch:r.a,at:mountOf(id)&&mountOf(id).at,id,x:r.x,y:r.y,ok:true,drag:false,ox:0,oy:0};cv.style.cursor='grab';
+export function startMove(id){const r=item(id);if(!r)return;if(gm.arr&&id!=='new')endMove(false);gm.lay=null;if(id==='lock'&&(P.lock||inLock(P.x,P.y))){no('Step out of the airlock first');return;}if(id==='pad'&&padBusy()){no(padBusy());return;}gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','sorter','digital','dev'])if(p!=='dev'||!pinned())$(p).classList.remove('on');gm.arr=true;if(r.k==='orerig')rigPatch(r);gm.arrD={patch:r.a,at:mountOf(id)&&mountOf(id).at,id,x:r.x,y:r.y,ok:true,drag:false,ox:0,oy:0};if(isData(r))relinkData();cv.style.cursor='grab';
 $('ctx').innerHTML='<button class="nope" data-mv="0" aria-label="Cancel move">✕</button>'+(id==='new'&&isPiece(gm.NEW.k)?'<button data-mv="turn" aria-label="Turn it">↻</button>':'')+'<button class="yes" data-mv="1" aria-label="Confirm move">✓</button>';placeCtx(id);sfx('tap');hud();}
 
 export function endMove(keep){const d=gm.arrD,at=d&&d.dev&&{...item(d.id)};finishMove(keep);if(at&&gm.arrD!==d)devPlaced(d,keep,at);}
 function finishMove(keep){if(!gm.arr)return;const d=gm.arrD,r=item(d.id);if(keep&&!d.ok){sfx('no');float('No room there',r.x+r.w/2,r.y);return;}
+// the data cables that do not reach the new spot come along in the backpack; without room for them the ghost stays
+const tight=keep&&isData(obj(d.id))?linksOf(d.id).filter(w=>cableLen(w[0],w[1])>CABLE):[];
+if(keep&&isData(obj(d.id))&&!bagFits({dcable:tight.length,cable:gm.S.wires.filter(w=>w.includes(d.id)&&cableLen(w[0],w[1])>CABLE).length})){no('Make room in your backpack for the cables first');return;}
 if(r.k==='orerig'&&d.id!=='new'&&(!keep||r.x===d.x&&r.y===d.y)){r.a=d.patch;r.at=d.x+','+d.y;} // back where it was: the same patch, also when another one is closer by now
 gm.arr=false;gm.arrD=null;cv.style.cursor='pointer';hideCtx();
 {const m=mountOf(d.id);if(m){gm.panned=false;if(!keep){if(d.fresh){gm.S.wall=gm.S.wall.filter(a=>a!==m);gm.S.bag[m.k]=(gm.S.bag[m.k]||0)+1;}else m.at=d.at;sfx('tap');}else{sfx('drop');puff(r.x+r.w/2,r.y+r.h,'#d9b48c',7);}relayout();save();hud();return;}}
@@ -86,14 +92,14 @@ if(d.door){gm.panned=false;if(!keep){gm.S.lockOff=1;gm.S.bag.door=(gm.S.bag.door
 if(d.id==='new'){const n=gm.NEW;gm.NEW=null;rebuild();if(keep)addTask({k:'build',kind:n.k,x:n.x,y:n.y,w:n.w,h:n.h,dir:n.dir,i:n.x+','+n.y});hud();return;}
 if(d.id==='lock'){if(keep&&d.cand)gm.S.lock=d.cand;}
 else if(!keep){r.x=d.x;r.y=d.y;if(obj(d.id))regrid(()=>{});}
-else if(obj(d.id)){const n=gm.S.wires.length;regrid(()=>{gm.S.wires=gm.S.wires.filter(w=>!w.includes(d.id)||(!indoorB(obj(d.id))&&cableLen(w[0],w[1])<=CABLE));});give('cable',n-gm.S.wires.length);if(gm.S.wires.length<n)float('A cable was too short and came loose',r.x+r.w/2,r.y-6,'#ffc2b0');}
+else if(obj(d.id)){const n=gm.S.wires.length;regrid(()=>{gm.S.wires=gm.S.wires.filter(w=>!w.includes(d.id)||(!indoorB(obj(d.id))&&cableLen(w[0],w[1])<=CABLE));});give('cable',n-gm.S.wires.length);if(gm.S.wires.length<n)float('A cable was too short and came loose',r.x+r.w/2,r.y-6,'#ffc2b0');if(tight.length){gm.S.dataLinks=gm.S.dataLinks.filter(w=>!tight.includes(w));give('dcable',tight.length);float('A data cable was too short and came loose',r.x+r.w/2,r.y-14,'#d8ccff');}}
 else gm.S.pos[d.id]=[r.x,r.y];
 if(keep){sfx('drop');puff(r.x+r.w/2,r.y+r.h,'#d9b48c',7);}else sfx('tap');relayout();save();hud();}
 
 export function turnNew(){if(gm.arr&&gm.arrD.id==='new'&&isPiece(gm.NEW.k)){sfx(turnPiece(gm.NEW)?'switch':'no');hud();}}
 
 export function dragItem(x,y){if(gm.arrD.id==='new'&&isPiece(gm.NEW.k)){gm.arrD.ok=dragPiece(gm.NEW,x,y);return;}const m=mountOf(gm.arrD.id);if(m){const c=nearWall(x,y);if(!c||c.join()===m.at.join())return;m.at=c;gm.arrD.ok=mountOK(m.k,c,m.id);return;}if(gm.arrD.id==='lock'){const c=nearWall(x,y);if(!c||(gm.arrD.cand&&c.join()===gm.arrD.cand.join()))return;gm.arrD.cand=c;gm.arrD.ok=c.join()===gm.S.lock.join()||fitsLock(c);gm.LK=geo(c);return;}
-const r=item(gm.arrD.id),mn=(gm.arrD.id==='new'?gm.NEW:r).k==='miner'?nearIce(x,y):null,rm=gm.arrD.id==='new'&&isRoom(gm.NEW.k),st=r===PADZ||r.k==='pad'?8:4;let nx=rm?BX+gxOf(x)*T:Math.round((x-gm.arrD.ox)/st)*st,ny=rm?BY+gyOf(y)*T:Math.round((y-gm.arrD.oy)/st)*st;if(mn){nx=mn.x;ny=mn.y-4;}if(nx===r.x&&ny===r.y)return;r.x=nx;r.y=ny;gm.arrD.ok=(gm.arrD.id!=='new'&&nx===gm.arrD.x&&ny===gm.arrD.y)||valid(gm.arrD.id);if(obj(gm.arrD.id))stretch();}
+const r=item(gm.arrD.id),mn=(gm.arrD.id==='new'?gm.NEW:r).k==='miner'?nearIce(x,y):null,rm=gm.arrD.id==='new'&&isRoom(gm.NEW.k),st=r===PADZ?8:gridOf(r.k);let nx=rm?BX+gxOf(x)*T:Math.round((x-gm.arrD.ox)/st)*st,ny=rm?BY+gyOf(y)*T:Math.round((y-gm.arrD.oy)/st)*st;if(mn){nx=mn.x;ny=mn.y-4;}if(nx===r.x&&ny===r.y)return;r.x=nx;r.y=ny;gm.arrD.ok=(gm.arrD.id!=='new'&&nx===gm.arrD.x&&ny===gm.arrD.y)||valid(gm.arrD.id);if(obj(gm.arrD.id))stretch();}
 
 export function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*gm.VW+gm.camX,(e.clientY-r.top)/r.height*gm.VH+gm.camY];}
 
@@ -146,27 +152,32 @@ export function layMove(x,y){const l=gm.lay,g2=l.drag;if(!g2)return;const k=tile
 // a mouse builds on release when all is well; a plan that does not fit stays, to be changed
 export function layUp(run){const l=gm.lay;l.drag=null;const ok=run&&layPlan()?.ok;if(ok)layRun();if(l.once){l.once=l.del=false;if(!ok)l.a=l.b=null;}hud();}
 
-export function pick(x,y){if(!gm.S.stepped)return null;{const k=tileKey(x,y);if(smartAt(k))return{k:'sorter',i:k};}{const c=gm.S.salv.find(c=>hit({...c,y:c.y-3,h:c.h+3},x,y,1));if(c)return{k:'salv',o:c,i:c.id};}{const o=gm.S.objs.find(o=>isXMach(o)&&hit({x:o.x,y:o.y-7,w:o.w,h:o.h+7},x,y,2));if(o)return{k:'xmach',o,i:o.id};}const box=gm.S.objs.find(o=>isChest(o)&&hit({...o,y:o.y-3,h:o.h+3},x,y,1));if(box)return {k:'chest',i:box.id,o:box};{const o=gm.S.objs.find(o=>isRack(o)&&hit({...o,y:o.y-5,h:o.h+5},x,y,1));if(o)return{k:'rack',i:o.id,o};}{const o=pod();if(o&&hit({x:o.x,y:o.y-12,w:48,h:32},x,y,1))return{k:'ent',i:'pod'};if(landerHere()&&hit({x:93,y:90,w:30,h:102},x,y,1))return{k:'ent',i:'ship'};}{const o=gm.S.objs.find(o=>isRig(o.k)&&hit({x:o.x,y:o.y-8,w:o.w,h:o.h+8},x,y,1));if(o)return{k:'rig',o,i:o.id};}{const o=gm.S.objs.find(o=>o.k==='wtank'&&hit({x:o.x,y:o.y-6,w:o.w,h:o.h+6},x,y,1));if(o)return{k:'tank',o,i:'g'+o.id};}for(const [m,k] of [['o2gen','atmo'],['wtank','tank']])if(owned(m)&&hit({x:ITEMS[m].x,y:ITEMS[m].y-6,w:ITEMS[m].w,h:ITEMS[m].h+6},x,y,1))return{k,m,i:m};for(const m in MACH)if(owned(m)&&hit({x:ITEMS[m].x,y:ITEMS[m].y-8,w:ITEMS[m].w,h:ITEMS[m].h+8},x,y,1))return{k:'mach',m,i:m};for(const m of gm.S.wall)if(m.k==='wterm'&&hit(wallRect(m.k,m.at),x,y,1))return{k:'term',i:m.id};if(!gm.S.lockOff&&up('cargo')&&hit(hopRect(),x,y))return{k:'hop'};if(up('lab')&&hit({x:LAB.x,y:LAB.y-5,w:20,h:19},x,y,1))return{k:'lab'};if(up('pad')&&hit({x:BTN.x,y:BTN.y-7,w:8,h:15},x,y,3))return{k:'btn'};if(owned('term')&&hit({x:TERM.x,y:TERM.y-8,w:14,h:22},x,y,1))return{k:'term'};if(gm.S.crate&&hit(CRATE,x,y,4))return{k:'crate'};if(up('printer')&&hit({x:PRINT.x,y:PRINT.y-5,w:20,h:20},x,y))return{k:'print'};{const n=oreAt(x,y);if(n)return{k:'ore',i:n.id};}if(up('cat')&&Math.hypot(x-CAT.x,y-CAT.y+4)<9)return{k:'cat'};for(let i=0;i<beds();i++)if(owned('p'+i)&&hit(PLOT(i),x,y,1))return{k:'plot',i};if(owned('bike')&&(hit(BIKE,x,y,2)||hit({x:BIKE.x,y:BIKE.y-4,w:16,h:8},x,y)))return{k:'bike'};if(owned('melt')&&hit(MELT,x,y))return{k:'melt'};const so=objAt(x,y);if(so&&so.k==='solar')return{k:'solar',i:so.id};for(let i=0;i<3;i++)if(gm.S.wreck[i]&&hit(WRECK[i],x,y,2))return{k:'wreck',i};for(let i=0;i<beds();i++)if(owned('p'+i)&&hit(PLOT(i),x,y,4))return{k:'plot',i};if(owned('melt')&&hit(MELT,x,y,3))return{k:'melt'};if(up('pad')&&onRocket(x,y))return gm.S.rocket==='pad'&&gm.RK.s==='idle'?{k:'ent',i:'ship'}:{k:'pad'};if(up('pad')&&hit(PADR,x,y,4))return{k:'pad'};return null;}
+// the device of the data network at this point
+const dataAt=(x,y,p)=>gm.S.objs.find(o=>isData(o)&&hit({...o,y:o.y-topOf(o),h:o.h+topOf(o)},x,y,p));
+
+export function pick(x,y){if(!gm.S.stepped)return null;{const k=tileKey(x,y);if(smartAt(k))return{k:'sorter',i:k};}{const c=gm.S.salv.find(c=>hit({...c,y:c.y-3,h:c.h+3},x,y,1));if(c)return{k:'salv',o:c,i:c.id};}{const o=gm.S.objs.find(o=>isXMach(o)&&hit({x:o.x,y:o.y-7,w:o.w,h:o.h+7},x,y,2));if(o)return{k:'xmach',o,i:o.id};}const box=gm.S.objs.find(o=>isChest(o)&&hit({...o,y:o.y-3,h:o.h+3},x,y,1));if(box)return {k:'chest',i:box.id,o:box};{const o=dataAt(x,y,1);if(o)return{k:'data',i:o.id,o};}{const o=pod();if(o&&hit({x:o.x,y:o.y-12,w:48,h:32},x,y,1))return{k:'ent',i:'pod'};if(landerHere()&&hit({x:93,y:90,w:30,h:102},x,y,1))return{k:'ent',i:'ship'};}{const o=gm.S.objs.find(o=>isRig(o.k)&&hit({x:o.x,y:o.y-8,w:o.w,h:o.h+8},x,y,1));if(o)return{k:'rig',o,i:o.id};}{const o=gm.S.objs.find(o=>o.k==='wtank'&&hit({x:o.x,y:o.y-6,w:o.w,h:o.h+6},x,y,1));if(o)return{k:'tank',o,i:'g'+o.id};}for(const [m,k] of [['o2gen','atmo'],['wtank','tank']])if(owned(m)&&hit({x:ITEMS[m].x,y:ITEMS[m].y-6,w:ITEMS[m].w,h:ITEMS[m].h+6},x,y,1))return{k,m,i:m};for(const m in MACH)if(owned(m)&&hit({x:ITEMS[m].x,y:ITEMS[m].y-8,w:ITEMS[m].w,h:ITEMS[m].h+8},x,y,1))return{k:'mach',m,i:m};for(const m of gm.S.wall)if(m.k==='wterm'&&hit(wallRect(m.k,m.at),x,y,1))return{k:'term',i:m.id};if(!gm.S.lockOff&&up('cargo')&&hit(hopRect(),x,y))return{k:'hop'};if(up('lab')&&hit({x:LAB.x,y:LAB.y-5,w:20,h:19},x,y,1))return{k:'lab'};if(up('pad')&&hit({x:BTN.x,y:BTN.y-7,w:8,h:15},x,y,3))return{k:'btn'};if(owned('term')&&hit({x:TERM.x,y:TERM.y-8,w:14,h:22},x,y,1))return{k:'term'};if(gm.S.crate&&hit(CRATE,x,y,4))return{k:'crate'};if(up('printer')&&hit({x:PRINT.x,y:PRINT.y-5,w:20,h:20},x,y))return{k:'print'};{const n=oreAt(x,y);if(n)return{k:'ore',i:n.id};}if(up('cat')&&Math.hypot(x-CAT.x,y-CAT.y+4)<9)return{k:'cat'};for(let i=0;i<beds();i++)if(owned('p'+i)&&hit(PLOT(i),x,y,1))return{k:'plot',i};if(owned('bike')&&(hit(BIKE,x,y,2)||hit({x:BIKE.x,y:BIKE.y-4,w:16,h:8},x,y)))return{k:'bike'};if(owned('melt')&&hit(MELT,x,y))return{k:'melt'};const so=objAt(x,y);if(so&&so.k==='solar')return{k:'solar',i:so.id};for(let i=0;i<3;i++)if(gm.S.wreck[i]&&hit(WRECK[i],x,y,2))return{k:'wreck',i};for(let i=0;i<beds();i++)if(owned('p'+i)&&hit(PLOT(i),x,y,4))return{k:'plot',i};if(owned('melt')&&hit(MELT,x,y,3))return{k:'melt'};if(up('pad')&&onRocket(x,y))return gm.S.rocket==='pad'&&gm.RK.s==='idle'?{k:'ent',i:'ship'}:{k:'pad'};if(up('pad')&&hit(PADR,x,y,4))return{k:'pad'};return null;}
 
 export const pts=new Map(),spread=()=>{const [a,b]=[...pts.values()];return Math.max(10,Math.hypot(a[0]-b[0],a[1]-b[1]));};
 
 // cables and pipes stay in hand until the last one is used or the player is done
 const linkJobs=k=>[P.cur,...P.queue].filter(t=>t&&t.k===k);
-export const linksLeft=()=>gm.wire.pipe?(gm.S.bag.pipe||0)-linkJobs('pipe').length:(gm.S.bag.cable||0)-linkJobs('wire').length;
+export const linksLeft=()=>gm.wire.data?(gm.S.bag.dcable||0)-linkJobs('dwire').length:gm.wire.pipe?(gm.S.bag.pipe||0)-linkJobs('pipe').length:(gm.S.bag.cable||0)-linkJobs('wire').length;
 
-export const linkAt=(x,y)=>gm.wire.pipe?pipeNodes().find(k=>hit(item(k),x,y,2))||pipeNodes().find(k=>hit(item(k),x,y,5)):nodeAt(x,y);
+export const linkAt=(x,y)=>gm.wire.data?(o=>o?'g'+o.id:null)(dataAt(x,y,4)):gm.wire.pipe?pipeNodes().find(k=>hit(item(k),x,y,2))||pipeNodes().find(k=>hit(item(k),x,y,5)):nodeAt(x,y);
 
 export function putAway(){gm.wire=null;gm.lay=null;sfx('tap');hud();}
 
-function connect(x,y){const w=gm.wire,n=linkAt(x,y),a=w.a,k=w.pipe?'pipe':'wire',tank=i=>tanks().includes(i),bad=s=>{float(s,x,y,'#ffc2b0');sfx('no');};
+function connect(x,y){const w=gm.wire,n=linkAt(x,y),a=w.a,k=w.data?'dwire':w.pipe?'pipe':'wire',tank=i=>tanks().includes(i),bad=s=>{float(s,x,y,'#ffc2b0');sfx('no');};
+if(!n&&(w.data?objAt(x,y):!w.pipe&&passive(objAt(x,y)))){bad(w.data?'Choose a data device':'This takes a data cable, not a power cable');return;}
 // open ground: walk there with the cable, after the connections that are still waiting
 if(!n){P.queue=P.queue.filter(t=>t.k!=='go');if(P.cur&&P.cur.k==='go'){P.cur=null;P.path=[];}addTask({k:'go',x,y});}
 else if(!a){w.a=n;sfx('tap');}
 else if(n===a){w.a=null;sfx('tap');}
-else if((w.pipe?gm.S.pipes:gm.S.wires).some(p=>p.includes(a)&&p.includes(n))||linkJobs(k).some(t=>[t.a,t.b].includes(a)&&[t.a,t.b].includes(n))){w.a=null;bad('Already connected');}
+else if((w.data?gm.S.dataLinks:w.pipe?gm.S.pipes:gm.S.wires).some(p=>p.includes(a)&&p.includes(n))||linkJobs(k).some(t=>[t.a,t.b].includes(a)&&[t.a,t.b].includes(n))){w.a=null;bad('Already connected');}
 else if(w.pipe&&!tank(a)&&!tank(n))bad('Run it through a water tank');
+else if(w.data&&linkWhy(a,n))bad(linkWhy(a,n));
 else if(!w.pipe&&cableLen(a,n)>CABLE)bad('Too far. Add a cable pole');
-else{addTask(w.pipe?{k,a,b:n,m:n,i:a+n}:{k,a,b:n,i:a+n});w.a=null;if(linksLeft()<1)gm.wire=null;}
+else{if(w.data){const p=netOf(obj(a)),q=netOf(obj(n));if(p!==q&&p.ctrls.length&&q.ctrls.length)float('Joining these networks will lock both controllers',x,y-10,'#ffc2b0');}addTask(w.pipe?{k,a,b:n,m:n,i:a+n}:{k,a,b:n,i:a+n});w.a=null;if(linksLeft()<1)gm.wire=null;}
 hud();}
 
 export function act(x,y){if(!gm.S.landed)return;if(!gm.S.stepped){if(!gm.stepT){gm.stepT=.01;sfx('door');}return;}if(gm.wire){connect(x,y);return;}

@@ -5,8 +5,12 @@
 import { gm } from './state.js';
 import { ALL, fitN } from './data.js';
 import { isChest } from './chests.js';
+import { CABLE } from './world.js';
+import { relinkData } from './datanet.js';
 
 export const TIERS={disk1:{n:'1K',cap:1024}},BAYS=4;
+// every device of the data network, with the power it takes. Only the controller has a place for an ordinary power cable
+export const DEV={dctrl:{kw:1},drack:{kw:.25}},isData=o=>!!o&&Object.hasOwn(DEV,o.k),passive=o=>isData(o)&&o.k!=='dctrl';
 const safe=n=>Number.isSafeInteger(n)&&n>0,plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 export const isBlank=k=>typeof k==='string'&&Object.hasOwn(TIERS,k);
 export const isDrive=k=>typeof k==='string'&&k.startsWith('disk@')&&/^[1-9]\d*$/.test(k.slice(5))&&safe(+k.slice(5));
@@ -26,15 +30,15 @@ export const rackUse=o=>{const l=o.bays.filter(Boolean).map(drive);return{n:l.le
 // ---------- moving drives by hand. Each checks first and then changes everything at once; the answer is '' or why not ----------
 export function insertDrive(o,i,k){const S=gm.S;if(!isRack(o)||!S.objs.includes(o))return 'Cannot reach that device';if(!isMedia(k))return 'Only drives go in a rack';
 if(!(S.bag[k]>0))return 'Bring a drive in your backpack';if(o.bays[i]!==null)return 'Bay changed, choose again';
-if(isDrive(k)){delete S.bag[k];o.bays[i]=driveId(k);return '';}
-const id=S.nextDrive;if(!safe(id+1))return 'There are no drive numbers left';S.bag[k]--;S.nextDrive=id+1;S.drives[id]={tier:k,items:{}};o.bays[i]=id;return '';}
+if(isDrive(k)){delete S.bag[k];o.bays[i]=driveId(k);relinkData();return '';}
+const id=S.nextDrive;if(!safe(id+1))return 'There are no drive numbers left';S.bag[k]--;S.nextDrive=id+1;S.drives[id]={tier:k,items:{}};o.bays[i]=id;relinkData();return '';}
 
 export function ejectDrive(o,i,id){const S=gm.S;if(!isRack(o)||!S.objs.includes(o))return 'Cannot reach that device';if(!id||o.bays[i]!==id)return 'Bay changed, choose again';
-if(fitN(token(id))<1)return 'Backpack full';o.bays[i]=null;S.bag[token(id)]=1;return '';}
+if(fitN(token(id))<1)return 'Backpack full';o.bays[i]=null;S.bag[token(id)]=1;relinkData();return '';}
 
 // to another bay of the same rack; a drive that is already there takes its place
 export function moveDrive(o,i,id,j){if(!isRack(o)||!gm.S.objs.includes(o))return 'Cannot reach that device';if(!id||o.bays[i]!==id||!(j in o.bays))return 'Bay changed, choose again';
-[o.bays[i],o.bays[j]]=[o.bays[j],id];return '';}
+[o.bays[i],o.bays[j]]=[o.bays[j],id];relinkData();return '';}
 
 // an empty drive in the backpack becomes an ordinary blank again. Its number is never used for another one
 export function blankDrive(k){const S=gm.S,r=isDrive(k)&&S.bag[k]>0?drive(driveId(k)):null;if(!r)return 'Bring a drive in your backpack';if(usedOn(r))return 'Empty the drive first';
@@ -60,11 +64,22 @@ const stray=()=>tell('A data drive was somewhere it cannot be, and was taken out
 const boxes=[S,S.sh,S.rv,...S.objs].flatMap(o=>Object.values(o||{})).filter(o=>plain(o)&&!homes.includes(o)&&o!==S.drives&&o!==S.sh);
 for(const o of boxes)for(const k in o)if(k.startsWith('disk@')){if(o[k])stray();delete o[k];}
 for(const t in S.bits)if(String(S.bits[t]?.k).startsWith('disk@')){stray();delete S.bits[t];}
-const lost=Object.keys(S.drives).filter(id=>!owner.has(+id));
-if(lost.length){const at=S.me&&Number.isFinite(S.me.x)&&Number.isFinite(S.me.y)?S.me:{x:108,y:198},x=Math.round(at.x)-7,y=Math.round(at.y)-5;let c=S.salv.find(c=>Math.hypot(c.x-x,c.y-y)<15&&plain(c.items));if(!c)S.salv.push(c={id:S.nid++,x,y,w:14,h:10,items:{}});
-for(const id of lost)c.items[token(id)]=1;tell(`${lost.length===1?`Drive #${lost[0]} was`:`${lost.length} drives were`} not in any rack, bag or chest. ${lost.length===1?'It is':'They are'} in a salvage crate at your feet.`);}
+const at=S.me&&Number.isFinite(S.me.x)&&Number.isFinite(S.me.y)?S.me:{x:108,y:198},x=Math.round(at.x)-7,y=Math.round(at.y)-5,crate=()=>{let c=S.salv.find(c=>Math.hypot(c.x-x,c.y-y)<15&&plain(c.items));if(!c)S.salv.push(c={id:S.nid++,x,y,w:14,h:10,items:{}});return c.items;};
+const lost=Object.keys(S.drives).filter(id=>!owner.has(+id));if(lost.length){for(const id of lost)crate()[token(id)]=1;tell(`${lost.length===1?`Drive #${lost[0]} was`:`${lost.length} drives were`} not in any rack, bag or chest. ${lost.length===1?'It is':'They are'} in a salvage crate at your feet.`);}
+// data cables: between two devices that exist and are close enough, and only once
+if(!Array.isArray(S.dataLinks)){if(S.dataLinks!==undefined)tell('The list of data cables could not be read.');S.dataLinks=[];}
+const dev=new Map(S.objs.filter(isData).map(o=>['g'+o.id,o])),seen=new Set(),all=S.dataLinks;S.dataLinks=[];
+for(const w of all){const [a,b]=Array.isArray(w)&&w.length===2?w:[],p=dev.get(a),q=dev.get(b),l=p&&q&&(p.id<q.id?[a,b]:[b,a]),far=l&&Math.hypot(p.x+p.w/2-q.x-q.w/2,p.y+p.h/2-q.y-q.h/2);if(!l||a===b||seen.has(l.join())||!(far<=CABLE))continue;seen.add(l.join());S.dataLinks.push(l);}
+const off=all.length-S.dataLinks.length;if(off){const o=crate();o.dcable=(o.dcable||0)+off;tell(`${off===1?'A data cable was':off+' data cables were'} not connected to anything and ${off===1?'is':'are'} in a salvage crate at your feet.`);}
 const next=Math.min(Number.MAX_SAFE_INTEGER,Object.keys(S.drives).reduce((a,k)=>Math.max(a,+k),0)+1);if(!safe(S.nextDrive)||S.nextDrive<next){S.nextDrive=next;tell('The numbering of the drives was wrong and is corrected.');}
 return notes;}
+
+// how far a device sticks out above its floor space
+export const riseOf=o=>({dctrl:6})[o.k]||5;
+// on: the network it belongs to works. The purple socket takes data cables, the yellow one on the controller power
+export function paintData(o,R,on,clock){if(isRack(o)){paintRack(o,R);return;}const {x,y,w,h}=o,lit=on?'#9df08a':'#ef6f5b';
+R(x+1,y+h-1,w,2,'#4b456366');R(x,y-6,w,h+6,'#332e46');R(x+1,y-5,w-2,h+3,'#5d5878');R(x+1,y-5,w-2,1,'#9a94b8');R(x+w-1,y+5,2,3,'#b48cff');
+if(o.k==='dctrl'){R(x-1,y+5,2,3,'#ffd27a');R(x+3,y-3,10,9,'#17132a');R(x+5,y-1,6,5,on?'#7a55c8':'#3a3154');R(x+6,y,4,3,on?'#d8ccff':'#5b5570');for(let i=0;i<4;i++)R(x+3+i*3,y+8,2,1,on&&Math.sin(clock*5+i*2)>-.2?'#b48cff':'#3a3154');R(x+3,y+11,7,1,'#46415e');R(x+12,y+11,2,1,lit);}}
 
 export function paintRack(o,R){const {x,y,w,h}=o;R(x+1,y+h-1,w,2,'#4b456366');R(x,y-5,w,h+5,'#332e46');R(x+1,y-4,w-2,h+2,'#5d5878');R(x+1,y-4,w-2,1,'#9a94b8');R(x+w-1,y+5,2,3,'#b48cff');
 for(let i=0;i<BAYS;i++){const v=y-2+i*4,r=o.bays&&o.bays[i]&&drive(o.bays[i]);R(x+2,v,w-4,3,'#17132a');if(r)R(x+3,v+1,6,1,'#c5cddb');R(x+w-5,v+1,2,1,r?usedOn(r)>=capOn(r)?'#ffb347':'#9df08a':'#4a4461');}}

@@ -1,9 +1,9 @@
 // js/render.js - Little Moon Farm: canvas drawing: world, base, buildings, rocket, sky and effects
 import { fillOf, hasRoom, supplyOf, tankCap } from './water.js';
 import { gm } from './state.js';
-import { $, D, W, clamp, cv, rnd } from './core.js';
+import { $, D, W, clamp, cv, hit, rnd } from './core.js';
 import { BELTS, podOff, wired, ALL, MCOL, PAL, PNODE, SPR, asObj, beds, busyWith, cache, capOf, daylight, hopCap, hopN, isRoom, live, mode, o2Can, spr, up, jobP } from './data.js';
-import { BIKE, BTN, BX, BY, CABLE, CENT, COT, CRATE, DIRS, DX, DY, FURNACE, GRINDER, ITEMS, LAB, MELT, NIGHT, O2GEN, PAD0, PADZ, PLOT, PRESS, padX, padY, PRINT, RUG, SHELF, T, TANK, TERM, WRECK, ahead, anchor, baseC, darkC, earthC, gxOf, gyOf, hill, inRoom, indoors, item, nightC, nodeUnder, rigNode, rigPatch, onFloor, owned, slab, tileKey, tileRect, wallAhead, wallPoint, wallRect, landerHere, rocketDown, tanks, cableLen, mid, nodeAt, obj, plugs, reach } from './world.js';
+import { BIKE, BTN, BX, BY, CABLE, CENT, COT, CRATE, DIRS, DX, DY, FURNACE, GRINDER, ITEMS, LAB, MELT, NIGHT, O2GEN, PAD0, PADZ, PLOT, PRESS, padX, padY, PRINT, RUG, SHELF, T, TANK, TERM, WRECK, ahead, anchor, baseC, darkC, earthC, gxOf, gyOf, hill, inRoom, indoors, item, nightC, nodeUnder, rigNode, rigPatch, onFloor, owned, slab, tileKey, tileRect, wallAhead, wallPoint, wallRect, landerHere, rocketDown, tanks, cableLen, mid, nodeAt, obj, plugs, reach, topOf } from './world.js';
 import { CAT, FLY, GRACE, P, V, beacons, burning, lift, leftOf, lowAir, nodeLeft, rectOf, riding, rocketBack, trouble, wilt } from './sim.js';
 import { CH, area, chunkAt, node, nodesIn, obsIn, paintChunk, stone } from './terrain.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
@@ -190,10 +190,11 @@ R(x+2,t+3,w-4,7,'#12172a');tiny(n,x+(w>>1)-Math.floor(tw(n)/2),t+4,c);
 const k=o.big?5:4,cw=o.big?3:2,a=x+((w-(k*(cw+1)-1))>>1),lit=Math.ceil((o.e||0)/capOf(o)*k-.01);for(let i=0;i<k;i++){const q=a+i*(cw+1);R(q,t+11,cw,h-15,i<lit?c:'#242a45');if(i<lit)R(q,t+11,1,h-15,'#ffffff55');}}
 
 import {isChest,paintChest} from './chests.js';
-import {isRack,paintRack} from './digital.js';
+import {isData,paintData} from './digital.js';
+import {hasLink,linksOf,moving,netOf,online} from './datanet.js';
 import {paintCrate} from './salvage.js';
 import {isXMach,paintXMachine} from './machines.js';
-export function drawObj(o){if(isChest(o)){paintChest(o,R);return;}if(isRack(o)){paintRack(o,R);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
+export function drawObj(o){if(isChest(o)){paintChest(o,R);return;}if(isData(o)){paintData(o,R,!!o.id&&online(netOf(o)),gm.clock);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
 if(o.k==='rtg'){const w=o.w,h=o.h+6,t=y-6;R(x+1,y+o.h-1,w,2,'#4b456366');for(let i=0;i<w;i+=4)R(x+i,t+1,2,h-3,'#6d6886');R(x+3,t-2,w-6,h,'#3a344f');R(x+3,t-2,w-6,2,'#c5bfd2');const p=Math.sin(gm.clock*2+x)>0;for(let j=t+2;j<t+h-4;j+=3)R(x+5,j,w-10,2,p?'#ffb347':'#e08a3a');R(x+w/2-1,t-4,2,2,on?'#8bd66f':'#ef6f5b');R(x+4,y+o.h-3,w-8,2,'#ffe08a');for(let i=x+5;i<x+w-5;i+=4)R(i,y+o.h-3,2,2,'#2d2a3d');return;}
 if(o.big&&o.k==='solar'){R(x+8,y+20,3,5,'#6d6886');R(x+29,y+20,3,5,'#6d6886');R(x,y,40,21,'#d5d8e5');R(x+1,y+1,38,19,'#28497f');for(let k=5;k<38;k+=6)R(x+k,y+1,1,19,'#6d9fcb');R(x+1,y+7,38,1,'#6d9fcb');R(x+1,y+13,38,1,'#6d9fcb');if(daylight()>.5&&(o.dust||0)<.5)R(x+3+(gm.clock*4+x|0)%33,y+2,2,4,'#cfeeff');for(let k=0;k<(o.dust||0)*170;k++)R(x+1+(k*37)%38,y+1+(k*53+(k/38|0)*5)%19,k%3?1:2,1,k%2?'#a9a1b8':'#c3bacd');R(x+19,y+21,2,2,on?'#8bd66f':'#ef6f5b');return;}
 if(o.k==='bat'){drawBat(o,on);return;}if(o.k==='shelter'){shelterDraw(o);return;}
@@ -211,20 +212,26 @@ export const dotPos=new WeakMap();
 
 export const dotSpeed=f=>clamp(3*Math.sqrt(Math.abs(f)*60),1.5,40);
 
-export function drawWires(){const dt=clamp(gm.clock-gm.dotT,0,.1);gm.dotT=gm.clock;for(const w of gm.S.wires){const [a,b]=w,f=gm.flowOf.get(w)||0;let p=dotPos.get(w)||0;if(f){p=(p+Math.sign(f)*dotSpeed(f)*dt+16)%16;dotPos.set(w,p);}drawWire(anchor(a,b),anchor(b,a),gm.loose.has(w)?'#ff7468':'#2b2640',f?p:null);}}
+export function drawWires(){const dt=clamp(gm.clock-gm.dotT,0,.1);gm.dotT=gm.clock;for(const w of gm.S.wires){const [a,b]=w,f=gm.flowOf.get(w)||0;let p=dotPos.get(w)||0;if(f){p=(p+Math.sign(f)*dotSpeed(f)*dt+16)%16;dotPos.set(w,p);}drawWire(anchor(a,b),anchor(b,a),gm.loose.has(w)?'#ff7468':'#2b2640',f?p:null);}
+for(const w of gm.S.dataLinks){const [a,b]=w.map(obj);if(a&&b)drawWire(socket(a),socket(b),cableLen(...w)>CABLE?'#ff7468':moving(a)||moving(b)?'#6a5a94':online(netOf(a))?'#b48cff':'#7a62b0');}}
+// where a data cable goes in
+const socket=o=>[o.x+o.w,o.y+6];
 
 // how far one cable goes from here: a soft area with a dotted edge. Around the base it follows the walls
-export function drawRange(at){const boxes=at==='base'?gm.S.rooms.map(([a,b])=>[BX+a*T+2,BY+b*T+2,BX+a*T+T-3,BY+b*T+T-3]):[(p=>[...p,...p])(mid(typeof at==='string'?obj(at):at))];
-g.fillStyle='#9df08a';g.globalAlpha=.09;g.beginPath();for(const [l,t,r,b] of boxes){g.moveTo(r+CABLE,b);g.arc(r,b,CABLE,0,Math.PI/2);g.arc(l,b,CABLE,Math.PI/2,Math.PI);g.arc(l,t,CABLE,Math.PI,Math.PI*1.5);g.arc(r,t,CABLE,Math.PI*1.5,Math.PI*2);g.closePath();}g.fill();g.globalAlpha=1;
-const gap=(x,y,[l,t,r,b])=>Math.hypot(x-clamp(x,l,r),y-clamp(y,t,b)),dot=(x,y,own)=>{if(!boxes.some(k=>k!==own&&gap(x,y,k)<CABLE-.5))R(x-1,y-1,2,2,'#9df08a');};
+export function drawRange(at,col='#9df08a'){const boxes=at==='base'?gm.S.rooms.map(([a,b])=>[BX+a*T+2,BY+b*T+2,BX+a*T+T-3,BY+b*T+T-3]):[(p=>[...p,...p])(mid(typeof at==='string'?obj(at):at))];
+g.fillStyle=col;g.globalAlpha=.09;g.beginPath();for(const [l,t,r,b] of boxes){g.moveTo(r+CABLE,b);g.arc(r,b,CABLE,0,Math.PI/2);g.arc(l,b,CABLE,Math.PI/2,Math.PI);g.arc(l,t,CABLE,Math.PI,Math.PI*1.5);g.arc(r,t,CABLE,Math.PI*1.5,Math.PI*2);g.closePath();}g.fill();g.globalAlpha=1;
+const gap=(x,y,[l,t,r,b])=>Math.hypot(x-clamp(x,l,r),y-clamp(y,t,b)),dot=(x,y,own)=>{if(!boxes.some(k=>k!==own&&gap(x,y,k)<CABLE-.5))R(x-1,y-1,2,2,col);};
 for(const k of boxes){const [l,t,r,b]=k;for(let x=l;x<r;x+=7){dot(x,t-CABLE,k);dot(x,b+CABLE,k);}for(let y=t;y<b;y+=7){dot(l-CABLE,y,k);dot(r+CABLE,y,k);}for(let i=0;i<80;i++){const a=i/80*Math.PI*2,c=Math.cos(a),s=Math.sin(a);dot((c>0?r:l)+c*CABLE,(s>0?b:t)+s*CABLE,k);}}}
 
 // the ores an ore rig works, while it is being placed or its menu is open
 function patchMarks(o){const a=rigPatch(o);if(!a)return;const x=o.x+8,y=o.y+8;for(const i of a.ids){const n=node(i);if(n.dead)continue;const c=MCOL[a.k][1],l=Math.hypot(n.x+8-x,n.y+6-y);outline(n,c);for(let d=14;d<l-10;d+=6)R(x+(n.x+8-x)*d/l,y+(n.y+6-y)*d/l,1,1,c);}}
-export function arrange(){layGhost();{const o=gm.arr?gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id):gm.menuId&&obj(gm.menuId);if(o&&o.k==='orerig')patchMarks(o);}if(gm.wire&&gm.wire.pipe){for(const k of [...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks()])outline(item(k),gm.wire.a===k?'#9df08a':'#8fdcf2');}else if(gm.wire){const a=gm.wire.a,at=a||gm.ptr&&nodeAt(...gm.ptr);if(at)drawRange(at);const near=a&&a!=='base'?new Set(reach(obj(a),a).map(n=>n[0])):null,can=o=>near?near.has('g'+o.id):a!=='base'||cableLen('base','g'+o.id)<=CABLE;for(const o of gm.S.objs)if(plugs(o))outline(o,a==='g'+o.id?'#fff':!a?'#ffe3ab':can(o)?'#9df08a':'#8a4a56');if(near&&near.has('base')){const q=wallPoint(...mid(obj(a)));R(q[0]-2,q[1]-2,4,4,'#9df08a');}if(gm.wire.a&&gm.ptr){const p=gm.wire.a==='base'?wallPoint(...gm.ptr):anchor(gm.wire.a,'base');drawWire(p,gm.ptr,Math.hypot(p[0]-gm.ptr[0],p[1]-gm.ptr[1])>CABLE?'#ff7468':'#9df08a');}}
+export function arrange(){layGhost();{const o=gm.arr?gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id):gm.menuId&&obj(gm.menuId);if(o&&o.k==='orerig')patchMarks(o);}if(gm.wire&&gm.wire.pipe){for(const k of [...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks()])outline(item(k),gm.wire.a===k?'#9df08a':'#8fdcf2');}else if(gm.wire&&gm.wire.data){const a=gm.wire.a,ds=gm.S.objs.filter(isData),at=a?obj(a):gm.ptr&&ds.find(o=>hit({...o,y:o.y-topOf(o),h:o.h+topOf(o)},...gm.ptr,4));if(at)drawRange(at,'#b48cff');
+for(const o of ds){const i='g'+o.id;outline(o,a===i?'#fff':!a?'#d8ccff':cableLen(a,i)<=CABLE&&!hasLink(a,i)?'#9df08a':'#8a4a56');}if(a&&obj(a)&&gm.ptr){const p=socket(obj(a));drawWire(p,gm.ptr,Math.hypot(mid(obj(a))[0]-gm.ptr[0],mid(obj(a))[1]-gm.ptr[1])>CABLE?'#ff7468':'#b48cff');}}
+else if(gm.wire){const a=gm.wire.a,at=a||gm.ptr&&nodeAt(...gm.ptr);if(at)drawRange(at);const near=a&&a!=='base'?new Set(reach(obj(a),a).map(n=>n[0])):null,can=o=>near?near.has('g'+o.id):a!=='base'||cableLen('base','g'+o.id)<=CABLE;for(const o of gm.S.objs)if(plugs(o))outline(o,a==='g'+o.id?'#fff':!a?'#ffe3ab':can(o)?'#9df08a':'#8a4a56');if(near&&near.has('base')){const q=wallPoint(...mid(obj(a)));R(q[0]-2,q[1]-2,4,4,'#9df08a');}if(gm.wire.a&&gm.ptr){const p=gm.wire.a==='base'?wallPoint(...gm.ptr):anchor(gm.wire.a,'base');drawWire(p,gm.ptr,Math.hypot(p[0]-gm.ptr[0],p[1]-gm.ptr[1])>CABLE?'#ff7468':'#9df08a');}}
 if(!gm.arr)return;const r=item(gm.arrD.id),c=gm.arrD.ok?'#9df08a':'#ff7468';if(ITEMS[gm.arrD.id])for(let y=BY;y<gm.BQ.y+gm.BQ.h;y+=8)for(let x=gm.BQ.x;x<gm.BQ.x+gm.BQ.w;x+=8)if(onFloor(x,y))R(x,y,1,1,'#ffe3ab66');
 if(gm.arrD.id==='new'){g.globalAlpha=.65;if(isPiece(gm.NEW.k)){const k=tileKey(r.x,r.y),d=gm.NEW.dir,j=gm.NEW.k==='under'&&gm.arrD.ok?joins(k,d):null;drawPiece(gm.NEW.k,r.x,r.y,d,j&&{e:j.e});if(j&&j.n)tunnel(j.n,k);}else if(isRoom(gm.NEW.k)){R(r.x+2,r.y+2,T-4,T-4,'#a6714e');}else if(gm.NEW.k==='pad'){shifted(deck,r)();shifted(tower,r)();button({x:r.x+22,y:r.y+34});}else drawObj(asObj(gm.NEW));g.globalAlpha=1;}
-const o=gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id);if(o&&plugs(o)){const l=reach(o,gm.arrD.id),from=o.k==='pole'?[o.x+3,o.y-12]:[o.x+(o.w>>1),o.y+5];drawRange(o);for(const [id] of l)if(id!=='base')outline(obj(id),'#9df08a');if(l.length&&gm.arrD.id==='new')drawWire(from,l[0][0]==='base'?wallPoint(...mid(o)):anchor(l[0][0],'base'),'#9df08a');}
+const o=gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id);if(isData(o)){drawRange(o,'#b48cff');const [x,y]=mid(o),id=gm.arrD.id;for(const q of gm.S.objs)if(isData(q)&&q!==o&&Math.hypot(mid(q)[0]-x,mid(q)[1]-y)<=CABLE&&(id==='new'||linksOf(id).length<1||hasLink(id,'g'+q.id)))outline(q,'#b48cff');}
+if(o&&plugs(o)&&!isData(o)){const l=reach(o,gm.arrD.id),from=o.k==='pole'?[o.x+3,o.y-12]:[o.x+(o.w>>1),o.y+5];drawRange(o);for(const [id] of l)if(id!=='base')outline(obj(id),'#9df08a');if(l.length&&gm.arrD.id==='new')drawWire(from,l[0][0]==='base'?wallPoint(...mid(o)):anchor(l[0][0],'base'),'#9df08a');}
 outline(r,c);}
 
 export function rover(){const x=Math.round(V.x),y=Math.round(V.y);R(x-8,y,17,2,'#30284a66');[-7,-2,3].forEach(k=>{R(x+k,y-4,4,4,'#3a344f');R(x+k+1,y-3,2,2,'#898199');});R(x-8,y-9,16,5,'#efb15b');R(x-8,y-9,16,1,'#ffd58d');if(V.load){R(x-7,y-13,9,4,'#a97049');for(let i=0;i<Math.min(3,V.load);i++)R(x-6+i*3,y-15,2,2,'#86cf62');}const e=x+(V.dir>0?3:-7);R(e+1,y-11,1,2,'#898199');R(e-1,y-15,6,5,'#f0f1f7');R(e+(V.dir>0?1:0),y-14,3,3,gm.lampsOff?'#3a344f':'#66d9d0');}

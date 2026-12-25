@@ -58,7 +58,7 @@ const kit = `${base}const G=await import('/js/digital.js'),x=Math.round(M.P.x/4)
 const own = `(()=>{const l=[];for(const o of S.objs){(o.bays||[]).forEach((id,i)=>id&&l.push(id+' bay'+i));for(const k in o.items||{})if(k.includes('@'))l.push(k.slice(5)+' chest'+(o.items[k]===1?'':' x'+o.items[k]));}for(const k in S.bag)if(k.includes('@'))l.push(k.slice(5)+' bag'+(S.bag[k]===1?'':' x'+S.bag[k]));for(const c of S.salv)for(const k in c.items)if(k.includes('@'))l.push(k.slice(5)+' crate');return l.sort();})()`;
 const owners = () => ev(`return ${own}`), goods = () => ev(`return S.drives`);
 const FULL = { 1: { tier: 'disk1', items: { ironbar: 21, ice: 2 } }, 2: { tier: 'disk1', items: { wafer: 7 } } };
-const open = () => ev(`const {openRack}=await import('/js/digital-ui.js');U.panel(null);openRack(S.objs.find(o=>o.k==='drack'))`);
+const open = () => ev(`const {openDevice}=await import('/js/digital-ui.js');U.panel(null);openDevice(S.objs.find(o=>o.k==='drack'))`);
 const said = () => ev(`return gm.sayTx`);
 
 try {
@@ -199,7 +199,7 @@ try {
   // two farms with a drive of the same number
   await ev(`document.querySelector('#modal').style.display='none';gm.started=true;const s=JSON.parse(JSON.stringify(S));s.drives[1].items={glass:5};localStorage.setItem('moonfarm_2',JSON.stringify(s));V.save()`);
   await load(); await click('[data-m="view:load"]'); await click('[data-m="play:2"]');
-  ok('another farm has its own drive #1', await ev(`return [S.drives[1].items,gm.rackId]`), [{ glass: 5 }, null]);
+  ok('another farm has its own drive #1', await ev(`return [S.drives[1].items,gm.devId]`), [{ glass: 5 }, null]);
 
   // damaged saves: d is the save, the answer is owners, contents of 1 and 2, the counter and what was said
   const fix = (code) => ev(`const d=JSON.parse(localStorage.getItem('moonfarm_1'));d.me={x:300,y:210};d.salv=[];const rack=d.objs.find(o=>o.bays),chest=d.objs.find(o=>o.items);${code};const s=V.merge(d);return (S=>[${own},Object.fromEntries(Object.entries(S.drives).map(([k,r])=>[k,r.items])),S.nextDrive,S.fixes.length])(s)`);
