@@ -9,6 +9,8 @@ import { CH, area, chunkAt, node, nodesIn, obsIn, paintChunk, stone } from './te
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade, layPlan } from './input.js';
+import { heightMode } from './relief-art.js';
+import { paintRelief } from './heightmap.js';
 import { drawOre, oreGlints } from './ore-art.js';
 import { SPEED, drawBit, drawPiece, isPiece, joins, mate, shape, tierOf } from './belts.js';
 
@@ -18,10 +20,11 @@ export function R(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y
 
 
 // ground chunks in view, and one ring around them. Missing ones show as rough tiles and are finished within a few milliseconds per frame
+const finishChunk=heightMode?paintRelief:paintChunk;
 export function drawGround(){const x0=Math.floor((gm.camX-2)/CH),x1=Math.floor((gm.camX+gm.VW+2)/CH),y0=Math.floor((Math.max(gm.camY,gm.skyOff+36)-2)/CH),y1=Math.floor((gm.camY+gm.VH+2)/CH),todo=[];
 for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){const c=chunkAt(cx,cy,true);if(!c.done)todo.push(c);}
-const t=performance.now(),until=t+(todo.length?7:2.5);if(todo.length){const mx=gm.camX+gm.VW/2,my=gm.camY+gm.VH/2,d=c=>Math.hypot((c.cx+.5)*CH-mx,(c.cy+.5)*CH-my);todo.sort((a,b)=>d(a)-d(b));for(const c of todo)if(!paintChunk(c,until))break;}
-else ahead:for(let cy=y0-1;cy<=y1+1;cy++)for(let cx=x0-1;cx<=x1+1;cx++){if(cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1)continue;const c=chunkAt(cx,cy,true);if(!c.done&&!paintChunk(c,until))break ahead;if(performance.now()>until)break ahead;}
+const t=performance.now(),until=t+(todo.length?7:2.5);if(todo.length){const mx=gm.camX+gm.VW/2,my=gm.camY+gm.VH/2,d=c=>Math.hypot((c.cx+.5)*CH-mx,(c.cy+.5)*CH-my);todo.sort((a,b)=>d(a)-d(b));for(const c of todo)if(!finishChunk(c,until))break;}
+else ahead:for(let cy=y0-1;cy<=y1+1;cy++)for(let cx=x0-1;cx<=x1+1;cx++){if(cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1)continue;const c=chunkAt(cx,cy,true);if(!c.done&&!finishChunk(c,until))break ahead;if(performance.now()>until)break ahead;}
 gm.groundMs=performance.now()-t;for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){const c=chunkAt(cx,cy,true);g.drawImage(c.cv,cx*CH,cy*CH,CH,CH);}}
 
 

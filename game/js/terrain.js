@@ -1,4 +1,5 @@
 // js/terrain.js - Little Moon Farm: the endless ground. Regions, terrain types, ores and boulders all follow from the seed and the coordinates alone
+import { grounded, heightMode } from './relief-art.js';
 import { gm } from './state.js';
 import { LIM, clamp, over } from './core.js';
 import { BX, BY, T } from './world.js';
@@ -12,9 +13,9 @@ const LIKES=[{},{silicon:2.6,quartz:2,iron:.6},{iron:2.6,titanium:2},{copper:2.4
 const NEAR={ice:1,iron:2,silicon:2,copper:1,quartz:.4},MIDDLE={ice:1,iron:1,silicon:1,copper:2,titanium:1,quartz:.6},FAR={ice:1,iron:1,silicon:.6,copper:1,titanium:2,uranium:1.2,quartz:.8};
 
 // ---------- numbers from the seed ----------
-const hash=(x,y,c)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(c,1442695041)+gm.HS|0;h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>15,-2048144789);return((h^h>>>16)>>>0)/4294967296;};
+export const hash=(x,y,c)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(c,1442695041)+gm.HS|0;h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>15,-2048144789);return((h^h>>>16)>>>0)/4294967296;};
 export function rng(s){s=s|0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-const noise=(x,y,c)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const a=hash(i,j,c),b=hash(i+1,j,c),d=hash(i,j+1,c),e=hash(i+1,j+1,c);return a+(b-a)*u+(d-a)*v+(a-b-d+e)*u*v;};
+export const noise=(x,y,c)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const a=hash(i,j,c),b=hash(i+1,j,c),d=hash(i,j+1,c),e=hash(i+1,j+1,c);return a+(b-a)*u+(d-a)*v+(a-b-d+e)*u*v;};
 const ramp=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 
 // the landing site: open plains, no ore patches and no boulders
@@ -189,9 +190,9 @@ paintCraters(c.im,c.cx*CH,c.cy*CH);const cv=document.createElement('canvas');cv.
 // ---------- boulders ----------
 const ROCK=[['#4f4860','#6f6474','#857a88','#aaa4bb'],['#6d6886','#8d879f','#a9a3b8','#d9d3e6'],['#2b2640','#443e56','#5b5570','#7f7998'],['#4a4050','#6b5a68','#857480','#aa9aa4'],['#47425e','#625c78','#7f7998','#a49eb6'],['#6b5a5c','#8a7674','#a8928e','#cdb8b2'],['#4d6480','#7390ac','#93b2ca','#d9f0fa']],stones={};
 export function stone(b){const k=[b.w,b.h,b.v,b.t].join();if(stones[k])return stones[k];const up=Math.round(b.h*.3)+2,H=b.h+up,c=document.createElement('canvas');c.width=b.w+4;c.height=H+3;const x=c.getContext('2d'),q=rng(b.v*977+b.w*31+b.t),col=ROCK[b.t],lean=(q()-.5)*b.w*.2;
-x.fillStyle='#1d183055';x.fillRect(1,H-2,b.w+3,4);for(let j=0;j<H;j++){const t=j/(H-1),half=Math.min(b.w/2,b.w/2*Math.sqrt(1-Math.pow(1-Math.min(1,t*1.5+.1),2.4)))-(j>H-3?1:0),m=1+b.w/2+lean*(1-t),l=Math.max(1,Math.round(m-half+(q()<.3?1:0))),r=Math.min(b.w+1,Math.round(m+half));
+if(!heightMode){x.fillStyle='#1d183055';x.fillRect(1,H-2,b.w+3,4);}for(let j=0;j<H;j++){const t=j/(H-1),half=Math.min(b.w/2,b.w/2*Math.sqrt(1-Math.pow(1-Math.min(1,t*1.5+.1),2.4)))-(j>H-3?1:0),m=1+b.w/2+lean*(1-t),l=Math.max(1,Math.round(m-half+(q()<.3?1:0))),r=Math.min(b.w+1,Math.round(m+half));
 x.fillStyle=col[1];x.fillRect(l,j,r-l,1);x.fillStyle=col[0];const s=Math.round((r-l)*(.22+t*.2));x.fillRect(r-s,j,s,1);x.fillStyle=col[2];x.fillRect(l,j,Math.round((r-l)*(.55-t*.4)),1);if(t<.32){x.fillStyle=col[3];x.fillRect(l+1,j,Math.max(1,Math.round((r-l)*.4)),1);}}
-x.fillStyle=col[0];for(let i=0;i<b.w/7;i++)x.fillRect(3+q()*(b.w-5)|0,up*.8+q()*(b.h-3)|0,2+(q()*3|0),1);return stones[k]={c,up};}
+x.fillStyle=col[0];for(let i=0;i<b.w/7;i++)x.fillRect(3+q()*(b.w-5)|0,up*.8+q()*(b.h-3)|0,2+(q()*3|0),1);return stones[k]={c:heightMode?grounded(c,c.width,H,{rock:true,buried:b.v===2}):c,up};}
 
 // ---------- colours for the map ----------
 const GREY=[88,124,46,72,60,104,142];

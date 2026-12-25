@@ -57,6 +57,8 @@ Menno paused implementation to switch tools. At that point no Phase 1C changes h
 The pin is the class `pin` on `#dev`. `anyPanel()` does not count a pinned window, and `panel()` and `startMove()` leave it open, so new code that closes windows must do the same. Pin, position and amount are kept in the browser under `moonfarm_dev`, never in the farm. On a phone the list scrolls up and down, so an item is picked up sideways or by holding it for 0.35 s; the window turns see-through while dragging and shrinks to its title while something is placed. Test: `node tests/dev.mjs`. **Not verified:** a real phone, and Safari or Firefox.
 
 ## Crater art (26 December 2026)
+- **Heightmap prototype:** Add `?terrain=height` to the game URL to preview seeded relief and projected sprite shadows. Remove the query and reload for the default pixel craters. The switch is never saved. The prototype reuses the chunk cache, camera and night layer. Wait for approval before changing the default.
+
 Step 1 only. `paintCraters()` in `game/js/terrain.js` paints large basins first and smaller impacts over them. Rims, curved shadows and tiny non-solid ejecta use world coordinates and seeded hashes. Gameplay generation and saves are unchanged. `tests/world.mjs` checks a three-seed snapshot from c4933324, chunk seams and opaque overlaps. Wait for approval before starting biome art.
 
 ## Endless world and exploration map (25 December 2026)

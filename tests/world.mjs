@@ -42,7 +42,7 @@ const mouse = (type, p, o = {}) => cdp('Input.dispatchMouseEvent', { type, x: p.
 const click = async (sel, o) => { const p = await at(sel); await mouse('mousePressed', p, o); await mouse('mouseReleased', p, o); await sleep(60); };
 const tap = async sel => { const p = await at(sel); await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(120); };
 const shot = async name => { if (!shots) return; const m = await cdp('Page.captureScreenshot'); writeFileSync(join(shots, name + '.png'), Buffer.from(m.result.data, 'base64')); };
-const load = async () => { await cdp('Page.navigate', { url }); for (let i = 0; i < 50; i++) { await sleep(100); if (await ev(`return !!gm.menuShown`).catch(() => 0)) return; } throw Error('menu never opened'); };
+const load = async (suffix='') => { await cdp('Page.navigate', { url: url+suffix }); for (let i = 0; i < 50; i++) { await sleep(100); if (await ev(`return !!gm.menuShown`).catch(() => 0)) return; } throw Error('menu never opened'); };
 // a farm with nothing in the way: no missions, no lessons
 const farm = `S.landed=S.stepped=S.blasted=1;S.mi=99;S.gh=1;S.t=20;for(const l of LES)S.les[l[0]]=1;S.worn={airtank:1};gm.oxy=180;U.hud();`;
 
@@ -273,6 +273,58 @@ S.bag={room:1};S.rooms=[];S.lockOff=1;W.relayout();M.P.x=-900;M.P.y=-1200;W.unst
         for(let i=0;i<n;i++){const d=g.getImageData(Math.round(i*50*k),Math.round((gm.skyOff-gm.camY)*k),Math.round(50*k),h).data;let s=0;for(let p=0;p<d.length;p+=4)if((d[p]===105&&d[p+1]===98&&d[p+2]===150)||(d[p]===230&&d[p+1]===220&&d[p+2]===255))s++;if(!s)bad.push([x,i]);}}
       return bad`), []);
   }
+  // Navigate twice so the real URL switch selects each renderer. Start
+  // with identical save data and compare both the map and actual walk grid.
+  const inspect = async suffix => {
+    await load(suffix);
+    return ev(`
+      gm.paused=true;
+      Object.assign(S,V.fresh(),{last:123,map:1001,landed:1,stepped:1});
+      W.genWorld();W.relayout();
+      gm.camX=3550;gm.camY=5660;
+      const before=JSON.stringify(S);
+      for(let i=0;i<100;i++){
+        R.draw();
+        if([...G.chunks.values()].every(c=>c.done))break;
+      }
+      const world=[];
+      for(const [x,y] of [[9,14],[8,14],[-4,-6],[0,0]]){
+        const r=G.region(x,y),walk=[],biomes=[];
+        for(let j=0;j<50;j++)for(let i=0;i<50;i++){
+          walk.push(W.blk(x*50+i,y*50+j));
+          biomes.push(G.terrainAt(r.x+i*8+4,r.y+j*8+4));
+        }
+        world.push([r.nodes,r.areas,r.obs,r.big,r.craters,r.deco,walk,biomes]);
+      }
+      const tile=G.chunkAt(18,29,true);
+      return {world,save:JSON.stringify(S),unchanged:before===JSON.stringify(S),
+        done:tile.done,pixels:tile.cv.toDataURL()};`);
+  };
+  const plain=await inspect(''),height=await inspect('?terrain=height');
+  ok('height switch changes finished ground pixels',plain.done&&height.done&&plain.pixels!==height.pixels);
+  ok('both renderers preserve the save',plain.unchanged&&height.unchanged&&plain.save===height.save);
+  ok('both renderers have identical deposits, rocks, impacts, biomes and walks',isDeepStrictEqual(plain.world,height.world));
+
+  ok('height tiles match continuous relief, including shadows across both edges',await ev(`
+    const {relief}=await import('/js/heightmap.js'),n=G.CH;
+    const paint=(x,y,size)=>{
+      const work=relief(x,y,size);
+      let step;
+      do{step=work.next();}while(!step.done);
+      return new Uint32Array(step.value.data.buffer);
+    };
+    for(const [x,y] of [[3600,5600],[-1600,-2400]]){
+      const whole=paint(x,y,n*2);
+      G.regions.clear();
+      for(const [dx,dy] of [[n,n],[n,0],[0,n],[0,0]]){
+        const tile=paint(x+dx,y+dy,n);
+        for(let j=0;j<n;j++)for(let i=0;i<n;i++)
+          if(tile[j*n+i]!==whole[(dy+j)*2*n+dx+i])return false;
+      }
+      const count=new Set(whole).size;
+      if(count<6||count>8)return false;
+    }
+    return true;`));
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.stack, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

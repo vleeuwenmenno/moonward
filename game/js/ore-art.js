@@ -1,5 +1,6 @@
 // World deposits only. Each piece has its own lit face and disappears in one dig.
 import { over } from './core.js';
+import { grounded, heightMode } from './relief-art.js';
 import { gm } from './state.js';
 import { leftOf, P } from './sim.js';
 import { MCOL } from './data.js';
@@ -111,9 +112,11 @@ function sprite(k, variant, left) {
   const g=c.getContext('2d');
   g.scale(scale,scale);
   g.translate(0,2);
-  g.fillStyle='#21193255';
-  g.fillRect(4,10,15,2);
-  g.fillRect(6,12,10,1);
+  if (!heightMode) {
+    g.fillStyle='#21193255';
+    g.fillRect(4,10,15,2);
+    g.fillRect(6,12,10,1);
+  }
   const [s,l,pieces,layouts]=deposits[k], [m,hi]=MCOL[k];
   const edge='#2a223c';
   stamp(g,bed,0,11,{'#':edge,s:'#49415e',m:'#746982',l:left?'#a499a9':m});
@@ -127,7 +130,7 @@ function sprite(k, variant, left) {
   }
   // First exposed face of the tallest piece.
   const [x,y,p]=layout[0], rows=pieces[p], crest=rows[1], start=crest.indexOf('*');
-  return {c, x:x+start, y:y+drop+2-rows.length, w:crest.lastIndexOf('*')-start+1};
+  return {c:heightMode?grounded(c,19,14):c, x:x+start, y:y+drop+2-rows.length, w:crest.lastIndexOf('*')-start+1};
 }
 
 // Region and node number survive reloads and meteor strikes. No terrain RNG.
@@ -143,7 +146,9 @@ function frame(node, left) {
 }
 
 export function drawOre(g, node, left) {
-  g.drawImage(frame(node,left).c,node.x,node.y-2,19,15);
+  const {c}=frame(node,left);
+  if(heightMode)g.drawImage(c,node.x,node.y-2);
+  else g.drawImage(c,node.x,node.y-2,19,15);
 }
 
 // The night shade covers the ground and the player alike. Restore only
