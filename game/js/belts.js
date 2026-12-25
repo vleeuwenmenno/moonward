@@ -1,5 +1,6 @@
 // js/belts.js - Little Moon Farm: items on belts, hatches on machines and chests, and wall passes
 // gm.S.belts[tile] = direction, for every piece. gm.S.hat[tile] = {t,c} marks a hatch ('hin', 'hout') or wall pass ('wpass').
+// Splitters, mergers and sorters are pieces too ('split', 'merge', 'sort'); a sorter also has r, its three rules.
 // gm.S.bits[tile] = {k,p}: the one item on that tile and how far along it is.
 import { gm } from './state.js';
 import { over } from './core.js';
@@ -12,7 +13,7 @@ import { P, outlet } from './sim.js';
 import { node } from './terrain.js';
 import { beltOK } from './input.js';
 
-export const isPiece=k=>k==='hin'||k==='hout'||k==='wpass';
+export const isPiece=k=>['hin','hout','wpass','split','merge','sort'].includes(k),isRoute=k=>k==='split'||k==='merge'||k==='sort';
 export const HATCH_S=2,SLOTS=8; // a hatch hands out one item every 2 s; machines hold 8 slots of finished goods
 const mid=k=>{const r=tileRect(k);return[r.x+4,r.y+4];},back=(k,d)=>ahead(k,(d+2)%4),inside=k=>inRoom(...mid(k)),floor=k=>onFloor(...mid(k));
 
@@ -31,19 +32,34 @@ if(owned('print')&&over(ITEMS.print,r))return{...store('3D printer',gm.S.mat,8,w
 if(owned('melt')&&over(ITEMS.melt,r))return{name:'Ice melter',room:i=>i==='ice'?Math.max(0,64-gm.S.ice):0,put:()=>{gm.S.ice++;gm.S.st.melt++;},from:null};
 return null;}
 
+// ---------- splitters, mergers and sorters ----------
+// The ways out of a splitter or sorter, seen from the item: left, ahead, right. gm.S.hat[tile].c remembers the last one used (for a merger the direction the last item came from), so turns are fair, also after a reload. A sorter keeps this per item, in n.
+export const SIDES=['Left','Ahead','Right'],MODES3={items:'Chosen',any:'Anything',rest:'The rest',over:'Overflow',off:'Closed'},SORT_KW=.2;
+export const sideDir=(d,i)=>(d+3+i)%4;
+// a sorter's rule for each way out: {m: mode, l: items}. A new one lets everything through
+const NEW_RULES=[{m:'items',l:[]},{m:'rest'},{m:'off'}];
+export const rulesOf=h=>h.r||NEW_RULES;
+export function ruleText(r){if(r.m!=='items')return MODES3[r.m];const l=r.l||[];return l.length?ITEMN[l[0]]+(l.length>1?` +${l.length-1}`:''):'Nothing yet';}
+// which ways out an item may take: first those that ask for it (or take anything), else 'the rest'. Overflow only helps an item that has a way, when that way is full
+function waysFor(h,k){const r=rulesOf(h),by=f=>[0,1,2].filter(i=>f(r[i]));let a=by(q=>q.m==='any'||q.m==='items'&&(q.l||[]).includes(k));if(!a.length)a=by(q=>q.m==='rest');return a.length?[a,by(q=>q.m==='over')]:[[],[]];}
+const sortersOff=()=>gm.lampsOff;
+
 // the directions a piece can face on a tile; the first is the best guess
-export function pieceDirs(t,k){const l=[0,1,2,3].filter(d=>{const a=ahead(k,d),b=back(k,d);if(t==='hin')return!!portAt(a);if(t==='hout')return!!portAt(b)?.from;return(floor(a)&&!inside(b))||(floor(b)&&!inside(a));});
+export function pieceDirs(t,k){if(isRoute(t))return[0,1,2,3].sort((a,b)=>score(k,b)-score(k,a));const l=[0,1,2,3].filter(d=>{const a=ahead(k,d),b=back(k,d);if(t==='hin')return!!portAt(a);if(t==='hout')return!!portAt(b)?.from;return(floor(a)&&!inside(b))||(floor(b)&&!inside(a));});
 if(t==='wpass')l.sort((a,b)=>flows(k,b)-flows(k,a)||+floor(ahead(k,b))-+floor(ahead(k,a)));return l;}
+const score=(k,d)=>(gm.S.belts[k]===d?2:0)+flows(k,d);
 const flows=(k,d)=>+(gm.S.belts[back(k,d)]===d); // a belt already runs into it this way
 export function pieceOK(t,k){if(gm.S.hat[k]||!pieceDirs(t,k).length)return false;if(t!=='wpass')return gm.S.belts[k]!==undefined||beltOK(k);
 const r=tileRect(k);return inside(k)&&!floor(k)&&(gm.S.lockOff||!inLock(...mid(k)))&&!gm.S.wall.some(m=>over(r,wallRect(m.k,m.at)));}
 // move the outline of a new piece to the tile under the pointer, and turn it to fit
-export function dragPiece(n,x,y){const k=tileKey(x,y),r=tileRect(k);n.x=r.x;n.y=r.y;const l=pieceDirs(n.k,k);if(l.length&&!l.includes(n.dir))n.dir=l[0];return pieceOK(n.k,k);}
-export function turnPiece(n){const l=pieceDirs(n.k,tileKey(n.x,n.y));if(l.length>1)n.dir=l[(l.indexOf(n.dir)+1)%l.length];return l.length>1;}
+export function dragPiece(n,x,y){const k=tileKey(x,y),r=tileRect(k);n.x=r.x;n.y=r.y;const l=pieceDirs(n.k,k);if(l.length&&(!l.includes(n.dir)||isRoute(n.k)&&!n.turned&&score(k,l[0])))n.dir=l[0];return pieceOK(n.k,k);}
+export function turnPiece(n){const l=isRoute(n.k)?[0,1,2,3]:pieceDirs(n.k,tileKey(n.x,n.y));n.turned=true;if(l.length>1)n.dir=l[(l.indexOf(n.dir)+1)%l.length];return l.length>1;}
 export function newPiece(k){const n={k,x:0,y:0,w:TL,h:TL,dir:0};let b=null,bd=1e9;for(let v=-12;v<=12;v++)for(let u=-12;u<=12;u++){const d=Math.hypot(u,v);if(d<bd&&pieceOK(k,tileKey(P.x+u*TL,P.y+v*TL))){bd=d;b=[P.x+u*TL,P.y+v*TL];}}dragPiece(n,...(b||[P.x,P.y]));return n;}
 
 // ---------- moving items, called from the simulation ----------
-function enter(from,n,d){const h=gm.S.hat[n]?.t,e=gm.S.belts[n];return e!==undefined&&e!==(d+2)%4&&h!=='hout'&&(h!=='wpass'||e===d);}
+function enter(from,n,d){const h=gm.S.hat[n]?.t,e=gm.S.belts[n];return e!==undefined&&e!==(d+2)%4&&h!=='hout'&&(e===d||h!=='wpass'&&h!=='split'&&h!=='sort');}
+// every direction the item on a tile might leave in
+const outs=k=>{const h=gm.S.hat[k],d=gm.S.belts[k];return h?.t==='split'?[0,1,2].map(i=>sideDir(d,i)):h?.t==='sort'?(sortersOff()?[]:waysFor(h,gm.S.bits[k].k).flat().map(i=>sideDir(d,i))):[d];};
 const NEXT=new Map(); // tile -> its four neighbours; working these out each time is most of the cost
 const step1=(k,d)=>{let n=NEXT.get(k);if(!n){if(NEXT.size>20000)NEXT.clear();NEXT.set(k,n=[0,1,2,3].map(q=>ahead(k,q)));}return n[d];};
 // away from the game time passes in big steps: cut them up, so items still travel three tiles a second
@@ -54,10 +70,20 @@ for(const o of digging){if(o.buf)continue;o.t=(o.t||0)+dt*work(o);if(o.t>=6){o.t
 for(const o of S.objs)if(o.k==='miner'&&o.buf){const k=outlet(o);if(k){o.buf=0;bits[k]={k:'ice',p:0};busy=true;}}
 const keys=Object.keys(bits),done=new Set();for(const k of keys){const b=bits[k];if(b.p<1){b.p=Math.min(1,b.p+dt*3+1e-9);busy=true;}}
 // the tile in front goes first, so a full line moves as one and nothing moves twice
-const go=k=>{if(done.has(k))return;done.add(k);const b=bits[k],d=belts[k];if(!b||b.p<1)return;const n=step1(k,d);
+const go=k=>{if(done.has(k))return;done.add(k);const b=bits[k],d=belts[k],h=hat[k];if(!b||b.p<1)return;const n=step1(k,d);
+if(h?.t==='split'){fair(k,h,[0,1,2]);return;}
+if(h?.t==='sort'){if(sortersOff())return;const [a,o]=waysFor(h,b.k);const n=h.n??={};fair(k,n,a,b.k)||fair(k,n,o,b.k);return;}
 if(hat[k]?.t==='hin'){const o=portAt(n);if(o&&o.room(b.k)>0){o.put(b.k);delete bits[k];busy=true;}}
-else if(belts[n]!==undefined){if(!enter(k,n,d))return;if(bits[n])go(n);if(!bits[n]){delete bits[k];bits[n]={k:b.k,p:0};done.add(n);busy=true;}}
+else if(belts[n]!==undefined)pass(k,d);
 else if(b.k==='ice'&&!inside(k)&&wallAhead(n)&&S.ice<64){delete bits[k];S.ice++;S.st.melt++;busy=true;}};
+// hand the item on to the next tile, if that is free
+const pass=(k,q)=>{const n=step1(k,q);if(belts[n]===undefined||!enter(k,n,q))return false;if(bits[n])go(n);if(bits[n])return false;const m=hat[n]?.t==='merge'&&hat[n];
+if(m){const w=turn(n,m);if(w&&w!==k&&!done.has(w)){go(w);if(bits[n])return false;}m.c=q;}
+bits[n]={k:bits[k].k,p:0};delete bits[k];done.add(n);busy=true;return true;};
+// a merger takes the next waiting side after the one that went last
+const turn=(n,m)=>{for(let i=1;i<=4;i++){const q=(m.c+i)%4,s=step1(n,(q+2)%4);if(q!==(belts[n]+2)%4&&belts[s]!==undefined&&bits[s]?.p>=1&&outs(s).includes(q))return s;}return null;};
+// one of these ways out, starting after the one that was used last; a way that is full does not cost its turn
+const fair=(k,o,l,c='c')=>{for(let i=1;i<=3;i++){const s=((o[c]??2)+i)%3;if(l.includes(s)&&pass(k,sideDir(belts[k],s))){o[c]=s;return true;}}return false;};
 keys.forEach(go);
 for(const k in hat){const h=hat[k];if(h.t!=='hout')continue;if(h.c>0){h.c=Math.max(0,h.c-dt);busy=true;}if(h.c>1e-9||bits[k])continue;const o=portAt(back(k,belts[k]))?.from,i=o&&Object.keys(o).find(q=>o[q]>=1);if(!i)continue;if(--o[i]<=0)delete o[i];bits[k]={k:i,p:0};h.c=HATCH_S;busy=true;}
 return busy;}
@@ -65,10 +91,17 @@ return busy;}
 // why a piece is waiting, for its menu
 export function pieceState(k){const b=gm.S.bits[k],h=gm.S.hat[k]?.t,d=gm.S.belts[k],n=ahead(k,d);if(h==='hin'){const o=portAt(n);return!o?'Not touching a machine or chest':b&&b.p>=1&&o.room(b.k)<1?`${o.name} has no room for this`:'Into '+o.name;}
 if(h==='hout'&&!b){const o=portAt(back(k,d));return!o?.from?'Not touching a machine or chest':'Waiting for '+o.name;}
-if(!b||b.p<1)return b?'Moving':'Empty';if(gm.S.belts[n]===undefined)return wallAhead(n)?b.k==='ice'&&!inside(k)?'The melter is full':'Needs a wall pass':'The line ends here';return enter(k,n,d)?gm.S.bits[n]?'The line is full':'Moving':'The next piece points the wrong way';}
+if(h==='sort'&&sortersOff())return'No power';if(!b||b.p<1)return b?'Moving':'Empty';
+if(h==='split'||h==='sort'){const l=h==='sort'?waysFor(gm.S.hat[k],b.k).flat():[0,1,2];if(!l.length)return`No way out for ${ITEMN[b.k].toLowerCase()}`;return l.some(i=>{const q=sideDir(d,i),m=ahead(k,q);return gm.S.belts[m]!==undefined&&enter(k,m,q);})?'Every way out is full':'No belt leads away';}if(gm.S.belts[n]===undefined)return wallAhead(n)?b.k==='ice'&&!inside(k)?'The melter is full':'Needs a wall pass':'The line ends here';return enter(k,n,d)?gm.S.bits[n]?'The line is full':'Moving':'The next piece points the wrong way';}
 
 // ---------- drawing ----------
-const TONE={hin:['#2f6b3d','#86cf62'],hout:['#a8571f','#ffb347'],wpass:['#5d6b9a','#c5cddb']};
-export function drawPiece(t,x,y,d){const [a,b]=TONE[t];if(t==='wpass'){R(x-1,y-1,10,10,'#cbd3df');R(x,y,8,8,'#2d2a3d');}else{R(x,y,8,8,a);R(x+1,y+1,6,6,'#2d2a3d');const e=t==='hin'?d:(d+2)%4;R(x+(e===0?6:0),y+(e===1?6:0),e%2?8:2,e%2?2:8,b);}
+const TONE={hin:['#2f6b3d','#86cf62'],hout:['#a8571f','#ffb347'],wpass:['#5d6b9a','#c5cddb'],split:['#2f5d86','#8fdcf2'],merge:['#66458a','#d8b8ff'],sort:['#86641f','#ffe08a']};
+// where each side of a tile is, for the lights on it: right, down, left, up
+const EDGE=[[6,3,2,2],[3,6,2,2],[0,3,2,2],[3,0,2,2]],ARM=[[4,3,2,2],[3,4,2,2],[2,3,2,2],[3,2,2,2]];
+export function drawPiece(t,x,y,d,h){const [a,b]=TONE[t];
+if(isRoute(t)){R(x,y,8,8,a);R(x+1,y+1,6,6,'#2d2a3d');const rule=t==='sort'?rulesOf(h||{}):null,line=(q,c)=>{R(x+ARM[q][0],y+ARM[q][1],2,2,'#8993aa');R(x+EDGE[q][0],y+EDGE[q][1],2,2,c);};
+if(t==='merge'){for(let i=0;i<3;i++)line((d+1+i)%4,'#8993aa');line(d,b);}else{line((d+2)%4,'#8993aa');for(let i=0;i<3;i++)if(!rule||rule[i].m!=='off')line(sideDir(d,i),rule&&rule[i].m==='over'?'#ff9a70':b);}
+R(x+3,y+3,2,2,b);return;}
+if(t==='wpass'){R(x-1,y-1,10,10,'#cbd3df');R(x,y,8,8,'#2d2a3d');}else{R(x,y,8,8,a);R(x+1,y+1,6,6,'#2d2a3d');const e=t==='hin'?d:(d+2)%4;R(x+(e===0?6:0),y+(e===1?6:0),e%2?8:2,e%2?2:8,b);}
 const cx=x+4,cy=y+4;for(let i=0;i<3;i++){const u=1-i,w=1+i*2;if(d%2)R(cx-w/2,cy+(d===1?u:-u-1),w,1,b);else R(cx+(d===0?u:-u-1),cy-w/2,1,w,b);}}
-export function drawBit(k,g){const b=gm.S.bits[k],r=tileRect(k),d=gm.S.belts[k],q=(gm.S.hat[k]?.t==='hin'?Math.min(b.p,.5):b.p)-.5;g.drawImage(spr(b.k),r.x+1+Math.round(DX[d]*q*8),r.y+Math.round(DY[d]*q*8),6,6);}
+export function drawBit(k,g){const b=gm.S.bits[k],r=tileRect(k),d=gm.S.belts[k],q=(['hin','split','sort'].includes(gm.S.hat[k]?.t)?Math.min(b.p,.5):b.p)-.5;g.drawImage(spr(b.k),r.x+1+Math.round(DX[d]*q*8),r.y+Math.round(DY[d]*q*8),6,6);}

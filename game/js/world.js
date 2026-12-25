@@ -170,7 +170,7 @@ export function tooLong(){return new Set(gm.S.wires.filter(w=>w.every(i=>i==='ba
 export function stretch(){const l=tooLong(),old=gm.loose;if(l.size!==old.size||[...l].some(w=>!old.has(w)))regrid(()=>{});}
 
 // what takes a cable, and what a cable from this spot could reach: [id, distance], nearest first
-export const plugs=o=>!isChest(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!['pad','room','green','hangar','hin','hout','wpass'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
+export const plugs=o=>!isChest(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!['pad','room','green','hangar','hin','hout','wpass','split','merge','sort'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
 export function reach(r,skip){const [x,y]=mid(r),l=gm.S.objs.filter(o=>'g'+o.id!==skip&&plugs(o)).map(o=>['g'+o.id,Math.hypot(mid(o)[0]-x,mid(o)[1]-y)]);if(gm.S.rooms.length){const q=wallPoint(x,y);l.push(['base',Math.hypot(q[0]-x,q[1]-y)]);}return l.filter(a=>a[1]<=CABLE).sort((a,b)=>a[1]-b[1]);}
 
 export function relink(){gm.loose=tooLong();gm.LINK=flood('base');for(const o of gm.S.objs)if(indoorB(o))gm.LINK.add('g'+o.id);gm.NETS=[];const seen=new Set(gm.LINK);for(const o of gm.S.objs){const i='g'+o.id;if(isChest(o)||seen.has(i))continue;const f=flood(i);f.forEach(x=>seen.add(x));gm.NETS.push([...f]);}const p=pod();gm.podNet=p&&gm.NETS.find(n=>n.includes('g'+p.id))||null;const h=held();if(gm.HELD!==h){gm.HELD=h;count();}settleWater();}

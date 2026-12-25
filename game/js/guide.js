@@ -143,6 +143,8 @@ export const LES=[
 ['belt','Automation','belt','Belts','Press Build, then Belt, and drag a line. Belts work outside and indoors, and carry anything. Ice that reaches an outer wall goes to the melter by itself. {Press R|Press Turn} to turn a piece. Lines can join, not cross.',['belt','miner']],
 ['hatch','Automation','hout','Hatches','An output hatch takes items out of a machine or chest and puts them on a belt. An input hatch does the opposite. Place them against the edge, and turn them with {R|↻}. When a machine is full, the line waits. Nothing is lost.',['hin','hout']],
 ['wpass','Automation','wpass','Through the wall','A wall pass lets a belt go through an outer wall, in or out. Place it on the wall and lead a belt to both sides.',['wpass']],
+['split','Automation','split','Splitters and mergers','A splitter shares the items on a belt over the belts that lead away from it, up to three. A merger joins belts, and each gets its turn. Place them on a belt or on free ground. When one way is full, the others get everything.',['split','merge']],
+['sort','Automation','sort','Sorter','{Click|Tap} it to choose what goes left, ahead and right: chosen items, anything, the rest, or overflow when the other way is full. A new one sends everything ahead. It uses 0.2 kW, and items wait in it when the power is off.',['sort']],
 ['hopper','Automation','cargo','Cargo airlock','Install it from Build. The hopper beside the airlock opens from both sides, so you can pass items through the wall. The bigger hopper doubles its slots.',['cargo','hop2']]];
 
 export const lesWhen=l=>typeof l[5]==='function'?l[5]():l[5].some(got);
@@ -172,7 +174,7 @@ const d=X!==x?(x>X?0:2):Y!==y?(y>Y?1:3):1;for(let i=-1;i<12;i++)row(i,i<3?7:i<4?
 const escH=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SEC={guide:'Step-by-step guides',rec:'Recipes',tech:'Research projects',mat:'Ores and parts',crop:'Crops',mis:'Missions'};
 const hOrder=()=>[SEC.guide,SEC_HOW,...[...new Set(LES.map(l=>l[1]))],SEC.rec,SEC.tech,SEC.mat,SEC.crop,SEC.mis];
-const TIC=i=>ic(i==='hatch'?'hout':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i);
+const TIC=i=>ic(i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i);
 const hCost=c=>`<div class="cost">${Object.keys(c).map(k=>`<span>${ic(k)}${c[k]} ${ITEMN[k]}</span>`).join('')}</div>`;
 const hNeed=id=>known(id)?'':recipeName(GATE[id]||id);
 const hPage=(e,open,tag,snip)=>`<details class="hp"${open?' open':''}><summary>${e.ic?e.ic+' ':''}${e.t}${e.sub?` <em>${e.sub}</em>`:''}${tag?` <small class="hsec">${tag}</small>`:''}${snip?`<span class="hsnip">${snip}</span>`:''}</summary>${e.h}</details>`;

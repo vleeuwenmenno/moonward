@@ -36,7 +36,7 @@ const tell = t => { msg = t; };
 const query = () => $('devq').value.trim().toLowerCase();
 
 // names and keys that contain every word, best first; without any, the handbook search tries other words and typos
-function found(q) {
+export function found(q) {
   const words = q.split(/\s+/), rank = k => { const n = nameOf(k).toLowerCase(); return n.startsWith(q) ? 0 : (' ' + n).includes(' ' + q) ? 1 : n.includes(q) ? 2 : 3; };
   const l = ALL.filter(k => words.every(w => nameOf(k).toLowerCase().includes(w) || k.toLowerCase().includes(w)));
   if (l.length) return l.sort((a, b) => rank(a) - rank(b) || byName(a, b));
