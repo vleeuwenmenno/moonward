@@ -6,6 +6,7 @@ import { BX, BY, PADR, T, rocketRect, rocketDown } from './world.js';
 import { P, V, homeTime, leftOf } from './sim.js';
 import { RG, TERRAIN, mapTile, region, terrainAt } from './terrain.js';
 import { isOn } from './ui.js';
+import { driving, secondsLeft } from './buggy.js';
 
 // ---------- explored land ----------
 // gm.S.seen holds one entry per region: 1 when all of it is known, else 16 hex digits, one bit per 50 x 50 units
@@ -47,12 +48,13 @@ for(const o of gm.S.objs)if(o.k!=='beacon'&&o.k!=='shelter')B(X(o.x+o.w/2),Y(o.y
 for(const o of gm.S.salv)B(X(o.x+7),Y(o.y+5),5,'#d9a968');
 for(const o of gm.S.objs)if(o.k==='shelter')B(X(o.x+22),Y(o.y+8),7,'#e6a068');else if(o.k==='beacon')B(X(o.x+4),Y(o.y),6,'#ff8a80');
 if(rocketDown()||up('pad')){const r=rocketDown()?rocketRect():PADR;B(X(r.x+r.w/2),Y(r.y+r.h/2),7,'#d8434e');}
+if(gm.S.buggy&&P.in!=='buggy')B(X(gm.S.buggy.x),Y(gm.S.buggy.y),7,'#ff9a5a');
 const px=X(P.x),py=Y(P.y),on=Math.sin(gm.clock*6)>0;B(px,py,10,'#17132a');B(px,py,6,on?'#ffffff':'#ff8f5b',0);
 // off the map: a small pointer at the edge
 if(px<0||py<0||px>W||py>Hh){const u=clamp(px,8*d,W-8*d),v=clamp(py,8*d,Hh-8*d);B(u,v,8,on?'#ffffff':'#ff8f5b');}}
 
 export function mapPanel(){const key=(c,t)=>`<span><i style="background:${c}"></i>${t}</span>`,air=Math.max(0,Math.ceil(gm.oxy));
-setHTML($('mapinfo'),`<p>You are on: ${TERRAIN[terrainAt(P.x,P.y)].toLowerCase()}. Suit air ${air}s, walking home takes about ${Math.ceil(homeTime())}s.</p><div class="key">${['ice',...ORES].map(k=>key(MCOL[k][0],ITEMN[k])).join('')}${key('#e6a068','Base')}${key('#d8434e','Rocket')}${gm.S.objs.some(o=>o.k==='beacon')?key('#ff8a80','Beacon'):''}${key('#ffe08a','Placed things')}${key('#fff','You')}${key('#55525f','Not visited')}</div><p><small>${gm.touchy?'Drag to look around, pinch to zoom, tap to walk there.':'Drag to look around, scroll to zoom, click to walk there.'}</small></p>`);}
+setHTML($('mapinfo'),`<p>You are on: ${TERRAIN[terrainAt(P.x,P.y)].toLowerCase()}. ${driving()?`The buggy can drive for about ${secondsLeft()}s more.`:`Suit air ${air}s, walking home takes about ${Math.ceil(homeTime())}s.`}</p><div class="key">${['ice',...ORES].map(k=>key(MCOL[k][0],ITEMN[k])).join('')}${key('#e6a068','Base')}${key('#d8434e','Rocket')}${gm.S.objs.some(o=>o.k==='beacon')?key('#ff8a80','Beacon'):''}${gm.S.buggy?key('#ff9a5a','Buggy'):''}${key('#ffe08a','Placed things')}${key('#fff','You')}${key('#55525f','Not visited')}</div><p><small>${gm.touchy?'Drag to look around, pinch to zoom, tap to go there.':'Drag to look around, scroll to zoom, click to go there.'}</small></p>`);}
 
 // drag, wheel, pinch and buttons. A press that moved is never a walk
 export function wireMap(go){const c=$('mapc'),pts=new Map();let moved=false,gap=0;

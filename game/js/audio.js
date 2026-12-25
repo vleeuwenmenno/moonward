@@ -91,6 +91,7 @@ gm.lastMelt=gm.S.melt;}
 export function sfx(k){if(!gm.AC||gm.S.ma)return;const t=gm.AC.currentTime,o=gm.sfxG,p=rnd(.94,1.07);
 if(k==='tap')tone(520*p,t,.05,.05,'triangle',o);
 if(k==='step')hiss(t,.045,.035,indoors(P.x,P.y)?700:320,'lowpass',o);
+if(k==='motor'){const v=Math.min(1,(gm.buggyV||0)/165);tone((62+46*v)*p,t,.14,.045,'triangle',o,(58+44*v)*p);hiss(t,.12,.012+.014*v,420,'lowpass',o);}
 if(k==='plant'){tone(210*p,t,.1,.17,'sine',o,120);tone(500*p,t+.07,.1,.09,'triangle',o,680);}
 if(k==='water')for(let i=0;i<5;i++)tone(rnd(650,1250),t+i*.055,.07,.06,'sine',o,rnd(1200,1700));
 if(k==='pick'){[523,659,784].forEach((f,i)=>tone(f*p,t+i*.055,.16,.1,'triangle',o));hiss(t,.07,.07,2400,'bandpass',o);}

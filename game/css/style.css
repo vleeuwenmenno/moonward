@@ -57,7 +57,7 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 #hand{position:fixed;z-index:30;pointer-events:none;display:none;transform:translate(-50%,-50%)}#hand img{display:block;image-rendering:pixelated;object-fit:contain;filter:drop-shadow(0 3px 0 #0008)}#hand b{position:absolute;right:0;bottom:-4px;font-weight:400;text-shadow:1px 1px 0 #000}
 @media(max-width:600px){.tool,.seed{min-width:42px;font-size:11px}}
 #shop,#craft,#rocket,#hopper,#store,#melter,#machine,#atmo{width:min(740px,calc(100% - 16px))}
-#rocket,#hopper,#store{width:min(490px,calc(100% - 16px))}.pair{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:center}.pair>div{min-width:0;max-width:100%}.pair .cap{min-height:30px;margin-top:0}
+#rocket,#hopper,#store,#trunk{width:min(490px,calc(100% - 16px))}.pair{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:center}.pair>div{min-width:0;max-width:100%}.pair .cap{min-height:30px;margin-top:0}
 #shop.on,#cinfo{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:8px}
 #shop>*,#cinfo>*{grid-column:1/-1;margin:0}#shop>h3{margin-top:6px}
 #shop>.close{grid-row:1;justify-self:end;z-index:1}#shop>h2{grid-row:1;align-self:center}
