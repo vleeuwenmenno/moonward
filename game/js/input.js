@@ -5,6 +5,8 @@ import { BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PNODE, SIZE, beds, fitN
 import { sfx } from './audio.js';
 import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PLOT, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, rebuild, regrid, relayout, rmAt, rmRect, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, rocketDown, tanks, stretch, rigPatch, topOf } from './world.js';
 import { save } from './save.js';
+import { roomItem, roomOf } from './rooms.js';
+import { fitTurn, shapeBar, shapeGhost, turnRoom } from './rooms-ui.js';
 import { node, nodesIn } from './terrain.js';
 import { CAT, P, addTask, pod, puff, rectOf, rigText } from './sim.js';
 import { padSeen, skyY } from './render.js';
@@ -19,7 +21,7 @@ const onPad=(x,y)=>up('pad')&&(hit({x:PADZ.x+24,y:PADZ.y+4,w:56,h:30},x,y)||hit(
 // why the pad has to stay where it is right now
 export const padBusy=()=>gm.RK.s!=='idle'||gm.S.go&&(gm.S.pad||gm.S.buy)?'Wait for the rocket to land first.':P.in==='ship'&&gm.S.rocket==='pad'?'Step out of the rocket first.':'';
 
-export const itemKey=id=>mountOf(id)?mountOf(id).k:isRm(id)?(gm.S.rooms.find(r=>r[0]===rmAt(id)[0]&&r[1]===rmAt(id)[1])||[])[2]||'room':/^p\d/.test(id)?'bed':id==='print'?'printer':id==='lock'?'door':id;
+export const itemKey=id=>mountOf(id)?mountOf(id).k:isRm(id)?roomItem(roomOf(...rmAt(id))||[]):/^p\d/.test(id)?'bed':id==='print'?'printer':id==='lock'?'door':id;
 
 const oreAt=(x,y)=>nodesIn({x:x-5,y:y-5,w:10,h:10}).find(n=>hit(n,x,y,4));
 export const itemAt=(x,y)=>{if(up('cat')&&Math.hypot(x-CAT.x,y-CAT.y+4)<9)return'cat';{const k=tileKey(x,y);if(gm.S.belts[k]!==undefined)return'belt:'+k;}const m=gm.S.wall.find(m=>hit(wallRect(m.k,m.at),x,y,3));if(m)return'w'+m.id;const o=objAt(x,y,3);if(o)return'g'+o.id;if(landerHere()&&hit({x:93,y:90,w:30,h:102},x,y))return'ship';if(!gm.S.lockOff&&hit(item('lock'),x,y))return'lock';
@@ -59,19 +61,19 @@ export function startPlace(k){if(!gm.S.bag[k]||gm.arr)return;if(WALLK[k]){placeW
 if(k==='pad'&&up(k)){no('One is already set up');return;}
 if(INST.includes(k)&&noGhost(k)){if(up(k)){no('One is already set up');return;}if(k==='hop2'&&!up('cargo')){no('Install the cargo airlock first');return;}gm.S.bag[k]--;gm.S.up[k]=1;relayout();sfx('buy');float(ITEMN[k]+' installed',P.x,P.y-26,'#c9f29b');save();hud();return;}
 if(noGhost(k)){if(up(k)){no('One is already set up');return;}gm.S.bag[k]--;gm.S.up[k]=1;const e=k==='cat'?CAT:null;if(e){e.x=P.x;e.y=P.y;e.path=[];}relayout();sfx('buy');float(ITEMN[k]+' set up',P.x,P.y-26,'#c9f29b');save();hud();return;}
-const more=k==='wtank'&&owned(k);if(FURNI[k]&&!more){placeFurn(k);return;}
+let more=k==='wtank'&&owned(k);if(FURNI[k]&&!more){placeFurn(k);return;}
 if(isPiece(k)){gm.NEW=newPiece(k);startMove('new');gm.arrD.ok=valid('new');look2(gm.NEW,'new');return;}
 const [w,h]=SIZE[k];let x=Math.round((gm.LK.ex+gm.LK.dx*70-w/2)/4)*4,y=Math.round((gm.LK.ey+gm.LK.dy*70-h/2)/4)*4;
 if(gm.S.lockOff&&!isRoom(k)&&!isRig(k)){x=Math.round((P.x+16)/4)*4;y=Math.round((P.y+6)/4)*4;for(let i=0;i<40;i++){const a=i*.8,d=24+i*3,u=Math.round((P.x+Math.cos(a)*d-w/2)/4)*4,v=Math.round((P.y+Math.sin(a)*d-h/2)/4)*4;if(fitsOut({k,x:u,y:v,w,h})){x=u;y=v;break;}}}
 if(k==='pad'){const s=v=>Math.round(v/8)*8;x=s(P.x+40);y=s(P.y-24);for(let i=0;i<120;i++){const a=i*.8,d=60+i*3,u=s(P.x+Math.cos(a)*d-w/2),v=s(P.y+Math.sin(a)*d-h/2);if(fitsOut({k,x:u,y:v,w,h})){x=u;y=v;break;}}}
-if(isRoom(k)){const c=[];if(!gm.S.rooms.length)for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++)c.push({x:BX+(gxOf(P.x)+a)*T,y:BY+(gyOf(P.y)+b)*T,w:T,h:T});for(const [a,b] of gm.S.rooms)for(const [p,q] of Object.values(DIRS))c.push({x:BX+(a+p)*T,y:BY+(b+q)*T,w:T,h:T});const far=o=>Math.hypot(o.x+28-P.x,o.y+28-P.y),f=c.sort((a,b)=>far(a)-far(b)).find(fitsRoom);if(f){x=f.x;y=f.y;}}
+if(isRoom(k)){const c=[];if(!gm.S.rooms.length)for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++)c.push({x:BX+(gxOf(P.x)+a)*T,y:BY+(gyOf(P.y)+b)*T,w:T,h:T});for(const [a,b] of gm.S.rooms)for(const [p,q] of Object.values(DIRS))c.push({x:BX+(a+p)*T,y:BY+(b+q)*T,w:T,h:T});const far=o=>Math.hypot(o.x+28-P.x,o.y+28-P.y),n=shapeGhost({k}),f=c.sort((a,b)=>far(a)-far(b)).find(o=>fitTurn(Object.assign(n,o)));if(f){x=f.x;y=f.y;}more=n;}
 if(k==='miner'){const f=findOre(P.x,P.y,n=>n.k==='ice'&&fitsOut({k,x:n.x,y:n.y-4,w,h}),3);if(f){x=f.x;y=f.y-4;}}
 if(k==='orerig'){const f=findOre(P.x,P.y,n=>n.a&&RIGORE.includes(n.k),3);if(f){x=f.x;y=f.y;for(let i=0;i<60;i++){const a=i*.8,d=22+i*1.2,u=Math.round((f.x+Math.cos(a)*d)/4)*4,v=Math.round((f.y+Math.sin(a)*d)/4)*4;if(fitsOut({k,x:u,y:v,w,h})){x=u;y=v;break;}}}}
-if(isXKey(k)||more){if(!inBase()){no(`Go inside your base to place a ${more?'water tank':'machine'}`);return;}x=Math.round((P.x+16)/4)*4;y=Math.round((P.y-4)/4)*4;}
+if(isXKey(k)||more===true){if(!inBase()){no(`Go inside your base to place a ${more?'water tank':'machine'}`);return;}x=Math.round((P.x+16)/4)*4;y=Math.round((P.y-4)/4)*4;}
 if(isChest({k})){if(!inBase()){no('Go inside your base to place a chest');return;}x=Math.round((P.x+8)/4)*4;y=Math.round((P.y-8)/4)*4;}
 if(isData({k})){if(!inBase()){no('Go inside your base to place this');return;}const s=gridOf(k),on=v=>Math.round(v/s)*s;x=on(P.x+8);y=on(P.y-8);for(let i=0;i<160;i++){const a=i*.8,d=16+i*.6,u=on(P.x+Math.cos(a)*d-w/2),v=on(P.y+Math.sin(a)*d-h/2);if(fitsOut({k,x:u,y:v,w,h})){x=u;y=v;break;}}}
 if(k==='beacon'&&inRoom(P.x,P.y)){x=Math.round((P.x+10)/4)*4;y=Math.round((P.y-4)/4)*4;}
-gm.NEW={k,x,y,w,h,e:0,dust:0};startMove('new');gm.arrD.ok=valid('new');gm.camX=x+w/2-gm.VW/2;gm.camY=y+h/2-gm.VH/2;placeCtx('new');}
+gm.NEW={...(isRoom(k)?more:{}),k,x,y,w,h,e:0,dust:0};startMove('new');gm.arrD.ok=valid('new');gm.camX=x+w/2-gm.VW/2;gm.camY=y+h/2-gm.VH/2;placeCtx('new');}
 
 // start placing k with its ghost at a point in the world, without moving the camera
 export function placeAt(k,x,y){const cam=[gm.camX,gm.camY];startPlace(k);if(!gm.arr)return false;const r=item(gm.arrD.id);[gm.camX,gm.camY]=cam;gm.arrD.ox=r.w/2;gm.arrD.oy=r.h/2;dragItem(x,y);return true;}
@@ -79,7 +81,7 @@ export function placeAt(k,x,y){const cam=[gm.camX,gm.camY];startPlace(k);if(!gm.
 export function holdGhost(e){const [x,y]=pos(e);gm.arrD.drag=true;gm.arrD.sx=(x-gm.camX)/gm.VW;gm.arrD.sy=(y-gm.camY)/gm.VH;$('ctx').style.display='none';if(e.pointerType==='touch')pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId);}catch(z){}}
 
 export function startMove(id){const r=item(id);if(!r)return;if(gm.arr&&id!=='new')endMove(false);gm.lay=null;if(id==='lock'&&(P.lock||inLock(P.x,P.y))){no('Step out of the airlock first');return;}if(id==='pad'&&padBusy()){no(padBusy());return;}gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','sorter','digital','garage','trunk','dev'])if(p!=='dev'||!pinned())$(p).classList.remove('on');gm.arr=true;if(r.k==='orerig')rigPatch(r);gm.arrD={patch:r.a,at:mountOf(id)&&mountOf(id).at,id,x:r.x,y:r.y,ok:true,drag:false,ox:0,oy:0};if(isData(r)||linkOf(id))relinkData();cv.style.cursor='grab';
-$('ctx').innerHTML='<button class="nope" data-mv="0" aria-label="Cancel move">✕</button>'+(id==='new'&&isPiece(gm.NEW.k)?'<button data-mv="turn" aria-label="Turn it">↻</button>':'')+'<button class="yes" data-mv="1" aria-label="Confirm move">✓</button>';placeCtx(id);sfx('tap');hud();}
+$('ctx').innerHTML='<button class="nope" data-mv="0" aria-label="Cancel move">✕</button>'+(id==='new'&&isPiece(gm.NEW.k)?'<button data-mv="turn" aria-label="Turn it">↻</button>':'')+'<button class="yes" data-mv="1" aria-label="Confirm move">✓</button>';shapeBar();placeCtx(id);sfx('tap');hud();}
 
 export function endMove(keep){const d=gm.arrD,at=d&&d.dev&&{...item(d.id)};finishMove(keep);if(at&&gm.arrD!==d)devPlaced(d,keep,at);}
 function finishMove(keep){if(!gm.arr)return;const d=gm.arrD,r=item(d.id);if(keep&&!d.ok){sfx('no');float('No room there',r.x+r.w/2,r.y);return;}
@@ -91,7 +93,7 @@ gm.arr=false;gm.arrD=null;cv.style.cursor='pointer';hideCtx();
 {const m=mountOf(d.id);if(m){gm.panned=false;if(!keep){if(d.fresh){gm.S.wall=gm.S.wall.filter(a=>a!==m);gm.S.bag[m.k]=(gm.S.bag[m.k]||0)+1;}else m.at=d.at;sfx('tap');}else{sfx('drop');puff(r.x+r.w/2,r.y+r.h,'#d9b48c',7);}relayout();save();hud();return;}}
 if(d.unpack){gm.panned=false;if(!keep){flags(d.id,0);gm.S.bag[d.unpack]=(gm.S.bag[d.unpack]||0)+1;r.x=d.x;r.y=d.y;relayout();sfx('tap');save();hud();return;}float(ITEMN[d.unpack]+' ready!',r.x+10,r.y-10,'#ffe08a');}
 if(d.door){gm.panned=false;if(!keep){gm.S.lockOff=1;gm.S.bag.door=(gm.S.bag.door||0)+1;relayout();sfx('tap');save();hud();return;}}
-if(d.id==='new'){const n=gm.NEW;gm.NEW=null;rebuild();if(keep)addTask({k:'build',kind:n.k,x:n.x,y:n.y,w:n.w,h:n.h,dir:n.dir,i:n.x+','+n.y});hud();return;}
+if(d.id==='new'){const n=gm.NEW;gm.NEW=null;rebuild();if(keep)addTask({k:'build',kind:n.k,x:n.x,y:n.y,w:n.w,h:n.h,dir:n.dir,shape:n.shape,turn:n.turn,i:n.x+','+n.y});hud();return;}
 if(d.id==='lock'){if(keep&&d.cand)gm.S.lock=d.cand;}
 else if(!keep){r.x=d.x;r.y=d.y;if(obj(d.id))regrid(()=>{});}
 else if(obj(d.id)){const n=gm.S.wires.length;regrid(()=>{gm.S.wires=gm.S.wires.filter(w=>!w.includes(d.id)||(!indoorB(obj(d.id))&&cableLen(w[0],w[1])<=CABLE));});give('cable',n-gm.S.wires.length);if(gm.S.wires.length<n)float('A cable was too short and came loose',r.x+r.w/2,r.y-6,'#ffc2b0');}
@@ -99,10 +101,10 @@ else gm.S.pos[d.id]=[r.x,r.y];
 if(tight.length){gm.S.dataLinks=gm.S.dataLinks.filter(w=>!tight.includes(w));give('dcable',tight.length);float('A data cable was too short and came loose',r.x+r.w/2,r.y-14,'#d8ccff');}
 if(keep){sfx('drop');puff(r.x+r.w/2,r.y+r.h,'#d9b48c',7);}else sfx('tap');relayout();save();hud();}
 
-export function turnNew(){if(gm.arr&&gm.arrD.id==='new'&&isPiece(gm.NEW.k)){sfx(turnPiece(gm.NEW)?'switch':'no');hud();}}
+export function turnNew(){if(gm.arr&&gm.arrD.id==='new'&&isRoom(gm.NEW.k)){turnRoom();return;}if(gm.arr&&gm.arrD.id==='new'&&isPiece(gm.NEW.k)){sfx(turnPiece(gm.NEW)?'switch':'no');hud();}}
 
 export function dragItem(x,y){if(gm.arrD.id==='new'&&isPiece(gm.NEW.k)){gm.arrD.ok=dragPiece(gm.NEW,x,y);return;}const m=mountOf(gm.arrD.id);if(m){const c=nearWall(x,y);if(!c||c.join()===m.at.join())return;m.at=c;gm.arrD.ok=mountOK(m.k,c,m.id);return;}if(gm.arrD.id==='lock'){const c=nearWall(x,y);if(!c||(gm.arrD.cand&&c.join()===gm.arrD.cand.join()))return;gm.arrD.cand=c;gm.arrD.ok=c.join()===gm.S.lock.join()||fitsLock(c);gm.LK=geo(c);return;}
-const r=item(gm.arrD.id),mn=(gm.arrD.id==='new'?gm.NEW:r).k==='miner'?nearIce(x,y):null,rm=gm.arrD.id==='new'&&isRoom(gm.NEW.k),st=r===PADZ?8:gridOf(r.k);let nx=rm?BX+gxOf(x)*T:Math.round((x-gm.arrD.ox)/st)*st,ny=rm?BY+gyOf(y)*T:Math.round((y-gm.arrD.oy)/st)*st;if(mn){nx=mn.x;ny=mn.y-4;}if(nx===r.x&&ny===r.y)return;r.x=nx;r.y=ny;gm.arrD.ok=(gm.arrD.id!=='new'&&nx===gm.arrD.x&&ny===gm.arrD.y)||valid(gm.arrD.id);if(obj(gm.arrD.id))stretch();}
+const r=item(gm.arrD.id),mn=(gm.arrD.id==='new'?gm.NEW:r).k==='miner'?nearIce(x,y):null,rm=gm.arrD.id==='new'&&isRoom(gm.NEW.k),st=r===PADZ?8:gridOf(r.k);let nx=rm?BX+gxOf(x)*T:Math.round((x-gm.arrD.ox)/st)*st,ny=rm?BY+gyOf(y)*T:Math.round((y-gm.arrD.oy)/st)*st;if(mn){nx=mn.x;ny=mn.y-4;}if(nx===r.x&&ny===r.y)return;r.x=nx;r.y=ny;gm.arrD.ok=(gm.arrD.id!=='new'&&nx===gm.arrD.x&&ny===gm.arrD.y)||(rm?fitTurn(gm.NEW):valid(gm.arrD.id));if(rm){shapeBar();hud();}if(obj(gm.arrD.id))stretch();}
 
 export function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*gm.VW+gm.camX,(e.clientY-r.top)/r.height*gm.VH+gm.camY];}
 

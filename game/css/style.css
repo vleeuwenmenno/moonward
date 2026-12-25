@@ -289,3 +289,7 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 ::-webkit-scrollbar-corner{background:transparent}::-webkit-scrollbar-button{display:none}
 @media(pointer:coarse){::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{border-width:1px;border-radius:3px}}
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#5b4d7c #17132a}}
+/* choosing a shape while placing a room, and a floor for a room that stands */
+#ctx:has(.shapes){width:290px}#ctx .shapes{flex-basis:100%;display:flex;gap:4px;justify-content:center;order:1}#ctx .shapes button{padding:4px;min-width:46px}#ctx .shapes img{display:block;width:36px;height:36px;image-rendering:pixelated}#ctx button:disabled{opacity:.4}
+#ctx .floors{display:flex;flex-direction:column;gap:6px;align-items:center;padding:2px 4px;font-size:15px}#ctx .fgrid{display:grid;grid-template-columns:repeat(5,auto);gap:5px}#ctx .fgrid button{padding:2px;min-width:0;min-height:0;border-width:2px}#ctx .fgrid img{display:block;width:56px;height:56px;image-rendering:pixelated;border-radius:2px}#ctx .fgrid .on,#ctx .shapes .on{border-color:#ffc46b;background:#5b4560}#ctx .fend{display:flex;gap:6px}#ctx .fend button{padding:4px 12px}
+@media(max-width:600px){#ctx .fgrid img{width:48px;height:48px}}

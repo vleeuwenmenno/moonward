@@ -10,6 +10,8 @@ import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade, layPlan } from './input.js';
 import { buggyLights, paintBuggy, paintGarage } from './buggy.js';
+import { doorLamps, ghostRoom } from './base-art.js';
+import { rangeBoxes } from './rooms.js';
 import { paintRelief } from './heightmap.js';
 import { drawOre, oreGlints } from './ore-art.js';
 import { SPEED, drawBit, drawPiece, isPiece, joins, mate, shape, tierOf } from './belts.js';
@@ -30,26 +32,7 @@ gm.groundMs=performance.now()-t;for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;c
 export function drawNight(){g.fillStyle=NIGHT;const x0=Math.floor(gm.camX)-3,x1=Math.ceil(gm.camX+gm.VW)+3,y0=Math.floor(gm.camY)-3,y1=Math.ceil(gm.camY+gm.VH)+3,X=gm.BQ.x+gm.BQ.w,Y=gm.BQ.y+gm.BQ.h,F=(a,b,c,d)=>{if(c>a&&d>b)g.fillRect(a,b,c-a,d-b);};
 if(gm.BQ.x>=x1||gm.BQ.y>=y1||X<=x0||Y<=y0){F(x0,y0,x1,y1);return;}F(x0,y0,x1,gm.BQ.y);F(x0,Y,x1,y1);F(x0,gm.BQ.y,gm.BQ.x,Y);F(Math.max(X,x0),gm.BQ.y,x1,Y);g.drawImage(nightC,gm.BQ.x,gm.BQ.y);}
 
-export function depth(x,y){const gx=gxOf(x),gy=gyOf(y),h=(a,b)=>gm.RM.has((gx+a)+','+(gy+b));if(!h(0,0))return -1;const l=x-BX-gx*T+.5,u=y-BY-gy*T+.5,r=T-l,d=T-u,w=h(-1,0),e=h(1,0),n=h(0,-1),s=h(0,1),q=14;let m=99;if(!w)m=Math.min(m,l);if(!e)m=Math.min(m,r);if(!n)m=Math.min(m,u);if(!s)m=Math.min(m,d);
-for(const [a,b,f,k,A,B] of [[w,n,l,u,-1,-1],[e,n,r,u,1,-1],[w,s,l,d,-1,1],[e,s,r,d,1,1]]){if(!a&&!b&&f<q&&k<q)m=Math.min(m,q-Math.hypot(q-f,q-k));else if(a&&b&&!h(A,B))m=Math.min(m,Math.hypot(f,k));}return m;}
-
-export function paintBase(){if(!gm.S.rooms.length){gm.BQ={x:0,y:0,w:1,h:1};baseC.width=nightC.width=baseC.height=nightC.height=1;return;}
-const xs=gm.S.rooms.map(r=>r[0]),ys=gm.S.rooms.map(r=>r[1]),lx=Math.min(...xs),ly=Math.min(...ys);gm.BQ={x:BX+(lx-1)*T,y:BY+(ly-1)*T};gm.BQ.w=BX+(Math.max(...xs)+2)*T-gm.BQ.x;gm.BQ.h=BY+(Math.max(...ys)+2)*T-gm.BQ.y;
-baseC.width=nightC.width=gm.BQ.w;baseC.height=nightC.height=gm.BQ.h;const x=baseC.getContext('2d'),im=x.createImageData(gm.BQ.w,gm.BQ.h),n=nightC.getContext('2d'),IN='rgba(50,16,50,.18)';n.fillStyle=NIGHT;n.fillRect(0,0,gm.BQ.w,gm.BQ.h);n.fillStyle=IN;
-for(const [gx,gy,kd] of gm.S.rooms)for(let v=0;v<T;v++){let from=null;for(let u=0;u<=T;u++){const wx=BX+gx*T+u,wy=BY+gy*T+v,j=wy-BY,d=u<T&&v<T?depth(wx,wy):-1;
-if(d>=0&&from===null)from=wx;if(d<0&&from!==null){n.clearRect(from-gm.BQ.x,wy-gm.BQ.y,wx-from,1);n.fillRect(from-gm.BQ.x,wy-gm.BQ.y,wx-from,1);from=null;}if(u===T)break;let c=null;
-if(d<0)continue;else if(d<2)c=[232,240,248,255];else if(d<5)c=[116,142,172,255];else if(d<7)c=[74,66,96,255];
-else{const seam=u===0||v===0;c=seam?[122,80,60]:j%8===7?[134,87,64]:((wx+(wy>>3)*13)%30+30)%30===0?[142,93,67]:((wx*73^wy*151)&15)===0?[178,125,87]:[166,113,78];
-if(kd==='green')c=wx%8===0||j%8===7?[96,122,92]:((wx>>3)+(wy>>3))&1?[134,160,116]:[122,149,107];if(d<11)c=c.map(v=>v*.8);c.push(255);}
-if(c)im.data.set(c,((wy-gm.BQ.y)*gm.BQ.w+wx-gm.BQ.x)*4);}}
-x.putImageData(im,0,0);const r=gm.LK.dx?{x:Math.min(gm.LK.ex,gm.LK.ex+gm.LK.dx*29),y:gm.LK.ey-26,w:29,h:43}:slab(gm.LK,0,29,17);if(!gm.S.lockOff){n.clearRect(r.x-gm.BQ.x,r.y-gm.BQ.y,r.w,r.h);n.fillRect(r.x-gm.BQ.x,r.y-gm.BQ.y,r.w,r.h);}}
-
-export function paintDark(){if(!gm.S.rooms.length){darkC.width=darkC.height=1;gm.darkWin=gm.darkLit=null;return;}
-darkC.width=gm.BQ.w;darkC.height=gm.BQ.h;const x=darkC.getContext('2d');x.fillStyle='#0b0a24';
-const W=gm.BQ.w,Hh=gm.BQ.h,win=new Set(gm.S.wall.filter(m=>m.k==='window').map(m=>m.at[0]+','+m.at[1])),w=document.createElement('canvas'),l=document.createElement('canvas');
-w.width=l.width=W;w.height=l.height=Hh;const wi=w.getContext('2d').createImageData(W,Hh),li=l.getContext('2d').createImageData(W,Hh);
-for(let j=0;j<Hh;j++)for(let i2=0;i2<W;i2++){const wx=gm.BQ.x+i2,wy=gm.BQ.y+j;if(depth(wx,wy)<5)continue;x.fillRect(i2,j,1,1);const d=win.has(gxOf(wx)+','+gyOf(wy))?li:wi,k=(j*W+i2)*4;d.data[k]=11;d.data[k+1]=10;d.data[k+2]=36;d.data[k+3]=255;}
-w.getContext('2d').putImageData(wi,0,0);l.getContext('2d').putImageData(li,0,0);gm.darkWin=w;gm.darkLit=l;}
+export { paintBase, paintDark } from './base-art.js'; // walls, floors and doorways, and their shade at night
 
 // without power only daylight through a window lights a room
 export function drawDark(dl){if(!gm.lampsOff||!gm.darkWin)return;
@@ -228,7 +211,7 @@ for(const o of gm.S.mlinks)paintLink(o,R,online(netOf(o)));for(const w of gm.S.d
 const socket=o=>o.on?[o.x+o.w+1,o.y+o.h-5]:isPort(o)?[o.x+8,o.y+7]:[o.x+o.w,o.y+6]; // hatches go against the sides of a port
 
 // how far one cable goes from here: a soft area with a dotted edge. Around the base it follows the walls
-export function drawRange(at,col='#9df08a'){const boxes=at==='base'?gm.S.rooms.map(([a,b])=>[BX+a*T+2,BY+b*T+2,BX+a*T+T-3,BY+b*T+T-3]):[(p=>[...p,...p])(mid(typeof at==='string'?obj(at):at))];
+export function drawRange(at,col='#9df08a'){const boxes=at==='base'?gm.S.rooms.flatMap(rangeBoxes):[(p=>[...p,...p])(mid(typeof at==='string'?obj(at):at))];
 g.fillStyle=col;g.globalAlpha=.09;g.beginPath();for(const [l,t,r,b] of boxes){g.moveTo(r+CABLE,b);g.arc(r,b,CABLE,0,Math.PI/2);g.arc(l,b,CABLE,Math.PI/2,Math.PI);g.arc(l,t,CABLE,Math.PI,Math.PI*1.5);g.arc(r,t,CABLE,Math.PI*1.5,Math.PI*2);g.closePath();}g.fill();g.globalAlpha=1;
 const gap=(x,y,[l,t,r,b])=>Math.hypot(x-clamp(x,l,r),y-clamp(y,t,b)),dot=(x,y,own)=>{if(!boxes.some(k=>k!==own&&gap(x,y,k)<CABLE-.5))R(x-1,y-1,2,2,col);};
 for(const k of boxes){const [l,t,r,b]=k;for(let x=l;x<r;x+=7){dot(x,t-CABLE,k);dot(x,b+CABLE,k);}for(let y=t;y<b;y+=7){dot(l-CABLE,y,k);dot(r+CABLE,y,k);}for(let i=0;i<80;i++){const a=i/80*Math.PI*2,c=Math.cos(a),s=Math.sin(a);dot((c>0?r:l)+c*CABLE,(s>0?b:t)+s*CABLE,k);}}}
@@ -240,7 +223,7 @@ export function arrange(){layGhost();if(gm.wire&&/^g\d/.test(gm.wire.a)&&!obj(gm
 for(const o of ds){const i='g'+o.id;outline(o,a===i?'#fff':!a?'#d8ccff':cableLen(a,i)<=CABLE&&!hasLink(a,i)?'#9df08a':'#8a4a56');}if(a&&obj(a)&&gm.ptr){const p=socket(obj(a));drawWire(p,gm.ptr,Math.hypot(mid(obj(a))[0]-gm.ptr[0],mid(obj(a))[1]-gm.ptr[1])>CABLE?'#ff7468':'#b48cff');}}
 else if(gm.wire){const a=gm.wire.a,at=a||gm.ptr&&nodeAt(...gm.ptr);if(at)drawRange(at);const near=a&&a!=='base'?new Set(reach(obj(a),a).map(n=>n[0])):null,can=o=>near?near.has('g'+o.id):a!=='base'||cableLen('base','g'+o.id)<=CABLE;for(const o of gm.S.objs)if(plugs(o))outline(o,a==='g'+o.id?'#fff':!a?'#ffe3ab':can(o)?'#9df08a':'#8a4a56');if(near&&near.has('base')){const q=wallPoint(...mid(obj(a)));R(q[0]-2,q[1]-2,4,4,'#9df08a');}if(gm.wire.a&&gm.ptr){const p=gm.wire.a==='base'?wallPoint(...gm.ptr):anchor(gm.wire.a,'base');drawWire(p,gm.ptr,Math.hypot(p[0]-gm.ptr[0],p[1]-gm.ptr[1])>CABLE?'#ff7468':'#9df08a');}}
 if(!gm.arr)return;const r=item(gm.arrD.id),c=gm.arrD.ok?'#9df08a':'#ff7468';if(ITEMS[gm.arrD.id])for(let y=BY;y<gm.BQ.y+gm.BQ.h;y+=8)for(let x=gm.BQ.x;x<gm.BQ.x+gm.BQ.w;x+=8)if(onFloor(x,y))R(x,y,1,1,'#ffe3ab66');
-if(gm.arrD.id==='new'){g.globalAlpha=.65;if(isPiece(gm.NEW.k)){const k=tileKey(r.x,r.y),d=gm.NEW.dir,j=gm.NEW.k==='under'&&gm.arrD.ok?joins(k,d):null;drawPiece(gm.NEW.k,r.x,r.y,d,j&&{e:j.e});if(j&&j.n)tunnel(j.n,k);}else if(isRoom(gm.NEW.k)){R(r.x+2,r.y+2,T-4,T-4,'#a6714e');}else if(gm.NEW.k==='pad'){shifted(deck,r)();shifted(tower,r)();button({x:r.x+22,y:r.y+34});}else drawObj(asObj(gm.NEW));g.globalAlpha=1;}
+if(gm.arrD.id==='new'){g.globalAlpha=.65;if(isPiece(gm.NEW.k)){const k=tileKey(r.x,r.y),d=gm.NEW.dir,j=gm.NEW.k==='under'&&gm.arrD.ok?joins(k,d):null;drawPiece(gm.NEW.k,r.x,r.y,d,j&&{e:j.e});if(j&&j.n)tunnel(j.n,k);}else if(isRoom(gm.NEW.k)){g.globalAlpha=.8;ghostRoom(g,gm.NEW);}else if(gm.NEW.k==='pad'){shifted(deck,r)();shifted(tower,r)();button({x:r.x+22,y:r.y+34});}else drawObj(asObj(gm.NEW));g.globalAlpha=1;}
 {const l=linkOf(gm.arrD.id);if(l){drawRange(l,'#b48cff');for(const w of linksOf('g'+l.id)){const q=obj(w.find(i=>i!=='g'+l.id));if(q)outline(q,cableLen(...w)<=CABLE?'#b48cff':'#ff7468');}}}
 const o=gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id);if(isData(o)){drawRange(o,'#b48cff');const [x,y]=mid(o),id=gm.arrD.id;for(const q of dataObjs())if(q!==o&&Math.hypot(mid(q)[0]-x,mid(q)[1]-y)<=CABLE&&(id==='new'||linksOf(id).length<1||hasLink(id,'g'+q.id)))outline(q,'#b48cff');}
 if(o&&plugs(o)&&!isData(o)){const l=reach(o,gm.arrD.id),from=o.k==='pole'?[o.x+3,o.y-12]:[o.x+(o.w>>1),o.y+5];drawRange(o);for(const [id] of l)if(id!=='base')outline(obj(id),'#9df08a');if(l.length&&gm.arrD.id==='new')drawWire(from,l[0][0]==='base'?wallPoint(...mid(o)):anchor(l[0][0],'base'),'#9df08a');}
@@ -429,7 +412,7 @@ for(const p of gm.parts){g.fillStyle=p.c;g.fillRect(p.x|0,p.y|0,p.l>.4?2:1,p.l>.
 if(ni>0){g.globalAlpha=ni;drawNight();oreGlints(g,ores,ni);}
 drawFlow();
 if(gm.S.landed)drawDark(dl);
-g.globalCompositeOperation='lighter';const f=1+Math.sin(gm.clock*2.2)*.02;if(!gm.lampsOff){if(busyWith('centrifuge'))glow(CENT.x+8,CENT.y,22,'#8be04a',.2+.25*ni);if(owned('furnace')&&busyWith('furnace'))glow(FURNACE.x+9,FURNACE.y+6,28,'#ff8a3d',.25+.25*ni);for(const m of gm.S.wall)if(m.k==='window'){const r=wallRect(m.k,m.at),[dx,dy]=DIRS[m.at[2]];glow(r.x+r.w/2+dx*8,r.y+r.h/2+dy*8,18,'#ffc46b',.4*ni);}for(const [x,y] of gm.S.rooms)glow(BX+x*T+28,BY+y*T+28,50*f,'#ff9a45',.05+.2*ni);if(!gm.S.lockOff)glow(gm.LK.ex+gm.LK.dx*10,gm.LK.ey+gm.LK.dy*10,34,'#ffb766',.3*ni);for(let i=0;i<beds();i++){const p=gm.S.plots[i],r=PLOT(i);if(p.c&&p.g<1&&p.m>0&&mode(p.l??1))glow(r.x+12,r.y+7,18,'#d65bd0',.2*ni);}}for(const o of ores)if(o.k==='uranium')glow(o.x+8,o.y+5,16,'#8be04a',.12+.22*ni);for(const o of gm.S.objs)if(o.k==='bat'&&o.e>=1)glow(o.x+o.w/2,o.y+4,o.big?20:15,batCol(o,wired('g'+o.id)),.28*ni);for(const o of gm.S.objs)if(o.k==='rtg')glow(o.x+o.w/2,o.y,o.big?26:18,'#ff9a45',.12+.25*ni);buggyLights(glow,ni);if(!indoors(P.x,P.y))glow(P.x,P.y-9,34,'#ffe0a0',.36*ni);if(burning()){const h=lift();glow(padX(),padY(166)-h,46,'#ffb257',.3+.3*ni+Math.random()*.08);if(h<80)glow(padX(),padY(168),70,'#ff8a3d',(.14+.22*ni)*(1-h/80));}else if(Math.sin(gm.clock*3)>0)glow(padX(),padY(166),14,'#ff6a55',.3*ni);g.globalCompositeOperation='source-over';
+g.globalCompositeOperation='lighter';const f=1+Math.sin(gm.clock*2.2)*.02;if(!gm.lampsOff){if(busyWith('centrifuge'))glow(CENT.x+8,CENT.y,22,'#8be04a',.2+.25*ni);if(owned('furnace')&&busyWith('furnace'))glow(FURNACE.x+9,FURNACE.y+6,28,'#ff8a3d',.25+.25*ni);for(const m of gm.S.wall)if(m.k==='window'){const r=wallRect(m.k,m.at),[dx,dy]=DIRS[m.at[2]];glow(r.x+r.w/2+dx*8,r.y+r.h/2+dy*8,18,'#ffc46b',.4*ni);}for(const [x,y] of gm.S.rooms)glow(BX+x*T+28,BY+y*T+28,50*f,'#ff9a45',.05+.2*ni);if(!gm.S.lockOff)glow(gm.LK.ex+gm.LK.dx*10,gm.LK.ey+gm.LK.dy*10,34,'#ffb766',.3*ni);for(let i=0;i<beds();i++){const p=gm.S.plots[i],r=PLOT(i);if(p.c&&p.g<1&&p.m>0&&mode(p.l??1))glow(r.x+12,r.y+7,18,'#d65bd0',.2*ni);}}for(const o of ores)if(o.k==='uranium')glow(o.x+8,o.y+5,16,'#8be04a',.12+.22*ni);for(const o of gm.S.objs)if(o.k==='bat'&&o.e>=1)glow(o.x+o.w/2,o.y+4,o.big?20:15,batCol(o,wired('g'+o.id)),.28*ni);for(const o of gm.S.objs)if(o.k==='rtg')glow(o.x+o.w/2,o.y,o.big?26:18,'#ff9a45',.12+.25*ni);buggyLights(glow,ni);if(!gm.lampsOff)doorLamps(glow,ni);if(!indoors(P.x,P.y))glow(P.x,P.y-9,34,'#ffe0a0',.36*ni);if(burning()){const h=lift();glow(padX(),padY(166)-h,46,'#ffb257',.3+.3*ni+Math.random()*.08);if(h<80)glow(padX(),padY(168),70,'#ff8a3d',(.14+.22*ni)*(1-h/80));}else if(Math.sin(gm.clock*3)>0)glow(padX(),padY(166),14,'#ff6a55',.3*ni);g.globalCompositeOperation='source-over';
 plotSigns();if(!gm.mapOn){drawSky(ni);drawTall(ni);shipSky(ni);}g.restore();if(gm.mapOn)return;homeSign();guideArrow();drawFade();}
 
 // out of air: the edges close in on the astronaut, then all goes black. Slow at first, so there is time to find the way
