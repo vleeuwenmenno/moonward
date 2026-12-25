@@ -271,3 +271,13 @@ button.loop{width:100%;min-height:44px;margin-top:6px}button.loop[aria-pressed=t
 .bdisk img.i{width:28px;height:28px}
 #digstat{margin:0 0 8px}#digstat b{color:#9df08a;font-weight:400}#digstat b.off{color:#ffc2b0}#digconn{margin-top:8px}#digconn .item button{min-height:44px}#digital .act button,#digital .cap button{min-height:40px}
 .bpick{display:grid;gap:4px;padding:0 0 4px 22px}.bpick button{display:flex;align-items:center;gap:10px;min-height:48px;text-align:left}.bpick img.i{width:28px;height:28px}
+/* storage terminal */
+#digstock,#digact{display:none}#digital.term{width:min(760px,calc(100% - 16px))}#digital.term #digstock,#digital.term #digact{display:block}
+#digital.term #digbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,250px);gap:4px 16px;align-items:start}
+#digq{width:100%;font:inherit;font-size:16px;color:inherit;background:#17132a;border:2px solid #5b4d7c;border-radius:6px;padding:8px 10px;margin:0 0 6px;min-height:44px;user-select:text;-webkit-user-select:text}#digq:focus{outline:none;border-color:#ffc46b}#digq::placeholder{color:#b8abc9}
+#digtabs{margin-bottom:6px}#digtabs button{min-height:36px}
+#diggrid{height:264px;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:44px;align-content:start;gap:4px;padding:4px;background:#17132a;border:2px solid #17132a;border-radius:6px;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#5b4d7c #17132a}#diggrid .note{margin:16px 8px;text-align:center}
+#diggrid.take{border:2px dashed #9df08a}#diggrid.over{background:#9df08a22}
+.drow{display:flex;align-items:center;gap:10px;min-width:0;padding:2px 10px;text-align:left;border-radius:5px;background:#2b2443;border-color:#3a3154;touch-action:pan-y;cursor:grab;-webkit-touch-callout:none}.drow img.i{width:26px;height:26px;flex:none;pointer-events:none}.drow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.drow b{font-weight:400;color:#c9f29b}.drow.on{border-color:#ffc46b;background:#5b4560}
+#digact{position:sticky;bottom:-14px;z-index:1;margin:6px -14px 0;padding:6px 14px 12px;background:#211b35}#digact p{margin:0 0 6px;text-align:center}#digact div{display:flex;gap:6px}#digact button{flex:1;min-height:44px;padding:4px}
+@media(max-width:600px){#digital.term #digbody{grid-template-columns:1fr}#diggrid{height:clamp(140px,26vh,240px)}#digtabs{flex-wrap:nowrap}#digtabs button{flex:1 1 auto;min-height:44px;padding:4px 6px}#digital.term .act{margin-top:4px}}

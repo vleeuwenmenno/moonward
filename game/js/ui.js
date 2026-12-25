@@ -13,6 +13,7 @@ import { currentCrate, dropCrate } from './salvage.js';
 import { driveId, driveUse, drivesIn, fill, isData, isDrive, isRack, rackUse } from './digital.js';
 import { linksOf, longLinks, relinkData } from './datanet.js';
 import { devCmd, devPanel, devRows, isDevCmd } from './digital-ui.js';
+import { termReset } from './terminal.js';
 import { techPanel } from './tree.js';
 import { baseFed, pct, podState, CAT, FLY, P, PEDAL, V, addTask, airWhy, atBase, lowAir, nodeLeft, pedalling, piped, pod, powerState, powerWatch, puff, patchLeft, rigState, rigsDigging, rocketBack, trouble } from './sim.js';
 import { devRender } from './dev.js';
@@ -95,7 +96,7 @@ export function handBar(hint){if(gm.touchy&&hint===HINT)hint='Drag items across,
 
 export function invPanel(){setHTML($('invinfo'),cap('Upgrades')+gearGrid()+cap(`Items ${bagCells()}/${bagCap()}`)+boxGrid('bag')+handBar('Drag items where you want them, drop a part on the map to build it, or put gear in an upgrade slot.'));}
 
-export function showHand(){const el=$('hand'),H=gm.hand||(gm.bayD&&gm.bayD.moved?{k:gm.bayD.k,n:1}:null);el.style.display=H?'block':'none';if(!H)return;const [w,h]=dim(H.k);setHTML(el,`<img alt="" src="${spr(H.k).toDataURL()}" style="width:${w*44}px;height:${h*44}px">${H.n>1?`<b>${H.n}</b>`:''}`);}
+export function showHand(){const el=$('hand'),H=gm.hand||(gm.bayD&&gm.bayD.moved?{k:gm.bayD.k,n:1}:gm.digD&&gm.digD.moved?gm.digD:null);el.style.display=H?'block':'none';if(!H)return;const [w,h]=dim(H.k);setHTML(el,`<img alt="" src="${spr(H.k).toDataURL()}" style="width:${w*44}px;height:${h*44}px">${H.n>1?`<b>${H.n}</b>`:''}`);}
 
 // after loading: whatever no longer fits in the backpack or the printer waits in a salvage crate
 export function settle(){const over={},trim=(b,o)=>{while(usedCells(o,b)>BOX[b].n()){const k=Object.keys(o).filter(k=>o[k]>0&&!isDrive(k)).sort((x,y)=>o[y]-o[x])[0];if(!k)break;const n=Math.min(o[k],maxN(k,b));o[k]-=n;over[k]=(over[k]||0)+n;}};trim('bag',gm.S.bag);trim('stock',gm.S.mat);dropCrate(over,P.x,P.y);
@@ -453,7 +454,7 @@ export function flags(id,on){if(on)delete gm.S.off[id];else gm.S.off[id]=1;if(id
 export function goBack(){panel(P.in==='pod'&&['store','craft','machine'].some(isOn)?'pod':null);}
 
 // the pinned dev window opens and closes by itself; other windows open in front of it, except the full-screen research tree
-export function panel(id){if(id==='dev'&&pinned()){$('dev').classList.toggle('on');hud();return;}if(id)$('dev').classList.toggle('under',id!=='dev'&&id!=='tech');gm.gz=null;gm.blankAsk=null;gm.bayD=null;if(id)gm.S.did[id]=1;$('itip').style.display='none';gm.hand=null;quick(false);endMove(false);gm.wire=null;hideCtx();for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','sorter','digital','dev'])if(p!=='dev'||!pinned())$(p).classList.toggle('on',p===id&&!$(p).classList.contains('on'));$('tip').style.display='none';hud();}
+export function panel(id){if(id==='dev'&&pinned()){$('dev').classList.toggle('on');hud();return;}if(id)$('dev').classList.toggle('under',id!=='dev'&&id!=='tech');gm.gz=null;gm.blankAsk=null;gm.bayD=gm.digD=gm.digSel=null;if(id==='digital')termReset();if(id)gm.S.did[id]=1;$('itip').style.display='none';gm.hand=null;quick(false);endMove(false);gm.wire=null;hideCtx();for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','sorter','digital','dev'])if(p!=='dev'||!pinned())$(p).classList.toggle('on',p===id&&!$(p).classList.contains('on'));$('tip').style.display='none';hud();}
 
 export function mute(k='ma'){gm.S[k]=gm.S[k]?0:1;if(k==='mm'&&!gm.S.mm)gm.S.ma=0;vol();save();quickMenu();}
 
@@ -466,7 +467,7 @@ export function quick(on){if(on&&anyPanel())panel(null);$('quick').classList.tog
 export function slotAt(cx,cy,k){const at=document.elementFromPoint(cx,cy),st=at&&at.closest('[data-tostore]');if(st){const r=st.getBoundingClientRect();return{b:'sh',sink:1,x:k,y:0,w:1,h:1,left:r.left,top:r.top,width:0,height:0};}const el=at&&at.closest('.inv[data-box]');if(!el)return null;const b=el.dataset.box,B=BOX[b],r=el.getBoundingClientRect();if(B.g&&GEAR[k]){const q=el.querySelector(`[data-cell="gear,${GEAR[k]},0"]`).getBoundingClientRect();return{b,x:GEAR[k],y:0,w:1,h:1,left:q.left,top:q.top,width:q.width,height:q.height};}if(B.v)return{b,x:'',y:0,w:1,h:1,left:r.left,top:r.top,width:r.width,height:r.height};const W0=B.w(),H0=B.n()/W0,pw=(r.width-11)/W0,ph=(r.height-11)/H0,[w,h]=dim(k),x=clamp(Math.round((cx-r.left-7)/pw-w/2),0,Math.max(0,W0-w)),y=clamp(Math.round((cy-r.top-7)/ph-h/2),0,Math.max(0,H0-h));
 return{b,x,y,w,h,left:r.left+7+x*pw,top:r.top+7+y*ph,width:w*pw-3,height:h*ph-3};}
 
-export function showDrop(cx,cy){const d=$('drop'),c=gm.hand?slotAt(cx,cy,gm.hand.k):null,at=document.elementFromPoint(cx,cy);if(isOn('digital')){const y=at&&at.closest('[data-bay]');document.querySelectorAll('.bay').forEach(b=>b.classList.toggle('over',b===y&&!!gm.hand));}document.querySelectorAll('.sink').forEach(s=>s.classList.toggle('over',!!(at&&at.closest&&at.closest('[data-tostore]'))));const plain=!c||c.sink;d.style.display=plain?'none':'block';if(plain)return;
+export function showDrop(cx,cy){const d=$('drop'),c=gm.hand?slotAt(cx,cy,gm.hand.k):null,at=document.elementFromPoint(cx,cy);if(isOn('digital')){const y=at&&at.closest('[data-bay]');document.querySelectorAll('.bay').forEach(b=>b.classList.toggle('over',b===y&&!!gm.hand));$('diggrid').classList.toggle('over',!!gm.hand&&!!at&&!!at.closest('#diggrid'));}document.querySelectorAll('.sink').forEach(s=>s.classList.toggle('over',!!(at&&at.closest&&at.closest('[data-tostore]'))));const plain=!c||c.sink;d.style.display=plain?'none':'block';if(plain)return;
 for(const k of ['left','top','width','height'])d.style[k]=c[k]+'px';const on=overlaps(gm.S[BOX[c.b].l]||[],c.x,c.y,c.w,c.h),s=on[0];d.classList.toggle('no',!BOX[c.b].ok(gm.hand.k)||on.length>1||(!!s&&(s.k===gm.hand.k?s.n>=maxN(s.k,c.b):!canSwap(gm.hand.b,c.b,s))));}
 
 export function putBack(from){if(gm.hand&&from&&!BOX[gm.hand.b].v){const [w,h]=dim(gm.hand.k),B=BOX[gm.hand.b],W0=B.w(),l=gm.S[B.l]||(gm.S[B.l]=[]);if(from[0]+w<=W0&&from[1]+h<=B.n()/W0&&!overlaps(l,from[0],from[1],w,h).length)l.push({k:gm.hand.k,n:gm.hand.n,x:from[0],y:from[1]});}gm.hand=null;$('drop').style.display='none';save();hud();}

@@ -10,7 +10,7 @@ import { relinkData } from './datanet.js';
 
 export const TIERS={disk1:{n:'1K',cap:1024}},BAYS=4;
 // every device of the data network, with the power it takes. Only the controller has a place for an ordinary power cable
-export const DEV={dctrl:{kw:1},drack:{kw:.25}},isData=o=>!!o&&Object.hasOwn(DEV,o.k),passive=o=>isData(o)&&o.k!=='dctrl';
+export const DEV={dctrl:{kw:1},drack:{kw:.25},dterm:{kw:.25}},isData=o=>!!o&&Object.hasOwn(DEV,o.k),passive=o=>isData(o)&&o.k!=='dctrl';
 const safe=n=>Number.isSafeInteger(n)&&n>0,plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 export const isBlank=k=>typeof k==='string'&&Object.hasOwn(TIERS,k);
 export const isDrive=k=>typeof k==='string'&&k.startsWith('disk@')&&/^[1-9]\d*$/.test(k.slice(5))&&safe(+k.slice(5));
@@ -75,11 +75,14 @@ const next=Math.min(Number.MAX_SAFE_INTEGER,Object.keys(S.drives).reduce((a,k)=>
 return notes;}
 
 // how far a device sticks out above its floor space
-export const riseOf=o=>({dctrl:6})[o.k]||5;
+export const riseOf=o=>({dctrl:6,dterm:8})[o.k]||5;
 // on: the network it belongs to works. The purple socket takes data cables, the yellow one on the controller power
-export function paintData(o,R,on,clock){if(isRack(o)){paintRack(o,R);return;}const {x,y,w,h}=o,lit=on?'#9df08a':'#ef6f5b';
+export function paintData(o,R,on,clock){if(isRack(o)){paintRack(o,R);return;}if(o.k==='dterm'){paintTerm(o,R,on,clock);return;}const {x,y,w,h}=o,lit=on?'#9df08a':'#ef6f5b';
 R(x+1,y+h-1,w,2,'#4b456366');R(x,y-6,w,h+6,'#332e46');R(x+1,y-5,w-2,h+3,'#5d5878');R(x+1,y-5,w-2,1,'#9a94b8');R(x+w-1,y+5,2,3,'#b48cff');
 if(o.k==='dctrl'){R(x-1,y+5,2,3,'#ffd27a');R(x+3,y-3,10,9,'#17132a');R(x+5,y-1,6,5,on?'#7a55c8':'#3a3154');R(x+6,y,4,3,on?'#d8ccff':'#5b5570');for(let i=0;i<4;i++)R(x+3+i*3,y+8,2,1,on&&Math.sin(clock*5+i*2)>-.2?'#b48cff':'#3a3154');R(x+3,y+11,7,1,'#46415e');R(x+12,y+11,2,1,lit);}}
+
+function paintTerm(o,R,on,clock){const {x,y,w,h}=o;R(x+1,y+h-1,w,2,'#4b456366');R(x,y+3,w,h-3,'#332e46');R(x+1,y+4,w-2,h-5,'#5d5878');R(x+1,y+4,w-2,1,'#9a94b8');R(x+3,y+6,w-6,2,'#c5cddb');for(let i=0;i<4;i++)R(x+3+i*3,y+6,1,2,'#8d86ab');R(x+w-1,y+6,2,3,'#b48cff');
+R(x+1,y-8,w-2,11,'#332e46');R(x+2,y-7,w-4,9,on?'#2b2350':'#17132a');if(on){for(let i=0;i<3;i++){R(x+3,y-6+i*3,2,2,['#d8ccff','#ffb347','#9df08a'][i]);R(x+6,y-6+i*3,[5,3,6][i],1,'#b48cff');}if(clock%1<.5)R(x+12,y,1,1,'#fff6e0');}}
 
 export function paintRack(o,R){const {x,y,w,h}=o;R(x+1,y+h-1,w,2,'#4b456366');R(x,y-5,w,h+5,'#332e46');R(x+1,y-4,w-2,h+2,'#5d5878');R(x+1,y-4,w-2,1,'#9a94b8');R(x+w-1,y+5,2,3,'#b48cff');
 for(let i=0;i<BAYS;i++){const v=y-2+i*4,r=o.bays&&o.bays[i]&&drive(o.bays[i]);R(x+2,v,w-4,3,'#17132a');if(r)R(x+3,v+1,6,1,'#c5cddb');R(x+w-5,v+1,2,1,r?usedOn(r)>=capOn(r)?'#ffb347':'#9df08a':'#4a4461');}}

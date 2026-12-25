@@ -4,8 +4,8 @@ import { $, clamp, setHTML } from './core.js';
 import { ITEMN, PACKS, TECH, costOf, ic, known, openTech } from './data.js';
 
 const CW=156,CH=92,TILE=50,PADL=34,PADT=30,GAP=26;
-export const BRANCH={Farming:'#86cf62',Industry:'#ff9a5a',Power:'#ffd36e',Logistics:'#74c0f0',Base:'#c59af0'};
-export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',brush:'gear',screens:'wterm'}[i]||i);
+export const BRANCH={Farming:'#86cf62',Industry:'#ff9a5a',Power:'#ffd36e',Logistics:'#74c0f0',Base:'#c59af0',Digital:'#7d8bff'};
+export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',brush:'gear',screens:'wterm',digital:'dterm'}[i]||i);
 export const studyTime=id=>Object.values(costOf(id)).reduce((a,b)=>a+b,0)*4;
 
 // where every project stands: the column follows what it needs, each branch gets rows of its own
@@ -50,12 +50,14 @@ const least=()=>{const b=$('treebox'),l=layout();return Math.min(1,b.clientWidth
 export function treeZoom(f,sx,sy){const b=$('treebox'),z=clamp(M.z*f,least(),1.6);sx??=b.clientWidth/2;sy??=b.clientHeight/2;M.x+=sx/M.z-sx/z;M.y+=sy/M.z-sy/z;M.z=z;place();}
 function show(id){const b=$('treebox'),p=layout().at[id];M.x=p.x+TILE/2-b.clientWidth/M.z/2;M.y=p.y+TILE/2-b.clientHeight/M.z/2;place();}
 
+// is there a project on this row between these two points? Then a line has to change rows sooner
+const blocked=(x0,x1,y)=>Object.values(layout().at).some(p=>p.x>x0&&p.x+TILE<x1&&p.y<y&&p.y+TILE>y);
 export function techPanel(){const l=layout(),now=performance.now(),opened=M.fresh||now-M.seen>1500;if(opened)M.open=false;M.seen=now;M.fresh=opened&&!$('treebox').clientWidth;const res=gm.S.res;
 const order=Object.keys(l.at).sort((a,b)=>l.at[a].y-l.at[b].y||l.at[a].x-l.at[b].x);
 if(!TECH[gm.tsel]||opened)gm.tsel=res?res.id:TECH[gm.tsel]&&!gm.S.tech[gm.tsel]?gm.tsel:order.find(i=>stateOf(i)==='ready')||order.find(i=>stateOf(i)==='open')||'beds';
 const sel=gm.tsel,need=missing(sel);
 setHTML($('techtop'),PACKS.map(k=>known(k)||stock(k)?`<span title="${ITEMN[k]}">${ic(k)}<b>${stock(k)}</b><em>${ITEMN[k]}</em></span>`:'').join('')+'<small>in your backpack</small>');
-const lines=[],hot=[];for(const id in TECH)for(const n of TECH[id][3]){const a=l.at[n],b=l.at[id],x0=a.x+TILE,y0=a.y+TILE/2,x1=b.x,y1=b.y+TILE/2,cross=TECH[n][0]!==TECH[id][0],m=x1-(cross?62:46),on=gm.S.tech[n],h=(id===sel||need.has(id))&&!on;
+const lines=[],hot=[];for(const id in TECH)for(const n of TECH[id][3]){const a=l.at[n],b=l.at[id],x0=a.x+TILE,y0=a.y+TILE/2,x1=b.x,y1=b.y+TILE/2,cross=TECH[n][0]!==TECH[id][0],late=x1-(cross?62:46),m=blocked(x0,late,y0)&&!blocked(x0,x1,y1)?x0+CW-TILE-(cross?62:46):late,on=gm.S.tech[n],h=(id===sel||need.has(id))&&!on;
 (h?hot:lines).push(`<path d="M${x0} ${y0}H${m}V${y1}H${x1}" stroke="${h?'#fff3c0':on?BRANCH[TECH[id][0]]:'#5d5378'}" ${on||h?'':'stroke-dasharray="5 5"'}/>`);}
 setHTML($('tree'),`<svg width="${l.w}" height="${l.h}" aria-hidden="true">${l.bands.map(({b,y,h})=>`<rect x="4" y="${y}" width="${l.w-8}" height="${h}" rx="6" fill="${BRANCH[b]}" fill-opacity=".07"/><rect x="4" y="${y}" width="4" height="${h}" fill="${BRANCH[b]}" fill-opacity=".7"/>`).join('')}<g fill="none" stroke-width="3" shape-rendering="crispEdges">${lines.join('')}${hot.join('')}</g></svg>`+
 l.bands.map(({b,y})=>`<span class="tband" style="top:${y+2}px;color:${BRANCH[b]}">${b}</span>`).join('')+

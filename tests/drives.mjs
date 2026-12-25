@@ -72,7 +72,7 @@ try {
   await ev(`${base}U.panel('dev')`);
   await ev(`document.querySelector('#devq').value='drive';U.hud()`);
   ok('the dev window has the rack and the blank drive', await ev(`return [...document.querySelectorAll('#devgrid [data-item]')].map(b=>b.dataset.item).filter(k=>/disk|drack/.test(k)).sort()`), ['disk1', 'drack']);
-  ok('nothing of it is in the normal game yet', await ev(`document.querySelector('#devq').value='';const G=await import('/js/guide.js');U.panel('build');U.hud();const b=!!document.querySelector('#build [data-place="drack"]');U.panel(null);return [D.RECIPES.some(r=>/disk|drack/.test(r[0])),D.known('drack'),b]`), [false, false, false]);
+  ok('before the research nothing of it can be printed or built', await ev(`document.querySelector('#devq').value='';U.panel('build');U.hud();const b=!!document.querySelector('#build [data-place="drack"]');U.panel(null);return [D.RECIPES.filter(r=>/disk1|drack/.test(r[0])).length,D.known('drack'),D.known('disk1'),b]`), [2, false, false, false]);
 
   // place it: Build, ghost, confirm
   await ev(`S.bag={drack:1,disk1:2};U.panel('build');U.hud()`);

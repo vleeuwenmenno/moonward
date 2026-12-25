@@ -8,6 +8,7 @@ import { P, addTask } from './sim.js';
 import { obj } from './world.js';
 import { dataDemand, linksOf, netOf, offWhy, online, otherEnd, relinkData } from './datanet.js';
 import { bagFits, boxGrid, cap, give, handBar, hud, isOn, no, panel, putBack, say, showHand, slotAt, tidy } from './ui.js';
+import { isTerm, sendToStore, termCmd, termPanel } from './terminal.js';
 import { BAYS, blankDrive, capOn, drive, driveUse, drivesIn, ejectDrive, fill, insertDrive, isBlank, isData, isDrive, isMedia, isRack, moveDrive, rackUse, token, usedOn } from './digital.js';
 
 export const currentDevice = () => gm.S.objs.find(o => o.id === gm.devId && isData(o));
@@ -56,7 +57,7 @@ function bay(o, i) {
 
 const ctrlPanel = (o, c) => {
   const n = k => c.objs.filter(q => q.k === k).length, kw = dataDemand().by.get('g' + o.id) || 0, on = online(c) ? kw * gm.pace : 0;
-  setHTML($('diginfo'), `<p>${[count(n('drack'), 'rack'), count(c.bays.length, 'drive')].join(' · ')}</p><p>${on.toFixed(1)} / ${kw.toFixed(1)} kW</p>`);
+  setHTML($('diginfo'), `<p>${[count(n('drack'), 'rack'), count(c.bays.length, 'drive'), count(n('dterm'), 'terminal')].join(' · ')}</p><p>${on.toFixed(1)} / ${kw.toFixed(1)} kW</p>`);
 };
 
 export function devPanel() {
@@ -66,7 +67,9 @@ export function devPanel() {
   setHTML($('digtitle'), called(o));
   setHTML($('digstat'), `<b class="${s.on ? '' : 'off'}">${s.t}</b>${t ? ` · ${t}` : ''}`);
   setHTML($('digconn'), connections(o));
-  if (isRack(o)) rackPanel(o); else ctrlPanel(o, c);
+  const term = isTerm(o);
+  $('digital').classList.toggle('term', term);
+  if (term) termPanel(o); else if (isRack(o)) rackPanel(o); else ctrlPanel(o, c);
 }
 
 function rackPanel(o) {
@@ -109,8 +112,9 @@ function shift(i, id, j) { const o = reach(); if (!o) return; gm.bayPick = null;
 // what is in hand goes into this bay; from = the slot it came from, for when it does not fit
 export function dropOnBay(i, from) { const h = gm.hand; if (!h) return; putBack(from); if (h.b === 'bag') insert(i, h.k); }
 
-// Shift-click on a drive in the backpack: into the first empty bay
-export function sendToRack(x, y) {
+// Shift-click in the backpack: into the storage, or a drive into the first empty bay
+export function sendToDevice(x, y) {
+  if (isTerm(currentDevice())) { sendToStore(x, y); return; }
   const s = overlaps(tidy('bag'), x, y, 1, 1)[0], o = currentRack();
   if (!s || !o) return;
   if (!isMedia(s.k)) { say('Only drives go in a rack'); return; }
@@ -118,12 +122,13 @@ export function sendToRack(x, y) {
   if (i < 0) say('All four bays are occupied'); else insert(i, s.k);
 }
 
-const CMDS = ['bay', 'bayx', 'ins', 'eject', 'blank', 'dlink', 'dplug', 'dcut'];
+const CMDS = ['bay', 'bayx', 'ins', 'eject', 'blank', 'dlink', 'dplug', 'dcut', 'dtab', 'dtake', 'dstore'];
 export const isDevCmd = a => CMDS.includes(a);
 // buttons: bay:<bay> opens or closes the list, ins:<bay>:<item>, eject:<bay>:<number>, blank
 export function devCmd(v) {
   const [a, n, k] = v.split(':'), i = +n;
   if (a === 'dlink' || a === 'dplug' || a === 'dcut') { linkCmd(a, v.slice(5)); return; }
+  if (a === 'dtab' || a === 'dtake' || a === 'dstore') { termCmd(a, n); return; }
   if (a === 'bay') { if (gm.hand && isMedia(gm.hand.k)) { dropOnBay(i); return; } gm.bayPick = gm.bayPick === i ? null : i; sfx('tap'); hud(); }
   else if (a === 'bayx') { gm.bayPick = null; sfx('tap'); hud(); }
   else if (a === 'ins') insert(i, k);
