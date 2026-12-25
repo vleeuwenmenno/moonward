@@ -5,7 +5,7 @@ import { ITEMN, PACKS, TECH, costOf, ic, known, openTech } from './data.js';
 
 const CW=156,CH=92,TILE=50,PADL=34,PADT=30,GAP=26;
 export const BRANCH={Farming:'#86cf62',Industry:'#ff9a5a',Power:'#ffd36e',Logistics:'#74c0f0',Base:'#c59af0',Digital:'#7d8bff'};
-export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',brush:'gear',screens:'wterm',digital:'dterm',dataio:'din',density4:'disk4f',density16:'disk16f',density64:'disk64f'}[i]||i);
+export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',brush:'gear',screens:'wterm',digital:'dterm',dataio:'din',asks:'xprinter',density4:'disk4f',density16:'disk16f',density64:'disk64f'}[i]||i);
 export const studyTime=id=>Object.values(costOf(id)).reduce((a,b)=>a+b,0)*4;
 
 // where every project stands: the column follows what it needs, each branch gets rows of its own

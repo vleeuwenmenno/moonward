@@ -1,4 +1,5 @@
 // js/handbook.js - Little Moon Farm: "How things work" pages, item facts and the handbook search
+import { MOST } from './requests.js';
 import { BATC, CORE, CROPS, CYCLE, DAY, FROM, ITEMN, KEYS, LEAK, MACH, O2KW, RECIPES, SHOP, STK, TECH, ic } from './data.js';
 import { rawOf } from './ui.js';
 import { BRANCH } from './tree.js';
@@ -73,6 +74,10 @@ return [
  ps('<b>Printers</b> fetch nothing until you press <b>Print</b>. The list also counts what is in the storage. The printer takes only what it lacks, one item a second, and then starts. <b>Cancel</b> sends fetched materials back. <b>Keep printing</b> fetches for one more print each time.','<b>Other machines:</b> choose under <b>Keep making</b> what they should make. They stop when the storage runs out of the material or you choose Nothing.','<b>Finished items</b> go to the storage. Switch <b>Auto-store</b> off in the same window to keep them in the machine.')+
  rows([['Speed','One item a second in and one out'],['Power',DEV.dlink.kw+' kW, paid through the controller'],['Data cable','About two rooms, from device to device']])+
  ps('Without power or a controller the machine works as if it had no link. Take the link out before you pick up the machine. The printer and furnace inside the shelter cannot have one.')},
+{t:'Asking a terminal to make something',ic:'xprinter',k:'print request requests order make craft crafting autocraft terminal storage printer queue digital cancel',h:
+ ps('With <b>Print requests</b> you order items at any storage terminal, instead of walking to a printer. Study it after Data links.')+
+ `<ol class="hsteps"><li>Give a 3D printer a <b>data link</b> and join it to your network.</li><li>{Click|Tap} a storage terminal and open the <b>Make</b> tab.</li><li>Choose something, set how many and press <b>Make</b>.</li></ol>`+
+ ps('All free printers with a data link on the network share the work. The result always goes to the storage, also when Auto-store is off.','The list shows how many you can make now. Materials for requests that are still waiting are already counted as used. Plates, wafers and other parts are not made for you: let a furnace with a data link keep making those.','<b>Cancel</b> stops what has not started. A print that is running is finished first. Pressing Cancel at the printer itself ends the whole request.',`Up to ${MOST} requests can wait. Something you can have only one of can be asked for once.`)},
 {t:'Building and moving',ic:'hammer',k:'build building place placing drag drop ghost move moving rotate pick up remove take apart deconstruct recycle cancel confirm refund',h:
  ps('Press Build, then drag an icon onto the ground, or {click|tap} it and move the outline afterwards. Green fits, red does not. Press ✓ to build or ✕ to put it back.',
  '{Right-click|Press and hold} something you built to move it, switch it or pick it up. Picking up gives you the same item back.',

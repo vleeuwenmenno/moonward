@@ -4,12 +4,14 @@
 // 'on' is the machine: 'print', 'furnace', ... for the ones of the base and 'g12' for a loose one. A link stands where its
 // machine stands (see hydrate), so data cables treat it like any other device, but it is not a thing on the floor.
 // It brings one item a second in and one out. It never fetches by itself: only after Print, Keep printing or a choice in the machine.
-// got counts what came out of the storage and is still waiting in a printer, so that Cancel can send it back.
+// got counts what came out of the storage and is still waiting in a printer, so that Cancel can send it back. want.ask is the
+// number of a request at a terminal (requests.js), and due counts finished items of such requests that still have to be sent.
 import { gm } from './state.js';
 import { BOX, ITEMN, MACH, RECIPES, STK, canStore, elsewhere, fitN } from './data.js';
 import { HOME, ITEMS, item, obj, owned } from './world.js';
 import { outFull } from './belts.js';
 import { XDEF, ensureX, isXMach, loopRecipe, printRecipe, xInputBox } from './machines.js';
+import { batch, dropAsk, madeOf, repairAsks } from './requests.js';
 import { linksOf, netOf, offWhy, online, relinkData, store, take } from './datanet.js';
 
 const BASE = ['print', 'furnace', 'grinder', 'press', 'centrifuge'];
@@ -26,7 +28,7 @@ export const newLink = (id, on) => hydrate({ id, k: 'dlink', on, cin: 0, cout: 0
 export const printLink = s => s === gm.S ? linkOf('print') : s.id && s.k === 'xprinter' ? linkOf('g' + s.id) : undefined;
 
 // ---------- the machine a link is in ----------
-function side(o) {
+export function side(o) {
   const S = gm.S;
   if (o.on === 'print') return { s: S, inv: S.mat, out: S.out, box: 'stock' };
   if (MACH[o.on]) { const M = MACH[o.on]; return { inv: S[M.in], out: S[M.out], box: M.box, make: M.make, need: M.need || 1 }; }
@@ -56,8 +58,8 @@ export function orderPrint(s, q, n = 1) {
   l.o.want = { id: q.id, n, of: n };
   return true;
 }
-const lacks = (q, inv) => Object.keys(q.cost).filter(k => (inv[k] || 0) < q.cost[k]);
-const noRoom = (m, q) => outFull(m.out, q.id === 'beds' ? 'bed' : q.id, STK[q.id] || 1);
+export const lacks = (q, inv) => Object.keys(q.cost).filter(k => (inv[k] || 0) < q.cost[k]);
+export const noRoom = (m, q) => outFull(m.out, madeOf(q.id), batch(q.id));
 // ordered prints that have everything and may start now: [printer, recipe]
 export function readyOrders() {
   const l = [];
@@ -81,6 +83,12 @@ export function printStarted(s, q, n) {
   if (Object.keys(got).length) s.job.got = got;
   const w = o.want;
   if (!w || w.id !== q.id) return;
+  if (w.ask) {
+    const a = gm.S.asks.find(r => r.id === w.ask), k = madeOf(q.id);
+    s.job.ask = w.ask;
+    if (a) a.s++;
+    (o.due ??= {})[k] = (o.due[k] || 0) + batch(q.id);
+  }
   if (w.of > 1) s.job.nr = [w.of - w.n + 1, w.of];
   if (--w.n < 1) delete o.want;
 }
@@ -99,7 +107,9 @@ export function sendBack(o) {
 export function dropOrder(s, cost) {
   const o = printLink(s), j = s.job, back = {};
   if (!o) return back;
+  const a = o.want?.ask || j?.ask;
   delete o.want;
+  if (a) dropAsk(a);
   const c = netOf(o);
   if (j?.got) for (const k in j.got) {
     const n = Math.min(j.got[k], (cost[k] || 0) * ((j.n || 1) - (j.done || 0)));
@@ -113,6 +123,15 @@ export function checkGot() {
   for (const o of gm.S.mlinks) for (const k in o.got) {
     const n = Math.min(o.got[k], side(o)?.inv[k] || 0);
     if (n > 0) o.got[k] = n; else delete o.got[k];
+  }
+  // finished work of a request that somebody else took, or a print that was cancelled
+  for (const o of gm.S.mlinks) if (o.due) {
+    const m = side(o), j = m?.s?.job;
+    for (const k in o.due) {
+      const n = Math.min(o.due[k], (m?.out[k] || 0) + (j?.ask && madeOf(j.id) === k ? batch(j.id) : 0));
+      if (n > 0) o.due[k] = n; else delete o.due[k];
+    }
+    if (!Object.keys(o.due).length) delete o.due;
   }
 }
 
@@ -145,8 +164,10 @@ function strayOne(o, m, c) {
 }
 function sendOne(o, m, c) {
   if (strayOne(o, m, c)) return true;
-  const k = o.send && Object.keys(m.out).find(i => m.out[i] > 0 && canStore(i));
+  // what a terminal asked for goes to the storage also with Auto-store off
+  const k = Object.keys(o.due || {}).find(i => m.out[i] > 0) || o.send && Object.keys(m.out).find(i => m.out[i] > 0 && canStore(i));
   if (!k || store(c, k, 1) < 1) return false;
+  if (o.due?.[k]) o.due[k]--;
   if (!--m.out[k]) delete m.out[k];
   return true;
 }
@@ -170,7 +191,7 @@ export function linkState(o) {
   if (off) return bad(off);
   if (!c.racks.length) return bad('Connect a drive rack');
   if (!c.bays.length) return bad('Insert a drive in a rack');
-  if (o.send && c.free < 1 && Object.values(m.out).some(n => n > 0)) return bad('Storage full');
+  if ((o.send || o.due) && c.free < 1 && Object.values(m.out).some(n => n > 0)) return bad('Storage full');
   const l = needs(o, m);
   if (!l.length) return m.s && o.want && !m.s.job && noRoom(m, recipe(o, m) || { id: o.want.id }) ? bad('Take out the finished prints first') : good('Online');
   const k = l.find(i => c.n[i] > 0 && fitN(i, m.box) > 0);
@@ -195,7 +216,8 @@ export function repairLinks(S) {
     if (kind === 'printer') {
       if (plain(o.got)) for (const k in o.got) if (canStore(k) && count(o.got[k])) l.got[k] = o.got[k];
       const w = o.want;
-      if (plain(w) && typeof w.id === 'string' && count(w.n) && w.n < 1e6) l.want = { id: w.id, n: w.n, of: count(w.of) && w.of >= w.n ? w.of : w.n };
+      if (plain(w) && typeof w.id === 'string' && count(w.n) && w.n < 1e6) l.want = { id: w.id, n: w.n, of: count(w.of) && w.of >= w.n ? w.of : w.n, ...(count(w.ask) ? { ask: w.ask } : {}) };
+      if (plain(o.due)) for (const k in o.due) if (canStore(k) && count(o.due[k])) (l.due ??= {})[k] = o.due[k];
     } else if (typeof o.feed === 'string' && Object.hasOwn(MACH[kind].make, o.feed)) l.feed = o.feed;
     good.push(l);
   }
@@ -208,6 +230,7 @@ export function repairLinks(S) {
     if (!Array.isArray(j.nr) || j.nr.length !== 2 || !j.nr.every(count)) delete j.nr;
   }
   S.mlinks = good;
+  repairAsks(S);
   return all.length - good.length;
 }
 // where the machine of a link stands in a save that is not in play yet

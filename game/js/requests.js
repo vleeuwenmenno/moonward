@@ -1,0 +1,98 @@
+// js/requests.js - Little Moon Farm: asking a storage terminal for an item: a printer with a data link on that network makes it
+// gm.S.asks holds the requests in the order they were made: {id, what, n, of, s, at}. what is the recipe, of the number of prints
+// that was asked for, n how many are not given to a printer yet, s how many were started, and at the terminal ('g7').
+// A free printer gets its share as an ordinary order (want in mach-link.js) with the number of the request in it, and so does
+// the print itself (job.ask). A request is over when none of these are left. What it makes always goes to the storage.
+import { gm } from './state.js';
+import { ITEMN, RECIPES, STK, canStore, fitN, known, up } from './data.js';
+import { obj } from './world.js';
+import { printRecipe } from './machines.js';
+import { netOf, online } from './datanet.js';
+import { lacks, noRoom, side } from './mach-link.js';
+import { sfx } from './audio.js';
+import { P } from './sim.js';
+import { float } from './ui.js';
+
+export const MOST = 12; // requests at the same time
+export const madeOf = id => id === 'beds' ? 'bed' : id, batch = id => STK[id] || 1;
+const jobs = () => [gm.S.job, ...gm.S.objs.map(o => o.job)];
+// what a terminal can ask for
+export const askable = () => RECIPES.map(r => r[0]).filter(id => known(id) && (id !== 'hop2' || up('cargo')) && canStore(madeOf(id)) && printRecipe(id));
+export const asksOn = c => gm.S.asks.filter(a => netOf(obj(a.at) || {}) === c);
+// printers on this network, with the state of each
+const printers = c => gm.S.mlinks.filter(o => netOf(o) === c).map(o => ({ o, m: side(o) })).filter(p => p.m?.s);
+export const hasPrinterOn = c => printers(c).length > 0;
+
+// prints of a request that are not finished yet
+export const leftOf = a => a.n + gm.S.mlinks.reduce((t, o) => t + (o.want?.ask === a.id ? o.want.n : 0), 0) + jobs().filter(j => j?.ask === a.id).length;
+
+// how many of k are in the storage and not needed for prints that were already asked for
+export function spare(c, k) {
+  let n = c.n[k] || 0;
+  for (const a of asksOn(c)) n -= (printRecipe(a.what)?.cost[k] || 0) * a.n;
+  for (const { o, m } of printers(c)) if (o.want) n -= Math.max(0, (printRecipe(o.want.id)?.cost[k] || 0) * o.want.n - (m.inv[k] || 0));
+  return Math.max(0, n);
+}
+const busyOne = id => !STK[id] && (gm.S.asks.some(a => a.what === id) || gm.S.mlinks.some(o => o.want?.id === id) || [...jobs(), gm.S.sh.job].some(j => j?.id === id));
+export function mostOf(c, id) {
+  const q = printRecipe(id);
+  if (!q || busyOne(id)) return 0;
+  const n = Math.min(...Object.keys(q.cost).map(k => Math.floor(spare(c, k) / q.cost[k])));
+  return STK[id] ? n : Math.min(1, n);
+}
+// why this cannot be asked for now, or ''
+export function askWhy(c, id, n = 1) {
+  if (!hasPrinterOn(c)) return 'Put a data link in a 3D printer on this network first';
+  if (!askable().includes(id)) return 'This cannot be printed now';
+  if (busyOne(id)) return 'This is being made already';
+  if (gm.S.asks.length >= MOST) return 'Too many requests. Wait or cancel one';
+  return mostOf(c, id) < n ? 'Not enough materials in storage' : '';
+}
+export function ask(o, id, n) {
+  const c = netOf(o), why = !online(c) ? 'Cannot reach the network' : askWhy(c, id, n);
+  if (!why) gm.S.asks.push({ id: gm.S.nid++, what: id, n, of: n, s: 0, at: 'g' + o.id });
+  return why;
+}
+// a print that is running is finished first; what was fetched for the others goes back by itself
+export function dropAsk(id) {
+  gm.S.asks = gm.S.asks.filter(a => a.id !== id);
+  for (const o of gm.S.mlinks) if (o.want?.ask === id) delete o.want;
+}
+
+// ---------- once for every step of the simulation, before the printers start ----------
+export function runAsks() {
+  if (!gm.S.asks.length) return;
+  for (const a of [...gm.S.asks]) {
+    if (!leftOf(a)) { finish(a); continue; }
+    if (a.n < 1) continue;
+    const t = obj(a.at), c = t && netOf(t), q = printRecipe(a.what);
+    if (!t || !q) { dropAsk(a.id); continue; }
+    if (!online(c)) continue;
+    // share what is left between the printers that are free; one that is stuck or full is passed over
+    const free = printers(c).filter(({ o, m }) => !m.s.job && !o.want && (m.s === gm.S || gm.LINK.has(o.on)) && !noRoom(m, q) && lacks(q, m.inv).every(k => fitN(k, m.box) > 0 || Object.keys(o.got).length));
+    free.forEach(({ o }, i) => {
+      const n = Math.ceil(a.n / (free.length - i));
+      if (n < 1) return;
+      o.want = { id: a.what, n, of: n, ask: a.id };
+      a.n -= n;
+    });
+  }
+}
+function finish(a) {
+  gm.S.asks = gm.S.asks.filter(q => q !== a);
+  if (a.s < a.of || !gm.started || gm.away) return;
+  sfx('buy');
+  float(`${a.of * batch(a.what)} × ${ITEMN[madeOf(a.what)]} made for the storage`, P.x, P.y - 30, '#d8ccff');
+}
+
+// ---------- loading: called by repairLinks() once the links are right ----------
+export function repairAsks(S) {
+  const seen = new Set(), count = n => Number.isSafeInteger(n) && n > 0 && n < 1e6, all = Array.isArray(S.asks) ? S.asks : [];
+  S.asks = all.filter(a => a && typeof a === 'object' && Number.isSafeInteger(a.id) && a.id > 0 && a.id < 1e12 && !seen.has(a.id) && RECIPES.some(r => r[0] === a.what) && count(a.of) && (a.n === 0 || count(a.n)) && a.n <= a.of
+    && S.objs.some(o => o.k === 'dterm' && 'g' + o.id === a.at) && seen.add(a.id)).slice(0, MOST)
+    .map(a => ({ id: a.id, what: a.what, n: STK[a.what] ? a.n : Math.min(1, a.n), of: a.of, s: count(a.s) ? Math.min(a.s, a.of) : 0, at: a.at }));
+  const ok = (id, what) => S.asks.some(a => a.id === id && a.what === what);
+  for (const a of S.asks) S.nid = Math.max(S.nid, a.id + 1);
+  for (const o of S.mlinks) if (o.want?.ask !== undefined && !ok(o.want.ask, o.want.id)) delete o.want.ask;
+  for (const j of [S.job, ...S.objs.map(o => o.job)]) if (j && typeof j === 'object' && j.ask !== undefined && !ok(j.ask, j.id)) delete j.ask;
+}

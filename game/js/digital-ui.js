@@ -8,6 +8,7 @@ import { P, addTask } from './sim.js';
 import { obj } from './world.js';
 import { dataDemand, linksOf, netOf, offWhy, online, otherEnd, relinkData } from './datanet.js';
 import { bagFits, boxGrid, cap, give, handBar, hud, isOn, no, panel, putBack, say, showHand, slotAt, tidy } from './ui.js';
+import { askCmd, isAskCmd } from './ask-ui.js';
 import { isTerm, sendToStore, termCmd, termPanel } from './terminal.js';
 import { isPort, portState } from './ports.js';
 import { XDEF } from './machines.js';
@@ -20,7 +21,7 @@ export function openDevice(o) { if (isOn('digital')) panel(null); gm.devId = o.i
 const currentRack = () => { const o = currentDevice(); return isRack(o) ? o : null; };
 
 // ---------- how a device is doing ----------
-const called = o => o.on ? `Data link in ${obj(o.on) ? `${XDEF[obj(o.on).k].name.toLowerCase()} #${obj(o.on).id}` : ITEMN[o.on === 'print' ? 'printer' : o.on].toLowerCase()}` : `${ITEMN[o.k]} #${o.id}`, count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const called = o => o.on ? `Data link: ${obj(o.on) ? `${XDEF[obj(o.on).k].name} #${obj(o.on).id}` : ITEMN[o.on === 'print' ? 'printer' : o.on]}` : `${ITEMN[o.k]} #${o.id}`, count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 // a few words, for the first line of the window and the menu of the device
 export function devState(o) {
   const why = offWhy(o), c = netOf(o);
@@ -128,10 +129,11 @@ export function sendToDevice(x, y) {
 }
 
 const CMDS = ['bay', 'bayx', 'ins', 'eject', 'blank', 'dlink', 'dplug', 'dcut', 'dtab', 'dtake', 'dstore', 'pmode', 'pitem'];
-export const isDevCmd = a => CMDS.includes(a);
+export const isDevCmd = a => CMDS.includes(a) || isAskCmd(a);
 // buttons: bay:<bay> opens or closes the list, ins:<bay>:<item>, eject:<bay>:<number>, blank
 export function devCmd(v) {
   const [a, n, k] = v.split(':'), i = +n;
+  if (isAskCmd(a)) { askCmd(a, n); return; }
   if (a === 'dlink' || a === 'dplug' || a === 'dcut') { linkCmd(a, v.slice(5)); return; }
   if (a === 'dtab' || a === 'dtake' || a === 'dstore') { termCmd(a, n); return; }
   if (a === 'pmode' || a === 'pitem') { portCmd(a, n); return; }

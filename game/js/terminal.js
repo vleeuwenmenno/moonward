@@ -9,6 +9,7 @@ import { save } from './save.js';
 import { found, sortOf } from './dev.js';
 import { netOf, offWhy, online, store, take } from './datanet.js';
 import { currentDevice, deviceNear } from './digital-ui.js';
+import { askPanel, askPick, askReset, canAsk } from './ask-ui.js';
 import { boxGrid, cap, handBar, hud, isOn, no, panel, putBack, say, showHand, slotAt, tidy } from './ui.js';
 
 const NODRIVE = 'A drive with a number goes in a rack, not in the storage';
@@ -18,7 +19,9 @@ const num = n => n.toLocaleString('en-US'), query = () => $('digq').value.trim()
 const tell = t => { gm.sayT = gm.clock; gm.sayTx = t; };
 export const isTerm = o => !!o && o.k === 'dterm';
 export const termOpen = () => isOn('digital') && isTerm(currentDevice());
-export function termReset() { tab = 'all'; $('digq').value = ''; $('diggrid').scrollTop = 0; }
+// the Make tab lists what a printer can make, instead of the stock
+const making = () => tab === 'make' && canAsk();
+export function termReset() { askReset(); tab = 'all'; $('digq').value = ''; $('diggrid').scrollTop = 0; }
 
 // what the list shows, in that order
 function shown(c) {
@@ -30,7 +33,9 @@ function shown(c) {
 export function termPanel(o) {
   const c = netOf(o), on = online(c), h = gm.hand && gm.hand.b === 'bag' ? gm.hand : null;
   if (gm.digSel && (!on || !(c.n[gm.digSel] > 0))) gm.digSel = null;
-  setHTML($('digtabs'), Object.keys(TABS).map(t => `<button class="${t === tab ? 'on' : ''}" data-x="dtab:${t}" aria-pressed="${t === tab}">${TABS[t]}</button>`).join(''));
+  setHTML($('digtabs'), [...Object.entries(TABS), ...(canAsk() ? [['make', 'Make']] : [])].map(([t, name]) => `<button class="${t === tab ? 'on' : ''}" data-x="dtab:${t}" aria-pressed="${t === tab}">${name}</button>`).join(''));
+  $('digq').placeholder = making() ? 'Search what to make' : 'Search stock';
+  if (making()) { askPanel(o, query()); return; }
   const l = on ? shown(c) : [], empty = !on ? offWhy(o) : !c.racks.length ? 'Connect a drive rack' : !c.bays.length ? 'Insert a drive in a rack' : !c.used ? 'No items stored yet' : 'Nothing found';
   setHTML($('diggrid'), l.map(k => `<button class="drow ${k === gm.digSel ? 'on' : ''}" data-stock="${k}" aria-pressed="${k === gm.digSel}">${ic(k)}<span>${ITEMN[k]}</span><b>${num(c.n[k])}</b></button>`).join('') || `<p class="note">${empty}</p>`);
   $('diggrid').classList.toggle('take', !!h);
@@ -107,7 +112,7 @@ export function sendToStore(x, y) {
 
 // buttons: dtab:<group>, dtake:<number or all>, dstore:<1, hand or all>
 export function termCmd(a, v) {
-  if (a === 'dtab') { tab = v; $('diggrid').scrollTop = 0; sfx('tap'); hud(); }
+  if (a === 'dtab') { tab = v; gm.digSel = null; if (gm.hand) putBack(null); $('diggrid').scrollTop = 0; sfx('tap'); hud(); }
   else if (a === 'dstore') storeHand(v === '1' ? 1 : v);
   else if (gm.digSel) takeOut(gm.digSel, v === 'all' ? 1e9 : +v);
 }
@@ -118,6 +123,7 @@ export function termBack() {
   else if ($('digq').value) $('digq').value = '';
   else if (gm.hand) putBack(null);
   else if (gm.digSel) gm.digSel = null;
+  else if (gm.askSel && making()) gm.askSel = null;
   else return false;
   hud(); return true;
 }
@@ -134,11 +140,13 @@ export function wireTerm() {
   $('digq').oninput = () => { $('diggrid').scrollTop = 0; hud(); };
   $('digq').onkeydown = e => {
     if (e.key === 'Escape') { e.preventDefault(); if (!termBack()) { e.target.blur(); panel(null); } }
-    if (e.key === 'Enter') { const b = $('diggrid').querySelector('[data-stock]'); if (b && !gm.hand) { gm.digSel = b.dataset.stock; hud(); } }
+    if (e.key === 'Enter') { if (making()) { const m = $('diggrid').querySelector('[data-make]'); if (m && m.dataset.make !== gm.askSel) askPick(m.dataset.make); return; } const b = $('diggrid').querySelector('[data-stock]'); if (b && !gm.hand) { gm.digSel = b.dataset.stock; hud(); } }
   };
   $('digstock').addEventListener('click', e => {
     if (performance.now() - dropped < 60) return;
     if (gm.hand) { if (e.target.closest('#diggrid')) storeHand('hand'); return; }
+    const m = e.target.closest('[data-make]');
+    if (m) { askPick(m.dataset.make); return; }
     const b = e.target.closest('[data-stock]');
     if (!b || e.shiftKey) return;
     gm.digSel = gm.digSel === b.dataset.stock ? null : b.dataset.stock; sfx('tap'); hud();

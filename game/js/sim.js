@@ -14,6 +14,7 @@ import { ctxRect, dragItem, endMove, layMove } from './input.js';
 import { SORT_KW, beltItem, beltStep, isPiece, outFull, pieceOK, setPiece, smartAt } from './belts.js';
 import { openSorter } from './sorter.js';
 import { isPort, newRule } from './ports.js';
+import { runAsks } from './requests.js';
 import { checkGot, readyOrders, runLinks, wanted } from './mach-link.js';
 
 
@@ -123,7 +124,7 @@ export function sim(dt){gm.S.t+=dt;const dl=daylight();const n=beds(),d={lamps:0
 for(let i=0;i<n;i++){const p=gm.S.plots[i];if(p.c&&p.g<1&&p.m>0&&dl<1&&mode(p.l??1)){d.lamps+=.07*(1-dl);lit++;}if(owned('p'+i)&&up('drip')&&mode(p.d??1))d.drip+=.01;}
 // Include ready printers in demand before deciding speed. Only pay once their network can run.
 const pending=[],shLoop=gm.S.sh.loop&&pod()&&readyLoop(gm.S.sh);
-checkGot();const orders=readyOrders();pending.push(...orders); // an order goes before what a printer keeps printing
+checkGot();runAsks();const orders=readyOrders();pending.push(...orders); // an order goes before what a printer keeps printing
 if(gm.S.loop&&owned('print')&&!wanted(gm.S)){const q=readyLoop(gm.S);if(q)pending.push([gm.S,q]);}
 if(shLoop&&!gm.podNet)pending.push([gm.S.sh,shLoop]);
 for(const o of gm.S.objs)if(o.k==='xprinter'&&o.loop&&!wanted(o)&&gm.LINK.has('g'+o.id)){ensureX(o);const q=readyLoop(o);if(q)pending.push([o,q]);}
