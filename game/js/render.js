@@ -9,7 +9,7 @@ import { CH, chunkAt, nodesIn, obsIn, paintChunk, stone } from './terrain.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade } from './input.js';
-import { SPEED, drawBit, drawPiece, isPiece, tierOf } from './belts.js';
+import { SPEED, drawBit, drawPiece, isPiece, joins, mate, tierOf } from './belts.js';
 
 let g=cv.getContext('2d');
 
@@ -219,7 +219,7 @@ for(const k of boxes){const [l,t,r,b]=k;for(let x=l;x<r;x+=7){dot(x,t-CABLE,k);d
 
 export function arrange(){layGhost();if(gm.wire&&gm.wire.pipe){for(const k of [...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks()])outline(item(k),gm.wire.a===k?'#9df08a':'#8fdcf2');}else if(gm.wire){const a=gm.wire.a,at=a||gm.ptr&&nodeAt(...gm.ptr);if(at)drawRange(at);const near=a&&a!=='base'?new Set(reach(obj(a),a).map(n=>n[0])):null,can=o=>near?near.has('g'+o.id):a!=='base'||cableLen('base','g'+o.id)<=CABLE;for(const o of gm.S.objs)if(plugs(o))outline(o,a==='g'+o.id?'#fff':!a?'#ffe3ab':can(o)?'#9df08a':'#8a4a56');if(near&&near.has('base')){const q=wallPoint(...mid(obj(a)));R(q[0]-2,q[1]-2,4,4,'#9df08a');}if(gm.wire.a&&gm.ptr){const p=gm.wire.a==='base'?wallPoint(...gm.ptr):anchor(gm.wire.a,'base');drawWire(p,gm.ptr,Math.hypot(p[0]-gm.ptr[0],p[1]-gm.ptr[1])>CABLE?'#ff7468':'#9df08a');}}
 if(!gm.arr)return;const r=item(gm.arrD.id),c=gm.arrD.ok?'#9df08a':'#ff7468';if(ITEMS[gm.arrD.id])for(let y=BY;y<gm.BQ.y+gm.BQ.h;y+=8)for(let x=gm.BQ.x;x<gm.BQ.x+gm.BQ.w;x+=8)if(onFloor(x,y))R(x,y,1,1,'#ffe3ab66');
-if(gm.arrD.id==='new'){g.globalAlpha=.65;if(isPiece(gm.NEW.k))drawPiece(gm.NEW.k,r.x,r.y,gm.NEW.dir);else if(isRoom(gm.NEW.k)){R(r.x+2,r.y+2,T-4,T-4,'#a6714e');}else if(gm.NEW.k==='pad'){shifted(deck,r)();shifted(tower,r)();button({x:r.x+22,y:r.y+34});}else drawObj(asObj(gm.NEW));g.globalAlpha=1;}
+if(gm.arrD.id==='new'){g.globalAlpha=.65;if(isPiece(gm.NEW.k)){const k=tileKey(r.x,r.y),d=gm.NEW.dir,j=gm.NEW.k==='under'&&gm.arrD.ok?joins(k,d):null;drawPiece(gm.NEW.k,r.x,r.y,d,j&&{e:j.e});if(j&&j.n)tunnel(j.n,k);}else if(isRoom(gm.NEW.k)){R(r.x+2,r.y+2,T-4,T-4,'#a6714e');}else if(gm.NEW.k==='pad'){shifted(deck,r)();shifted(tower,r)();button({x:r.x+22,y:r.y+34});}else drawObj(asObj(gm.NEW));g.globalAlpha=1;}
 const o=gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id);if(o&&plugs(o)){const l=reach(o,gm.arrD.id),from=o.k==='pole'?[o.x+3,o.y-12]:[o.x+(o.w>>1),o.y+5];drawRange(o);for(const [id] of l)if(id!=='base')outline(obj(id),'#9df08a');if(l.length&&gm.arrD.id==='new')drawWire(from,l[0][0]==='base'?wallPoint(...mid(o)):anchor(l[0][0],'base'),'#9df08a');}
 outline(r,c);}
 
@@ -418,8 +418,11 @@ const RAIL=['#8993aa','#8fdcf2','#86cf62','#b79cff'];
 export function beltPiece(k,d,c,t=0){const l=RAIL[t];const r=tileRect(k),{x,y}=r,v=d%2;R(x,y,8,8,c||'#4a4461');if(v){R(x,y,1,8,l);R(x+7,y,1,8,l);}else{R(x,y,8,1,l);R(x,y+7,8,1,l);}
 const f=(gm.clock*8*SPEED[t]|0)%8;for(let i=0;i<2;i++){const t=(f+i*4)%8,u=d<2?t:7-t,w=d<2?-1:1;if(v){R(x+3,y+u,2,1,'#ffd27a');const q=u+w;if(q>=0&&q<8){R(x+2,y+q,1,1,'#b98d55');R(x+5,y+q,1,1,'#b98d55');}}else{R(x+u,y+3,1,2,'#ffd27a');const q=u+w;if(q>=0&&q<8){R(x+q,y+2,1,1,'#b98d55');R(x+q,y+5,1,1,'#b98d55');}}}}
 
+// show which two pieces belong together: dots along the tunnel and a frame around the other end
+function tunnel(a,b){const p=tileRect(a),q=tileRect(b),n=Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y))/4;for(let i=2;i<n-1;i++)R(p.x+3+(q.x-p.x)*i/n,p.y+3+(q.y-p.y)*i/n,2,2,'#ffb347');outline(p,'#9df08a');}
 export function drawBelts(){const seen=k=>{const r=tileRect(k);return r.x+8>gm.camX-8&&r.x<gm.camX+gm.VW+8&&r.y+8>gm.camY-8&&r.y<gm.camY+gm.VH+8;};for(const k in gm.S.belts){if(!seen(k))continue;const d=gm.S.belts[k];if(gm.S.hat[k]){const r=tileRect(k);drawPiece(gm.S.hat[k].t,r.x,r.y,d,gm.S.hat[k]);continue;}beltPiece(k,d,null,tierOf(k));const n=ahead(k,d);if(wallAhead(n)&&gm.S.belts[n]===undefined&&!inRoom(tileRect(k).x+4,tileRect(k).y+4)){const r=tileRect(k),hx=r.x+4+DX[d]*5,hy=r.y+4+DY[d]*5;R(hx-5,hy-5,10,10,'#cbd3df');R(hx-4,hy-4,8,8,'#2d2a3d');R(hx-4,hy-4,8,2,'#e6b05f');}}
-for(const k in gm.S.bits)if(gm.S.belts[k]!==undefined&&seen(k)&&gm.S.hat[k]?.t!=='wpass')drawBit(k,g);}
+for(const k in gm.S.bits)if(gm.S.belts[k]!==undefined&&seen(k)&&gm.S.hat[k]?.t!=='wpass')drawBit(k,g);
+const m=String(gm.menuId).startsWith('belt:')&&gm.menuId.slice(5);if(m&&gm.S.hat[m]?.t==='under'){const o=mate(m);if(o)tunnel(o,m);}}
 
 export function layGhost(){if(!gm.lay||!gm.ptr||(gm.lay.drag))return;const k=tileKey(...gm.ptr),r=tileRect(k);g.globalAlpha=.6;const t=BELTS.indexOf(gm.lay.k);if(!gm.lay.del&&gm.S.belts[k]===undefined)beltPiece(k,gm.lay.dir,beltOK(k)?'#3f6b4a':'#8a3f45',t);else if(!gm.lay.del&&canUpgrade(k))beltPiece(k,gm.S.belts[k],'#3f6b4a',t);g.globalAlpha=1;outline(r,gm.lay.del?'#ff7468':'#9df08a');}
 

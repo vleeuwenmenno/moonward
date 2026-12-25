@@ -14,14 +14,14 @@ import { P, outlet } from './sim.js';
 import { node } from './terrain.js';
 import { beltOK } from './input.js';
 
-export const isPiece=k=>['hin','hout','fout','wpass','split','merge','pmerge','sort'].includes(k),isRoute=k=>['split','merge','pmerge','sort'].includes(k),isOut=k=>k==='hout'||k==='fout',
+export const isPiece=k=>['hin','hout','fout','wpass','split','merge','pmerge','sort','under'].includes(k),isRoute=k=>['split','merge','pmerge','sort','under'].includes(k),isOut=k=>k==='hout'||k==='fout',
 // the pieces with a window of their own; they use power
 isSmart=k=>k==='sort'||k==='fout'||k==='pmerge',smartAt=k=>isSmart(gm.S.hat[k]?.t);
 export const HATCH_S=2,SLOTS=8; // a hatch on a plain belt hands out one item every 2 s; machines hold 8 slots of finished goods
 // Belts come in four tiers, in gm.S.tier[tile] (0 when missing). Tiles a second, and the seconds a hatch needs for each item it puts on them
 export const SPEED=[3,4,5,6],EVERY=[HATCH_S,1,.5,.25],tierOf=k=>gm.S.tier[k]||0,beltItem=k=>BELTS[tierOf(k)];
 // the belt an output hatch feeds sets its pace, also with a few pieces in between
-export function feeds(k){let n=ahead(k,gm.S.belts[k]);for(let i=0;i<4&&gm.S.hat[n];i++)n=ahead(n,gm.S.belts[n]);return gm.S.belts[n]===undefined||gm.S.hat[n]?0:tierOf(n);}
+export function feeds(k){let n=ahead(k,gm.S.belts[k]);for(let i=0;i<4&&gm.S.hat[n];i++)n=gm.S.hat[n].t==='under'&&!gm.S.hat[n].e&&mate(n)||ahead(n,gm.S.belts[n]);return gm.S.belts[n]===undefined||gm.S.hat[n]?0:tierOf(n);}
 const mid=k=>{const r=tileRect(k);return[r.x+4,r.y+4];},back=(k,d)=>ahead(k,(d+2)%4),inside=k=>inRoom(...mid(k)),floor=k=>onFloor(...mid(k));
 
 // how many more of k fit in a set of slots
@@ -55,22 +55,34 @@ export const INS=['Left','Behind','Right'],inDir=(d,i)=>(d+[1,0,3][i])%4;
 function waysFor(h,k){const r=rulesOf(h),by=f=>[0,1,2].filter(i=>f(r[i]));let a=by(q=>q.m==='any'||q.m==='items'&&(q.l||[]).includes(k));if(!a.length)a=by(q=>q.m==='rest');return a.length?[a,by(q=>q.m==='over')]:[[],[]];}
 const sortersOff=()=>gm.lampsOff;
 
+// ---------- underground belts ----------
+// Two pieces in line that face the same way: an entrance and, up to DEEP tiles on, an exit (hat.e). Pairs are looked up, not stored, so moving or removing one never leaves a broken link. A tunnel cannot pass an outer wall
+export const DEEP=6;
+// the nearest underground piece in line with k that faces d, looking ahead (s 1) or back (s -1)
+function inLine(k,d,s){const w=inside(k);let n=k;for(let i=0;i<DEEP;i++){n=s>0?ahead(n,d):back(n,d);if(inside(n)!==w)return null;if(gm.S.hat[n]?.t==='under'&&gm.S.belts[n]===d)return n;}return null;}
+// the other end of an entrance or exit, or null
+export function mate(k){const h=gm.S.hat[k],n=inLine(k,gm.S.belts[k],h.e?-1:1);return n&&!gm.S.hat[n].e!==!h.e?n:null;}
+// what a new piece here would be the exit of, or else the loose piece ahead that would become its exit
+export function joins(k,d){const a=inLine(k,d,-1);if(a&&!gm.S.hat[a].e&&!mate(a))return{e:1,n:a};const b=inLine(k,d,1);return{e:0,n:b&&!mate(b)&&(gm.S.hat[b].e||!flows(b,d))?b:null};}
+// put a piece on a tile, or turn the one that is there
+export function setPiece(k,t,d){const h=gm.S.hat[k]?.t===t?gm.S.hat[k]:{t,c:0};delete gm.S.hat[k];if(t==='under'){const j=joins(k,d);if(j.e)h.e=1;else{delete h.e;if(j.n)gm.S.hat[j.n].e=1;}}gm.S.belts[k]=d;gm.S.hat[k]=h;}
+
 // the directions a piece can face on a tile; the first is the best guess
-export function pieceDirs(t,k){if(isRoute(t))return[0,1,2,3].sort((a,b)=>score(k,b)-score(k,a));const l=[0,1,2,3].filter(d=>{const a=ahead(k,d),b=back(k,d);if(t==='hin')return!!portAt(a);if(isOut(t))return!!portAt(b)?.from;return(floor(a)&&!inside(b))||(floor(b)&&!inside(a));});
+export function pieceDirs(t,k){if(isRoute(t)){const s=d=>score(k,d)+(t==='under'&&joins(k,d).n?4:0);return[0,1,2,3].sort((a,b)=>s(b)-s(a));}const l=[0,1,2,3].filter(d=>{const a=ahead(k,d),b=back(k,d);if(t==='hin')return!!portAt(a);if(isOut(t))return!!portAt(b)?.from;return(floor(a)&&!inside(b))||(floor(b)&&!inside(a));});
 if(t==='wpass')l.sort((a,b)=>flows(k,b)-flows(k,a)||+floor(ahead(k,b))-+floor(ahead(k,a)));return l;}
 const score=(k,d)=>(gm.S.belts[k]===d?2:0)+flows(k,d);
 const flows=(k,d)=>+(gm.S.belts[back(k,d)]===d); // a belt already runs into it this way
 export function pieceOK(t,k){if(gm.S.hat[k]||!pieceDirs(t,k).length)return false;if(t!=='wpass')return gm.S.belts[k]!==undefined||beltOK(k);
 const r=tileRect(k);return inside(k)&&!floor(k)&&(gm.S.lockOff||!inLock(...mid(k)))&&!gm.S.wall.some(m=>over(r,wallRect(m.k,m.at)));}
 // move the outline of a new piece to the tile under the pointer, and turn it to fit
-export function dragPiece(n,x,y){const k=tileKey(x,y),r=tileRect(k);n.x=r.x;n.y=r.y;const l=pieceDirs(n.k,k);if(l.length&&(!l.includes(n.dir)||isRoute(n.k)&&!n.turned&&score(k,l[0])))n.dir=l[0];return pieceOK(n.k,k);}
+export function dragPiece(n,x,y){const k=tileKey(x,y),r=tileRect(k);n.x=r.x;n.y=r.y;const l=pieceDirs(n.k,k);if(l.length&&(!l.includes(n.dir)||isRoute(n.k)&&!n.turned&&(score(k,l[0])||n.k==='under'&&joins(k,l[0]).n)))n.dir=l[0];return pieceOK(n.k,k);}
 export function turnPiece(n){const l=isRoute(n.k)?[0,1,2,3]:pieceDirs(n.k,tileKey(n.x,n.y));n.turned=true;if(l.length>1)n.dir=l[(l.indexOf(n.dir)+1)%l.length];return l.length>1;}
 export function newPiece(k){const n={k,x:0,y:0,w:TL,h:TL,dir:0};let b=null,bd=1e9;for(let v=-12;v<=12;v++)for(let u=-12;u<=12;u++){const d=Math.hypot(u,v);if(d<bd&&pieceOK(k,tileKey(P.x+u*TL,P.y+v*TL))){bd=d;b=[P.x+u*TL,P.y+v*TL];}}dragPiece(n,...(b||[P.x,P.y]));return n;}
 
 // ---------- moving items, called from the simulation ----------
-function enter(from,n,d){const h=gm.S.hat[n]?.t,e=gm.S.belts[n];return e!==undefined&&e!==(d+2)%4&&!isOut(h)&&(e===d||h!=='wpass'&&h!=='split'&&h!=='sort');}
+function enter(from,n,d){const h=gm.S.hat[n]?.t,e=gm.S.belts[n];if(h==='under')return e===d&&!gm.S.hat[n].e;return e!==undefined&&e!==(d+2)%4&&!isOut(h)&&(e===d||h!=='wpass'&&h!=='split'&&h!=='sort');}
 // every direction the item on a tile might leave in
-const outs=k=>{const h=gm.S.hat[k],d=gm.S.belts[k];return h?.t==='split'?[0,1,2].map(i=>sideDir(d,i)):h?.t==='sort'?(sortersOff()?[]:waysFor(h,gm.S.bits[k].k).flat().map(i=>sideDir(d,i))):[d];};
+const outs=k=>{const h=gm.S.hat[k],d=gm.S.belts[k];return h?.t==='split'?[0,1,2].map(i=>sideDir(d,i)):h?.t==='sort'?(sortersOff()?[]:waysFor(h,gm.S.bits[k].k).flat().map(i=>sideDir(d,i))):h?.t==='under'&&!h.e?[]:[d];};
 const NEXT=new Map(); // tile -> its four neighbours; working these out each time is most of the cost
 const step1=(k,d)=>{let n=NEXT.get(k);if(!n){if(NEXT.size>20000)NEXT.clear();NEXT.set(k,n=[0,1,2,3].map(q=>ahead(k,q)));}return n[d];};
 // away from the game time passes in big steps: cut them up, so items never travel more than a tile at once. Splitters and other pieces run as fast as the fastest belt there is, so they never hold a line up
@@ -83,15 +95,17 @@ const keys=Object.keys(bits),done=new Set(),over1=new Map();// over1: how far an
 for(const k of keys){const b=bits[k];if(b.p<1){b.p+=dt*(hat[k]?top:SPEED[tier[k]||0])+1e-9;busy=true;if(b.p>=1){if(b.p>1.001)over1.set(k,b.p-1);b.p=1;}}}
 // the tile in front goes first, so a full line moves as one and nothing moves twice
 const go=k=>{if(done.has(k))return;done.add(k);const b=bits[k],d=belts[k],h=hat[k];if(!b||b.p<1||h?.t==='pmerge'&&sortersOff())return;const n=step1(k,d);
+if(h?.t==='under'&&!h.e){const x=mate(k);if(!x)return;if(bits[x])go(x);if(!bits[x])put(k,x);return;}
 if(h?.t==='split'){fair(k,h,[0,1,2]);return;}
 if(h?.t==='sort'){if(sortersOff())return;const [a,o]=waysFor(h,b.k);const n=h.n??={};fair(k,n,a,b.k)||fair(k,n,o,b.k);return;}
 if(hat[k]?.t==='hin'){const o=portAt(n);if(o&&o.room(b.k)>0){o.put(b.k);delete bits[k];busy=true;}}
 else if(belts[n]!==undefined)pass(k,d);
 else if(b.k==='ice'&&!inside(k)&&wallAhead(n)&&S.ice<64){delete bits[k];S.ice++;S.st.melt++;busy=true;}};
+const put=(k,n)=>{bits[n]={k:bits[k].k,p:over1.get(k)||0};delete bits[k];done.add(n);busy=true;return true;};
 // hand the item on to the next tile, if that is free
 const pass=(k,q)=>{const n=step1(k,q);if(belts[n]===undefined||!enter(k,n,q))return false;if(bits[n])go(n);if(bits[n])return false;const m=(hat[n]?.t==='merge'||hat[n]?.t==='pmerge')&&hat[n];
 if(m){const f=m.t==='pmerge'?inDir(belts[n],m.p??1):-1;if(f>=0&&f!==q&&comes(n,f))return false;const w=turn(n,m);if(w&&w!==k&&!done.has(w)){go(w);if(bits[n])return false;}if(q!==f)m.c=q;}
-bits[n]={k:bits[k].k,p:over1.get(k)||0};delete bits[k];done.add(n);busy=true;return true;};
+return put(k,n);};
 // something is on its way into the side of a priority merger that goes first: keep the place free
 const comes=(n,q)=>{const s=step1(n,(q+2)%4);return belts[s]!==undefined&&bits[s]?.p<1&&outs(s).includes(q);};
 // a merger takes the next waiting side after the one that went last
@@ -106,19 +120,21 @@ return busy;}
 
 // why a piece is waiting, for its menu
 export function pieceState(k){const b=gm.S.bits[k],h=gm.S.hat[k]?.t,d=gm.S.belts[k],n=ahead(k,d);if(h==='hin'){const o=portAt(n);return!o?'Not touching a machine or chest':b&&b.p>=1&&o.room(b.k)<1?`${o.name} has no room for this`:'Into '+o.name;}
+if(h==='under'){const e=gm.S.hat[k].e,m=mate(k);if(!m)return e?'No entrance in line behind it':`No exit yet: place another up to ${DEEP} pieces ahead`;if(!e)return!b?'Empty':b.p>=1&&gm.S.bits[m]?'The line is full':'Moving';}
 if(isSmart(h)&&sortersOff()&&!(h==='fout'&&b))return'No power';
 if(isOut(h)&&!b){const o=portAt(back(k,d)),r=h==='fout'&&rulesOf(gm.S.hat[k])[0];return!o?.from?'Not touching a machine or chest':r&&r.m==='items'&&!(r.l||[]).length?'Nothing chosen yet':'Waiting for '+o.name;}
 if(!b||b.p<1)return b?'Moving':'Empty';
 if(h==='split'||h==='sort'){const l=h==='sort'?waysFor(gm.S.hat[k],b.k).flat():[0,1,2];if(!l.length)return`No way out for ${ITEMN[b.k].toLowerCase()}`;return l.some(i=>{const q=sideDir(d,i),m=ahead(k,q);return gm.S.belts[m]!==undefined&&enter(k,m,q);})?'Every way out is full':'No belt leads away';}if(gm.S.belts[n]===undefined)return wallAhead(n)?b.k==='ice'&&!inside(k)?'The melter is full':'Needs a wall pass':'The line ends here';return enter(k,n,d)?gm.S.bits[n]?'The line is full':'Moving':'The next piece points the wrong way';}
 
 // ---------- drawing ----------
-const TONE={hin:['#2f6b3d','#86cf62'],hout:['#a8571f','#ffb347'],fout:['#a8571f','#ffe08a'],wpass:['#5d6b9a','#c5cddb'],split:['#2f5d86','#8fdcf2'],merge:['#66458a','#d8b8ff'],pmerge:['#66458a','#ffe08a'],sort:['#86641f','#ffe08a']};
+const TONE={hin:['#2f6b3d','#86cf62'],hout:['#a8571f','#ffb347'],fout:['#a8571f','#ffe08a'],under:['#5d6b9a','#ffb347'],wpass:['#5d6b9a','#c5cddb'],split:['#2f5d86','#8fdcf2'],merge:['#66458a','#d8b8ff'],pmerge:['#66458a','#ffe08a'],sort:['#86641f','#ffe08a']};
 // where each side of a tile is, for the lights on it: right, down, left, up
 const EDGE=[[6,3,2,2],[3,6,2,2],[0,3,2,2],[3,0,2,2]],ARM=[[4,3,2,2],[3,4,2,2],[2,3,2,2],[3,2,2,2]];
 export function drawPiece(t,x,y,d,h){const [a,b]=TONE[t];
+if(t==='under'){const e=h?.e,q=e?(d+2)%4:d,box=(q,n,c)=>R(x+(q===0?8-n:0),y+(q===1?8-n:0),q%2?8:n,q%2?n:8,c);R(x,y,8,8,'#4a4461');if(d%2){R(x,y,1,8,'#8993aa');R(x+7,y,1,8,'#8993aa');}else{R(x,y,8,1,'#8993aa');R(x,y+7,8,1,'#8993aa');}box(q,5,a);box(q,4,'#120e1c');box(q,1,b);const i=e?5:1,u=d<2?i:7-i,w=d<2?-1:1;if(d%2){R(x+3,y+u,2,1,'#ffd27a');R(x+2,y+u+w,1,1,'#ffd27a');R(x+5,y+u+w,1,1,'#ffd27a');}else{R(x+u,y+3,1,2,'#ffd27a');R(x+u+w,y+2,1,1,'#ffd27a');R(x+u+w,y+5,1,1,'#ffd27a');}return;}
 if(isRoute(t)){R(x,y,8,8,a);R(x+1,y+1,6,6,'#2d2a3d');const rule=t==='sort'?rulesOf(h||{}):null,line=(q,c)=>{R(x+ARM[q][0],y+ARM[q][1],2,2,'#8993aa');R(x+EDGE[q][0],y+EDGE[q][1],2,2,c);};
 if(t==='merge'||t==='pmerge'){for(let i=0;i<3;i++)line((d+1+i)%4,'#8993aa');if(t==='pmerge')line((inDir(d,h?.p??1)+2)%4,'#9df08a');line(d,b);}else{line((d+2)%4,'#8993aa');for(let i=0;i<3;i++)if(!rule||rule[i].m!=='off')line(sideDir(d,i),rule&&rule[i].m==='over'?'#ff9a70':b);}
 R(x+3,y+3,2,2,b);return;}
 if(t==='wpass'){R(x-1,y-1,10,10,'#cbd3df');R(x,y,8,8,'#2d2a3d');}else{R(x,y,8,8,a);R(x+1,y+1,6,6,'#2d2a3d');const e=t==='hin'?d:(d+2)%4;if(t==='fout'){R(x+(d===0?6:0),y+(d===1?6:0),d%2?8:2,d%2?2:8,'#8fdcf2');}R(x+(e===0?6:0),y+(e===1?6:0),e%2?8:2,e%2?2:8,b);}
 const cx=x+4,cy=y+4;for(let i=0;i<3;i++){const u=1-i,w=1+i*2;if(d%2)R(cx-w/2,cy+(d===1?u:-u-1),w,1,b);else R(cx+(d===0?u:-u-1),cy-w/2,1,w,b);}}
-export function drawBit(k,g){const b=gm.S.bits[k],r=tileRect(k),d=gm.S.belts[k],q=(['hin','split','sort'].includes(gm.S.hat[k]?.t)?Math.min(b.p,.5):b.p)-.5;g.drawImage(spr(b.k),r.x+1+Math.round(DX[d]*q*8),r.y+Math.round(DY[d]*q*8),6,6);}
+export function drawBit(k,g){const b=gm.S.bits[k],r=tileRect(k),d=gm.S.belts[k],h=gm.S.hat[k],t=h?.t,q=(['hin','split','sort'].includes(t)?Math.min(b.p,.5):t==='under'?h.e?Math.max(b.p,.6):Math.min(b.p,.3):b.p)-.5;g.drawImage(spr(b.k),r.x+1+Math.round(DX[d]*q*8),r.y+Math.round(DY[d]*q*8),6,6);}
