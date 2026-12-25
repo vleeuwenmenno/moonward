@@ -165,6 +165,14 @@ S.bag={room:1};S.rooms=[];S.lockOff=1;W.relayout();M.P.x=-900;M.P.y=-1200;W.unst
   ok('phone: a tap walks there', [!!t && (t.k !== 'go' || Math.abs(t.x - v0[0] - 30 / v0[2]) < 12), await ev(`return U.isOn('map')`)], [true, false]);
   await shot('phone-world');
   ok('map text matches the pointer in use', await ev(`U.panel('map');const l=LES.find(l=>l[0]==='map')[4];const {how}=await import('/js/guide.js');return [document.querySelector('#mapinfo').textContent.includes('tap to walk'),/pinch/.test(how(l))]`), [true, true]);
+  // stars behind the hills, wherever you are: every 50 wide strip of the sky has some
+  for (const [name, w, h] of [['phone', 393, 760], ['PC', 1440, 900]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(200);
+    ok(`${name}: stars everywhere, also far from the start`, await ev(`const Z=await import('/js/render.js'),c=document.querySelector('#c'),bad=[];U.panel(null);gm.panned=true;
+      for(const x of [-9000,-1234,-700,-401,-400,-399,-200,-60,0,60,200,399,400,700,1234,9000]){gm.camX=x;Z.draw();const g=c.getContext('2d'),k=gm.SC,h=Math.round(40*k),n=Math.floor(gm.VW/50);
+        for(let i=0;i<n;i++){const d=g.getImageData(Math.round(i*50*k),Math.round((gm.skyOff-gm.camY)*k),Math.round(50*k),h).data;let s=0;for(let p=0;p<d.length;p+=4)if((d[p]===105&&d[p+1]===98&&d[p+2]===150)||(d[p]===230&&d[p+1]===220&&d[p+2]===255))s++;if(!s)bad.push([x,i]);}}
+      return bad`), []);
+  }
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.stack, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

@@ -298,8 +298,9 @@ if(burning()){g.save();ridge(0,top);g.globalCompositeOperation='lighter';glow(pa
 export function drawSky(ni){const x0=Math.floor(gm.camX)-3,w=Math.ceil(gm.VW)+6,top=snap(gm.camY)-2;
 {const [r,q,b]=dusk(108,105,132,ni),f=g.createLinearGradient(0,gm.skyOff+50,0,gm.skyOff+92);f.addColorStop(0,`rgba(${r},${q},${b},.7)`);f.addColorStop(1,`rgba(${r},${q},${b},0)`);g.fillStyle=f;g.fillRect(x0,gm.skyOff+38,w,54);drawBand(ni);}
 g.save();ridge(0,top);g.fillStyle='#110f23';g.fillRect(x0,top,w,gm.skyOff+70-top);
-const sx=snap(gm.camX-((gm.camX*.04)%400+400)%400);for(let k=-1;k*400<gm.VW+200;k++)g.drawImage(starC,sx+k*400,gm.skyOff);
-for(let i=0;i<14;i++)if(Math.sin(gm.clock*1.3+i*2.1)>.65)R(sx+((i*97+18)%400+(sx+(i*97+18)%400<gm.camX?400:0)),gm.skyOff+(i*13+7)%36,1,1,'#fff');
+// the stars drift slowly along with the camera; their 400 wide tile repeats across the whole view, wherever that is
+const sx=snap(gm.camX-((gm.camX*.04)%400+400)%400),tiles=[];for(let x=sx;x<gm.camX+gm.VW+2;x+=400)tiles.push(x);for(const x of tiles)g.drawImage(starC,x,gm.skyOff);
+for(let i=0;i<14;i++)if(Math.sin(gm.clock*1.3+i*2.1)>.65)for(const x of tiles)R(x+(i*97+18)%400,gm.skyOff+(i*13+7)%36,1,1,'#fff');
 const mx=gm.camX+gm.VW/2;g.drawImage(earthC,snap(gm.camX+gm.VW*(.62-.3*Math.tanh((mx-140)*.00073)))-15,Math.max(gm.skyOff+7,snap(gm.camY)+6));
 if(burning()&&!padSeen()&&padY(162)<gm.camY+gm.VH){const x=Math.round(gm.camX+gm.VW/2+clamp((padX()-mx)*.25,-gm.VW*.42,gm.VW*.42)),y=Math.round(gm.skyOff+46-lift()*.13);R(x,y-5,2,5,'#eef1f7');R(x+1,y-4,1,4,'#8f95a8');R(x,y,2,2,'#fff3c0');R(x,y+2,2,2+(gm.clock*20|0)%3,'#ffb347');}
 g.fillStyle=`rgb(${dusk(66,62,94,ni)})`;const px=Math.round(gm.camX*.6);for(let x=x0;x<x0+w;x++){const y=gm.skyOff+Math.max(40,Math.ceil(hill(x-px+30)*.92+1));g.fillRect(x,y,1,gm.skyOff+66-y);}
