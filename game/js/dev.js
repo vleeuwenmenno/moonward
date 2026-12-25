@@ -28,7 +28,7 @@ function keep() {
 }
 
 let tab = 'all', msg = '', tileClick = 0;
-const LINKS = ['cable', 'pipe', 'belt'], AMOUNTS = [1, 8, 64], TABS = { all: 'All', build: 'Build', mats: 'Materials', other: 'Other', cheats: 'Cheats' };
+const LINKS = ['cable', 'pipe', 'belt', 'belt2', 'belt3', 'belt4'], AMOUNTS = [1, 8, 64], TABS = { all: 'All', build: 'Build', mats: 'Materials', other: 'Other', cheats: 'Cheats' };
 const builds = k => canPlace(k) || LINKS.includes(k);
 const sortOf = k => builds(k) ? 'build' : KEYS.includes(k) || GEAR[k] || /^sci/.test(k) ? 'other' : 'mats';
 const nameOf = k => ITEMN[k] || k, byName = (a, b) => nameOf(a).localeCompare(nameOf(b));
@@ -192,7 +192,7 @@ function toGround(k, e, live) {
     if (k === 'cable' && !gm.S.objs.length) { tell('There is nothing to connect yet.'); sfx('no'); return; }
     if (!spawn(k, n) && !(gm.S.bag[k] > 0)) return;
     panel(null);
-    if (k === 'belt') startLay(); else { gm.wire = k === 'pipe' ? { a: null, pipe: 1 } : { a: null }; sfx('tap'); }
+    if (k.startsWith('belt')) startLay(k); else { gm.wire = k === 'pipe' ? { a: null, pipe: 1 } : { a: null }; sfx('tap'); }
   } else if (canPlace(k)) {
     if (place(k, x, y, n)) { if (live) holdGhost(e); else placeCtx(gm.arrD.id); }
   } else if (inSky(x, y)) spawn(k, n);

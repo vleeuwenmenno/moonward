@@ -2,14 +2,14 @@
 import { fillOf, hasRoom, supplyOf, tankCap } from './water.js';
 import { gm } from './state.js';
 import { $, D, W, clamp, cv, rnd } from './core.js';
-import { podOff, wired, ALL, MCOL, PAL, PNODE, SPR, asObj, beds, busyWith, cache, capOf, daylight, hopCap, hopN, isRoom, live, mode, o2Can, spr, up, jobP } from './data.js';
+import { BELTS, podOff, wired, ALL, MCOL, PAL, PNODE, SPR, asObj, beds, busyWith, cache, capOf, daylight, hopCap, hopN, isRoom, live, mode, o2Can, spr, up, jobP } from './data.js';
 import { BIKE, BTN, BX, BY, CABLE, CENT, COT, CRATE, DIRS, DX, DY, FURNACE, GRINDER, ITEMS, LAB, MELT, NIGHT, O2GEN, PAD0, PADZ, PLOT, PRESS, padX, padY, PRINT, RUG, SHELF, T, TANK, TERM, WRECK, ahead, anchor, baseC, darkC, earthC, gxOf, gyOf, hill, inRoom, indoors, item, nightC, nodeUnder, onFloor, owned, slab, tileKey, tileRect, wallAhead, wallPoint, wallRect, landerHere, rocketDown, tanks, cableLen, mid, nodeAt, obj, plugs, reach } from './world.js';
 import { CAT, FLY, GRACE, P, V, beacons, burning, lift, leftOf, lowAir, nodeLeft, rectOf, riding, rocketBack, trouble, wilt } from './sim.js';
 import { CH, chunkAt, nodesIn, obsIn, paintChunk, stone } from './terrain.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
-import { beltOK } from './input.js';
-import { drawBit, drawPiece, isPiece } from './belts.js';
+import { beltOK, canUpgrade } from './input.js';
+import { SPEED, drawBit, drawPiece, isPiece, tierOf } from './belts.js';
 
 let g=cv.getContext('2d');
 
@@ -414,13 +414,14 @@ plotSigns();drawSky(ni);drawTall(ni);shipSky(ni);g.restore();homeSign();guideArr
 export function drawFade(){const f=clamp(gm.fade/GRACE,0,1);if(!f)return;const w=gm.VW,h=gm.VH,d=Math.hypot(w,h),x=clamp(P.x-gm.camX,0,w),y=clamp(P.y-8-gm.camY,0,h),r=d*(.75-.63*f),v=g.createRadialGradient(x,y,r*.25,x,y,r);
 v.addColorStop(0,'rgba(5,4,12,0)');v.addColorStop(1,`rgba(5,4,12,${Math.min(1,f*1.7)})`);g.save();g.fillStyle=v;g.fillRect(0,0,w+1,h+1);g.fillStyle=`rgba(5,4,12,${f**3})`;g.fillRect(0,0,w+1,h+1);g.restore();}
 
-export function beltPiece(k,d,c){const r=tileRect(k),{x,y}=r,v=d%2;R(x,y,8,8,c||'#4a4461');if(v){R(x,y,1,8,'#8993aa');R(x+7,y,1,8,'#8993aa');}else{R(x,y,8,1,'#8993aa');R(x,y+7,8,1,'#8993aa');}
-const f=(gm.clock*24|0)%8;for(let i=0;i<2;i++){const t=(f+i*4)%8,u=d<2?t:7-t,w=d<2?-1:1;if(v){R(x+3,y+u,2,1,'#ffd27a');const q=u+w;if(q>=0&&q<8){R(x+2,y+q,1,1,'#b98d55');R(x+5,y+q,1,1,'#b98d55');}}else{R(x+u,y+3,1,2,'#ffd27a');const q=u+w;if(q>=0&&q<8){R(x+q,y+2,1,1,'#b98d55');R(x+q,y+5,1,1,'#b98d55');}}}}
+const RAIL=['#8993aa','#8fdcf2','#86cf62','#b79cff'];
+export function beltPiece(k,d,c,t=0){const l=RAIL[t];const r=tileRect(k),{x,y}=r,v=d%2;R(x,y,8,8,c||'#4a4461');if(v){R(x,y,1,8,l);R(x+7,y,1,8,l);}else{R(x,y,8,1,l);R(x,y+7,8,1,l);}
+const f=(gm.clock*8*SPEED[t]|0)%8;for(let i=0;i<2;i++){const t=(f+i*4)%8,u=d<2?t:7-t,w=d<2?-1:1;if(v){R(x+3,y+u,2,1,'#ffd27a');const q=u+w;if(q>=0&&q<8){R(x+2,y+q,1,1,'#b98d55');R(x+5,y+q,1,1,'#b98d55');}}else{R(x+u,y+3,1,2,'#ffd27a');const q=u+w;if(q>=0&&q<8){R(x+q,y+2,1,1,'#b98d55');R(x+q,y+5,1,1,'#b98d55');}}}}
 
-export function drawBelts(){const seen=k=>{const r=tileRect(k);return r.x+8>gm.camX-8&&r.x<gm.camX+gm.VW+8&&r.y+8>gm.camY-8&&r.y<gm.camY+gm.VH+8;};for(const k in gm.S.belts){if(!seen(k))continue;const d=gm.S.belts[k];if(gm.S.hat[k]){const r=tileRect(k);drawPiece(gm.S.hat[k].t,r.x,r.y,d,gm.S.hat[k]);continue;}beltPiece(k,d);const n=ahead(k,d);if(wallAhead(n)&&gm.S.belts[n]===undefined&&!inRoom(tileRect(k).x+4,tileRect(k).y+4)){const r=tileRect(k),hx=r.x+4+DX[d]*5,hy=r.y+4+DY[d]*5;R(hx-5,hy-5,10,10,'#cbd3df');R(hx-4,hy-4,8,8,'#2d2a3d');R(hx-4,hy-4,8,2,'#e6b05f');}}
+export function drawBelts(){const seen=k=>{const r=tileRect(k);return r.x+8>gm.camX-8&&r.x<gm.camX+gm.VW+8&&r.y+8>gm.camY-8&&r.y<gm.camY+gm.VH+8;};for(const k in gm.S.belts){if(!seen(k))continue;const d=gm.S.belts[k];if(gm.S.hat[k]){const r=tileRect(k);drawPiece(gm.S.hat[k].t,r.x,r.y,d,gm.S.hat[k]);continue;}beltPiece(k,d,null,tierOf(k));const n=ahead(k,d);if(wallAhead(n)&&gm.S.belts[n]===undefined&&!inRoom(tileRect(k).x+4,tileRect(k).y+4)){const r=tileRect(k),hx=r.x+4+DX[d]*5,hy=r.y+4+DY[d]*5;R(hx-5,hy-5,10,10,'#cbd3df');R(hx-4,hy-4,8,8,'#2d2a3d');R(hx-4,hy-4,8,2,'#e6b05f');}}
 for(const k in gm.S.bits)if(gm.S.belts[k]!==undefined&&seen(k)&&gm.S.hat[k]?.t!=='wpass')drawBit(k,g);}
 
-export function layGhost(){if(!gm.lay||!gm.ptr||(gm.lay.drag))return;const k=tileKey(...gm.ptr),r=tileRect(k);g.globalAlpha=.6;if(!gm.lay.del&&gm.S.belts[k]===undefined)beltPiece(k,gm.lay.dir,beltOK(k)?'#3f6b4a':'#8a3f45');g.globalAlpha=1;outline(r,gm.lay.del?'#ff7468':'#9df08a');}
+export function layGhost(){if(!gm.lay||!gm.ptr||(gm.lay.drag))return;const k=tileKey(...gm.ptr),r=tileRect(k);g.globalAlpha=.6;const t=BELTS.indexOf(gm.lay.k);if(!gm.lay.del&&gm.S.belts[k]===undefined)beltPiece(k,gm.lay.dir,beltOK(k)?'#3f6b4a':'#8a3f45',t);else if(!gm.lay.del&&canUpgrade(k))beltPiece(k,gm.S.belts[k],'#3f6b4a',t);g.globalAlpha=1;outline(r,gm.lay.del?'#ff7468':'#9df08a');}
 
 
 export const snap=v=>Math.round(v*gm.SC)/gm.SC;

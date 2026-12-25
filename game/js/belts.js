@@ -1,10 +1,11 @@
 // js/belts.js - Little Moon Farm: items on belts, hatches on machines and chests, and wall passes
 // gm.S.belts[tile] = direction, for every piece. gm.S.hat[tile] = {t,c} marks a hatch ('hin', 'hout') or wall pass ('wpass').
 // Splitters, mergers and sorters are pieces too ('split', 'merge', 'sort'); a sorter also has r, its three rules.
+// gm.S.tier[tile] is 1 to 3 for a faster belt (Mk II to IV); a plain belt has no entry.
 // gm.S.bits[tile] = {k,p}: the one item on that tile and how far along it is.
 import { gm } from './state.js';
 import { over } from './core.js';
-import { ITEMN, MACH, RECIPES, cellsOf, maxN, spr, usedCells } from './data.js';
+import { BELTS, ITEMN, MACH, RECIPES, cellsOf, maxN, spr, usedCells } from './data.js';
 import { DX, DY, ITEMS, TL, ahead, inRoom, inLock, dig, nodeUnder, onFloor, owned, tileKey, tileRect, wallAhead, wallRect } from './world.js';
 import { R } from './render.js';
 import { capacities, isChest } from './chests.js';
@@ -16,7 +17,11 @@ import { beltOK } from './input.js';
 export const isPiece=k=>['hin','hout','fout','wpass','split','merge','pmerge','sort'].includes(k),isRoute=k=>['split','merge','pmerge','sort'].includes(k),isOut=k=>k==='hout'||k==='fout',
 // the pieces with a window of their own; they use power
 isSmart=k=>k==='sort'||k==='fout'||k==='pmerge',smartAt=k=>isSmart(gm.S.hat[k]?.t);
-export const HATCH_S=2,SLOTS=8; // a hatch hands out one item every 2 s; machines hold 8 slots of finished goods
+export const HATCH_S=2,SLOTS=8; // a hatch on a plain belt hands out one item every 2 s; machines hold 8 slots of finished goods
+// Belts come in four tiers, in gm.S.tier[tile] (0 when missing). Tiles a second, and the seconds a hatch needs for each item it puts on them
+export const SPEED=[3,4,5,6],EVERY=[HATCH_S,1,.5,.25],tierOf=k=>gm.S.tier[k]||0,beltItem=k=>BELTS[tierOf(k)];
+// the belt an output hatch feeds sets its pace, also with a few pieces in between
+export function feeds(k){let n=ahead(k,gm.S.belts[k]);for(let i=0;i<4&&gm.S.hat[n];i++)n=ahead(n,gm.S.belts[n]);return gm.S.belts[n]===undefined||gm.S.hat[n]?0:tierOf(n);}
 const mid=k=>{const r=tileRect(k);return[r.x+4,r.y+4];},back=(k,d)=>ahead(k,(d+2)%4),inside=k=>inRoom(...mid(k)),floor=k=>onFloor(...mid(k));
 
 // how many more of k fit in a set of slots
@@ -68,13 +73,14 @@ function enter(from,n,d){const h=gm.S.hat[n]?.t,e=gm.S.belts[n];return e!==undef
 const outs=k=>{const h=gm.S.hat[k],d=gm.S.belts[k];return h?.t==='split'?[0,1,2].map(i=>sideDir(d,i)):h?.t==='sort'?(sortersOff()?[]:waysFor(h,gm.S.bits[k].k).flat().map(i=>sideDir(d,i))):[d];};
 const NEXT=new Map(); // tile -> its four neighbours; working these out each time is most of the cost
 const step1=(k,d)=>{let n=NEXT.get(k);if(!n){if(NEXT.size>20000)NEXT.clear();NEXT.set(k,n=[0,1,2,3].map(q=>ahead(k,q)));}return n[d];};
-// away from the game time passes in big steps: cut them up, so items still travel three tiles a second
-export function beltStep(dt,digging,work=()=>1){const n=Math.ceil(dt*3-1e-6);if(n<2){moveItems(dt,digging,work);return;}for(let i=0;i<n;i++)if(!moveItems(dt/n,digging,work)&&!digging.length)break;}
+// away from the game time passes in big steps: cut them up, so items never travel more than a tile at once. Splitters and other pieces run as fast as the fastest belt there is, so they never hold a line up
+export function beltStep(dt,digging,work=()=>1){let top=0;for(const k in gm.S.tier)if(gm.S.tier[k]>top)top=gm.S.tier[k];top=SPEED[top];const n=Math.ceil(dt*top-1e-6);if(n<2){moveItems(dt,digging,work,top);return;}for(let i=0;i<n;i++)if(!moveItems(dt/n,digging,work,top)&&!digging.length)break;}
 // returns whether anything changed
-function moveItems(dt,digging,work){const S=gm.S,{belts,bits,hat}=S;let busy=false;
+function moveItems(dt,digging,work,top){const S=gm.S,{belts,bits,hat,tier}=S;let busy=false;
 for(const o of digging){if(o.buf)continue;o.t=(o.t||0)+dt*work(o);if(o.t>=6){o.t=0;dig(node(nodeUnder(o)));o.buf=1;}}
 for(const o of S.objs)if(o.k==='miner'&&o.buf){const k=outlet(o);if(k){o.buf=0;bits[k]={k:'ice',p:0};busy=true;}}
-const keys=Object.keys(bits),done=new Set();for(const k of keys){const b=bits[k];if(b.p<1){b.p=Math.min(1,b.p+dt*3+1e-9);busy=true;}}
+const keys=Object.keys(bits),done=new Set(),over1=new Map();// over1: how far an item could have gone past its tile in this step
+for(const k of keys){const b=bits[k];if(b.p<1){b.p+=dt*(hat[k]?top:SPEED[tier[k]||0])+1e-9;busy=true;if(b.p>=1){if(b.p>1.001)over1.set(k,b.p-1);b.p=1;}}}
 // the tile in front goes first, so a full line moves as one and nothing moves twice
 const go=k=>{if(done.has(k))return;done.add(k);const b=bits[k],d=belts[k],h=hat[k];if(!b||b.p<1||h?.t==='pmerge'&&sortersOff())return;const n=step1(k,d);
 if(h?.t==='split'){fair(k,h,[0,1,2]);return;}
@@ -85,7 +91,7 @@ else if(b.k==='ice'&&!inside(k)&&wallAhead(n)&&S.ice<64){delete bits[k];S.ice++;
 // hand the item on to the next tile, if that is free
 const pass=(k,q)=>{const n=step1(k,q);if(belts[n]===undefined||!enter(k,n,q))return false;if(bits[n])go(n);if(bits[n])return false;const m=(hat[n]?.t==='merge'||hat[n]?.t==='pmerge')&&hat[n];
 if(m){const f=m.t==='pmerge'?inDir(belts[n],m.p??1):-1;if(f>=0&&f!==q&&comes(n,f))return false;const w=turn(n,m);if(w&&w!==k&&!done.has(w)){go(w);if(bits[n])return false;}if(q!==f)m.c=q;}
-bits[n]={k:bits[k].k,p:0};delete bits[k];done.add(n);busy=true;return true;};
+bits[n]={k:bits[k].k,p:over1.get(k)||0};delete bits[k];done.add(n);busy=true;return true;};
 // something is on its way into the side of a priority merger that goes first: keep the place free
 const comes=(n,q)=>{const s=step1(n,(q+2)%4);return belts[s]!==undefined&&bits[s]?.p<1&&outs(s).includes(q);};
 // a merger takes the next waiting side after the one that went last
@@ -95,7 +101,7 @@ for(let i=1;i<=4;i++){const s=waits((m.c+i)%4);if(s)return s;}return null;};
 // one of these ways out, starting after the one that was used last; a way that is full does not cost its turn
 const fair=(k,o,l,c='c')=>{for(let i=1;i<=3;i++){const s=((o[c]??2)+i)%3;if(l.includes(s)&&pass(k,sideDir(belts[k],s))){o[c]=s;return true;}}return false;};
 keys.forEach(go);
-for(const k in hat){const h=hat[k];if(!isOut(h.t))continue;if(h.c>0){h.c=Math.max(0,h.c-dt);busy=true;}if(h.c>1e-9||bits[k]||h.t==='fout'&&sortersOff())continue;const o=portAt(back(k,belts[k]))?.from,i=o&&Object.keys(o).find(q=>o[q]>=1&&(h.t==='hout'||letsOut(h,q)));if(!i)continue;if(--o[i]<=0)delete o[i];bits[k]={k:i,p:0};h.c=HATCH_S;busy=true;}
+for(const k in hat){const h=hat[k];if(!isOut(h.t))continue;if(h.c>0)busy=true;h.c=Math.max(-dt,h.c-dt);if(h.c>1e-9||bits[k]||h.t==='fout'&&sortersOff())continue;const o=portAt(back(k,belts[k]))?.from,i=o&&Object.keys(o).find(q=>o[q]>=1&&(h.t==='hout'||letsOut(h,q)));if(!i)continue;if(--o[i]<=0)delete o[i];bits[k]={k:i,p:0};h.c=Math.max(0,h.c+EVERY[feeds(k)]);busy=true;}
 return busy;}
 
 // why a piece is waiting, for its menu

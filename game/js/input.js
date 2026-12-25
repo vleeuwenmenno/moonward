@@ -1,7 +1,7 @@
 // js/input.js - Little Moon Farm: picking, dragging, placing and laying belts
 import { gm } from './state.js';
 import { $, cv, hit, over } from './core.js';
-import { FURNI, INST, ITEMN, MACH, PNODE, SIZE, beds, fitN, isRoom, up } from './data.js';
+import { BELTS, FURNI, INST, ITEMN, MACH, PNODE, SIZE, beds, fitN, isRoom, up } from './data.js';
 import { sfx } from './audio.js';
 import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, DRILL, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PLOT, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, rebuild, regrid, relayout, rmAt, rmRect, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, rocketDown, tanks, stretch } from './world.js';
 import { save } from './save.js';
@@ -42,7 +42,7 @@ export function placeWall(k){if(!inBase()){no('Go inside the base first');return
 const m={id:gm.S.nid++,k,at};gm.S.wall.push(m);gm.S.bag[k]--;startMove('w'+m.id);if(!gm.arr)return;gm.arrD.fresh=k;look2(item(gm.arrD.id),gm.arrD.id);}
 
 import { isChest } from './chests.js';
-import { dragPiece, isPiece, newPiece, pieceOK, smartAt, turnPiece } from './belts.js';
+import { beltItem, dragPiece, isPiece, newPiece, pieceOK, smartAt, tierOf, turnPiece } from './belts.js';
 import { isXKey,isXMach } from './machines.js';
 // set up at once, with no ghost to position
 export const noGhost=k=>INST.includes(k)&&k!=='pad'||['drill','rover','cat','lights'].includes(k);
@@ -96,13 +96,17 @@ export function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.le
 // ---------- laying belts ----------
 export function beltOK(k){const r=tileRect(k);if(!inWorld(r)||wallAhead(k))return false;if(inRoom(r.x+4,r.y+4)&&(!gm.S.lockOff&&over(r,slab(gm.LK,-10,0,12))||Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],r))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at)))))return false;return![...(up('pad')?[PADZ]:[]),...(landerHere()?[HULL]:[]),...solids(r)].some(b=>over(r,b));}
 
-export function startLay(){if(gm.arr)return;gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];gm.lay={dir:gm.lay?gm.lay.dir:0,del:false,drag:null};$('build').classList.remove('on');sfx('tap');hud();}
+export function startLay(k='belt'){if(gm.arr)return;gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];gm.lay={k,dir:gm.lay?gm.lay.dir:0,del:false,drag:null};$('build').classList.remove('on');sfx('tap');hud();}
 
 export function layCmd(c){if(c==='done'){putAway();return;}if(!gm.lay)return;if(c==='turn')gm.lay.dir=(gm.lay.dir+1)%4;else if(c==='del')gm.lay.del=!gm.lay.del;else gm.lay=null;sfx('tap');hud();}
 
-export function liftBelt(k){if(gm.S.belts[k]===undefined)return;const t=gm.S.hat[k]?.t||'belt',b=gm.S.bits[k];if(fitN(t)<1){say('No room in your backpack');return;}gm.S.bag[t]=(gm.S.bag[t]||0)+1;delete gm.S.belts[k];delete gm.S.hat[k];delete gm.S.bits[k];if(b)give(b.k,1);sfx('drop');}
+export function liftBelt(k){if(gm.S.belts[k]===undefined)return;const t=gm.S.hat[k]?.t||beltItem(k),b=gm.S.bits[k];if(fitN(t)<1){say('No room in your backpack');return;}gm.S.bag[t]=(gm.S.bag[t]||0)+1;delete gm.S.belts[k];delete gm.S.tier[k];delete gm.S.hat[k];delete gm.S.bits[k];if(b)give(b.k,1);sfx('drop');}
 
-export function putBelt(k){if(gm.S.belts[k]!==undefined)return true;if(!beltOK(k))return false;if(!(gm.S.bag.belt>0)){say('No belt in your backpack');return false;}gm.S.bag.belt--;gm.S.belts[k]=gm.lay.dir;gm.lay.drag&&gm.lay.drag.mine.add(k);sfx('tap');return true;}
+// a better belt can go over an older one: the line keeps its direction and its items, and the old piece comes back
+export const canUpgrade=k=>gm.S.belts[k]!==undefined&&!gm.S.hat[k]&&BELTS.indexOf(gm.lay.k)>tierOf(k);
+export function putBelt(k){const b=gm.lay.k,bag=gm.S.bag,up1=canUpgrade(k);if(gm.S.belts[k]!==undefined&&!up1)return true;if(!up1&&!beltOK(k))return false;if(!(bag[b]>0)){say(`No ${b==='belt'?'belt':ITEMN[b]} in your backpack`);return up1;}bag[b]--;
+if(up1){const old=beltItem(k);if(fitN(old)<1){bag[b]++;say('No room in your backpack for the old belt');return true;}bag[old]=(bag[old]||0)+1;gm.S.tier[k]=BELTS.indexOf(b);sfx('tap');return true;}
+if(b!=='belt')gm.S.tier[k]=BELTS.indexOf(b);gm.S.belts[k]=gm.lay.dir;gm.lay.drag&&gm.lay.drag.mine.add(k);sfx('tap');return true;}
 
 export function layDown(x,y,del){const k=tileKey(x,y);gm.lay.drag={at:k,mine:new Set(),del};if(del)liftBelt(k);else{if(gm.S.belts[k]!==undefined&&gm.S.belts[ahead(k,gm.S.belts[k])]===undefined&&!wallAhead(ahead(k,gm.S.belts[k])))gm.lay.drag.mine.add(k);putBelt(k);}hud();}
 
