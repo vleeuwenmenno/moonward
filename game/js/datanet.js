@@ -5,7 +5,7 @@
 import { gm } from './state.js';
 import { CABLE, cableLen, obj } from './world.js';
 import { indexPorts } from './ports.js';
-import { DEV, capOn, drive, isData, isRack, usedOn } from './digital.js';
+import { DEV, capOn, dataObjs, drive, isData, isRack, usedOn } from './digital.js';
 
 const num=id=>+id.slice(1);
 export const pair=(a,b)=>num(a)<num(b)?[a,b]:[b,a];
@@ -18,8 +18,8 @@ export function linkWhy(a,b){return !isData(obj(a))||!isData(obj(b))?'That devic
 
 // ---------- groups ----------
 // a device that is being moved stands alone until it is put down
-export const moving=o=>!!gm.arr&&gm.arrD.id==='g'+o.id;
-export function relinkData(){const S=gm.S,all=S.objs.filter(isData).sort((a,b)=>a.id-b.id),next=new Map(all.map(o=>['g'+o.id,[]])),was=gm.DG,of=new Map(),comps=[];
+export const moving=o=>!!gm.arr&&(gm.arrD.id==='g'+o.id||!!o.on&&gm.arrD.id===o.on);
+export function relinkData(){const S=gm.S,all=dataObjs().sort((a,b)=>a.id-b.id),next=new Map(all.map(o=>['g'+o.id,[]])),was=gm.DG,of=new Map(),comps=[];
 for(const [a,b] of S.dataLinks)if(next.has(a)&&next.has(b)&&!moving(obj(a))&&!moving(obj(b))){next.get(a).push(b);next.get(b).push(a);}
 for(const o of all){const from='g'+o.id;if(of.has(from))continue;const c={ids:[from],ok:false};of.set(from,c);for(let i=0;i<c.ids.length;i++)for(const n of next.get(c.ids[i]))if(!of.has(n)){of.set(n,c);c.ids.push(n);}
 c.objs=all.filter(q=>of.get('g'+q.id)===c);c.ctrls=c.objs.filter(q=>q.k==='dctrl');c.racks=c.objs.filter(isRack);

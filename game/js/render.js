@@ -190,7 +190,8 @@ R(x+2,t+3,w-4,7,'#12172a');tiny(n,x+(w>>1)-Math.floor(tw(n)/2),t+4,c);
 const k=o.big?5:4,cw=o.big?3:2,a=x+((w-(k*(cw+1)-1))>>1),lit=Math.ceil((o.e||0)/capOf(o)*k-.01);for(let i=0;i<k;i++){const q=a+i*(cw+1);R(q,t+11,cw,h-15,i<lit?c:'#242a45');if(i<lit)R(q,t+11,1,h-15,'#ffffff55');}}
 
 import {isChest,paintChest} from './chests.js';
-import {isData,paintData} from './digital.js';
+import {dataObjs,isData,paintData} from './digital.js';
+import {linkOf,paintLink} from './mach-link.js';
 import {isPort} from './ports.js';
 import {hasLink,linksOf,moving,netOf,online} from './datanet.js';
 import {paintCrate} from './salvage.js';
@@ -214,9 +215,9 @@ export const dotPos=new WeakMap();
 export const dotSpeed=f=>clamp(3*Math.sqrt(Math.abs(f)*60),1.5,40);
 
 export function drawWires(){const dt=clamp(gm.clock-gm.dotT,0,.1);gm.dotT=gm.clock;for(const w of gm.S.wires){const [a,b]=w,f=gm.flowOf.get(w)||0;let p=dotPos.get(w)||0;if(f){p=(p+Math.sign(f)*dotSpeed(f)*dt+16)%16;dotPos.set(w,p);}drawWire(anchor(a,b),anchor(b,a),gm.loose.has(w)?'#ff7468':'#2b2640',f?p:null);}
-for(const w of gm.S.dataLinks){const [a,b]=w.map(obj);if(a&&b)drawWire(socket(a),socket(b),cableLen(...w)>CABLE?'#ff7468':moving(a)||moving(b)?'#6a5a94':online(netOf(a))?'#b48cff':'#7a62b0');}}
+for(const o of gm.S.mlinks)paintLink(o,R,online(netOf(o)));for(const w of gm.S.dataLinks){const [a,b]=w.map(obj);if(a&&b)drawWire(socket(a),socket(b),cableLen(...w)>CABLE?'#ff7468':moving(a)||moving(b)?'#6a5a94':online(netOf(a))?'#b48cff':'#7a62b0');}}
 // where a data cable goes in
-const socket=o=>isPort(o)?[o.x+8,o.y+7]:[o.x+o.w,o.y+6]; // hatches go against the sides of a port
+const socket=o=>o.on?[o.x+o.w+1,o.y+o.h-5]:isPort(o)?[o.x+8,o.y+7]:[o.x+o.w,o.y+6]; // hatches go against the sides of a port
 
 // how far one cable goes from here: a soft area with a dotted edge. Around the base it follows the walls
 export function drawRange(at,col='#9df08a'){const boxes=at==='base'?gm.S.rooms.map(([a,b])=>[BX+a*T+2,BY+b*T+2,BX+a*T+T-3,BY+b*T+T-3]):[(p=>[...p,...p])(mid(typeof at==='string'?obj(at):at))];
@@ -227,12 +228,13 @@ for(const k of boxes){const [l,t,r,b]=k;for(let x=l;x<r;x+=7){dot(x,t-CABLE,k);d
 // the ores an ore rig works, while it is being placed or its menu is open
 function patchMarks(o){const a=rigPatch(o);if(!a)return;const x=o.x+8,y=o.y+8;for(const i of a.ids){const n=node(i);if(n.dead)continue;const c=MCOL[a.k][1],l=Math.hypot(n.x+8-x,n.y+6-y);outline(n,c);for(let d=14;d<l-10;d+=6)R(x+(n.x+8-x)*d/l,y+(n.y+6-y)*d/l,1,1,c);}}
 export function arrange(){layGhost();if(gm.wire&&/^g\d/.test(gm.wire.a)&&!obj(gm.wire.a))gm.wire.a=null; // picked up while a cable was being drawn from it
-{const o=gm.arr?gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id):gm.menuId&&obj(gm.menuId);if(o&&o.k==='orerig')patchMarks(o);}if(gm.wire&&gm.wire.pipe){for(const k of [...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks()])outline(item(k),gm.wire.a===k?'#9df08a':'#8fdcf2');}else if(gm.wire&&gm.wire.data){const a=gm.wire.a,ds=gm.S.objs.filter(isData),at=a?obj(a):gm.ptr&&ds.find(o=>hit({...o,y:o.y-topOf(o),h:o.h+topOf(o)},...gm.ptr,4));if(at)drawRange(at,'#b48cff');
+{const o=gm.arr?gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id):gm.menuId&&obj(gm.menuId);if(o&&o.k==='orerig')patchMarks(o);}if(gm.wire&&gm.wire.pipe){for(const k of [...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks()])outline(item(k),gm.wire.a===k?'#9df08a':'#8fdcf2');}else if(gm.wire&&gm.wire.data){const a=gm.wire.a,ds=dataObjs(),at=a?obj(a):gm.ptr&&ds.find(o=>hit({x:o.x,w:o.w,y:o.y-topOf(o),h:o.h+topOf(o)},...gm.ptr,4));if(at)drawRange(at,'#b48cff');
 for(const o of ds){const i='g'+o.id;outline(o,a===i?'#fff':!a?'#d8ccff':cableLen(a,i)<=CABLE&&!hasLink(a,i)?'#9df08a':'#8a4a56');}if(a&&obj(a)&&gm.ptr){const p=socket(obj(a));drawWire(p,gm.ptr,Math.hypot(mid(obj(a))[0]-gm.ptr[0],mid(obj(a))[1]-gm.ptr[1])>CABLE?'#ff7468':'#b48cff');}}
 else if(gm.wire){const a=gm.wire.a,at=a||gm.ptr&&nodeAt(...gm.ptr);if(at)drawRange(at);const near=a&&a!=='base'?new Set(reach(obj(a),a).map(n=>n[0])):null,can=o=>near?near.has('g'+o.id):a!=='base'||cableLen('base','g'+o.id)<=CABLE;for(const o of gm.S.objs)if(plugs(o))outline(o,a==='g'+o.id?'#fff':!a?'#ffe3ab':can(o)?'#9df08a':'#8a4a56');if(near&&near.has('base')){const q=wallPoint(...mid(obj(a)));R(q[0]-2,q[1]-2,4,4,'#9df08a');}if(gm.wire.a&&gm.ptr){const p=gm.wire.a==='base'?wallPoint(...gm.ptr):anchor(gm.wire.a,'base');drawWire(p,gm.ptr,Math.hypot(p[0]-gm.ptr[0],p[1]-gm.ptr[1])>CABLE?'#ff7468':'#9df08a');}}
 if(!gm.arr)return;const r=item(gm.arrD.id),c=gm.arrD.ok?'#9df08a':'#ff7468';if(ITEMS[gm.arrD.id])for(let y=BY;y<gm.BQ.y+gm.BQ.h;y+=8)for(let x=gm.BQ.x;x<gm.BQ.x+gm.BQ.w;x+=8)if(onFloor(x,y))R(x,y,1,1,'#ffe3ab66');
 if(gm.arrD.id==='new'){g.globalAlpha=.65;if(isPiece(gm.NEW.k)){const k=tileKey(r.x,r.y),d=gm.NEW.dir,j=gm.NEW.k==='under'&&gm.arrD.ok?joins(k,d):null;drawPiece(gm.NEW.k,r.x,r.y,d,j&&{e:j.e});if(j&&j.n)tunnel(j.n,k);}else if(isRoom(gm.NEW.k)){R(r.x+2,r.y+2,T-4,T-4,'#a6714e');}else if(gm.NEW.k==='pad'){shifted(deck,r)();shifted(tower,r)();button({x:r.x+22,y:r.y+34});}else drawObj(asObj(gm.NEW));g.globalAlpha=1;}
-const o=gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id);if(isData(o)){drawRange(o,'#b48cff');const [x,y]=mid(o),id=gm.arrD.id;for(const q of gm.S.objs)if(isData(q)&&q!==o&&Math.hypot(mid(q)[0]-x,mid(q)[1]-y)<=CABLE&&(id==='new'||linksOf(id).length<1||hasLink(id,'g'+q.id)))outline(q,'#b48cff');}
+{const l=linkOf(gm.arrD.id);if(l){drawRange(l,'#b48cff');for(const w of linksOf('g'+l.id)){const q=obj(w.find(i=>i!=='g'+l.id));if(q)outline(q,cableLen(...w)<=CABLE?'#b48cff':'#ff7468');}}}
+const o=gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id);if(isData(o)){drawRange(o,'#b48cff');const [x,y]=mid(o),id=gm.arrD.id;for(const q of dataObjs())if(q!==o&&Math.hypot(mid(q)[0]-x,mid(q)[1]-y)<=CABLE&&(id==='new'||linksOf(id).length<1||hasLink(id,'g'+q.id)))outline(q,'#b48cff');}
 if(o&&plugs(o)&&!isData(o)){const l=reach(o,gm.arrD.id),from=o.k==='pole'?[o.x+3,o.y-12]:[o.x+(o.w>>1),o.y+5];drawRange(o);for(const [id] of l)if(id!=='base')outline(obj(id),'#9df08a');if(l.length&&gm.arrD.id==='new')drawWire(from,l[0][0]==='base'?wallPoint(...mid(o)):anchor(l[0][0],'base'),'#9df08a');}
 outline(r,c);}
 

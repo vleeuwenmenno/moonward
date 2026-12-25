@@ -10,6 +10,7 @@ import { dataDemand, linksOf, netOf, offWhy, online, otherEnd, relinkData } from
 import { bagFits, boxGrid, cap, give, handBar, hud, isOn, no, panel, putBack, say, showHand, slotAt, tidy } from './ui.js';
 import { isTerm, sendToStore, termCmd, termPanel } from './terminal.js';
 import { isPort, portState } from './ports.js';
+import { XDEF } from './machines.js';
 import { portCmd, portPanel } from './port-ui.js';
 import { BAYS, blankDrive, capOn, drive, driveUse, drivesIn, ejectDrive, fill, insertDrive, isBlank, isData, isDrive, isMedia, isRack, moveDrive, rackUse, token, usedOn } from './digital.js';
 
@@ -19,7 +20,7 @@ export function openDevice(o) { if (isOn('digital')) panel(null); gm.devId = o.i
 const currentRack = () => { const o = currentDevice(); return isRack(o) ? o : null; };
 
 // ---------- how a device is doing ----------
-const called = o => `${ITEMN[o.k]} #${o.id}`, count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const called = o => o.on ? `Data link in ${obj(o.on) ? `${XDEF[obj(o.on).k].name.toLowerCase()} #${obj(o.on).id}` : ITEMN[o.on === 'print' ? 'printer' : o.on].toLowerCase()}` : `${ITEMN[o.k]} #${o.id}`, count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 // a few words, for the first line of the window and the menu of the device
 export function devState(o) {
   const why = offWhy(o), c = netOf(o);
@@ -60,7 +61,7 @@ function bay(o, i) {
 
 const ctrlPanel = (o, c) => {
   const n = k => c.objs.filter(q => q.k === k).length, kw = dataDemand().by.get('g' + o.id) || 0, on = gm.lampsOff ? 0 : kw * gm.pace;
-  setHTML($('diginfo'), `<p>${[count(n('drack'), 'rack'), count(c.bays.length, 'drive'), count(n('dterm'), 'terminal'), ...(n('din') ? [count(n('din'), 'import port')] : []), ...(n('dout') ? [count(n('dout'), 'export port')] : [])].join(' · ')}</p><p>${on.toFixed(1)} / ${kw.toFixed(1)} kW</p>`);
+  setHTML($('diginfo'), `<p>${[count(n('drack'), 'rack'), count(c.bays.length, 'drive'), count(n('dterm'), 'terminal'), ...(n('din') ? [count(n('din'), 'import port')] : []), ...(n('dout') ? [count(n('dout'), 'export port')] : []), ...(n('dlink') ? [count(n('dlink'), 'machine')] : [])].join(' · ')}</p><p>${on.toFixed(1)} / ${kw.toFixed(1)} kW</p>`);
 };
 
 export function devPanel() {

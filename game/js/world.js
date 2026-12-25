@@ -81,7 +81,7 @@ export const HOME={};
 export function applyPos(){for(const k in ITEMS){const p=gm.S.pos&&gm.S.pos[k]||HOME[k];ITEMS[k].x=+p[0];ITEMS[k].y=+p[1];}[PADZ.x,PADZ.y]=gm.S.pos&&gm.S.pos.pad||PAD0;}
 
 
-export const obj=id=>gm.S.objs.find(o=>'g'+o.id===id),item=id=>id==='lock'?slab(gm.LK,-8,29,18):id==='new'?gm.NEW:id==='pad'?up('pad')?PADZ:undefined:ITEMS[id]||obj(id)||mountRect(id);
+export const obj=id=>gm.S.objs.find(o=>'g'+o.id===id)||gm.S.mlinks.find(o=>'g'+o.id===id),item=id=>id==='lock'?slab(gm.LK,-8,29,18):id==='new'?gm.NEW:id==='pad'?up('pad')?PADZ:undefined:ITEMS[id]||obj(id)||mountRect(id);
 
 export const owned=k=>!gm.S.off[k]&&(['furnace','grinder','press','centrifuge'].includes(k)?up(k)>0:k==='lab'?up('lab')>0:k==='print'?up('printer')>0:k==='rug'?up('rug')>0:k[0]==='p'?+k.slice(1)<beds():true);
 

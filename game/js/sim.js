@@ -7,13 +7,14 @@ import { sfx } from './audio.js';
 import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PLOT, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, blk, cableLen, clearNode, cross, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, regrow, rocketRect, solidAt, tanks} from './world.js';
 import { node } from './terrain.js';
 import { restorePlace, save } from './save.js';
-import {currentXM,isXMach,ensureX,busyX,xBase,startPrint,printRecipe,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
+import {currentXM,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
 import { camT, camTY, rocketSmoke, size, skyH, wiltC } from './render.js';
 import { float, give, hideCtx, hud, isOn, modal, near, no, panel, settle, shopItem, sideOf, span, spotRect, use } from './ui.js';
 import { ctxRect, dragItem, endMove, layMove } from './input.js';
 import { SORT_KW, beltItem, beltStep, isPiece, outFull, pieceOK, setPiece, smartAt } from './belts.js';
 import { openSorter } from './sorter.js';
 import { isPort, newRule } from './ports.js';
+import { readyOrders, runLinks, wanted } from './mach-link.js';
 
 
 // the starter shelter, and the link that makes it part of the base grid
@@ -52,7 +53,7 @@ export function puff(x,y,c,n=6,vy=-12){for(let i=0;i<n;i++)gm.parts.push({x,y,vx
 
 export const leftOf=n=>!n||n.dead?0:gm.S.mined[n.id]?gm.S.mined[n.id][0]:n.m,nodeLeft=id=>leftOf(node(id)),homeTime=()=>Math.hypot(P.x-homeXY()[0],P.y-homeXY()[1])/(worn('boots')?72:47)*1.15,lowAir=()=>gm.oxy<Math.max(25,homeTime()+10);
 
-export function craft(id,n=1){if(!startPrint(station(),printRecipe(id),n))return;gm.craftN=1;sfx('switch');save();hud();}
+export function craft(id,n=1){if(!pressPrint(station(),printRecipe(id),n))return;gm.craftN=1;sfx('switch');save();hud();}
 
 export function trouble(p){const l=[];if(!p.c)return l;if(gm.S.air<.5)l.push('air');if(p.g<1){if(p.m<=0)l.push('water');if(daylight()<=.5&&(gm.lampsOff||!mode(p.l??1)))l.push('bulb');}return l;}
 
@@ -122,9 +123,10 @@ export function sim(dt){gm.S.t+=dt;const dl=daylight();const n=beds(),d={lamps:0
 for(let i=0;i<n;i++){const p=gm.S.plots[i];if(p.c&&p.g<1&&p.m>0&&dl<1&&mode(p.l??1)){d.lamps+=.07*(1-dl);lit++;}if(owned('p'+i)&&up('drip')&&mode(p.d??1))d.drip+=.01;}
 // Include ready printers in demand before deciding speed. Only pay once their network can run.
 const pending=[],shLoop=gm.S.sh.loop&&pod()&&readyLoop(gm.S.sh);
-if(gm.S.loop&&owned('print')){const q=readyLoop(gm.S);if(q)pending.push([gm.S,q]);}
+const orders=readyOrders();pending.push(...orders); // an order goes before what a printer keeps printing
+if(gm.S.loop&&owned('print')&&!wanted(gm.S)){const q=readyLoop(gm.S);if(q)pending.push([gm.S,q]);}
 if(shLoop&&!gm.podNet)pending.push([gm.S.sh,shLoop]);
-for(const o of gm.S.objs)if(o.k==='xprinter'&&o.loop&&gm.LINK.has('g'+o.id)){ensureX(o);const q=readyLoop(o);if(q)pending.push([o,q]);}
+for(const o of gm.S.objs)if(o.k==='xprinter'&&o.loop&&!wanted(o)&&gm.LINK.has('g'+o.id)){ensureX(o);const q=readyLoop(o);if(q)pending.push([o,q]);}
 if(up('rover')&&live('rover'))d.rover=.08;const rigs=rigsDigging(),mining=rigs.filter(o=>gm.LINK.has('g'+o.id));const rigKW=l=>l.reduce((a,o)=>a+RIG[o.k].kw,0)/60;if(mining.length)d.miner=rigKW(mining);if(!gm.away)d.room=lightUse();const works=q=>!(q>=1);d.print=1.2*(printJobs().length+pending.length); // finished work that waits for room uses no power
 for(const id in MACH)if(busyWith(id)&&works(gm.S.prog[id]))d[id]=MACH[id].kw/60;if(!gm.podNet&&busyWith('furnace',gm.S.sh)&&works(gm.S.sh.prog.furnace))d.furnace=(d.furnace||0)+MACH.furnace.kw/60;for(const o of gm.S.objs)if(isXMach(o)&&gm.LINK.has('g'+o.id)&&o.k!=='xprinter'&&busyX(o)&&works(o.prog)){const b=xBase(o.k);d[b]=(d[b]||0)+XDEFS[o.k].kw/60;}if(gm.S.res)d.lab=.25;{let n=0;for(const k in gm.S.hat)if(smartAt(k))n++;if(n)d.sort=n*SORT_KW/60;}{const n=dataDemand().kw;if(n)d.data=n/60;}
 const melting=piped('melt','wtank')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt');if(melting)d.melt=.1;
@@ -137,7 +139,7 @@ gm.draws=Object.assign(Object.fromEntries(Object.entries(d).map(([k,v])=>[k,v*gm
 if(!gm.away)atmoStep(dt);
 gm.lampsOff=gm.cut||gm.S.power<=0;dataPower();const on=!gm.lampsOff,wt=dt*gm.pace,st=shelterStep(dt,rigKW(rigs)-rigKW(mining),shLoop);
 if(st>0&&gm.podNet&&shLoop)startPrint(gm.S.sh,shLoop,1,true);
-if(on){for(const [s,q] of pending)startPrint(s,q,1,true);machines(wt);} // wt and st: working time of the base and of the shelter
+if(on){for(const p of pending)startPrint(p[0],p[1],1,!orders.includes(p));machines(wt);runLinks(wt);} // wt and st: working time of the base and of the shelter
 if(st>0)runMachine('furnace',gm.S.sh,st);
 if(melting&&on){gm.S.melt+=wt/4;if(gm.S.melt>=1){gm.S.melt=0;gm.S.ice--;addWater(supplyOf('melt'),2);}}
 beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.id)?wt:st)/dt);

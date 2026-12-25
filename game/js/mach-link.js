@@ -1,0 +1,201 @@
+// js/mach-link.js - Little Moon Farm: data links: a small part inside a machine that joins it to the data network
+// gm.S.mlinks holds one entry for each machine that has one: {id, k: 'dlink', on, cin, cout, send, got} and, when they are used,
+// want: {id, n, of} for the prints that were ordered and feed: the material a furnace, grinder, press or centrifuge keeps getting.
+// 'on' is the machine: 'print', 'furnace', ... for the ones of the base and 'g12' for a loose one. A link stands where its
+// machine stands (see hydrate), so data cables treat it like any other device, but it is not a thing on the floor.
+// It brings one item a second in and one out. It never fetches by itself: only after Print, Keep printing or a choice in the machine.
+// got counts what came out of the storage and is still waiting in a printer, so that Cancel can send it back.
+import { gm } from './state.js';
+import { BOX, ITEMN, MACH, STK, canStore, elsewhere, fitN } from './data.js';
+import { HOME, ITEMS, item, obj, owned } from './world.js';
+import { outFull } from './belts.js';
+import { XDEF, ensureX, isXMach, loopRecipe, printRecipe, xInputBox } from './machines.js';
+import { linksOf, netOf, offWhy, online, relinkData, store, take } from './datanet.js';
+
+const BASE = ['print', 'furnace', 'grinder', 'press', 'centrifuge'];
+const at = { x: 0, y: 0, w: 0, h: 0 };
+// the place and size are those of the machine, always up to date and never saved
+export function hydrate(o) {
+  for (const p in at) Object.defineProperty(o, p, { get: () => (item(o.on) || at)[p], enumerable: false, configurable: true });
+  return o;
+}
+export const linkOf = on => gm.S.mlinks.find(o => o.on === on);
+export const canLink = on => BASE.includes(on) ? owned(on) : isXMach(obj(on));
+export const newLink = (id, on) => hydrate({ id, k: 'dlink', on, cin: 0, cout: 0, send: 1, got: {} });
+// the link of a printer: s is gm.S for the printer of the base, or a loose printer. The shelter has none
+export const printLink = s => s === gm.S ? linkOf('print') : s.id && s.k === 'xprinter' ? linkOf('g' + s.id) : undefined;
+
+// ---------- the machine a link is in ----------
+function side(o) {
+  const S = gm.S;
+  if (o.on === 'print') return { s: S, inv: S.mat, out: S.out, box: 'stock' };
+  if (MACH[o.on]) { const M = MACH[o.on]; return { inv: S[M.in], out: S[M.out], box: M.box, make: M.make, need: M.need || 1 }; }
+  const m = obj(o.on);
+  if (!m) return null;
+  ensureX(m);
+  const d = XDEF[m.k];
+  return { s: m.k === 'xprinter' ? m : null, inv: m.inv, out: m.out, box: xInputBox(m), make: d.make, need: d.need };
+}
+// what a link can keep a machine supplied with: [material, product], or nothing for a printer
+export const feeds = on => { const m = MACH[on] || XDEF[obj(on)?.k]; return m && m.base !== 'printer' ? Object.entries(m.make) : []; };
+
+// ---------- printing from the storage ----------
+const lineFor = s => { const o = printLink(s), c = o && netOf(o); return online(c) ? { o, c } : null; };
+// how many of k this printer could also get from the storage
+export const extra = (s, k) => lineFor(s)?.c.n[k] || 0;
+const copies = (q, have) => Math.min(...Object.keys(q.cost).map(k => Math.floor(have(k) / q.cost[k])));
+export const wanted = s => printLink(s)?.want || null;
+// Print was pressed: true when it became an order. With enough in the printer itself the ordinary way is used
+export function orderPrint(s, q, n = 1) {
+  const l = lineFor(s);
+  if (!l || !q || s.job || l.o.want || elsewhere(q.id)) return false;
+  const inv = side(l.o).inv, can = copies(q, k => (inv[k] || 0) + (l.c.n[k] || 0));
+  if (!STK[q.id]) n = 1;
+  if (can < 1 || n <= copies(q, k => inv[k] || 0)) return false;
+  n = Math.min(n, can);
+  l.o.want = { id: q.id, n, of: n };
+  return true;
+}
+const lacks = (q, inv) => Object.keys(q.cost).filter(k => (inv[k] || 0) < q.cost[k]);
+// ordered prints that have everything and may start now: [printer, recipe]
+export function readyOrders() {
+  const l = [];
+  for (const o of gm.S.mlinks) {
+    const m = o.want && side(o);
+    if (!m || m.s.job || m.s !== gm.S && !gm.LINK.has(o.on)) continue;
+    const q = printRecipe(o.want.id);
+    if (q && !elsewhere(q.id) && !lacks(q, m.inv).length && !outFull(m.out, q.id === 'beds' ? 'bed' : q.id, STK[q.id] || 1)) l.push([m.s, q]);
+  }
+  return l;
+}
+// called by startPrint for every print that starts, with the number of pieces that were just paid for
+export function printStarted(s, q, n) {
+  const o = printLink(s);
+  if (!o) return;
+  const got = {};
+  for (const k in q.cost) {
+    const m = Math.min(o.got[k] || 0, q.cost[k] * n);
+    if (m > 0) { got[k] = m; if (!(o.got[k] -= m)) delete o.got[k]; }
+  }
+  if (Object.keys(got).length) s.job.got = got;
+  const w = o.want;
+  if (!w || w.id !== q.id) return;
+  if (w.of > 1) s.job.nr = [w.of - w.n + 1, w.of];
+  if (--w.n < 1) delete o.want;
+}
+// what came from the storage and was not used goes back, as far as there is room. The rest stays in the printer
+export function sendBack(o) {
+  const c = netOf(o), m = side(o);
+  if (m && online(c)) for (const k in o.got) {
+    const n = store(c, k, Math.min(o.got[k], m.inv[k] || 0));
+    if (n > 0 && !(m.inv[k] -= n)) delete m.inv[k];
+  }
+  o.got = {};
+}
+// Cancel, before the materials of the running print are put back into the printer: these also belong to the storage
+export function dropOrder(s, cost) {
+  const o = printLink(s), j = s.job;
+  if (!o) return;
+  delete o.want;
+  if (j?.got) for (const k in j.got) o.got[k] = (o.got[k] || 0) + Math.min(j.got[k], (cost[k] || 0) * ((j.n || 1) - (j.done || 0)));
+}
+
+// ---------- moving items, once for every step of the simulation ----------
+// what the machine needs next from the storage, in the order to look for it
+function needs(o, m) {
+  if (m.s) {
+    const q = o.want ? printRecipe(o.want.id) : m.s.loop ? loopRecipe(m.s.loop) : null;
+    return q ? lacks(q, m.inv) : [];
+  }
+  const f = o.feed;
+  return f && (m.inv[f] || 0) < 2 * m.need && !outFull(m.out, m.make[f]) ? [f] : [];
+}
+function fetchOne(o, m, c) {
+  const k = needs(o, m).find(i => c.n[i] > 0 && fitN(i, m.box) > 0);
+  if (!k || take(c, k, 1) < 1) return false;
+  m.inv[k] = (m.inv[k] || 0) + 1;
+  if (m.s) o.got[k] = (o.got[k] || 0) + 1;
+  return true;
+}
+function sendOne(o, m, c) {
+  const k = o.send && Object.keys(m.out).find(i => m.out[i] > 0 && canStore(i));
+  if (!k || store(c, k, 1) < 1) return false;
+  if (!--m.out[k]) delete m.out[k];
+  return true;
+}
+// t: the part of a second the base worked. A link that has nothing to do saves up one item at most
+const turn = (had, t, act) => { let v = had + t; while (v >= 1 - 1e-9 && act()) v--; return Math.min(1, Math.max(0, v)); };
+export function runLinks(t) {
+  for (const o of gm.S.mlinks) {
+    // a project or part that can only be made once may have been finished somewhere else
+    if (o.want && !printRecipe(o.want.id)) { delete o.want; sendBack(o); }
+    const c = netOf(o), m = online(c) && side(o);
+    if (!m) continue;
+    o.cout = turn(o.cout, t, () => sendOne(o, m, c));
+    o.cin = turn(o.cin, t, () => fetchOne(o, m, c));
+  }
+}
+
+// ---------- in words ----------
+const low = k => ITEMN[k].toLowerCase();
+export function linkState(o) {
+  const c = netOf(o), off = offWhy(o), m = side(o), bad = t => ({ on: false, t }), good = t => ({ on: true, t });
+  if (off) return bad(off);
+  if (!c.racks.length) return bad('Connect a drive rack');
+  if (!c.bays.length) return bad('Insert a drive in a rack');
+  if (o.send && c.free < 1 && Object.values(m.out).some(n => n > 0)) return bad('Storage full');
+  const l = needs(o, m);
+  if (!l.length) return good('Online');
+  const k = l.find(i => c.n[i] > 0 && fitN(i, m.box) > 0);
+  if (k) return good('Fetching ' + low(k));
+  const there = l.find(i => c.n[i] > 0);
+  return bad(there ? `No slot free for ${low(there)}` : `No ${low(l[0])} in storage`);
+}
+
+// ---------- loading ----------
+const plain = o => !!o && typeof o === 'object' && !Array.isArray(o), count = n => Number.isSafeInteger(n) && n > 0;
+// Called by repairDigital(): keeps the links that are in a machine, and gives back how many were not. Settings that make no sense are reset
+export function repairLinks(S) {
+  const all = Array.isArray(S.mlinks) ? S.mlinks : [], used = new Set(), good = [];
+  for (const o of all) {
+    if (!plain(o) || used.has(o.on)) continue;
+    const m = typeof o.on === 'string' && !BASE.includes(o.on) ? S.objs.find(q => 'g' + q.id === o.on && isXMach(q)) : null;
+    const kind = m ? XDEF[m.k].base : o.on === 'print' ? 'printer' : o.on;
+    if (!m && !(BASE.includes(o.on) && !S.off?.[o.on] && S.up?.[kind] > 0)) continue;
+    used.add(o.on);
+    const l = newLink(o.id, o.on), part = v => Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
+    l.cin = part(o.cin); l.cout = part(o.cout); l.send = o.send === 0 ? 0 : 1;
+    if (kind === 'printer') {
+      if (plain(o.got)) for (const k in o.got) if (canStore(k) && count(o.got[k])) l.got[k] = o.got[k];
+      const w = o.want;
+      if (plain(w) && typeof w.id === 'string' && count(w.n) && w.n < 1e6) l.want = { id: w.id, n: w.n, of: count(w.of) && w.of >= w.n ? w.of : w.n };
+    } else if (typeof o.feed === 'string' && Object.hasOwn(MACH[kind].make, o.feed)) l.feed = o.feed;
+    good.push(l);
+  }
+  S.mlinks = good;
+  return all.length - good.length;
+}
+// where the machine of a link stands in a save that is not in play yet
+export function placeOf(S, on) {
+  if (!BASE.includes(on)) return S.objs.find(o => 'g' + o.id === on);
+  const p = S.pos?.[on] || HOME[on];
+  return { x: +p[0], y: +p[1], w: ITEMS[on].w, h: ITEMS[on].h };
+}
+
+// ---------- putting one in and taking it out; the caller moves the item and the cables ----------
+export function addLink(on) { gm.S.mlinks.push(newLink(gm.S.nid++, on)); relinkData(); }
+export function dropLink(o) {
+  delete o.want;
+  sendBack(o);
+  const id = 'g' + o.id, l = linksOf(id);
+  gm.S.dataLinks = gm.S.dataLinks.filter(w => !l.includes(w));
+  gm.S.mlinks = gm.S.mlinks.filter(q => q !== o);
+  relinkData();
+  return l.length;
+}
+
+// a purple plug on the corner of the machine
+export function paintLink(o, R, on) {
+  const x = o.x + o.w - 4, y = o.y + o.h - 7;
+  R(x, y, 5, 5, '#332e46'); R(x + 1, y + 1, 3, 3, on ? '#7a55c8' : '#3a3154'); R(x + 2, y + 2, 1, 1, on ? '#9df08a' : '#ef6f5b'); R(x + 5, y + 1, 1, 3, '#b48cff');
+}

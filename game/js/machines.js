@@ -2,6 +2,7 @@
 import { gm } from './state.js';
 import { BOX, GEAR, ITEMN, MACH, RECIPES, STK, anyItem, elsewhere, fitN, known, lvl, usedCells } from './data.js';
 import { outFull } from './belts.js';
+import { orderPrint, printStarted, wanted } from './mach-link.js';
 export const XDEF={
  xfurnace:{base:'furnace',name:'Furnace',kw:3,t:8,need:1,get make(){return MACH.furnace.make},inOK:k=>['iron','copper','qsand','silicon'].includes(k)},
  xgrinder:{base:'grinder',name:'Grinder',kw:1.5,t:5,need:1,get make(){return MACH.grinder.make},inOK:k=>['quartz','titanium','uranium'].includes(k)},
@@ -30,8 +31,10 @@ export function startPrint(s,q,n=1,auto=false){if(s.job||!q||elsewhere(q.id))ret
  const m=s.mat||s.inv,c=q.cost,max=Math.min(...Object.keys(c).map(k=>Math.floor((m[k]||0)/c[k])));if(max<1)return false;
  n=STK[q.id]?Math.max(1,Math.min(n,max)):1;
  for(const k in c){m[k]-=c[k]*n;if(!m[k]&&!s.mat)delete m[k];}
- s.job={id:q.id,t:XDEF.xprinter.t,done:0,n};if(auto)s.job.auto=true;return true;}
-export function startXPrint(o){ensureX(o);return o.k==='xprinter'&&startPrint(o,xRecipeFor(o));}
+ s.job={id:q.id,t:XDEF.xprinter.t,done:0,n};if(auto)s.job.auto=true;printStarted(s,q,n);return true;}
+// pressing Print: with a data link, what the printer lacks may come from the storage
+export const pressPrint=(s,q,n=1)=>!wanted(s)&&(orderPrint(s,q,n)||startPrint(s,q,n));
+export function startXPrint(o){ensureX(o);return o.k==='xprinter'&&pressPrint(o,xRecipeFor(o));}
 export function loopRecipe(id){return gm.S.tech.autop&&STK[id]?printRecipe(id):null;}
 export function missingPrint(s,q){const m=s.mat||s.inv;for(const k in q.cost){const n=q.cost[k]-(m[k]||0);if(n>0)return {k,n};}}
 export function readyLoop(s){if(!s.loop||s.job)return null;const q=loopRecipe(s.loop);
