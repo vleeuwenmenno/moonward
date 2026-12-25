@@ -16,6 +16,7 @@ import { node } from './terrain.js';
 import { beltOK } from './input.js';
 import { hatchWhy, portWhy, runPorts } from './ports.js';
 import { linkOf, printLink } from './mach-link.js';
+import { tally } from './flow.js';
 
 export const isPiece=k=>['hin','hout','fout','wpass','split','merge','pmerge','sort','under'].includes(k),isRoute=k=>['split','merge','pmerge','sort','under'].includes(k),isOut=k=>k==='hout'||k==='fout',
 // the pieces with a window of their own; they use power
@@ -35,16 +36,16 @@ const mid=k=>{const r=tileRect(k);return[r.x+4,r.y+4];},back=(k,d)=>ahead(k,(d+2
 export const roomFor=(o,n,k)=>{const have=o[k]||0,m=maxN(k,'x');return Math.ceil(have/m)*m-have+Math.max(0,Math.floor((n-usedCells(o,'x'))/cellsOf(k)))*m;};
 export const outFull=(o,k,n=1)=>roomFor(o,SLOTS,k)<n;
 
-// what stands on a tile: where a hatch can put things (room, put) and what it can take out (from)
+// what stands on a tile: where a hatch can put things (room, put) and what it can take out (from). on is the machine it belongs to
 const store=(name,o,n,ok)=>({name,room:k=>ok(k)?roomFor(o,n,k):0,put:k=>{o[k]=(o[k]||0)+1;}});
 const wanted=(o,cost)=>k=>cost.some(c=>c[k])&&(o[k]||0)<64; // printers take one stack of each material they need
 // data: a port of the data network. It takes items at its own pace, see runPorts(), so there is never room for one here
 export function portAt(k){const p=gm.DP.of.get(k);if(p)return{name:ITEMN[p.k],room:()=>0,put(){},from:p.k==='dout'?{}:null,data:p};const r=tileRect(k),o=gm.S.objs.find(b=>(isChest(b)||isXMach(b))&&over(b,r));
 if(o&&isChest(o)){o.items??={};return{...store(o.label||ITEMN[o.k],o.items,capacities[o.k],()=>true),from:o.items};}
-if(o){ensureX(o);const x=XDEF[o.k];if(o.k==='xprinter'){const q=RECIPES.find(a=>a[0]===o.recipe);return{...store(x.name,o.inv,8,wanted(o.inv,q?q[3]:[])),from:o.out,keep:printLink(o)?.due};}return{...store(x.name,o.inv,1,x.inOK),from:o.out,keep:linkOf('g'+o.id)?.due};}
-for(const id in MACH)if(owned(id)&&over(ITEMS[id],r)){const M=MACH[id];return{...store(ITEMN[id],gm.S[M.in],1,i=>!!M.make[i]),from:gm.S[M.out],keep:linkOf(id)?.due};}
-if(owned('print')&&over(ITEMS.print,r))return{...store('3D printer',gm.S.mat,8,wanted(gm.S.mat,RECIPES.flatMap(a=>a[3]))),from:gm.S.out,keep:printLink(gm.S)?.due};
-if(owned('melt')&&over(ITEMS.melt,r))return{name:'Ice melter',room:i=>i==='ice'?Math.max(0,64-gm.S.ice):0,put:()=>{gm.S.ice++;gm.S.st.melt++;},from:null};
+if(o){ensureX(o);const x=XDEF[o.k],on='g'+o.id;if(o.k==='xprinter'){const q=RECIPES.find(a=>a[0]===o.recipe);return{...store(x.name,o.inv,8,wanted(o.inv,q?q[3]:[])),on,from:o.out,keep:printLink(o)?.due};}return{...store(x.name,o.inv,1,x.inOK),on,from:o.out,keep:linkOf('g'+o.id)?.due};}
+for(const id in MACH)if(owned(id)&&over(ITEMS[id],r)){const M=MACH[id];return{...store(ITEMN[id],gm.S[M.in],1,i=>!!M.make[i]),on:id,from:gm.S[M.out],keep:linkOf(id)?.due};}
+if(owned('print')&&over(ITEMS.print,r))return{...store('3D printer',gm.S.mat,8,wanted(gm.S.mat,RECIPES.flatMap(a=>a[3]))),on:'print',from:gm.S.out,keep:printLink(gm.S)?.due};
+if(owned('melt')&&over(ITEMS.melt,r))return{name:'Ice melter',on:'melt',room:i=>i==='ice'?Math.max(0,64-gm.S.ice):0,put:()=>{gm.S.ice++;gm.S.st.melt++;},from:null};
 return null;}
 
 // ---------- splitters, mergers and sorters ----------
@@ -106,10 +107,10 @@ const go=k=>{if(done.has(k))return;done.add(k);const b=bits[k],d=belts[k],h=hat[
 if(h?.t==='under'&&!h.e){const x=mate(k);if(!x)return;if(bits[x])go(x);if(!bits[x])put(k,x);return;}
 if(h?.t==='split'){fair(k,h,[0,1,2]);return;}
 if(h?.t==='sort'){const [a,o]=waysFor(h,b.k);const n=h.n??={};fair(k,n,a,b.k)||fair(k,n,o,b.k);return;}
-if(hat[k]?.t==='hin'){const o=portAt(n);if(o&&o.room(b.k)>0){o.put(b.k);delete bits[k];busy=true;}}
+if(hat[k]?.t==='hin'){const o=portAt(n);if(o&&o.room(b.k)>0){o.put(b.k);delete bits[k];tally(k);busy=true;}}
 else if(belts[n]!==undefined)pass(k,d);
-else if(b.k==='ice'&&!inside(k)&&wallAhead(n)&&S.ice<64){delete bits[k];S.ice++;S.st.melt++;busy=true;}};
-const put=(k,n)=>{bits[n]={k:bits[k].k,p:Math.min(1,(over1.get(k)||0)*(hat[n]?top:SPEED[tier[n]||0]))};delete bits[k];done.add(n);busy=true;return true;};
+else if(b.k==='ice'&&!inside(k)&&wallAhead(n)&&S.ice<64){delete bits[k];tally(k);S.ice++;S.st.melt++;busy=true;}};
+const put=(k,n)=>{bits[n]={k:bits[k].k,p:Math.min(1,(over1.get(k)||0)*(hat[n]?top:SPEED[tier[n]||0]))};delete bits[k];tally(k);done.add(n);busy=true;return true;};
 // hand the item on to the next tile, if that is free
 const pass=(k,q)=>{const n=step1(k,q);if(belts[n]===undefined||!enter(k,n,q))return false;if(bits[n])go(n);if(bits[n])return false;const m=(hat[n]?.t==='merge'||hat[n]?.t==='pmerge')&&hat[n];
 if(m){const f=m.t==='pmerge'?inDir(belts[n],m.p??1):-1;if(f>=0&&f!==q&&comes(n,f))return false;const w=turn(n,m);if(w&&w!==k&&!done.has(w)){go(w);if(bits[n])return false;}if(q!==f)m.c=q;}

@@ -192,6 +192,7 @@ const k=o.big?5:4,cw=o.big?3:2,a=x+((w-(k*(cw+1)-1))>>1),lit=Math.ceil((o.e||0)/
 import {isChest,paintChest} from './chests.js';
 import {dataObjs,isData,paintData} from './digital.js';
 import {linkOf,paintLink} from './mach-link.js';
+import {drawFlow} from './flow.js';
 import {isPort} from './ports.js';
 import {hasLink,linksOf,moving,netOf,online} from './datanet.js';
 import {paintCrate} from './salvage.js';
@@ -422,6 +423,7 @@ if(gm.landFx>=0)landRing();
 [P.cur,...P.queue].forEach(t=>{if(!t)return;const r=rectOf(t);if(t.k==='go'){R(t.x-1,t.y,3,1,'#ffe3ab');R(t.x,t.y-1,1,3,'#ffe3ab');}else for(const [x,y,a,b] of [[r.x-3,r.y-3,1,1],[r.x+r.w+2,r.y-3,-1,1],[r.x-3,r.y+r.h+2,1,-1],[r.x+r.w+2,r.y+r.h+2,-1,-1]]){R(a>0?x:x-3,y,4,1,'#ffe3ab');R(x,b>0?y:y-3,1,4,'#ffe3ab');}});
 for(const p of gm.parts){g.fillStyle=p.c;g.fillRect(p.x|0,p.y|0,p.l>.4?2:1,p.l>.4?2:1);}
 if(ni>0){g.globalAlpha=ni;drawNight();g.globalAlpha=1;}
+drawFlow();
 if(gm.S.landed)drawDark(dl);
 g.globalCompositeOperation='lighter';const f=1+Math.sin(gm.clock*2.2)*.02;if(!gm.lampsOff){if(busyWith('centrifuge'))glow(CENT.x+8,CENT.y,22,'#8be04a',.2+.25*ni);if(owned('furnace')&&busyWith('furnace'))glow(FURNACE.x+9,FURNACE.y+6,28,'#ff8a3d',.25+.25*ni);for(const m of gm.S.wall)if(m.k==='window'){const r=wallRect(m.k,m.at),[dx,dy]=DIRS[m.at[2]];glow(r.x+r.w/2+dx*8,r.y+r.h/2+dy*8,18,'#ffc46b',.4*ni);}for(const [x,y] of gm.S.rooms)glow(BX+x*T+28,BY+y*T+28,50*f,'#ff9a45',.05+.2*ni);if(!gm.S.lockOff)glow(gm.LK.ex+gm.LK.dx*10,gm.LK.ey+gm.LK.dy*10,34,'#ffb766',.3*ni);if(up('rover')&&!indoors(V.x,V.y))glow(V.x,V.y-8,25,'#7de8dd',.3*ni);for(let i=0;i<beds();i++){const p=gm.S.plots[i],r=PLOT(i);if(p.c&&p.g<1&&p.m>0&&mode(p.l??1))glow(r.x+12,r.y+7,18,'#d65bd0',.2*ni);}}for(const o of ores)if(o.k==='uranium')glow(o.x+8,o.y+5,16,'#8be04a',.12+.22*ni);for(const o of gm.S.objs)if(o.k==='bat'&&o.e>=1)glow(o.x+o.w/2,o.y+4,o.big?20:15,batCol(o,wired('g'+o.id)),.28*ni);for(const o of gm.S.objs)if(o.k==='rtg')glow(o.x+o.w/2,o.y,o.big?26:18,'#ff9a45',.12+.25*ni);if(!indoors(P.x,P.y))glow(P.x,P.y-9,34,'#ffe0a0',.36*ni);if(burning()){const h=lift();glow(padX(),padY(166)-h,46,'#ffb257',.3+.3*ni+Math.random()*.08);if(h<80)glow(padX(),padY(168),70,'#ff8a3d',(.14+.22*ni)*(1-h/80));}else if(Math.sin(gm.clock*3)>0)glow(padX(),padY(166),14,'#ff6a55',.3*ni);g.globalCompositeOperation='source-over';
 plotSigns();drawSky(ni);drawTall(ni);shipSky(ni);g.restore();homeSign();guideArrow();drawFade();}

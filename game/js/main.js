@@ -15,6 +15,7 @@ import { node } from './terrain.js';
 import { devClick, devStart } from './dev.js';
 import { wireSorter } from './sorter.js';
 import { pieceState } from './belts.js';
+import { toggleFlow } from './flow.js';
 import { camT, camTY, draw, shipC, size, starC, zoom, zoomStep } from './render.js';
 import { anyPanel, clickCell, doX, fitWin, float, goBack, hideCtx, hud, itemTip, machineInputBox, modal, mute, need, openMenu, panel, placeCtx, putBack, quick, quickMenu, sendCell, showDrop, slotAt, toSink, tapGauge, watts, winAt, winHome } from './ui.js';
 import { act, dragItem, dropPress, endMove, inSky, itemAt, layCmd, layDown, layGrab, layMove, layTap, layUp, linkAt, pick, pos, pts, spread, startLay, startPlace, placeAt, holdGhost, noGhost, putAway, turnNew } from './input.js';
@@ -119,7 +120,7 @@ $('bbuild').onclick=()=>panel('build');
 $('bhelp').onclick=()=>panel('help');
 
 $('bset').onclick=()=>quick(!$('quick').classList.contains('on'));
-$('quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset.q;if(q==='pause'){quick(false);pauseOn();}else if(q==='more'){quick(false);if(!$('settings').classList.contains('on'))panel('settings');}else if(q==='mm'&&gm.S.ma){gm.S.ma=0;gm.S.mm=0;vol();save();quickMenu();}else mute(q);};
+$('quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset.q;if(q==='pause'){quick(false);pauseOn();}else if(q==='flow'){quick(false);toggleFlow();}else if(q==='more'){quick(false);if(!$('settings').classList.contains('on'))panel('settings');}else if(q==='mm'&&gm.S.ma){gm.S.ma=0;gm.S.mm=0;vol();save();quickMenu();}else mute(q);};
 
 $('mv').value=gm.S.mv;
 $('sv').value=gm.S.sv;
@@ -161,7 +162,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(!gm.started)return;zoom(Ma
 
 cv.addEventListener('pointerleave',()=>$('tip').style.display='none');
 
-window.addEventListener('keydown',e=>{if(/TEXTAREA|INPUT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(gm.paused){if(k==='escape'&&pauseBack())pauseOff();return;}if(!gm.started)return;if(k==='`'||k==='~'){panel('dev');return;}const o=KEYS.filter(owns);if(o[+k-1]){gm.S.seed=o[+k-1];sfx('tap');hud();}if(k==='b'&&!gm.arr&&shops().length){P.queue=[];P.cur=null;P.path=[];const d=o=>rectDist(o.r,P.x,P.y);addTask({k:'term',i:shops().sort((a,b)=>d(a)-d(b))[0].i});}if(k==='p')panel('power');if(k==='n')panel('map');if(k==='h')panel('help');if(k==='e')panel('inv');if(gm.lay&&gm.lay.a&&k==='enter'){e.preventDefault();layCmd('ok');}if(gm.arr&&k==='enter'){e.preventDefault();endMove(true);}if(k==='m')mute();if(k==='r'&&gm.lay)layCmd('turn');if(k==='r'&&gm.arr)turnNew();if(k==='escape'){if($('tech').classList.contains('on')&&closePop()||termBack())return;if(gm.lay&&gm.lay.a&&!anyPanel()){layCmd('clear');return;}if((gm.lay||gm.wire)&&!anyPanel()){putAway();return;}gm.lay=null;P.queue=[];P.cur=null;P.path=[];if(anyPanel())goBack();else pauseOn();}});
+window.addEventListener('keydown',e=>{if(/TEXTAREA|INPUT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(gm.paused){if(k==='escape'&&pauseBack())pauseOff();return;}if(!gm.started)return;if(k==='`'||k==='~'){panel('dev');return;}const o=KEYS.filter(owns);if(o[+k-1]){gm.S.seed=o[+k-1];sfx('tap');hud();}if(k==='b'&&!gm.arr&&shops().length){P.queue=[];P.cur=null;P.path=[];const d=o=>rectDist(o.r,P.x,P.y);addTask({k:'term',i:shops().sort((a,b)=>d(a)-d(b))[0].i});}if(k==='p')panel('power');if(k==='n')panel('map');if(k==='l'){if(anyPanel())panel(null);toggleFlow();}if(k==='h')panel('help');if(k==='e')panel('inv');if(gm.lay&&gm.lay.a&&k==='enter'){e.preventDefault();layCmd('ok');}if(gm.arr&&k==='enter'){e.preventDefault();endMove(true);}if(k==='m')mute();if(k==='r'&&gm.lay)layCmd('turn');if(k==='r'&&gm.arr)turnNew();if(k==='escape'){if($('tech').classList.contains('on')&&closePop()||termBack())return;if(gm.lay&&gm.lay.a&&!anyPanel()){layCmd('clear');return;}if((gm.lay||gm.wire)&&!anyPanel()){putAway();return;}if(gm.flow&&!anyPanel()){toggleFlow();return;}gm.lay=null;P.queue=[];P.cur=null;P.path=[];if(anyPanel())goBack();else pauseOn();}});
 new ResizeObserver(()=>{size();if(gm.arr)placeCtx(gm.arrD.id);else hideCtx();}).observe($('stage'));
 gm.zT=gm.S.zm||1;
 size();

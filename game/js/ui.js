@@ -15,6 +15,7 @@ import { isLinkCmd, linkCmd, linkRow } from './link-ui.js';
 import { driveId, driveUse, drivesIn, fill, isData, isDrive, isRack, rackUse } from './digital.js';
 import { linksOf, longLinks, relinkData } from './datanet.js';
 import { devCmd, devPanel, devRows, isDevCmd } from './digital-ui.js';
+import { flowBar, flowRows, hasBelts, toggleFlow } from './flow.js';
 import { termReset } from './terminal.js';
 import { portReset, portRow } from './port-ui.js';
 import { isPort } from './ports.js';
@@ -143,7 +144,7 @@ setHTML($('rocketinfo'),`${cap(idle?gm.S.go?'Launching!':'Aboard the rocket':`Ba
 <div class="foot"><div>${ic('coin')} ${gm.S.pad}<small>when it returns${gm.S.buy?', with your order':''}</small></div><button class="launch" data-x="go" ${!gm.S.pad||!idle||gm.S.go?'disabled':''}>LAUNCH</button></div>${up('rover')?`<div class="item"><div>Launch by itself<small>When the rover delivers crops</small></div><button data-x="auto">${gm.S.auto?'On':'Off'}</button></div>`:''}`);}
 
 import {isChest,currentChest,capacities} from './chests.js';
-import {EVERY,INS,SIDES,SPEED,beltItem,feeds,isOut,isRoute,outFull,pieceDirs,pieceState,portAt,ruleText,rulesOf,setPiece,smartAt,tierOf} from './belts.js';
+import {EVERY,INS,SIDES,beltItem,feeds,isOut,isRoute,outFull,pieceDirs,pieceState,portAt,ruleText,rulesOf,setPiece,smartAt,tierOf} from './belts.js';
 import {openSorter,sorterCmd,sorterPanel} from './sorter.js';
 function chestPanel(){const o=currentChest();if(!o)return;
  setHTML($('chestinfo'),`${cap(ITEMN[o.k]+' · '+usedCells(o.items,'chest')+'/'+capacities[o.k])}${boxGrid('chest')}${cap('Backpack '+bagCells()+'/'+bagCap())}${boxGrid('bag')}${handBar(HINT)}`);
@@ -160,7 +161,7 @@ if(a==='gskip'){gm.S.mi++;sfx('tap');save();hud();return;}
 if(a==='ghide'){gm.S.gh=+k;sfx('tap');if(gm.S.gh)float('Missions are in the handbook, the ? button',gm.camX+gm.VW/2,gm.camY+60,'#ffe08a');save();hud();return;}
 if(a==='shall'){const b=boxAt('stock');let n=0,left=0;for(const i of ALL){if(b==='stock'&&!ingredient(i))continue;const m=Math.min(gm.S.bag[i]||0,fitN(i,b));if(m>0){xfer('bag',b,i,m);n+=m;}left+=gm.S.bag[i]||0;}if(n)sfx('drop');if(left)say(b==='sh'?'The shelter storage is full':'The printer is full');save();hud();return;}
 if(a==='salvall'||a==='mbag'){const b=a==='mbag'?boxAt(MACH[gm.curM].out):'salv';let n=0;for(const i of [...ALL,...drivesIn(BOX[b].o())]){const m=Math.min(BOX[b].o()[i]||0,fitN(i));if(m>0){xfer(b,'bag',i,m);n+=m;}}if(n)sfx('drop');else say('No room in your backpack');save();hud();return;}
-if(isDevCmd(a)){devCmd(v);return;}
+if(a==='flow'){toggleFlow();return;}if(isDevCmd(a)){devCmd(v);return;}
 if(a==='pod'){setStation('pod');if(k==='out'){P.in=null;panel(null);sfx('door');save();return;}if(k==='furnace'){gm.xmId=null;gm.curM='furnace';panel('machine');}else if(k==='recycle')recycle();else panel(k);sfx('switch');return;}
 if(a==='stab'||a==='smode'||a==='sitem'){sorterCmd(a,k);return;}
 if(a==='meltsw'){gm.S.sw.melt=+k;sfx('switch');save();hud();return;}
@@ -341,7 +342,7 @@ export function clockChip(){const t=gm.S.t%CYCLE,day=t<DAY,left=Math.ceil(day?DA
 return`<span class="stat clock${day?'':' night'}${day&&left<=60?' soon':''}" title="Day ${n}. ${tx}"><span>Day ${n}</span><svg viewBox="0 0 100 16" width="100" height="16" shape-rendering="crispEdges" aria-hidden="true">${q(0,4,50,8,'#f0c56a')+q(50,4,50,8,'#2b3568')+q(0,4,3,8,'#e0874f')+q(47,4,3,8,'#e0874f')+q(50,4,3,8,'#7a4a6a')+q(97,4,3,8,'#7a4a6a')+[59,70,78,90].map((a,i)=>q(a,i%2?6:9,1,1,'#d9f7ff')).join('')+(day?sunAt(x):moonAt(x,'#2b3568'))}</svg><span>${tx}</span></span>`;}
 
 export function hud(){powerWatch();document.body.classList.toggle('phone',phone());if(!gm.winD)document.querySelectorAll('.panel.on').forEach(fitWin);
-{const beds_i=Array.from({length:beds()},(_,i)=>i).filter(i=>owned('p'+i));$('bar').classList.toggle('noseed',!beds_i.length||(phone()&&!beds_i.some(i=>rectDist(PLOT(i),P.x,P.y)<90)));}ctxStats();{const b=$('podbar');b.classList.toggle('on',P.in==='pod'&&!!pod()&&!anyPanel()&&!gm.arr&&!gm.lay&&!gm.wire);setHTML(b,`<span>${ic('shelter')} You are in the shelter</span><button data-x="pod:pod">Open menu</button><button data-x="pod:out">Step out</button>`);}{const b=$('laybar');b.classList.toggle('on',!!(gm.lay||gm.wire&&!gm.arr));if(gm.wire)setHTML(b,`<span>${ic(gm.wire.data?'dcable':gm.wire.pipe?'pipe':'cable')} ${linksLeft()} left</span><button data-lay="done">Done</button>`);if(gm.lay)setHTML(b,layBar());}const t=gm.S.t%CYCLE,day=t<DAY,bag=Object.keys(gm.S.bag).filter(k=>gm.S.bag[k]).map(k=>ic(k)+gm.S.bag[k]).join(' ');
+{const beds_i=Array.from({length:beds()},(_,i)=>i).filter(i=>owned('p'+i));$('bar').classList.toggle('noseed',!beds_i.length||(phone()&&!beds_i.some(i=>rectDist(PLOT(i),P.x,P.y)<90)));}ctxStats();flowBar();{const b=$('podbar');b.classList.toggle('on',P.in==='pod'&&!!pod()&&!anyPanel()&&!gm.arr&&!gm.lay&&!gm.wire);setHTML(b,`<span>${ic('shelter')} You are in the shelter</span><button data-x="pod:pod">Open menu</button><button data-x="pod:out">Step out</button>`);}{const b=$('laybar');b.classList.toggle('on',!!(gm.lay||gm.wire&&!gm.arr));if(gm.wire)setHTML(b,`<span>${ic(gm.wire.data?'dcable':gm.wire.pipe?'pipe':'cable')} ${linksLeft()} left</span><button data-lay="done">Done</button>`);if(gm.lay)setHTML(b,layBar());}const t=gm.S.t%CYCLE,day=t<DAY,bag=Object.keys(gm.S.bag).filter(k=>gm.S.bag[k]).map(k=>ic(k)+gm.S.bag[k]).join(' ');
 setHTML($('hud'),phone()?gauges():`<span class="stat">${ic('coin')}${Math.max(0,Math.floor(gm.S.cr-gm.owed))}</span>${waterChip()}<button class="chip${$('power').classList.contains('on')?' on':''}" data-power aria-label="Power overview">${powerChip()}</button>${airChips()}${rocketChip()}<span class="sp"></span>${clockChip()}`);
 setHTML($('seeds'),KEYS.filter(owns).map((k,i)=>`<button class="seed ${gm.S.seed===k?'on':''}" data-seed="${k}" title="${CROPS[k].n}: costs ${seedCost(k)} per bed, sells for ${CROPS[k].sell}, grows in ${CROPS[k].time}s">${ic(k)}<span>${CROPS[k].n}</span><small class="${gm.S.cr<seedCost(k)?'poor':''}">${seedCost(k)?ic('coin')+seedCost(k):'Free'}</small></button>`).join(''));
 gaugeCard();const s=gm.S.st;let q='';guide();
@@ -424,7 +425,7 @@ export function hideCtx(){gm.menuId=null;$('ctx').style.display='none';$('ctx').
 const smartRows=h=>h.t==='fout'?[['Takes out',ruleText(rulesOf(h)[0])]]:h.t==='pmerge'?[['Goes first',INS[h.p??1]]]:rulesOf(h).map((r,i)=>[SIDES[i],ruleText(r)]);
 export function statsOf(id){if(id.startsWith('ore:')){const i=id.slice(4),n=node(i);return {t:ITEMN[n.k],rows:[['Left to mine',nodeLeft(i)],['After clearing','Buildable forever']]};}const kw=v=>Math.round(v*600)/10+' kW',pct=v=>Math.round(clamp(v,0,1)*100)+'%',o=obj(id),nm=isBelt(id)?ITEMN[gm.S.hat[id.slice(5)]?.t||beltItem(id.slice(5))]:isRm(id)?ITEMN[itemKey(id)]||'Room':nameOf(id),t=nm[0].toUpperCase()+nm.slice(1),out=(rows,bar,c)=>({t,rows:rows.filter(Boolean),bar,c}),link=()=>gm.LINK.has(id)?null:['Cable',wired(id)?'Connected to the shelter':'Not connected']; // a cable to the base is the normal case and needs no words
 const run=(k,s,off=gm.lampsOff,p=gm.pace)=>{const M=MACH[k],i=busyWith(k,s);return i?off?'No power':'Making '+ITEMN[M.make[i]].toLowerCase()+slow(p):'Idle';},job=(j=gm.S.job,off=gm.lampsOff,p=gm.pace)=>j?off?'No power':`Printing${(j.n||1)>1?' '+(j.done+1)+'/'+j.n:''}, ${secsLeft(j.t,p)} left`:'Idle';
-if(isBelt(id)){const k=id.slice(5),b=gm.S.bits[k];return out([['Carrying',b?ITEMN[b.k]:'Nothing'],['Status',pieceState(k)],...(!gm.S.hat[k]?[['Speed',SPEED[tierOf(k)]+' pieces a second']]:isOut(gm.S.hat[k].t)?[['Hands out',(portAt(ahead(k,(gm.S.belts[k]+2)%4))?.data?Math.min(60,60/EVERY[feeds(k)]):60/EVERY[feeds(k)])+' items a minute']]:[]),...(gm.S.hat[k]?.t==='under'?[['Part',gm.S.hat[k].e?'Exit':'Entrance']]:[]),...(smartAt(k)?[...smartRows(gm.S.hat[k]),['Uses',gm.lampsOff?'0 kW':'0.2 kW']]:[])]);}
+if(isBelt(id)){const k=id.slice(5),b=gm.S.bits[k];return out([['Carrying',b?ITEMN[b.k]:'Nothing'],['Status',pieceState(k)],...flowRows(k),...(gm.S.hat[k]?.t==='under'?[['Part',gm.S.hat[k].e?'Exit':'Entrance']]:[]),...(smartAt(k)?[...smartRows(gm.S.hat[k]),['Uses',gm.lampsOff?'0 kW':'0.2 kW']]:[])]);}
 if(/^p\d/.test(id)){const p=gm.S.plots[+id.slice(1)];if(p.x)return out([['Plants','Withered, clear the bed']]);if(!p.c)return out([['Growing','Nothing planted']]);const w=trouble(p);
 return out([['Growing',CROPS[p.c].n+', '+pct(p.g)],['Water',pct(p.m)],(p.h??1)<.995&&['Health',pct(p.h)],...(w.length?[['Needs help',w.map(k=>WHY[k]).join(', ')]]:[])],p.g,'#9df08a');}
 if(id==='ship'&&landerHere())return out([['Status','Landed, out of fuel'],['Can be recycled',landerWhy()?'Not yet':'Yes, for iron, copper, wafers and alloy'],...(gm.S.rocket==='order'?[['New rocket','Arriving soon']]:[])]);
@@ -469,7 +470,7 @@ export function panel(id){if(id==='dev'&&pinned()){$('dev').classList.toggle('on
 
 export function mute(k='ma'){gm.S[k]=gm.S[k]?0:1;if(k==='mm'&&!gm.S.mm)gm.S.ma=0;vol();save();quickMenu();}
 
-export function quickMenu(){const st=on=>`<b class="${on?'':'no'}">${on?'On':'Off'}</b>`;setHTML($('quick'),`<button data-q="mm">${ic('note')}Music${st(!gm.S.ma&&!gm.S.mm)}</button><button data-q="ma">${ic('snd')}All sound${st(!gm.S.ma)}</button><button data-q="pause">${ic('pause')}Pause</button><button data-q="more">${ic('gear')}More settings</button>`);}
+export function quickMenu(){const st=on=>`<b class="${on?'':'no'}">${on?'On':'Off'}</b>`;setHTML($('quick'),`<button data-q="mm">${ic('note')}Music${st(!gm.S.ma&&!gm.S.mm)}</button><button data-q="ma">${ic('snd')}All sound${st(!gm.S.ma)}</button>${hasBelts()?`<button data-q="flow">${ic('belt')}Belt overview${st(gm.flow)}</button>`:''}<button data-q="pause">${ic('pause')}Pause</button><button data-q="more">${ic('gear')}More settings</button>`);}
 
 export function quick(on){if(on&&anyPanel())panel(null);$('quick').classList.toggle('on',on);$('bset').setAttribute('aria-expanded',on);if(on)quickMenu();}
 

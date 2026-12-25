@@ -6,6 +6,7 @@ import { gm } from './state.js';
 import { STOCK, ITEMN, canStore } from './data.js';
 import { ahead, tileKey } from './world.js';
 import { EVERY, allows, feeds, isOut, rulesOf } from './belts.js';
+import { tally } from './flow.js';
 import { moving, netOf, offWhy, online, store, take } from './datanet.js';
 
 export const isPort = o => !!o && (o.k === 'din' || o.k === 'dout'), givesOut = o => o.k === 'dout';
@@ -52,6 +53,7 @@ function takeIn({ o, c, sides }) {
     const b = bits[k];
     if (!b || b.p < 1 || hat[k]?.t !== 'hin' || belts[k] !== d || !canStore(b.k) || !allows(o.r[0], b.k) || store(c, b.k, 1) < 1) continue;
     delete bits[k];
+    tally(k);
     return true;
   }
   return false;
