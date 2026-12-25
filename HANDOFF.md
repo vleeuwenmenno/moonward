@@ -56,6 +56,9 @@ Menno paused implementation to switch tools. At that point no Phase 1C changes h
 
 The pin is the class `pin` on `#dev`. `anyPanel()` does not count a pinned window, and `panel()` and `startMove()` leave it open, so new code that closes windows must do the same. Pin, position and amount are kept in the browser under `moonfarm_dev`, never in the farm. On a phone the list scrolls up and down, so an item is picked up sideways or by holding it for 0.35 s; the window turns see-through while dragging and shrinks to its title while something is placed. Test: `node tests/dev.mjs`. **Not verified:** a real phone, and Safari or Firefox.
 
+## Crater art (26 December 2026)
+Step 1 only. `paintCraters()` in `game/js/terrain.js` paints large basins first and smaller impacts over them. Rims, curved shadows and tiny non-solid ejecta use world coordinates and seeded hashes. Gameplay generation and saves are unchanged. `tests/world.mjs` checks a three-seed snapshot from c4933324, chunk seams and opaque overlaps. Wait for approval before starting biome art.
+
 ## Endless world and exploration map (25 December 2026)
 The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 by 400 units from `gm.S.seed` and the region's coordinates only, so the order in which a player visits places never matters. Regions and painted ground tiles are loaded near the player and dropped again (at most 220 and 80). There are seven terrains, plus rilles, ridges and rare great craters with a rock wall and a gap. The opening ores are placed separately (`startPatches`) so every seed starts at similar distances. The sky, the Earth and the horizon are a view effect that stays ahead of the player.
 
