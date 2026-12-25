@@ -122,8 +122,8 @@ try {
   await ev(`S.bits['49,41']={k:'iron',p:.5};${view}U.openMenu('belt:54,41')`); await sleep(120); await shot('under-menu');
   ok('its menu says which half it is', await ev(`const t=document.querySelector('#ctx').textContent;U.hideCtx();return /Exit/.test(t)`));
   // found in review
-  ok('upgrading a line from its end back to its start keeps it straight', await base(`belt(['50,41','51,41','52,41'],0);S.bag={belt4:5};I.startLay('belt4');I.layDown(420,332);I.layMove(404,332);return [['50,41','51,41','52,41'].map(k=>S.belts[k]),Object.keys(S.tier).length]`), [[0, 0, 0], 3]);
-  ok('a better belt can still turn off from the end of a line', await base(`belt(['50,41','51,41','52,41'],0);S.bag={belt4:5};I.startLay('belt4');I.layDown(420,332);I.layMove(420,316);return ['52,41','52,40','52,39'].map(k=>[S.belts[k],S.tier[k]])`), [[3, 3], [3, 3], [3, 3]]);
+  ok('upgrading a line from its end back to its start keeps it straight', await base(`belt(['50,41','51,41','52,41'],0);S.bag={belt4:5};I.startLay('belt4');I.layDown(420,332);I.layMove(404,332);I.layRun();return [['50,41','51,41','52,41'].map(k=>S.belts[k]),Object.keys(S.tier).length]`), [[0, 0, 0], 3]);
+  ok('a better belt can still turn off from the end of a line', await base(`belt(['50,41','51,41','52,41'],0);S.bag={belt4:5};I.startLay('belt4');I.layDown(420,332);I.layMove(420,316);I.layRun();return ['52,41','52,40','52,39'].map(k=>[S.belts[k],S.tier[k]])`), [[3, 3], [3, 3], [3, 3]]);
   ok('an entrance placed right behind a loose piece in a line pairs with it', await base(`belt(['49,41','50,41','51,41','52,41'],0);B.setPiece('51,41','under',0);B.setPiece('50,41','under',0);return [B.mate('50,41'),B.mate('51,41')]`), ['51,41', '50,41']);
   ok('a hatch sees a fast belt round the corner of a splitter', await base(line(3) + `for(const k of L){delete S.belts[k];delete S.tier[k];}hat('49,41','split',0);belt(['49,40'],3);S.tier['49,40']=3;return B.feeds('48,41')`), 3);
   ok('and behind a row of pieces, also in a ring', await base(line(3) + `for(const k of L.slice(0,6)){hat(k,'merge',0);delete S.tier[k];}const z=B.feeds('48,41');hat('55,41','merge',3);hat('55,40','merge',2);for(const x of [54,53,52,51,50])hat(x+',40','merge',2);hat('49,40','merge',1);return [z,B.feeds('48,41')]`), [3, 0]);
@@ -135,11 +135,42 @@ try {
   const touch = (type, ...p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p.map((q, id) => ({ x: q.x, y: q.y, id })) });
   { const a = await px(404, 332), b = await px(436, 332); await touch('touchStart', a); await touch('touchStart', a, b); await touch('touchMove', { x: a.x - 20, y: a.y }, { x: b.x + 20, y: b.y }); await touch('touchEnd'); await sleep(80); }
   ok('touch: a pinch lays nothing', await ev(`return [S.bag.belt4,S.tier]`), [9, {}]);
-  await ev(view + 'U.hud()'); await sleep(60);
-  { const a = await px(404, 332); await touch('touchStart', a); await touch('touchEnd'); await sleep(80); }
-  ok('touch: a tap lays one', await ev(`return [S.bag.belt4,S.tier,!!gm.lay.drag]`), [8, { '50,41': 3 }, false]);
-  { const a = await px(412, 332), b = await px(436, 332); await touch('touchStart', a); for (let i = 1; i <= 6; i++) await touch('touchMove', { x: a.x + (b.x - a.x) * i / 6, y: a.y }); await touch('touchEnd'); await sleep(80); }
-  ok('touch: a drag lays a line from where it began', await ev(`return [51,52,53,54].map(x=>[S.belts[x+',41'],S.tier[x+',41']])`), [[0, 3], [0, 3], [0, 3], [0, 3]]);
+  const tapAt = async (x, y) => { const a = await px(x, y); await touch('touchStart', a); await touch('touchEnd'); await sleep(80); };
+  const swipe = async (x1, y1, x2, y2) => { const a = await px(x1, y1), b = await px(x2, y2); await touch('touchStart', a); for (let i = 1; i <= 6; i++) await touch('touchMove', { x: a.x + (b.x - a.x) * i / 6, y: a.y + (b.y - a.y) * i / 6 }); await touch('touchEnd'); await sleep(80); };
+  const bar = () => ev(`U.hud();return document.querySelector('#laybar').textContent`), lay = o => ev(`return [${o}]`);
+  const hand = (n, more = '') => base(`S.bag={belt:${n}};S.power=20;gm.touchy=true;I.startLay('belt');${view}${more}U.hud()`);
+
+  // on a phone: tap the start, drag the end, press ✓. Dragging elsewhere moves the map
+  await hand(9); const cam = await lay('gm.camX'); await swipe(440, 340, 420, 340);
+  ok('touch: a swipe moves the map and lays nothing', await lay(`gm.camX>${cam[0]}+15,gm.lay.a,Object.keys(S.belts).length`), [true, null, 0]);
+  await hand(9); await tapAt(404, 332); ok('touch: a tap sets the start, nothing is built yet', await lay(`gm.lay.a,gm.lay.b,Object.keys(S.belts).length,S.bag.belt`), ['50,41', '50,41', 0, 9]);
+  await swipe(404, 332, 436, 332); ok('touch: dragging the end stretches the plan', await lay('gm.lay.a,gm.lay.b,Object.keys(S.belts).length'), ['50,41', '54,41', 0]);
+  ok('touch: the bar shows the costs', /Uses 5 of 9/.test(await bar())); await shot('phone-plan');
+  { const c = await lay('gm.camY'); await swipe(420, 356, 420, 346); ok('touch: with a plan the map still moves', await lay(`gm.camY>${c[0]}+5,gm.lay.b`), [true, '54,41']); }
+  await ev(view); await tapAt(436, 348); ok('touch: a tap moves the end', await lay('gm.lay.b'), ['54,43']);
+  await tap('[data-lay="ok"]');
+  ok('touch: ✓ builds the line with its corner', await lay('S.belts,S.bag.belt||0,gm.lay.a,gm.lay.k'), [{ '50,41': 0, '51,41': 0, '52,41': 0, '53,41': 0, '54,41': 1, '54,42': 1, '54,43': 1 }, 2, null, 'belt']);
+  await hand(3); await tapAt(404, 332); await tapAt(436, 332);
+  ok('touch: too few belts: it says so and builds nothing', [/Needs 5, you have 3/.test(await bar()), await ev(`const b=document.querySelector('[data-lay="ok"]').disabled;I.layRun();return [b,Object.keys(S.belts).length,S.bag.belt]`)], [true, [true, 0, 3]]); await shot('phone-short');
+  await tap('[data-lay="clear"]'); ok('touch: ✕ drops the plan and keeps the belts in hand', await lay('gm.lay.a,gm.lay.k,S.bag.belt'), [null, 'belt', 3]);
+  await hand(9); await tapAt(404, 324); await tapAt(428, 340); await tap('[data-lay="turn"]'); await tap('[data-lay="ok"]');
+  ok('touch: Turn makes the corner go the other way', await lay(`Object.keys(S.belts).sort()`), [['50,40', '50,41', '50,42', '51,42', '52,42', '53,42']]);
+  await tap('[data-lay="del"]'); await tapAt(404, 324); await tapAt(404, 340); await tap('[data-lay="ok"]');
+  ok('touch: Remove picks up a stretch', await lay(`Object.keys(S.belts).sort(),S.bag.belt`), [['51,42', '52,42', '53,42'], 6]);
+  await hand(9, `obj(1,'chest',412,328,{items:{}});W.relayout();`); await tapAt(404, 332); await tapAt(436, 332);
+  ok('touch: something in the way is shown', /in the way/.test(await bar()));
+  await tapAt(436, 316); ok('a plan goes round it by itself when it can', await ev(`const p=I.layPlan();return [p.ok,p.tiles.some(t=>t.k==='50,39')]`), [true, true]);
+  await hand(9); await tapAt(404, 332); { const a = await px(404, 332), b = await px(440, 340); await touch('touchStart', b); await touch('touchStart', b, a); await touch('touchMove', { x: b.x + 20, y: b.y }, { x: a.x - 20, y: a.y }); await touch('touchEnd'); await sleep(80); }
+  ok('touch: a pinch leaves the plan alone', await lay('gm.lay.a,gm.lay.b,Object.keys(S.belts).length'), ['50,41', '50,41', 0]);
+
+  // with a mouse the line is built on release, and a plan that does not fit stays
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(200);
+  await base(`S.bag={belt:6};S.power=20;I.startLay('belt');${view}U.hud()`); await stroke(404, 332, 428, 332);
+  ok('mouse: a drag builds on release', await lay('Object.keys(S.belts).length,S.bag.belt,gm.lay.a'), [4, 2, null]);
+  await stroke(404, 316, 444, 316); ok('mouse: a line that is too long stays as a plan', await lay('Object.keys(S.belts).length,gm.lay.a,I.layPlan().stop'), [4, '50,39', 'Needs 6, you have 2']); await shot('mouse-short');
+  { const a = await px(404, 332), b = await px(428, 332), o = { button: 'right', buttons: 2 }; await mouse('mousePressed', a, o); await mouse('mouseMoved', b, o); await mouse('mouseReleased', b, o); await sleep(60); }
+  ok('mouse: the right button picks up a stretch', await lay('S.belts,S.bag.belt,gm.lay.del,gm.lay.a'), [{}, 6, false, null]);
+  ok('a wall is left open for a wall pass', await base(`S.bag={belt:9};I.startLay('belt');I.layDown(348,332);I.layMove(380,332);const p=I.layPlan();I.layRun();return [p.wall,p.need,S.belts]`), [true, 4, { '43,41': 0, '44,41': 0, '46,41': 0, '47,41': 0 }]);
 
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }

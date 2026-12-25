@@ -96,24 +96,51 @@ export function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.le
 // ---------- laying belts ----------
 export function beltOK(k){const r=tileRect(k);if(!inWorld(r)||wallAhead(k))return false;if(inRoom(r.x+4,r.y+4)&&(!gm.S.lockOff&&over(r,slab(gm.LK,-10,0,12))||Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],r))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at)))))return false;return![...(up('pad')?[PADZ]:[]),...(landerHere()?[HULL]:[]),...solids(r)].some(b=>over(r,b));}
 
-export function startLay(k='belt'){if(gm.arr)return;gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];gm.lay={k,dir:gm.lay?gm.lay.dir:0,del:false,drag:null};$('build').classList.remove('on');sfx('tap');hud();}
+export function startLay(k='belt'){if(gm.arr)return;gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];gm.lay={k,dir:gm.lay?gm.lay.dir:0,del:false,drag:null,a:null,b:null};$('build').classList.remove('on');sfx('tap');hud();}
 
-export function layCmd(c){if(c==='done'){putAway();return;}if(!gm.lay)return;if(c==='turn')gm.lay.dir=(gm.lay.dir+1)%4;else if(c==='del')gm.lay.del=!gm.lay.del;else gm.lay=null;sfx('tap');hud();}
+// Laying works with a plan: a start (a) and an end (b), shown as a ghost line with at most one corner. Nothing is built until layRun().
+export function layCmd(c){if(c==='done'){putAway();return;}const l=gm.lay;if(!l)return;if(c==='ok'){layRun();return;}
+if(c==='turn'){if(l.a&&l.a!==l.b)l.flip=!layPlan().flip;else l.dir=(l.dir+1)%4;}else if(c==='del'){l.del=!l.del;l.a=l.b=null;}else if(c==='clear')l.a=l.b=l.drag=null;sfx('tap');hud();}
 
-export function liftBelt(k){if(gm.S.belts[k]===undefined)return;const t=gm.S.hat[k]?.t||beltItem(k),b=gm.S.bits[k];if(fitN(t)<1){say('No room in your backpack');return;}gm.S.bag[t]=(gm.S.bag[t]||0)+1;delete gm.S.belts[k];delete gm.S.tier[k];delete gm.S.hat[k];delete gm.S.bits[k];if(b)give(b.k,1);sfx('drop');}
+// returns whether the piece is gone from the ground
+export function liftBelt(k,quiet){if(gm.S.belts[k]===undefined)return true;const t=gm.S.hat[k]?.t||beltItem(k),b=gm.S.bits[k];if(fitN(t)<1){say('No room in your backpack');return false;}gm.S.bag[t]=(gm.S.bag[t]||0)+1;delete gm.S.belts[k];delete gm.S.tier[k];delete gm.S.hat[k];delete gm.S.bits[k];if(b)give(b.k,1);if(!quiet)sfx('drop');return true;}
 
 // a better belt can go over an older one: the line keeps its direction and its items, and the old piece comes back
 export const canUpgrade=k=>gm.S.belts[k]!==undefined&&!gm.S.hat[k]&&BELTS.indexOf(gm.lay.k)>tierOf(k);
-export function putBelt(k){const b=gm.lay.k,bag=gm.S.bag,up1=canUpgrade(k);if(gm.S.belts[k]!==undefined&&!up1)return true;if(!up1&&!beltOK(k))return false;if(!(bag[b]>0)){say(`No ${b==='belt'?'belt':ITEMN[b]} in your backpack`);return up1;}bag[b]--;
-if(up1){const old=beltItem(k);if(fitN(old)<1){bag[b]++;say('No room in your backpack for the old belt');return true;}bag[old]=(bag[old]||0)+1;gm.S.tier[k]=BELTS.indexOf(b);sfx('tap');return true;}
-if(b!=='belt')gm.S.tier[k]=BELTS.indexOf(b);gm.S.belts[k]=gm.lay.dir;gm.lay.drag&&gm.lay.drag.mine.add(k);sfx('tap');return true;}
+export function putBelt(k,d=gm.lay.dir){const b=gm.lay.k,bag=gm.S.bag,up1=canUpgrade(k);if(gm.S.belts[k]!==undefined&&!up1)return true;if(!up1&&!beltOK(k))return false;if(!(bag[b]>0)){say(`No ${b==='belt'?'belt':ITEMN[b]} in your backpack`);return false;}bag[b]--;
+if(up1){const old=beltItem(k);if(fitN(old)<1){bag[b]++;say('No room in your backpack for the old belt');return false;}bag[old]=(bag[old]||0)+1;gm.S.tier[k]=BELTS.indexOf(b);return true;}
+if(b!=='belt')gm.S.tier[k]=BELTS.indexOf(b);gm.S.belts[k]=d;return true;}
 
-export function layDown(x,y,del){const k=tileKey(x,y);gm.lay.drag={at:k,mine:new Set(),del};if(del)liftBelt(k);else{if(gm.S.belts[k]!==undefined&&gm.S.belts[ahead(k,gm.S.belts[k])]===undefined&&!wallAhead(ahead(k,gm.S.belts[k])))gm.lay.drag.mine.add(k);putBelt(k);}hud();}
+export const LONGEST=128; // pieces in one plan
+// the tiles from a to b with one corner, each with the direction it points in. across: sideways first
+function route(a,b,across){let [x,y]=xy(a);const [u,v]=xy(b),l=[{k:a,d:gm.lay.dir}];
+for(const h of across?[1,0]:[0,1])while((h?x!==u:y!==v)&&l.length<LONGEST){const d=h?(x<u?0:2):(y<v?1:3);l[l.length-1].d=d;const k=ahead(x+','+y,d);[x,y]=xy(k);l.push({k,d});}return l;}
+// what would happen on each tile, in s: 'new', 'up' (upgrade), 'turn', 'keep', 'wall' (left open for a wall pass), 'bad' or 'take'
+function judge(l){const {belts,hat}=gm.S,del=gm.lay.del;l.forEach((t,i)=>{const {k,d}=t,b=belts[k];if(del){t.s=b===undefined?'keep':'take';return;}
+if(b===undefined){t.s=wallAhead(k)?'wall':beltOK(k)?'new':'bad';return;}
+// the loose end of an old line turns towards the new part, unless the line would then run against itself
+const n=ahead(k,b),end=!i&&l.length>1&&!hat[k]&&belts[n]===undefined&&!wallAhead(n)&&belts[l[1].k]!==(d+2)%4;t.d=end?d:b;t.s=canUpgrade(k)?'up':t.d!==b?'turn':'keep';});return l;}
+let made=null,madeKey='';
+// the plan with its costs. It is worked out again when something about it changes, and twice a second, because the world may change under it
+export function layPlan(){const l=gm.lay;if(!l||!l.a)return null;const key=[l.a,l.b,l.flip,l.dir,l.del,l.k,gm.S.bag[l.k]||0,Object.keys(gm.S.belts).length,Math.floor(gm.clock*2)].join();if(key===madeKey)return made;madeKey=key;
+const [x,y]=xy(l.a),[u,v]=xy(l.b),wide=Math.abs(u-x)>=Math.abs(v-y),mine=f=>judge(route(l.a,l.b,f?!wide:wide)),bad=t=>t.some(q=>q.s==='bad');let flip=!!l.flip,tiles=mine(flip);
+if(l.flip===undefined&&x!==u&&y!==v&&bad(tiles)){const o=mine(true);if(!bad(o)){tiles=o;flip=true;}} // go round when the first way is blocked
+const have=gm.S.bag[l.k]||0,need=tiles.filter(t=>t.s==='new'||t.s==='up').length,take=tiles.filter(t=>t.s==='take').length;let left=have;for(const t of tiles)if(t.s==='new'||t.s==='up')t.short=left--<=0;
+const stop=tiles[tiles.length-1].k!==l.b?`That is longer than ${LONGEST} pieces`:l.del?take?'':'No belt here':bad(tiles)?'Something is in the way':need>have?`Needs ${need}, you have ${have}`:need||tiles.some(t=>t.s==='turn')?'':l.a===l.b?'Now choose where it ends':'Nothing to lay here';
+return made={tiles,flip,need,have,take,stop,ok:!stop,wall:tiles.some(t=>t.s==='wall')};}
+export function layRun(){madeKey='';const p=layPlan();if(!p)return false;if(!p.ok){sfx('no');hud();return false;}
+let done=true;for(const t of p.tiles){if(t.s==='take')done=liftBelt(t.k,1);else{if(t.s==='new'||t.s==='up')done=putBelt(t.k,t.d);if(done&&(t.s==='up'||t.s==='turn'))gm.S.belts[t.k]=t.d;}if(!done)break;}
+gm.lay.a=gm.lay.b=gm.lay.drag=null;delete gm.lay.flip;madeKey='';sfx(done?gm.lay.del?'drop':'buy':'no');save();hud();return done;}
 
-// walk tile by tile towards the pointer, pointing each piece at the next one
-export function layMove(x,y){const g2=gm.lay.drag,to=xy(tileKey(x,y));for(let n=0;n<80;n++){const [a,b]=xy(g2.at),dx=to[0]-a,dy=to[1]-b;if(!dx&&!dy)break;const d=Math.abs(dx)>=Math.abs(dy)?(dx>0?0:2):(dy>0?1:3),next=ahead(g2.at,d);
-if(g2.del)liftBelt(next);else{gm.lay.dir=d;if(g2.mine.has(g2.at)&&!gm.S.hat[g2.at]&&(g2.mine.has(next)||gm.S.belts[next]!==(d+2)%4))gm.S.belts[g2.at]=d; // going back along an old line leaves it as it is
-if(wallAhead(next)){if(gm.S.belts[g2.at]!==undefined&&g2.mine.has(g2.at))g2.mine.delete(g2.at);}else putBelt(next);}g2.at=next;}hud();}
+// place the start; ox and oy keep the end where it is under the finger when it is picked up again
+export function layDown(x,y,del){const l=gm.lay,k=tileKey(x,y);l.once=!!del&&!l.del;if(l.once)l.del=true;l.a=l.b=k;delete l.flip;l.drag={e:'b',ox:0,oy:0};hud();}
+// a tap: the first is the start, the next ones move the end
+export function layTap(x,y){const l=gm.lay;if(!l.a)layDown(x,y);else l.b=tileKey(x,y);l.drag=null;sfx('tap');hud();}
+// the start or end of the plan near this point, within r units
+export function layGrab(x,y,r){const l=gm.lay;if(!l.a)return false;const far=k=>{const q=tileRect(k);return Math.hypot(q.x+4-x,q.y+4-y);},e=far(l.b)<=far(l.a)?'b':'a';if(far(l[e])>r)return false;const q=tileRect(l[e]);l.drag={e,ox:q.x+4-x,oy:q.y+4-y};return true;}
+export function layMove(x,y){const l=gm.lay,g2=l.drag;if(!g2)return;const k=tileKey(x+g2.ox,y+g2.oy);if(l[g2.e]===k)return;l[g2.e]=k;hud();}
+// a mouse builds on release when all is well; a plan that does not fit stays, to be changed
+export function layUp(run){const l=gm.lay;l.drag=null;const ok=run&&layPlan()?.ok;if(ok)layRun();if(l.once){l.once=l.del=false;if(!ok)l.a=l.b=null;}hud();}
 
 export function pick(x,y){if(!gm.S.stepped)return null;{const k=tileKey(x,y);if(smartAt(k))return{k:'sorter',i:k};}{const c=gm.S.salv.find(c=>hit({...c,y:c.y-3,h:c.h+3},x,y,1));if(c)return{k:'salv',o:c,i:c.id};}{const o=gm.S.objs.find(o=>isXMach(o)&&hit({x:o.x,y:o.y-7,w:o.w,h:o.h+7},x,y,2));if(o)return{k:'xmach',o,i:o.id};}const box=gm.S.objs.find(o=>isChest(o)&&hit({...o,y:o.y-3,h:o.h+3},x,y,1));if(box)return {k:'chest',i:box.id,o:box};{const o=pod();if(o&&hit({x:o.x,y:o.y-12,w:48,h:32},x,y,1))return{k:'ent',i:'pod'};if(landerHere()&&hit({x:93,y:90,w:30,h:102},x,y,1))return{k:'ent',i:'ship'};}{const o=gm.S.objs.find(o=>o.k==='miner'&&hit({x:o.x,y:o.y-8,w:o.w,h:o.h+8},x,y,1));if(o)return{k:'rig',o,i:o.id};}{const o=gm.S.objs.find(o=>o.k==='wtank'&&hit({x:o.x,y:o.y-6,w:o.w,h:o.h+6},x,y,1));if(o)return{k:'tank',o,i:'g'+o.id};}for(const [m,k] of [['o2gen','atmo'],['wtank','tank']])if(owned(m)&&hit({x:ITEMS[m].x,y:ITEMS[m].y-6,w:ITEMS[m].w,h:ITEMS[m].h+6},x,y,1))return{k,m,i:m};for(const m in MACH)if(owned(m)&&hit({x:ITEMS[m].x,y:ITEMS[m].y-8,w:ITEMS[m].w,h:ITEMS[m].h+8},x,y,1))return{k:'mach',m,i:m};for(const m of gm.S.wall)if(m.k==='wterm'&&hit(wallRect(m.k,m.at),x,y,1))return{k:'term',i:m.id};if(!gm.S.lockOff&&up('cargo')&&hit(hopRect(),x,y))return{k:'hop'};if(up('lab')&&hit({x:LAB.x,y:LAB.y-5,w:20,h:19},x,y,1))return{k:'lab'};if(up('pad')&&hit({x:BTN.x,y:BTN.y-7,w:8,h:15},x,y,3))return{k:'btn'};if(owned('term')&&hit({x:TERM.x,y:TERM.y-8,w:14,h:22},x,y,1))return{k:'term'};if(gm.S.crate&&hit(CRATE,x,y,4))return{k:'crate'};if(up('printer')&&hit({x:PRINT.x,y:PRINT.y-5,w:20,h:20},x,y))return{k:'print'};{const n=oreAt(x,y);if(n)return{k:'ore',i:n.id};}if(up('cat')&&Math.hypot(x-CAT.x,y-CAT.y+4)<9)return{k:'cat'};for(let i=0;i<beds();i++)if(owned('p'+i)&&hit(PLOT(i),x,y,1))return{k:'plot',i};if(owned('bike')&&(hit(BIKE,x,y,2)||hit({x:BIKE.x,y:BIKE.y-4,w:16,h:8},x,y)))return{k:'bike'};if(owned('melt')&&hit(MELT,x,y))return{k:'melt'};const so=objAt(x,y);if(so&&so.k==='solar')return{k:'solar',i:so.id};for(let i=0;i<3;i++)if(gm.S.wreck[i]&&hit(WRECK[i],x,y,2))return{k:'wreck',i};for(let i=0;i<beds();i++)if(owned('p'+i)&&hit(PLOT(i),x,y,4))return{k:'plot',i};if(owned('melt')&&hit(MELT,x,y,3))return{k:'melt'};if(up('pad')&&onRocket(x,y))return gm.S.rocket==='pad'&&gm.RK.s==='idle'?{k:'ent',i:'ship'}:{k:'pad'};if(up('pad')&&hit(PADR,x,y,4))return{k:'pad'};return null;}
 

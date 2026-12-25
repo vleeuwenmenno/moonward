@@ -8,7 +8,7 @@ import { CAT, FLY, GRACE, P, V, beacons, burning, lift, leftOf, lowAir, nodeLeft
 import { CH, chunkAt, nodesIn, obsIn, paintChunk, stone } from './terrain.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
-import { beltOK, canUpgrade } from './input.js';
+import { beltOK, canUpgrade, layPlan } from './input.js';
 import { SPEED, drawBit, drawPiece, isPiece, joins, mate, tierOf } from './belts.js';
 
 let g=cv.getContext('2d');
@@ -424,7 +424,10 @@ export function drawBelts(){const seen=k=>{const r=tileRect(k);return r.x+8>gm.c
 for(const k in gm.S.bits)if(gm.S.belts[k]!==undefined&&seen(k)&&gm.S.hat[k]?.t!=='wpass')drawBit(k,g);
 const m=String(gm.menuId).startsWith('belt:')&&gm.menuId.slice(5);if(m&&gm.S.hat[m]?.t==='under'){const o=mate(m);if(o)tunnel(o,m);}}
 
-export function layGhost(){if(!gm.lay||!gm.ptr||(gm.lay.drag))return;const k=tileKey(...gm.ptr),r=tileRect(k);g.globalAlpha=.6;const t=BELTS.indexOf(gm.lay.k);if(!gm.lay.del&&gm.S.belts[k]===undefined)beltPiece(k,gm.lay.dir,beltOK(k)?'#3f6b4a':'#8a3f45',t);else if(!gm.lay.del&&canUpgrade(k))beltPiece(k,gm.S.belts[k],'#3f6b4a',t);g.globalAlpha=1;outline(r,gm.lay.del?'#ff7468':'#9df08a');}
+export function layGhost(){const l=gm.lay;if(!l)return;const p=layPlan(),t=BELTS.indexOf(l.k);
+if(p){for(const {k,d,s,short} of p.tiles){const r=tileRect(k),no=s==='bad'||short;if(s==='new'||s==='up'||s==='turn'){g.globalAlpha=.75;beltPiece(k,d,no?'#8a3f45':'#3f6b4a',s==='turn'?tierOf(k):t);}else if(s!=='keep'){g.globalAlpha=.6;R(r.x,r.y,8,8,s==='wall'?'#ffc46b':'#ff7468');}}
+g.globalAlpha=1;const c=p.ok?l.del?'#ff7468':'#9df08a':'#ff7468';if(l.a!==l.b)outline(tileRect(l.a),'#fff3c0');const r=tileRect(l.b);outline(r,c);outline({x:r.x-2,y:r.y-2,w:12,h:12},c);return;}
+if(!gm.ptr)return;const k=tileKey(...gm.ptr),r=tileRect(k);g.globalAlpha=.6;if(!l.del&&gm.S.belts[k]===undefined)beltPiece(k,l.dir,beltOK(k)?'#3f6b4a':'#8a3f45',t);else if(!l.del&&canUpgrade(k))beltPiece(k,gm.S.belts[k],'#3f6b4a',t);g.globalAlpha=1;outline(r,l.del?'#ff7468':'#9df08a');}
 
 
 export const snap=v=>Math.round(v*gm.SC)/gm.SC;
