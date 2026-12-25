@@ -254,11 +254,11 @@ button.loop{width:100%;min-height:44px;margin-top:6px}button.loop[aria-pressed=t
 #sorter{width:min(420px,calc(100% - 16px))}
 #sorttabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px}#sorttabs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;min-height:48px;padding:5px 3px}#sorttabs b{font-weight:400}#sorttabs small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:#c9f29b}
 #sorttabs .on{border-color:#ffc46b;background:#5b4560}
-#sortmode{flex-wrap:nowrap;gap:4px}#sortmode button{flex:1 1 auto;padding:4px 3px;min-height:36px;font-size:14px}
-#sortnote{margin:4px 0 8px;font-size:14px}
-#sortq{width:100%;font:inherit;color:inherit;background:#17132a;border:2px solid #5b4d7c;border-radius:6px;padding:8px 10px;margin:0 0 6px;user-select:text;-webkit-user-select:text}#sortq:focus{outline:none;border-color:#ffc46b}#sortq::placeholder{color:#b8abc9}
-#sortgrid{max-height:268px;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));grid-auto-rows:66px;gap:4px;padding:4px;background:#17132a;border-radius:6px;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#5b4d7c #17132a}
-#sortgrid .devit{cursor:pointer}#sortgrid .on{border-color:#9df08a;background:#2f4a3a}#sortgrid .note{grid-column:1/-1;margin:8px;text-align:center}
+#sortmode,#portmode{flex-wrap:nowrap;gap:4px}#sortmode button,#portmode button{flex:1 1 auto;padding:4px 3px;min-height:36px;font-size:14px}
+#sortnote,#portnote{margin:4px 0 8px;font-size:14px}
+#sortq,#portq{width:100%;font:inherit;color:inherit;background:#17132a;border:2px solid #5b4d7c;border-radius:6px;padding:8px 10px;margin:0 0 6px;user-select:text;-webkit-user-select:text}#sortq:focus,#portq:focus{outline:none;border-color:#ffc46b}#sortq::placeholder,#portq::placeholder{color:#b8abc9}
+#sortgrid,#portgrid{max-height:268px;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));grid-auto-rows:66px;gap:4px;padding:4px;background:#17132a;border-radius:6px;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#5b4d7c #17132a}
+#sortgrid .devit,#portgrid .devit{cursor:pointer}#sortgrid .on,#portgrid .on{border-color:#9df08a;background:#2f4a3a}#sortgrid .note,#portgrid .note{grid-column:1/-1;margin:8px;text-align:center}
 /* drive rack */
 #digital{width:min(460px,calc(100% - 16px))}
 #digital .inv{margin:0 auto}
@@ -281,3 +281,4 @@ button.loop{width:100%;min-height:44px;margin-top:6px}button.loop[aria-pressed=t
 .drow{display:flex;align-items:center;gap:10px;min-width:0;padding:2px 10px;text-align:left;border-radius:5px;background:#2b2443;border-color:#3a3154;touch-action:pan-y;cursor:grab;-webkit-touch-callout:none}.drow img.i{width:26px;height:26px;flex:none;pointer-events:none}.drow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.drow b{font-weight:400;color:#c9f29b}.drow.on{border-color:#ffc46b;background:#5b4560}
 #digact{position:sticky;bottom:-14px;z-index:1;margin:6px -14px 0;padding:6px 14px 12px;background:#211b35}#digact p{margin:0 0 6px;text-align:center}#digact div{display:flex;gap:6px}#digact button{flex:1;min-height:44px;padding:4px}
 @media(max-width:600px){#digital.term #digbody{grid-template-columns:1fr}#diggrid{height:clamp(140px,26vh,240px)}#digtabs{flex-wrap:nowrap}#digtabs button{flex:1 1 auto;min-height:44px;padding:4px 6px}#digital.term .act{margin-top:4px}}
+@media(pointer:coarse),(max-width:600px){#portmode button,#portq{min-height:44px}#portq{font-size:16px}}

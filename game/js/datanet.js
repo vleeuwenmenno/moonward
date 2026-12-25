@@ -4,6 +4,7 @@
 // Goods only go on and off drives through store() and take(), which keep the totals of the group right.
 import { gm } from './state.js';
 import { CABLE, cableLen, obj } from './world.js';
+import { indexPorts } from './ports.js';
 import { DEV, capOn, drive, isData, isRack, usedOn } from './digital.js';
 
 const num=id=>+id.slice(1);
@@ -26,7 +27,7 @@ c.bays=c.racks.flatMap(q=>q.bays.map((id,i)=>({o:q,i,id,r:id&&drive(id)})).filte
 for(const b of c.bays){b.used=usedOn(b.r);const cap=capOn(b.r);c.used+=b.used;c.cap+=cap;c.free+=Math.max(0,cap-b.used);for(const k in b.r.items)c.n[k]=(c.n[k]||0)+b.r.items[k];}
 // the same devices as before stay switched on; anything else waits for the next look at the power
 c.key=c.objs.map(q=>q.id).join();c.ok=!!was&&was.comps.some(w=>w.ok&&w.key===c.key);comps.push(c);}
-gm.DG={of,comps};}
+gm.DG={of,comps};indexPorts();}
 export const netOf=o=>gm.DG.of.get('g'+o.id);
 
 // ---------- power ----------

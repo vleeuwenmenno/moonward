@@ -148,6 +148,7 @@ export const LES=[
 ['dcable','Storage','dcable','Data cables','Press Build, then Data cable, and {click|tap} two data devices: a controller, a rack or a terminal. One cable reaches about two rooms, and every device passes the data on. Use one controller for each network: with two, both stop until you disconnect one.',['dcable']],
 ['drives','Storage','drack','Drive racks','Place a drive rack inside your base with Build, then {click|tap} it. Press Insert to put in a blank drive: it gets a number that stays with it. {Drag a drive to another bay or your backpack, or Shift-click it|Tap a drive and then a bay, or press Eject}. You can also keep drives in a chest. What is on a drive stays on it.',['drack','disk1']],
 ['dterm','Storage','dterm','Storage terminal','{Click|Tap} it to see everything on the drives. Type to search. {Drag items across, or Shift-click a stack|Tap an item and press Take, or drag it to your backpack. Tap a backpack item and press Store}. Only bulk goods go in: ore, parts, crops, packs, belts and cables.',['dterm']],
+['din','Storage','din','Import port','Place it inside, join it to your data network, and lead a belt to it. The belt ends in an input hatch that points into the port. It takes one item a second. {Click|Tap} the port to choose what it takes in. Anything else waits on the belt.',['din']],
 ['hatch','Automation','hout','Hatches','An output hatch takes items out of a machine or chest and puts them on a belt. An input hatch does the opposite. Place them against the edge, and turn them with {R|↻}. When a machine is full, the line waits. Nothing is lost.',['hin','hout']],
 ['wpass','Automation','wpass','Through the wall','A wall pass lets a belt go through an outer wall, in or out. Place it on the wall and lead a belt to both sides.',['wpass']],
 ['belt2','Automation','belt2','Faster belts','Each new belt moves items faster, and a hatch puts twice as many on it. Choose it in Build and {drag|draw} it over an old belt to upgrade: the direction and the items stay, and you get the old belt back.',['belt2','belt3','belt4']],
@@ -184,7 +185,7 @@ const d=X!==x?(x>X?0:2):Y!==y?(y>Y?1:3):1;for(let i=-1;i<12;i++)row(i,i<3?7:i<4?
 const escH=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SEC={guide:'Step-by-step guides',rec:'Recipes',tech:'Research projects',mat:'Ores and parts',crop:'Crops',mis:'Missions'};
 const hOrder=()=>[SEC.guide,SEC_HOW,...[...new Set(LES.map(l=>l[1]))],SEC.rec,SEC.tech,SEC.mat,SEC.crop,SEC.mis];
-const TIC=i=>ic(i==='autop'?'printer':i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i==='digital'?'dterm':i);
+const TIC=i=>ic(i==='autop'?'printer':i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i==='digital'?'dterm':i==='dataio'?'din':i);
 const hCost=c=>`<div class="cost">${Object.keys(c).map(k=>`<span>${ic(k)}${c[k]} ${ITEMN[k]}</span>`).join('')}</div>`;
 const hNeed=id=>known(id)?'':recipeName(GATE[id]||id);
 const hPage=(e,open,tag,snip)=>`<details class="hp"${open?' open':''}><summary>${e.ic?e.ic+' ':''}${e.t}${e.sub?` <em>${e.sub}</em>`:''}${tag?` <small class="hsec">${tag}</small>`:''}${snip?`<span class="hsnip">${snip}</span>`:''}</summary>${e.h}</details>`;

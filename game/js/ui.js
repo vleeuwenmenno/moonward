@@ -14,6 +14,8 @@ import { driveId, driveUse, drivesIn, fill, isData, isDrive, isRack, rackUse } f
 import { linksOf, longLinks, relinkData } from './datanet.js';
 import { devCmd, devPanel, devRows, isDevCmd } from './digital-ui.js';
 import { termReset } from './terminal.js';
+import { portReset, portRow } from './port-ui.js';
+import { isPort } from './ports.js';
 import { techPanel } from './tree.js';
 import { baseFed, pct, podState, CAT, FLY, P, PEDAL, V, addTask, airWhy, atBase, lowAir, nodeLeft, pedalling, piped, pod, powerState, powerWatch, puff, patchLeft, rigState, rigsDigging, rocketBack, trouble } from './sim.js';
 import { devRender } from './dev.js';
@@ -421,7 +423,7 @@ if(/^p\d/.test(id)){const p=gm.S.plots[+id.slice(1)];if(p.x)return out([['Plants
 return out([['Growing',CROPS[p.c].n],['Grown',pct(p.g)],['Water',pct(p.m)],['Health',pct(p.h??1)],...(w.length?[['Needs help',w.map(k=>WHY[k]).join(', ')]]:[])],p.g,'#9df08a');}
 if(id==='ship'&&landerHere())return out([['Status','Landed, out of fuel'],['Can be recycled',landerWhy()?'Not yet':'Yes, for iron, copper, wafers and alloy'],...(gm.S.rocket==='order'?[['New rocket','Arriving soon']]:[])]);
 if(isChest(o)){const n=usedCells(o.items||{},'chest');return out([['Slots',n+' / '+capacities[o.k]],['Storage','Local only']],n/capacities[o.k],'#8fdcf2');}
-if(isData(o)){const u=isRack(o)?rackUse(o):null;return out([...devRows(o),...(u?[['Drives',u.n+' / '+o.bays.length],['Items here',fill(u.used,u.cap)]]:[]),...(o.k==='dctrl'?[link()]:[])],u?u.cap?u.used/u.cap:0:undefined,'#9df08a');}
+if(isData(o)){const u=isRack(o)?rackUse(o):null;return out([...devRows(o),...(u?[['Drives',u.n+' / '+o.bays.length],['Items here',fill(u.used,u.cap)]]:[]),...(isPort(o)?[portRow(o)]:[]),...(o.k==='dctrl'?[link()]:[])],u?u.cap?u.used/u.cap:0:undefined,'#9df08a');}
 if(isXMach(o)){const d=XMETA[o.k],k=o.k==='xprinter'?o.job:busyX(o);return out([['Status',!gm.LINK.has(id)?'Not connected':gm.lampsOff?'No power':o.k==='xprinter'?(k?'Printing':'Idle'):(k?'Making '+ITEMN[d.make[k]].toLowerCase():'Waiting')],['Uses',(k&&!gm.lampsOff?+(d.kw*gm.pace).toFixed(1):0)+' kW'],['Input',Object.values(o.inv||{}).reduce((a,v)=>a+v,0)],['Output',Object.values(o.out||{}).reduce((a,v)=>a+v,0)]],o.k==='xprinter'?(k?(o.job.done+(1-Math.max(0,Math.min(1,o.job.t/8))))/o.job.n:0):(k?(o.prog||0):0),k&&!gm.lampsOff?'#ffb347':'#6d6886');}
 if(id==='wtank'||o&&o.k==='wtank'){const s=supplyOf(id),to=pipeline(id).filter(k=>!s.includes(k));return out([['Water',waterText(s)],['Joined to',s.length>1?`${s.length-1} other tank${s.length>2?'s':''}`:'No other tank'],['Piped to',to.map(k=>({o2gen:'Oxygen generator',melt:'Ice melter'})[k]).join(', ')||'No machine']],fillOf(s),'#8fdcf2');}
 if(o){if(o.k==='solar')return out([['Making now',kw(genOf(o,daylight()))],['In full sun',kw(genOf({...o,dust:0},1))],['Lost to dust',pct((o.dust||0)*.55)],link()],genOf(o,daylight())/genOf({...o,dust:0},1),'#ffe08a');
@@ -454,7 +456,7 @@ export function flags(id,on){if(on)delete gm.S.off[id];else gm.S.off[id]=1;if(id
 export function goBack(){panel(P.in==='pod'&&['store','craft','machine'].some(isOn)?'pod':null);}
 
 // the pinned dev window opens and closes by itself; other windows open in front of it, except the full-screen research tree
-export function panel(id){if(id==='dev'&&pinned()){$('dev').classList.toggle('on');hud();return;}if(id)$('dev').classList.toggle('under',id!=='dev'&&id!=='tech');gm.gz=null;gm.blankAsk=null;gm.bayD=gm.digD=gm.digSel=null;if(id==='digital')termReset();if(id)gm.S.did[id]=1;$('itip').style.display='none';gm.hand=null;quick(false);endMove(false);gm.wire=null;hideCtx();for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','sorter','digital','dev'])if(p!=='dev'||!pinned())$(p).classList.toggle('on',p===id&&!$(p).classList.contains('on'));$('tip').style.display='none';hud();}
+export function panel(id){if(id==='dev'&&pinned()){$('dev').classList.toggle('on');hud();return;}if(id)$('dev').classList.toggle('under',id!=='dev'&&id!=='tech');gm.gz=null;gm.blankAsk=null;gm.bayD=gm.digD=gm.digSel=null;if(id==='digital'){termReset();portReset();}if(id)gm.S.did[id]=1;$('itip').style.display='none';gm.hand=null;quick(false);endMove(false);gm.wire=null;hideCtx();for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','sorter','digital','dev'])if(p!=='dev'||!pinned())$(p).classList.toggle('on',p===id&&!$(p).classList.contains('on'));$('tip').style.display='none';hud();}
 
 export function mute(k='ma'){gm.S[k]=gm.S[k]?0:1;if(k==='mm'&&!gm.S.mm)gm.S.ma=0;vol();save();quickMenu();}
 

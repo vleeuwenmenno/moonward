@@ -3,14 +3,16 @@
 // gm.S.drives[number] = {tier, items}. From then on it is one 'disk@number' entry in the backpack, a chest or a salvage
 // crate, or a number in a bay of a rack. Every record has exactly one such owner. The record holds the goods, never the owner.
 import { gm } from './state.js';
-import { ALL, fitN } from './data.js';
+import { ALL, fitN, isBulk } from './data.js';
 import { isChest } from './chests.js';
 import { CABLE } from './world.js';
 import { relinkData } from './datanet.js';
+import { isPort, newRule } from './ports.js';
+import { MODESF } from './belts.js';
 
 export const TIERS={disk1:{n:'1K',cap:1024}},BAYS=4;
 // every device of the data network, with the power it takes. Only the controller has a place for an ordinary power cable
-export const DEV={dctrl:{kw:1},drack:{kw:.25},dterm:{kw:.25}},isData=o=>!!o&&Object.hasOwn(DEV,o.k),passive=o=>isData(o)&&o.k!=='dctrl';
+export const DEV={dctrl:{kw:1},drack:{kw:.25},dterm:{kw:.25},din:{kw:.25}},isData=o=>!!o&&Object.hasOwn(DEV,o.k),passive=o=>isData(o)&&o.k!=='dctrl';
 const safe=n=>Number.isSafeInteger(n)&&n>0,plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 export const isBlank=k=>typeof k==='string'&&Object.hasOwn(TIERS,k);
 export const isDrive=k=>typeof k==='string'&&k.startsWith('disk@')&&/^[1-9]\d*$/.test(k.slice(5))&&safe(+k.slice(5));
@@ -71,15 +73,20 @@ if(!Array.isArray(S.dataLinks)){if(S.dataLinks!==undefined)tell('The list of dat
 const dev=new Map(S.objs.filter(isData).map(o=>['g'+o.id,o])),seen=new Set(),all=S.dataLinks;S.dataLinks=[];
 for(const w of all){const [a,b]=Array.isArray(w)&&w.length===2?w:[],p=dev.get(a),q=dev.get(b),l=p&&q&&(p.id<q.id?[a,b]:[b,a]),far=l&&Math.hypot(p.x+p.w/2-q.x-q.w/2,p.y+p.h/2-q.y-q.h/2);if(!l||a===b||seen.has(l.join())||!(far<=CABLE))continue;seen.add(l.join());S.dataLinks.push(l);}
 const off=all.length-S.dataLinks.length;if(off){const o=crate();o.dcable=(o.dcable||0)+off;tell(`${off===1?'A data cable was':off+' data cables were'} not connected to anything and ${off===1?'is':'are'} in a salvage crate at your feet.`);}
+for(const o of S.objs)if(isPort(o)){const r=Array.isArray(o.r)&&plain(o.r[0])?o.r[0]:null;o.r=r&&typeof r.m==='string'&&Object.hasOwn(MODESF,r.m)?[{m:r.m,l:[...new Set(Array.isArray(r.l)?r.l:[])].filter(isBulk)}]:newRule(o.k);o.credit=Number.isFinite(o.credit)?Math.min(1,Math.max(0,o.credit)):0;}
 const next=Math.min(Number.MAX_SAFE_INTEGER,Object.keys(S.drives).reduce((a,k)=>Math.max(a,+k),0)+1);if(!safe(S.nextDrive)||S.nextDrive<next){S.nextDrive=next;tell('The numbering of the drives was wrong and is corrected.');}
 return notes;}
 
 // how far a device sticks out above its floor space
-export const riseOf=o=>({dctrl:6,dterm:8})[o.k]||5;
+export const riseOf=o=>({dctrl:6,dterm:8,din:2})[o.k]||5;
 // on: the network it belongs to works. The purple socket takes data cables, the yellow one on the controller power
-export function paintData(o,R,on,clock){if(isRack(o)){paintRack(o,R);return;}if(o.k==='dterm'){paintTerm(o,R,on,clock);return;}const {x,y,w,h}=o,lit=on?'#9df08a':'#ef6f5b';
+export function paintData(o,R,on,clock){if(isRack(o)){paintRack(o,R);return;}if(o.k==='dterm'){paintTerm(o,R,on,clock);return;}if(isPort(o)){paintPort(o,R,on);return;}const {x,y,w,h}=o,lit=on?'#9df08a':'#ef6f5b';
 R(x+1,y+h-1,w,2,'#4b456366');R(x,y-6,w,h+6,'#332e46');R(x+1,y-5,w-2,h+3,'#5d5878');R(x+1,y-5,w-2,1,'#9a94b8');R(x+w-1,y+5,2,3,'#b48cff');
 if(o.k==='dctrl'){R(x-1,y+5,2,3,'#ffd27a');R(x+3,y-3,10,9,'#17132a');R(x+5,y-1,6,5,on?'#7a55c8':'#3a3154');R(x+6,y,4,3,on?'#d8ccff':'#5b5570');for(let i=0;i<4;i++)R(x+3+i*3,y+8,2,1,on&&Math.sin(clock*5+i*2)>-.2?'#b48cff':'#3a3154');R(x+3,y+11,7,1,'#46415e');R(x+12,y+11,2,1,lit);}}
+
+// low and flat, with arrows on all four sides that point in
+function paintPort(o,R,on){const {x,y,w,h}=o,c=on?'#9df08a':'#5f7a5c';R(x+1,y+h-1,w,2,'#4b456366');R(x,y-2,w,h+2,'#332e46');R(x+1,y-1,w-2,h,'#5d5878');R(x+1,y-1,w-2,1,'#9a94b8');R(x+4,y+3,8,8,'#17132a');R(x+5,y+4,6,6,on?'#7a55c8':'#3a3154');R(x+7,y+6,2,2,on?'#d8ccff':'#5b5570');
+for(const [a,b,v] of [[7,0,1],[7,13,1],[1,6,0],[13,6,0]]){if(v){R(x+a-1,y+(b?b+1:b),4,1,c);R(x+a,y+(b?b:b+1),2,1,c);}else{R(x+(a>7?a+1:a),y+b-1,1,4,c);R(x+(a>7?a:a+1),y+b,1,2,c);}}}
 
 function paintTerm(o,R,on,clock){const {x,y,w,h}=o;R(x+1,y+h-1,w,2,'#4b456366');R(x,y+3,w,h-3,'#332e46');R(x+1,y+4,w-2,h-5,'#5d5878');R(x+1,y+4,w-2,1,'#9a94b8');R(x+3,y+6,w-6,2,'#c5cddb');for(let i=0;i<4;i++)R(x+3+i*3,y+6,1,2,'#8d86ab');R(x+w-1,y+6,2,3,'#b48cff');
 R(x+1,y-8,w-2,11,'#332e46');R(x+2,y-7,w-4,9,on?'#2b2350':'#17132a');if(on){for(let i=0;i<3;i++){R(x+3,y-6+i*3,2,2,['#d8ccff','#ffb347','#9df08a'][i]);R(x+6,y-6+i*3,[5,3,6][i],1,'#b48cff');}if(clock%1<.5)R(x+12,y,1,1,'#fff6e0');}}

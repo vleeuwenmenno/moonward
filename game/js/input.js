@@ -44,10 +44,11 @@ const m={id:gm.S.nid++,k,at};gm.S.wall.push(m);gm.S.bag[k]--;startMove('w'+m.id)
 import { isChest } from './chests.js';
 import { isData, passive } from './digital.js';
 import { linkWhy, linksOf, netOf, relinkData } from './datanet.js';
+import { isPort } from './ports.js';
 import { beltItem, dragPiece, isPiece, newPiece, pieceOK, smartAt, tierOf, turnPiece } from './belts.js';
 import { isXKey,isXMach } from './machines.js';
 // the steps a ghost moves in
-const gridOf=k=>k==='pad'?8:4;
+const gridOf=k=>k==='pad'||isPort({k})?8:4; // a side of a port is exactly two hatches wide
 // set up at once, with no ghost to position
 export const noGhost=k=>INST.includes(k)&&k!=='pad'||['rover','cat','lights'].includes(k);
 // what a pipe can be fixed to

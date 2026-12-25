@@ -14,6 +14,7 @@ import { XDEF, ensureX, isXMach } from './machines.js';
 import { P, outlet } from './sim.js';
 import { node } from './terrain.js';
 import { beltOK } from './input.js';
+import { portWhy, runPorts } from './ports.js';
 
 export const isPiece=k=>['hin','hout','fout','wpass','split','merge','pmerge','sort','under'].includes(k),isRoute=k=>['split','merge','pmerge','sort','under'].includes(k),isOut=k=>k==='hout'||k==='fout',
 // the pieces with a window of their own; they use power
@@ -36,7 +37,8 @@ export const outFull=(o,k,n=1)=>roomFor(o,SLOTS,k)<n;
 // what stands on a tile: where a hatch can put things (room, put) and what it can take out (from)
 const store=(name,o,n,ok)=>({name,room:k=>ok(k)?roomFor(o,n,k):0,put:k=>{o[k]=(o[k]||0)+1;}});
 const wanted=(o,cost)=>k=>cost.some(c=>c[k])&&(o[k]||0)<64; // printers take one stack of each material they need
-export function portAt(k){const r=tileRect(k),o=gm.S.objs.find(b=>(isChest(b)||isXMach(b))&&over(b,r));
+// data: a port of the data network. It takes items at its own pace, see runPorts(), so there is never room for one here
+export function portAt(k){const p=gm.DP.of.get(k);if(p)return{name:ITEMN[p.k],room:()=>0,put(){},from:null,data:p};const r=tileRect(k),o=gm.S.objs.find(b=>(isChest(b)||isXMach(b))&&over(b,r));
 if(o&&isChest(o)){o.items??={};return{...store(o.label||ITEMN[o.k],o.items,capacities[o.k],()=>true),from:o.items};}
 if(o){ensureX(o);const x=XDEF[o.k];if(o.k==='xprinter'){const q=RECIPES.find(a=>a[0]===o.recipe);return{...store(x.name,o.inv,8,wanted(o.inv,q?q[3]:[])),from:o.out};}return{...store(x.name,o.inv,1,x.inOK),from:o.out};}
 for(const id in MACH)if(owned(id)&&over(ITEMS[id],r)){const M=MACH[id];return{...store(ITEMN[id],gm.S[M.in],1,i=>!!M.make[i]),from:gm.S[M.out]};}
@@ -53,7 +55,7 @@ const NEW_RULES=[{m:'items',l:[]},{m:'rest'},{m:'off'}];
 export const rulesOf=h=>h.r||NEW_RULES;
 export function ruleText(r){if(r.m!=='items'&&r.m!=='not')return MODES3[r.m];const l=r.l||[],no=r.m==='not';return l.length?(no?'All but ':'')+(no?ITEMN[l[0]].toLowerCase():ITEMN[l[0]])+(l.length>1?` +${l.length-1}`:''):no?'Anything':'Nothing yet';}
 // what a filter hatch may take out
-const letsOut=(h,k)=>{const r=rulesOf(h)[0],has=(r.l||[]).includes(k);return r.m==='any'||(r.m==='not')!==has;};
+export const allows=(r,k)=>r.m==='any'||(r.m==='not')!==(r.l||[]).includes(k),letsOut=(h,k)=>allows(rulesOf(h)[0],k);
 // a priority merger lets one side go first (p: 0 left, 1 behind, 2 right); this is the direction items from that side travel in
 export const INS=['Left','Behind','Right'],inDir=(d,i)=>(d+[1,0,3][i])%4;
 // which ways out an item may take: first those that ask for it (or take anything), else 'the rest'. Overflow only helps an item that has a way, when that way is full
@@ -122,11 +124,12 @@ for(let i=1;i<=4;i++){const s=waits((m.c+i)%4);if(s)return s;}return null;};
 // one of these ways out, starting after the one that was used last; a way that is full does not cost its turn
 const fair=(k,o,l,c='c')=>{for(let i=1;i<=3;i++){const s=((o[c]??2)+i)%3;if(l.includes(s)&&pass(k,sideDir(belts[k],s))){o[c]=s;return true;}}return false;};
 keys.forEach(go);
+if(gm.DP.list.length&&runPorts(dt))busy=true;
 for(const k in hat){const h=hat[k];if(!isOut(h.t))continue;if(h.c>0)busy=true;h.c=Math.max(-dt,h.c-dt);if(h.c>1e-9||bits[k]||h.t==='fout'&&sortersOff())continue;const o=portAt(back(k,belts[k]))?.from,i=o&&Object.keys(o).find(q=>o[q]>=1&&!isDrive(q)&&(h.t==='hout'||letsOut(h,q)));if(!i)continue;if(--o[i]<=0)delete o[i];bits[k]={k:i,p:0};h.c=Math.max(0,h.c+EVERY[feeds(k)]);busy=true;}
 return busy;}
 
 // why a piece is waiting, for its menu
-export function pieceState(k){const b=gm.S.bits[k],h=gm.S.hat[k]?.t,d=gm.S.belts[k],n=ahead(k,d);if(h==='hin'){const o=portAt(n);return!o?'Not touching a machine or chest':b&&b.p>=1&&o.room(b.k)<1?`${o.name} has no room for this`:'Into '+o.name;}
+export function pieceState(k){const b=gm.S.bits[k],h=gm.S.hat[k]?.t,d=gm.S.belts[k],n=ahead(k,d);if(h==='hin'){const o=portAt(n);return!o?'Not touching a machine or chest':o.data?b&&b.p>=1&&portWhy(o.data,b.k)||'Into the storage':b&&b.p>=1&&o.room(b.k)<1?`${o.name} has no room for this`:'Into '+o.name;}
 if(h==='under'){const e=gm.S.hat[k].e,m=mate(k);if(!m)return e?'No entrance in line behind it':`No exit yet: place another up to ${DEEP} pieces ahead`;if(!e)return!b?'Empty':b.p>=1&&gm.S.bits[m]?'The line is full':'Moving';}
 if(isSmart(h)&&sortersOff())return'No power';
 if(isOut(h)&&!b){const o=portAt(back(k,d)),r=h==='fout'&&rulesOf(gm.S.hat[k])[0];return!o?.from?'Not touching a machine or chest':r&&r.m==='items'&&!(r.l||[]).length?'Nothing chosen yet':'Waiting for '+o.name;}

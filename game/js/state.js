@@ -134,6 +134,7 @@ export const gm = {
   darkWin: null,
   darkLit: null,
   DG: {of:new Map(),comps:[]}, // the data networks, see datanet.js
+  DP: {of:new Map(),list:[]}, // the ports of the data networks and the tiles around them, see ports.js
   digSel: null, // the item chosen in the stock of a storage terminal
   digD: null, // a stock item that is being dragged to the backpack
   loose: new Set(), // cables that are stretched too far

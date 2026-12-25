@@ -191,6 +191,7 @@ const k=o.big?5:4,cw=o.big?3:2,a=x+((w-(k*(cw+1)-1))>>1),lit=Math.ceil((o.e||0)/
 
 import {isChest,paintChest} from './chests.js';
 import {isData,paintData} from './digital.js';
+import {isPort} from './ports.js';
 import {hasLink,linksOf,moving,netOf,online} from './datanet.js';
 import {paintCrate} from './salvage.js';
 import {isXMach,paintXMachine} from './machines.js';
@@ -215,7 +216,7 @@ export const dotSpeed=f=>clamp(3*Math.sqrt(Math.abs(f)*60),1.5,40);
 export function drawWires(){const dt=clamp(gm.clock-gm.dotT,0,.1);gm.dotT=gm.clock;for(const w of gm.S.wires){const [a,b]=w,f=gm.flowOf.get(w)||0;let p=dotPos.get(w)||0;if(f){p=(p+Math.sign(f)*dotSpeed(f)*dt+16)%16;dotPos.set(w,p);}drawWire(anchor(a,b),anchor(b,a),gm.loose.has(w)?'#ff7468':'#2b2640',f?p:null);}
 for(const w of gm.S.dataLinks){const [a,b]=w.map(obj);if(a&&b)drawWire(socket(a),socket(b),cableLen(...w)>CABLE?'#ff7468':moving(a)||moving(b)?'#6a5a94':online(netOf(a))?'#b48cff':'#7a62b0');}}
 // where a data cable goes in
-const socket=o=>[o.x+o.w,o.y+6];
+const socket=o=>isPort(o)?[o.x+8,o.y+7]:[o.x+o.w,o.y+6]; // hatches go against the sides of a port
 
 // how far one cable goes from here: a soft area with a dotted edge. Around the base it follows the walls
 export function drawRange(at,col='#9df08a'){const boxes=at==='base'?gm.S.rooms.map(([a,b])=>[BX+a*T+2,BY+b*T+2,BX+a*T+T-3,BY+b*T+T-3]):[(p=>[...p,...p])(mid(typeof at==='string'?obj(at):at))];

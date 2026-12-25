@@ -9,6 +9,8 @@ import { obj } from './world.js';
 import { dataDemand, linksOf, netOf, offWhy, online, otherEnd, relinkData } from './datanet.js';
 import { bagFits, boxGrid, cap, give, handBar, hud, isOn, no, panel, putBack, say, showHand, slotAt, tidy } from './ui.js';
 import { isTerm, sendToStore, termCmd, termPanel } from './terminal.js';
+import { isPort, portState } from './ports.js';
+import { portCmd, portPanel } from './port-ui.js';
 import { BAYS, blankDrive, capOn, drive, driveUse, drivesIn, ejectDrive, fill, insertDrive, isBlank, isData, isDrive, isMedia, isRack, moveDrive, rackUse, token, usedOn } from './digital.js';
 
 export const currentDevice = () => gm.S.objs.find(o => o.id === gm.devId && isData(o));
@@ -22,6 +24,7 @@ const called = o => `${ITEMN[o.k]} #${o.id}`, count = (n, one) => `${n} ${one}${
 export function devState(o) {
   const why = offWhy(o), c = netOf(o);
   if (why) return { on: false, t: why };
+  if (isPort(o)) return portState(o);
   if (!c.racks.length) return { on: true, t: 'Online. Connect a drive rack' };
   if (!c.bays.length) return { on: true, t: 'Online. Insert a drive' };
   return { on: true, t: gm.pace < .995 ? 'Low power' : c.free < 1 ? 'Online. Storage full' : 'Online' };
@@ -57,7 +60,7 @@ function bay(o, i) {
 
 const ctrlPanel = (o, c) => {
   const n = k => c.objs.filter(q => q.k === k).length, kw = dataDemand().by.get('g' + o.id) || 0, on = online(c) ? kw * gm.pace : 0;
-  setHTML($('diginfo'), `<p>${[count(n('drack'), 'rack'), count(c.bays.length, 'drive'), count(n('dterm'), 'terminal')].join(' · ')}</p><p>${on.toFixed(1)} / ${kw.toFixed(1)} kW</p>`);
+  setHTML($('diginfo'), `<p>${[count(n('drack'), 'rack'), count(c.bays.length, 'drive'), count(n('dterm'), 'terminal'), ...(n('din') ? [count(n('din'), 'import port')] : [])].join(' · ')}</p><p>${on.toFixed(1)} / ${kw.toFixed(1)} kW</p>`);
 };
 
 export function devPanel() {
@@ -69,7 +72,8 @@ export function devPanel() {
   setHTML($('digconn'), connections(o));
   const term = isTerm(o);
   $('digital').classList.toggle('term', term);
-  if (term) termPanel(o); else if (isRack(o)) rackPanel(o); else ctrlPanel(o, c);
+  $('digport').style.display = isPort(o) ? 'block' : 'none';
+  if (term) termPanel(o); else if (isPort(o)) portPanel(o); else if (isRack(o)) rackPanel(o); else ctrlPanel(o, c);
 }
 
 function rackPanel(o) {
@@ -122,13 +126,14 @@ export function sendToDevice(x, y) {
   if (i < 0) say('All four bays are occupied'); else insert(i, s.k);
 }
 
-const CMDS = ['bay', 'bayx', 'ins', 'eject', 'blank', 'dlink', 'dplug', 'dcut', 'dtab', 'dtake', 'dstore'];
+const CMDS = ['bay', 'bayx', 'ins', 'eject', 'blank', 'dlink', 'dplug', 'dcut', 'dtab', 'dtake', 'dstore', 'pmode', 'pitem'];
 export const isDevCmd = a => CMDS.includes(a);
 // buttons: bay:<bay> opens or closes the list, ins:<bay>:<item>, eject:<bay>:<number>, blank
 export function devCmd(v) {
   const [a, n, k] = v.split(':'), i = +n;
   if (a === 'dlink' || a === 'dplug' || a === 'dcut') { linkCmd(a, v.slice(5)); return; }
   if (a === 'dtab' || a === 'dtake' || a === 'dstore') { termCmd(a, n); return; }
+  if (a === 'pmode' || a === 'pitem') { portCmd(a, n); return; }
   if (a === 'bay') { if (gm.hand && isMedia(gm.hand.k)) { dropOnBay(i); return; } gm.bayPick = gm.bayPick === i ? null : i; sfx('tap'); hud(); }
   else if (a === 'bayx') { gm.bayPick = null; sfx('tap'); hud(); }
   else if (a === 'ins') insert(i, k);
