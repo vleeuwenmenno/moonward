@@ -1,0 +1,223 @@
+// js/keep.js - Little Moon Farm: keep in stock: a terminal holds a list of amounts, and linked machines keep the storage at them
+// gm.S.keep is the list, the most important first: {id, k, n, at, off}. k is the item, n the amount, at the terminal ('g7') and
+// off is 1 while it is paused. Once a second (once every two seconds while away) the whole plan of a network is made again from
+// what is in the storage and what is on its way, so nothing has to be remembered and nothing can be ordered twice:
+// - what is missing is planned one batch at a time, parts first. A batch that cannot be finished claims nothing;
+// - what an earlier target needs is out of reach for the later ones, and nothing takes stock from an earlier target;
+// - a batch for a printer becomes a request (requests.js) with the number of the target in keep, and one for a furnace, grinder,
+//   press or centrifuge becomes auto on its link (mach-link.js): the material and how many to fetch.
+// gm.keepSay has a line about each target for the window: number of the target -> {t, on}.
+import { gm } from './state.js';
+import { ITEMN, MACH, RECIPES, STK, canStore, fitN } from './data.js';
+import { obj } from './world.js';
+import { outFull } from './belts.js';
+import { XDEF, printRecipe } from './machines.js';
+import { netOf, offWhy, online } from './datanet.js';
+import { side } from './mach-link.js';
+import { askable, batch, dropAsk, madeOf, outstanding } from './requests.js';
+
+export const MOSTK = 24, TOP = 9999; // targets, and the highest amount
+const AHEAD = 8; // batches of one target that are planned at a time
+const low = k => ITEMN[k].toLowerCase();
+// item -> [machine, material, how many of it]
+const FROMM = () => { const l = {}; for (const id in MACH) for (const m in MACH[id].make) l[MACH[id].make[m]] = [id, m, MACH[id].need || 1]; return l; };
+let froms = null;
+const machineFor = k => (froms ??= FROMM())[k];
+// what a target can be set for: anything a machine makes, and what a printer can print more than once
+export const keepable = () => [...Object.keys(froms ??= FROMM()), ...askable().filter(id => STK[id]).map(madeOf)];
+export const stepOf = k => machineFor(k) ? 1 : batch(k);
+export const keepsOn = c => { const seen = new Set(); return gm.S.keep.filter(q => netOf(obj(q.at) || {}) === c && !seen.has(q.k) && seen.add(q.k)); };
+const kindOf = on => MACH[on] ? on : XDEF[obj(on)?.k]?.base;
+const powered = o => !o.on.startsWith('g') || gm.LINK.has(o.on);
+
+// ---------- what is there and what is coming ----------
+function survey(c) {
+  const have = { ...c.n }, inc = {}, part = {}, links = [], add = (l, k, n) => { if (n > 0) l[k] = (l[k] || 0) + n; };
+  const kept = outstanding(c);
+  for (const k in kept) have[k] = Math.max(0, (have[k] || 0) - kept[k]);
+  for (const o of gm.S.mlinks) {
+    const m = netOf(o) === c && side(o);
+    if (!m) continue;
+    links.push({ o, m });
+    for (const k in m.out) add(inc, k, o.send && canStore(k) ? m.out[k] : o.due?.[k]);
+    if (m.s) {
+      const j = m.s.job, w = o.want;
+      if (j && (o.send || j.send)) add(inc, madeOf(j.id), ((j.n || 1) - (j.done || 0)) * batch(j.id));
+      if (w && (o.send || w.ask)) add(inc, madeOf(w.id), w.n * batch(w.id));
+    } else for (const k in m.make) {
+      const n = o.send ? m.inv[k] || 0 : o.got[k] || 0;
+      add(inc, m.make[k], Math.floor(n / m.need));
+      // half a batch that waits in a machine: that machine gets the next one
+      part[k] = Math.max(part[k] || 0, n % m.need);
+    }
+  }
+  for (const a of gm.S.asks) if (!a.keep && netOf(obj(a.at) || {}) === c) add(inc, madeOf(a.what), a.n * batch(a.what));
+  for (const k in part) add(have, k, part[k]);
+  return { have, inc, links };
+}
+
+// ---------- the plan ----------
+function plan(c) {
+  const { have, inc, links } = survey(c), can = new Set(askable()), prints = links.some(l => l.m.s), log = [], recipes = {};
+  const kinds = new Map();
+  for (const l of links) if (!l.m.s) { const k = kindOf(l.o.on); kinds.set(k, [...(kinds.get(k) || []), l]); }
+  const recipeOf = k => recipes[k] ??= [...can].find(id => STK[id] && madeOf(id) === k) || '';
+  const set = (l, k, v) => { log.push([l, k, l[k]]); l[k] = v; };
+  let steps = [], why = '';
+  const no = t => { why ||= t; return false; };
+  // how one batch of k is made: {cost, n} and the machine or recipe, or a reason why it is not
+  function way(k) {
+    const f = machineFor(k);
+    if (f) {
+      const l = kinds.get(f[0]);
+      if (!l) return no(`No ${f[0]} with a data link for ${low(k)}`);
+      if (!l.some(({ o }) => !o.feed || o.feed === f[1])) return no(`Every ${f[0]} is set to keep making something else`);
+      return { cost: { [f[1]]: f[2] }, n: 1, kind: f[0], mat: f[1], need: f[2] };
+    }
+    const id = recipeOf(k);
+    if (!id) return no(`No ${low(k)} in storage`);
+    return prints ? { cost: printRecipe(id).cost, n: batch(id), id } : no('No 3D printer with a data link');
+  }
+  // sets n of k apart: from the storage, from what is coming, or by making more. The answer is 2 when all of it is there now
+  function need(k, n, path) {
+    const a = Math.min(have[k] || 0, n);
+    if (a) { set(have, k, have[k] - a); n -= a; }
+    if (!n) return 2;
+    const b = Math.min(inc[k] || 0, n);
+    if (b) { set(inc, k, inc[k] - b); n -= b; }
+    while (n > 0) {
+      const m = make(k, path);
+      if (!m) return 0;
+      if (m > n) set(inc, k, (inc[k] || 0) + m - n);
+      n -= m;
+    }
+    return 1;
+  }
+  function make(k, path) {
+    if (path.includes(k)) return no(`${ITEMN[k]} is needed to make itself`);
+    const w = way(k);
+    if (!w) return 0;
+    let ready = true;
+    for (const i in w.cost) { const r = need(i, w.cost[i], [...path, k]); if (!r) return 0; if (r < 2) ready = false; }
+    steps.push([w, ready]);
+    return w.n;
+  }
+  const say = new Map(), asks = [], runs = new Map();
+  for (const q of keepsOn(c)) {
+    why = '';
+    if (q.off) { say.set(q.id, { t: 'Paused', on: true }); continue; }
+    let left = q.n;
+    for (const l of [have, inc]) { const n = Math.min(l[q.k] || 0, left); if (n) l[q.k] -= n; left -= n; }
+    const missing = q.n - Math.min(q.n, c.n[q.k] || 0), coming = missing - left;
+    let done = 0;
+    for (; left > 0 && done < AHEAD; done++) {
+      log.length = 0; steps = [];
+      const n = make(q.k, []);
+      if (!n) { for (const [l, k, v] of log.reverse()) l[k] = v; break; }
+      if (n > left) inc[q.k] = (inc[q.k] || 0) + n - left;
+      left -= n;
+      for (const [w, ready] of steps) if (ready) {
+        if (w.id) { const a = asks.find(r => r.keep === q.id && r.what === w.id); if (a) a.n++; else asks.push({ keep: q.id, what: w.id, n: 1, at: q.at }); }
+        else { const r = runs.get(w.kind) || new Map(); runs.set(w.kind, r); r.set(w.mat, (r.get(w.mat) || 0) + 1); }
+      }
+    }
+    say.set(q.id, !missing ? { t: 'In stock', on: true } : (done || coming > 0) ? c.free < 1 ? { t: 'Storage full', on: false } : { t: 'Being made', on: true } : { t: why || 'Waiting', on: false });
+  }
+  return { say, asks, runs, kinds };
+}
+
+// divides the batches of each kind of machine over the ones that are free
+function share(kinds, runs) {
+  for (const [kind, all] of kinds) {
+    const jobs = [...(runs.get(kind) || [])], M = MACH[kind], need = M.need || 1;
+    let free = all.filter(({ o, m }) => !o.feed && powered(o) && jobs.length);
+    const was = new Map(free.map(({ o }) => [o, o.auto?.k])), got = jobs.map(() => []);
+    for (const { o } of all) delete o.auto;
+    // first one machine for every material, in order; the ones that are left over help with the first materials
+    for (let round = 0, more = true; more && free.length; round++) {
+      more = false;
+      jobs.forEach(([mat, n], i) => {
+        if (n <= round) return;
+        const fits = free.filter(({ m }) => fitN(mat, m.box) + (m.inv[mat] || 0) >= need && !outFull(m.out, M.make[mat]));
+        if (!fits.length) return;
+        const rank = ({ o, m }) => ((m.inv[mat] || 0) % need ? 2 : 0) + (was.get(o) === mat ? 1 : 0);
+        const l = fits.reduce((a, b) => rank(b) > rank(a) ? b : a);
+        got[i].push(l); free = free.filter(q => q !== l); more = true;
+      });
+    }
+    jobs.forEach(([mat, n], i) => got[i].forEach(({ o, m }, j) => {
+      const r = Math.floor(n / got[i].length) + (j < n % got[i].length ? 1 : 0);
+      if (r) o.auto = { k: mat, n: r * need - (m.inv[mat] || 0) % need };
+    }));
+  }
+}
+
+// ---------- once for every step of the simulation, before the requests are handed out ----------
+export function planKeeps() {
+  const S = gm.S, say = gm.keepSay = new Map(), old = S.asks.filter(a => a.keep);
+  // what no printer has yet is planned again. What a printer has or prints stays
+  for (const a of old) { a.of -= a.n; a.n = 0; }
+  for (const o of S.mlinks) delete o.auto;
+  S.keep = S.keep.filter(q => obj(q.at));
+  const fresh = [];
+  for (const c of new Set(S.keep.map(q => netOf(obj(q.at))))) {
+    if (!online(c)) { for (const q of keepsOn(c)) say.set(q.id, { t: q.off ? 'Paused' : offWhy(obj(q.at)), on: false }); continue; }
+    const p = plan(c);
+    for (const [id, l] of p.say) say.set(id, l);
+    share(p.kinds, p.runs);
+    for (const w of p.asks) {
+      let a = old.find(r => r.keep === w.keep && r.what === w.what);
+      if (a) { a.n = w.n; a.of += w.n; a.at = w.at; } else a = { id: S.nid++, what: w.what, n: w.n, of: w.n, s: 0, at: w.at, keep: w.keep };
+      fresh.push(a);
+    }
+  }
+  // requests of the player go first, then these in the order of the plan
+  S.asks = [...S.asks.filter(a => !a.keep), ...fresh, ...old.filter(a => !fresh.includes(a))];
+}
+export function runKeeps(dt) {
+  const S = gm.S, every = gm.away ? 2 : 1;
+  if (!S.keep.length) { if (S.mlinks.some(o => o.auto)) for (const o of S.mlinks) delete o.auto; return; }
+  if (Math.floor(S.t / every) !== Math.floor((S.t - dt) / every)) planKeeps();
+}
+
+// ---------- the list ----------
+const forget = id => { for (const a of gm.S.asks.filter(r => r.keep === id)) dropAsk(a.id); };
+export const keepOf = (c, k) => keepsOn(c).find(q => q.k === k);
+// n is the new amount; 0 takes it off the list. The answer is why it cannot be done, or ''
+export function setKeep(o, k, n) {
+  const c = netOf(o), q = c && keepOf(c, k), S = gm.S;
+  if (!online(c)) return 'Cannot reach the network';
+  n = Math.min(TOP, Math.max(0, Math.round(n)));
+  if (q) {
+    if (n <= q.n) forget(q.id);
+    if (n) q.n = n; else S.keep = S.keep.filter(r => r !== q);
+  } else if (n) {
+    if (keepsOn(c).length >= MOSTK) return 'The list is full. Remove something first';
+    if (!keepable().includes(k)) return 'This cannot be made now';
+    S.keep.push({ id: S.nid++, k, n, at: 'g' + o.id });
+  }
+  planKeeps();
+  return '';
+}
+export function pauseKeep(id, off = -1) {
+  const q = gm.S.keep.find(r => r.id === id);
+  if (!q) return;
+  if (off < 0 ? !q.off : off) { q.off = 1; forget(id); } else delete q.off;
+  planKeeps();
+}
+// one place up, among the targets of its own network
+export function raiseKeep(id) {
+  const l = gm.S.keep, i = l.findIndex(q => q.id === id), c = i >= 0 && netOf(obj(l[i].at) || {});
+  for (let j = i - 1; j >= 0; j--) if (netOf(obj(l[j].at) || {}) === c) { l.splice(j, 0, ...l.splice(i, 1)); planKeeps(); return true; }
+  return false;
+}
+
+// ---------- loading: called by repairAsks(), before it looks at the requests ----------
+export function repairKeeps(S) {
+  const ids = new Set(), made = new Set([...Object.keys(froms ??= FROMM()), ...RECIPES.filter(r => STK[r[0]]).map(r => madeOf(r[0]))]);
+  const count = n => Number.isSafeInteger(n) && n > 0;
+  S.keep = (Array.isArray(S.keep) ? S.keep : []).filter(q => q && typeof q === 'object' && count(q.id) && q.id < 1e12 && !ids.has(q.id) && made.has(q.k) && canStore(q.k) && count(q.n)
+    && S.objs.some(o => o.k === 'dterm' && 'g' + o.id === q.at) && ids.add(q.id)).slice(0, 200)
+    .map(q => ({ id: q.id, k: q.k, n: Math.min(TOP, q.n), at: q.at, ...(q.off ? { off: 1 } : {}) }));
+  for (const q of S.keep) S.nid = Math.max(S.nid, q.id + 1);
+}

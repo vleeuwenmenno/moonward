@@ -15,7 +15,8 @@ import { SORT_KW, beltItem, beltStep, isPiece, outFull, pieceOK, setPiece, smart
 import { openSorter } from './sorter.js';
 import { isPort, newRule } from './ports.js';
 import { runAsks } from './requests.js';
-import { checkGot, printDone, readyOrders, runLinks, wanted } from './mach-link.js';
+import { runKeeps } from './keep.js';
+import { checkGot, machineDone, printDone, readyOrders, runLinks, wanted } from './mach-link.js';
 
 
 // the starter shelter, and the link that makes it part of the base grid
@@ -99,7 +100,7 @@ gm.S.bar=Math.max(0,gm.S.bar-LEAK*gm.S.bar*dt-(gm.S.bar>t+.02?.03*dt:0));gm.S.ai
 export function airWhy(){return!owned('o2gen')?'Place an oxygen generator.':!tanks().length?'Place a water tank.':!piped('wtank','o2gen')?'Pipe the water tank to the oxygen generator.':waterIn(supplyOf('o2gen'))<=1e-6?waterIn(tanks())>=1?'Its water tank is empty. Pipe it to a tank that has water.':'The water tank is empty: bring ice to the melter.':gm.S.power<=0?baseFed()?'Wait for power, or pedal an exercise bike.':'The base has no power. Run a cable to it from the shelter.':'The oxygen generator is filling it up.';}
 
 
-function runMachine(id,s,dt){const M=MACH[id],k=busyWith(id,s);if(!k){if(!Object.values(s[M.in]).some(v=>v>0))s.prog[id]=0;return;}s.prog[id]=Math.min(1,(s.prog[id]||0)+dt/M.t);if(s.prog[id]>=1){if(outFull(s[M.out],M.make[k]))return;s.prog[id]=0;s[M.in][k]-=M.need||1;s[M.out][M.make[k]]=(s[M.out][M.make[k]]||0)+1;}}
+function runMachine(id,s,dt){const M=MACH[id],k=busyWith(id,s);if(!k){if(!Object.values(s[M.in]).some(v=>v>0))s.prog[id]=0;return;}s.prog[id]=Math.min(1,(s.prog[id]||0)+dt/M.t);if(s.prog[id]>=1){if(outFull(s[M.out],M.make[k]))return;s.prog[id]=0;s[M.in][k]-=M.need||1;s[M.out][M.make[k]]=(s[M.out][M.make[k]]||0)+1;if(s===gm.S)machineDone(id,k,M.need||1,M.make[k]);}}
 export function machines(dt){for(const id in MACH)runMachine(id,gm.S,dt);tickXMachines(dt);}
 function runPrint(s,at,dt){const j=s.job;if(!j||!at)return;const n=j.n||1;j.t-=dt;if(j.t>0)return;const r=RECIPES.find(a=>a[0]===j.id);if(!r){s.job=null;return;}const made=r[0]==='beds'?'bed':r[0];if(outFull(s.out,made,STK[r[0]]||1)){j.t=0;return;}s.out[made]=(s.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;printDone(s,j);j.done=(j.done||0)+1;if(j.done>=n)s.job=null;else j.t+=8;if(gm.started&&!gm.away&&!j.auto){sfx('buy');float(r[1]+' printed!'+(n>1?` (${j.done}/${n})`:''),at.x+10,at.y-8,'#ffe08a');}}
 
@@ -124,7 +125,7 @@ export function sim(dt){gm.S.t+=dt;const dl=daylight();const n=beds(),d={lamps:0
 for(let i=0;i<n;i++){const p=gm.S.plots[i];if(p.c&&p.g<1&&p.m>0&&dl<1&&mode(p.l??1)){d.lamps+=.07*(1-dl);lit++;}if(owned('p'+i)&&up('drip')&&mode(p.d??1))d.drip+=.01;}
 // Include ready printers in demand before deciding speed. Only pay once their network can run.
 const pending=[],shLoop=gm.S.sh.loop&&pod()&&readyLoop(gm.S.sh);
-checkGot();runAsks();const orders=readyOrders();pending.push(...orders); // an order goes before what a printer keeps printing
+checkGot();runKeeps(dt);runAsks();const orders=readyOrders();pending.push(...orders); // an order goes before what a printer keeps printing
 if(gm.S.loop&&owned('print')&&!wanted(gm.S)){const q=readyLoop(gm.S);if(q)pending.push([gm.S,q]);}
 if(shLoop&&!gm.podNet)pending.push([gm.S.sh,shLoop]);
 for(const o of gm.S.objs)if(o.k==='xprinter'&&o.loop&&!wanted(o)&&gm.LINK.has('g'+o.id)){ensureX(o);const q=readyLoop(o);if(q)pending.push([o,q]);}

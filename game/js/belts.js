@@ -15,7 +15,7 @@ import { P, outlet } from './sim.js';
 import { node } from './terrain.js';
 import { beltOK } from './input.js';
 import { hatchWhy, portWhy, runPorts } from './ports.js';
-import { printLink } from './mach-link.js';
+import { linkOf, printLink } from './mach-link.js';
 
 export const isPiece=k=>['hin','hout','fout','wpass','split','merge','pmerge','sort','under'].includes(k),isRoute=k=>['split','merge','pmerge','sort','under'].includes(k),isOut=k=>k==='hout'||k==='fout',
 // the pieces with a window of their own; they use power
@@ -41,8 +41,8 @@ const wanted=(o,cost)=>k=>cost.some(c=>c[k])&&(o[k]||0)<64; // printers take one
 // data: a port of the data network. It takes items at its own pace, see runPorts(), so there is never room for one here
 export function portAt(k){const p=gm.DP.of.get(k);if(p)return{name:ITEMN[p.k],room:()=>0,put(){},from:p.k==='dout'?{}:null,data:p};const r=tileRect(k),o=gm.S.objs.find(b=>(isChest(b)||isXMach(b))&&over(b,r));
 if(o&&isChest(o)){o.items??={};return{...store(o.label||ITEMN[o.k],o.items,capacities[o.k],()=>true),from:o.items};}
-if(o){ensureX(o);const x=XDEF[o.k];if(o.k==='xprinter'){const q=RECIPES.find(a=>a[0]===o.recipe);return{...store(x.name,o.inv,8,wanted(o.inv,q?q[3]:[])),from:o.out,keep:printLink(o)?.due};}return{...store(x.name,o.inv,1,x.inOK),from:o.out};}
-for(const id in MACH)if(owned(id)&&over(ITEMS[id],r)){const M=MACH[id];return{...store(ITEMN[id],gm.S[M.in],1,i=>!!M.make[i]),from:gm.S[M.out]};}
+if(o){ensureX(o);const x=XDEF[o.k];if(o.k==='xprinter'){const q=RECIPES.find(a=>a[0]===o.recipe);return{...store(x.name,o.inv,8,wanted(o.inv,q?q[3]:[])),from:o.out,keep:printLink(o)?.due};}return{...store(x.name,o.inv,1,x.inOK),from:o.out,keep:linkOf('g'+o.id)?.due};}
+for(const id in MACH)if(owned(id)&&over(ITEMS[id],r)){const M=MACH[id];return{...store(ITEMN[id],gm.S[M.in],1,i=>!!M.make[i]),from:gm.S[M.out],keep:linkOf(id)?.due};}
 if(owned('print')&&over(ITEMS.print,r))return{...store('3D printer',gm.S.mat,8,wanted(gm.S.mat,RECIPES.flatMap(a=>a[3]))),from:gm.S.out,keep:printLink(gm.S)?.due};
 if(owned('melt')&&over(ITEMS.melt,r))return{name:'Ice melter',room:i=>i==='ice'?Math.max(0,64-gm.S.ice):0,put:()=>{gm.S.ice++;gm.S.st.melt++;},from:null};
 return null;}

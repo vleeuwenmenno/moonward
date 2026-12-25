@@ -9,6 +9,7 @@ import { obj } from './world.js';
 import { dataDemand, linksOf, netOf, offWhy, online, otherEnd, relinkData } from './datanet.js';
 import { bagFits, boxGrid, cap, give, handBar, hud, isOn, no, panel, putBack, say, showHand, slotAt, tidy } from './ui.js';
 import { askCmd, isAskCmd } from './ask-ui.js';
+import { isKeepCmd, keepCmd } from './keep-ui.js';
 import { isTerm, sendToStore, termCmd, termPanel } from './terminal.js';
 import { isPort, portState } from './ports.js';
 import { XDEF } from './machines.js';
@@ -129,11 +130,12 @@ export function sendToDevice(x, y) {
 }
 
 const CMDS = ['bay', 'bayx', 'ins', 'eject', 'blank', 'dlink', 'dplug', 'dcut', 'dtab', 'dtake', 'dstore', 'pmode', 'pitem'];
-export const isDevCmd = a => CMDS.includes(a) || isAskCmd(a);
+export const isDevCmd = a => CMDS.includes(a) || isAskCmd(a) || isKeepCmd(a);
 // buttons: bay:<bay> opens or closes the list, ins:<bay>:<item>, eject:<bay>:<number>, blank
 export function devCmd(v) {
   const [a, n, k] = v.split(':'), i = +n;
   if (isAskCmd(a)) { askCmd(a, n); return; }
+  if (isKeepCmd(a)) { keepCmd(a, n); return; }
   if (a === 'dlink' || a === 'dplug' || a === 'dcut') { linkCmd(a, v.slice(5)); return; }
   if (a === 'dtab' || a === 'dtake' || a === 'dstore') { termCmd(a, n); return; }
   if (a === 'pmode' || a === 'pitem') { portCmd(a, n); return; }

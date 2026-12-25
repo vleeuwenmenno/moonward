@@ -6,13 +6,15 @@
 // It brings one item a second in and one out. It never fetches by itself: only after Print, Keep printing or a choice in the machine.
 // got counts what came out of the storage and is still waiting in a printer, so that Cancel can send it back. want.ask is the
 // number of a request at a terminal (requests.js), and due counts finished items of such requests that still have to be sent.
+// auto is set by keep.js: {k, n}, the material a furnace, grinder, press or centrifuge fetches now without being set to it, and
+// how many. got and due count for these machines too, but only what was fetched that way. It is never saved in use: it is planned again.
 // The print carries both apart: job.ask, and job.send for the promise that it goes to the storage, which also holds after a cancel.
 import { gm } from './state.js';
 import { BOX, ITEMN, MACH, RECIPES, STK, canStore, elsewhere, fitN } from './data.js';
 import { HOME, ITEMS, item, obj, owned } from './world.js';
 import { outFull } from './belts.js';
 import { XDEF, ensureX, isXMach, loopRecipe, printRecipe, xInputBox } from './machines.js';
-import { batch, dropAsk, madeOf, outstanding, repairAsks, requeue } from './requests.js';
+import { batch, madeOf, outstanding, repairAsks, requeue, stopAsk } from './requests.js';
 import { linksOf, netOf, offWhy, online, relinkData, store, take } from './datanet.js';
 
 const BASE = ['print', 'furnace', 'grinder', 'press', 'centrifuge'];
@@ -98,6 +100,13 @@ export function printDone(s, j) {
   const o = j.send && printLink(s), k = madeOf(j.id);
   if (o) (o.due ??= {})[k] = (o.due[k] || 0) + batch(j.id);
 }
+// a furnace, grinder, press or centrifuge has used n of k and finished one piece. What keep.js had it make goes to the storage
+export function machineDone(on, k, n, made) {
+  const o = linkOf(on);
+  if (!(o?.got[k] >= n)) return;
+  if (!(o.got[k] -= n)) delete o.got[k];
+  (o.due ??= {})[made] = (o.due[made] || 0) + 1;
+}
 // what came from the storage and was not used goes back at once, as far as there is room. The rest follows later, see strayOne()
 export function sendBack(o) {
   const c = netOf(o), m = side(o);
@@ -113,7 +122,7 @@ export function sendBack(o) {
 export function dropOrder(s, cost) {
   const o = printLink(s), j = s.job, back = {};
   const a = o?.want?.ask || j?.ask;
-  if (a) dropAsk(a);
+  if (a) stopAsk(a);
   if (!o) return back;
   delete o.want;
   const c = netOf(o);
@@ -149,7 +158,7 @@ function needs(o, m) {
     const q = recipe(o, m);
     return q ? lacks(q, m.inv) : [];
   }
-  const f = o.feed;
+  const f = o.feed || o.auto?.n > 0 && o.auto.k;
   return f && (m.inv[f] || 0) < 2 * m.need && !outFull(m.out, m.make[f]) ? [f] : [];
 }
 // How many of k there are to fetch. What runs by itself leaves alone what orders and requests still need, or neither gets finished
@@ -160,12 +169,15 @@ function fetchOne(o, m, c) {
   const k = needs(o, m).find(i => c.n[i] > 0 && fitN(i, m.box) > 0 && there(o, c, i) > 0);
   if (!k || take(c, k, 1) < 1) return false;
   m.inv[k] = (m.inv[k] || 0) + 1;
-  if (m.s) o.got[k] = (o.got[k] || 0) + 1;
+  const auto = !m.s && !o.feed;
+  if (auto) o.auto.n--;
+  if (m.s || auto) o.got[k] = (o.got[k] || 0) + 1;
   return true;
 }
 // fetched for something that is not wanted any more, for example by Keep printing before another order. It goes back first,
 // also with Auto-store off, because it can keep a slot occupied that the order needs
 function strayOne(o, m, c) {
+  if (!m.s) return false;
   const q = recipe(o, m), k = Object.keys(o.got).find(i => !q?.cost[i] && m.inv[i] > 0);
   if (!k || store(c, k, 1) < 1) return false;
   if (!--m.inv[k]) delete m.inv[k];
@@ -223,11 +235,11 @@ export function repairLinks(S) {
     used.add(o.on);
     const l = newLink(o.id, o.on), part = v => Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
     l.cin = part(o.cin); l.cout = part(o.cout); l.send = o.send === 0 ? 0 : 1;
+    if (plain(o.got)) for (const k in o.got) if (canStore(k) && count(o.got[k])) l.got[k] = o.got[k];
+    if (plain(o.due)) for (const k in o.due) if (canStore(k) && count(o.due[k])) (l.due ??= {})[k] = o.due[k];
     if (kind === 'printer') {
-      if (plain(o.got)) for (const k in o.got) if (canStore(k) && count(o.got[k])) l.got[k] = o.got[k];
       const w = o.want;
       if (plain(w) && typeof w.id === 'string' && count(w.n) && w.n < 1e6) l.want = { id: w.id, n: w.n, of: count(w.of) && w.of >= w.n ? w.of : w.n, ...(count(w.ask) ? { ask: w.ask } : {}) };
-      if (plain(o.due)) for (const k in o.due) if (canStore(k) && count(o.due[k])) (l.due ??= {})[k] = o.due[k];
     } else if (typeof o.feed === 'string' && Object.hasOwn(MACH[kind].make, o.feed)) l.feed = o.feed;
     good.push(l);
   }
