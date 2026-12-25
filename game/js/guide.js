@@ -162,17 +162,21 @@ export const LES=[
 
 export const lesWhen=l=>typeof l[5]==='function'?l[5]():l[5].some(got);
 
-export function lessonNow(){for(const l of LES)if(!gm.S.les[l[0]]&&lesWhen(l)){if(l[6])gm.S.les[l[0]]=1;else return l;}return null;}
+// Lessons never open by themselves. A page that has become useful is marked 2, which puts a number on the handbook button;
+// 1 is read. Quiet ones (l[6]) are taught by a mission and count as read
+export function newLessons(){for(const l of LES)if(!gm.S.les[l[0]]&&lesWhen(l))gm.S.les[l[0]]=l[6]?1:2;return LES.filter(l=>gm.S.les[l[0]]===2);}
+export function readLessons(){for(const l of LES)if(gm.S.les[l[0]]===2)gm.S.les[l[0]]=1;}
+function badge(n){const b=$('bhelp'),t=n?`Handbook, ${n} new ${n===1?'page':'pages'}`:'Handbook';setHTML(b,'?'+(n?`<i>${n}</i>`:''));if(b.title!==t){b.title=t;b.setAttribute('aria-label',t);}}
 
-export function guide(){const el=$('guide');if(!gm.started||!gm.S.landed){el.className='';hint(null);return;}
+// the mission: one line in the corner that opens when you press it. It stays under the windows, and on a phone it goes away while one is open
+
+export function guide(){const el=$('guide');if(!gm.started||!gm.S.landed){el.className='';hint(null);badge(0);return;}badge(newLessons().length);
 let up1=0;while(gm.S.mi<MI.length&&MI[gm.S.mi][3]()){gm.S.mi++;up1=1;}if(up1)sfx('tink');
-const l=gm.S.stepped&&!gm.arr&&!gm.wire&&!gm.lay?lessonNow():null,m=MI[gm.S.mi],open=anyPanel(),key=l?l[0]:'m'+gm.S.mi,small=phone()&&!open,line=small&&gm.S.mi>0&&gm.gopen!==key,less=small&&gm.S.mi>0?`<button class="gmin" data-x="gopen:${key}" aria-label="Make this card smaller" title="Make smaller">−</button>`:'';
-if(!l&&(gm.S.gh||!m)){el.className='';hint(null);return;}
-el.className='on'+(open?' slim':'')+(l?' les':'')+(line?' line':'');if(!open)el.style.top=$('top').offsetHeight+(small?0:16)+'px';else el.style.top='auto';el.style.bottom=open?($('dock').offsetHeight+18)+'px':'';
-const step=m?`${m[0]} ${MI.slice(0,gm.S.mi+1).filter(x=>x[0]===m[0]).length}/${MI.filter(x=>x[0]===m[0]).length}`:'';
-if(line)setHTML(el,`<button class="gline" data-x="gopen:${key}" aria-expanded="false">${l?ic(l[2]):''}<b>${l?l[3]:m[1]}</b><em>${l?'New':step}</em><i>▾</i></button>`);
-else if(l)setHTML(el,`<div class="ghead">${ic(l[2])}<b>${l[3]}</b><em>New</em>${less}</div><p>${how(l[4])}</p><div class="gact"><button class="yes" data-x="gotit:${l[0]}">Got it</button></div>`);
-else setHTML(el,`<div class="ghead"><b>${m[1]}</b><em>${step}</em>${less}</div><p>${how(m[2])}</p>${open?'':`<div class="wide">${mini(gm.S.mi/MI.length,'#ffc46b')}</div><div class="gact"><button data-x="ghide:1">Hide</button><button data-x="gskip:1">Skip this</button></div>`}`);
+const m=MI[gm.S.mi],open=anyPanel();if(gm.S.gh||!m){el.className='';hint(null);return;}
+const wide=gm.S.gx??gm.S.mi<3,step=`${m[0]} ${MI.slice(0,gm.S.mi+1).filter(x=>x[0]===m[0]).length}/${MI.filter(x=>x[0]===m[0]).length}`; // the first three open by themselves, until you choose
+el.className=open&&phone()?'':'on'+(wide?'':' line');el.style.top=$('top').offsetHeight+(phone()?0:8)+'px';
+setHTML(el,wide?`<div class="ghead"><b>${m[1]}</b><button class="gmin" data-x="gopen:0" aria-label="Make this smaller" title="Make smaller">−</button></div><p>${how(m[2])}</p><div class="gact"><em>${step}</em><button data-x="ghide:1">Hide missions</button><button data-x="gskip:1">Skip</button></div>`
+:`<button class="gline" data-x="gopen:1" aria-expanded="false" title="Show what to do"><b>${m[1]}</b><em>${step}</em><i>▾</i></button>`);
 {const h=m&&!gm.S.gh&&!gm.arr?m[5]&&m[5]():null;hint(h||(m&&!gm.S.gh&&!gm.arr&&!open&&P.in==='pod'&&m[4]&&m[4]()===pod()?'[data-x="pod:pod"]':null));}}
 
 export function hint(q){const e=q?document.querySelector(q):null;if(gm.hintEl&&gm.hintEl!==e)gm.hintEl.classList.remove('hint');gm.hintEl=e;if(e)e.classList.add('hint');}
@@ -228,7 +232,7 @@ return [
 function helpBook(){const S={},add=(sec,e)=>{(S[sec]??=[]).push(e);};
 for(const g of GD)add(SEC.guide,{t:g.t,ic:ic('bulb'),h:`<ol class="hsteps">${g.s.map(x=>`<li>${how(x)}</li>`).join('')}</ol>`,k:g.k,q:'guide step',boost:12});
 for(const e of topics())add(SEC_HOW,{...e,ic:ic(e.ic),h:how(e.h),q:'how work',boost:18});
-for(const l of LES)if(gm.S.les[l[0]]||!Array.isArray(l[5])||!l[5].every(unreleased))add(l[1],{t:l[3],ic:ic(l[2]),h:`<p>${how(l[4])}</p>`,seen:!!gm.S.les[l[0]],k:Array.isArray(l[5])?l[5].map(i=>ITEMN[i]||'').join(' '):'',q:'lesson',boost:4});
+for(const l of LES)if(gm.S.les[l[0]]||!Array.isArray(l[5])||!l[5].every(unreleased))add(l[1],{t:l[3],ic:ic(l[2]),h:`<p>${how(l[4])}</p>`,seen:gm.S.les[l[0]],k:Array.isArray(l[5])?l[5].map(i=>ITEMN[i]||'').join(' '):'',q:'lesson',boost:4});
 for(const r of RECIPES){const [id,n,d,cs]=r,l=lvl(id),max=l>=cs.length,lk=hNeed(id),next=max?null:cs[l];
  const sub=max?'Done':lk?'Needs '+lk:Object.keys(next).every(k=>have(k)>=next[k])?'Ready':'Missing';
  const tiers=cs.length>1?`<p class="note">Built ${l} of ${cs.length}.</p>`+cs.map((c,i)=>`<div class="htier${i<l?' hdone':''}"><small>Tier ${i+1}${i<l?' ✓':''}${i===l?' · next':''}</small>${hCost(c)}</div>`).join(''):`<h4>Costs</h4>${hCost(cs[0])}`;
@@ -244,11 +248,11 @@ return S;}
 
 export function helpPanel(){const q=(($('helpq')||{}).value||'').trim(),S=helpBook();
 const seg=`<div class="seg"><button data-x="ghide:${gm.S.gh?0:1}" ${gm.S.mi>=MI.length?'disabled':''}>${gm.S.mi>=MI.length?'Missions done':gm.S.gh?'Show missions':'Hide missions'}</button></div>`;
-let h=q?'':seg;
+const fresh=newLessons();let h=q?'':seg+(fresh.length?'<h3>New</h3>'+fresh.map(l=>hPage({t:l[3],ic:ic(l[2]),h:`<p>${how(l[4])}</p>`},fresh.length===1)).join(''):'');
 if(q){const f=search(q,hOrder().flatMap(sec=>(S[sec]||[]).map(e=>[sec,e]))),row=(p,open)=>hPage(p.e,open,p.sec,open?'':snippet(p,f.words,escH)),n=f.main.length;
  h+=n?`<p class="note" role="status">${f.partial?'No page has all of those words. Closest pages:':f.fixed?`Showing results for “${escH(f.fixed)}”`:`${n} ${n===1?'page':'pages'} about “${escH(q)}”`}</p>`+f.main.map((p,i)=>row(p,!i)).join('')+(f.more.length?`<h3>Also mentioned in</h3>`+f.more.map(p=>row(p)).join(''):''):`<p role="status">Nothing in the handbook matches “${escH(q)}”.</p><p class="note">Try a word like copper, landing pad, battery or research.</p>`;}
 else{h+=`<h3>${SEC.guide}</h3>`+S[SEC.guide].map(e=>hPage(e)).join('')+`<h3>${SEC_HOW}</h3>`+S[SEC_HOW].map(e=>hPage(e)).join('');
- let left=0;for(const c of [...new Set(LES.map(l=>l[1]))]){const all=S[c]||[],seen=all.filter(e=>e.seen);left+=all.length-seen.length;if(seen.length)h+=`<h3>${c}</h3>`+seen.map(e=>hPage(e)).join('');}
+ let left=0;for(const c of [...new Set(LES.map(l=>l[1]))]){const all=S[c]||[],seen=all.filter(e=>e.seen===1);left+=all.filter(e=>!e.seen).length;if(seen.length)h+=`<h3>${c}</h3>`+seen.map(e=>hPage(e)).join('');}
  if(left)h+=`<p class="note">${left} more ${left===1?'page appears':'pages appear'} as you discover new things. The search box finds them already.</p>`;
  h+=`<h3>${SEC.rec}</h3>`+[...RGRP.map(g=>g[0]),'More'].map(g=>{const l=S[SEC.rec].filter(e=>e.grp===g);return l.length?`<h4>${g}</h4>`+l.map(e=>hPage(e)).join(''):'';}).join('');
  h+=`<h3>${SEC.tech}</h3>`+Object.keys(BRANCH).map(g=>{const l=S[SEC.tech].filter(e=>e.grp===g);return l.length?`<h4>${g}</h4>`+l.map(e=>hPage(e)).join(''):'';}).join('');

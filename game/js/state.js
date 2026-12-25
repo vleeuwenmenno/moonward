@@ -105,7 +105,6 @@ export const gm = {
   touchy: !!(window.matchMedia&&matchMedia('(pointer: coarse)').matches),
   hintEl: null,
   gz: null,
-  gopen: null,
   winD: null,
   winTap: [null,0],
   menuId: null,

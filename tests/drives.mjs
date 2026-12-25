@@ -83,7 +83,7 @@ try {
   await ev(`run(20,()=>S.objs.length)`);
   ok('the rack is built, with four empty bays', await ev(`return S.objs.map(o=>[o.k,o.bays])`), [['drack', [null, null, null, null]]]);
   ok('it is no part of the power grid', await ev(`const W=await import('/js/world.js'),o=S.objs[0];return [W.plugs(o),W.nodeAt(o.x+8,o.y+8),gm.NETS.length]`), [false, null, 0]);
-  ok('the lesson shows', await ev(`const G=await import('/js/guide.js');for(let i=0,l;i<60&&(l=G.lessonNow())&&l[0]!=='drives';i++)S.les[l[0]]=1;return G.lessonNow()?.[0]`), 'drives');
+  ok('the lesson shows', await ev(`const G=await import('/js/guide.js');return G.newLessons().some(l=>l[0]==='drives')`));
 
   // walk up and open it by clicking
   await ev(`const o=S.objs[0];I.act(o.x+8,o.y+4);run(20,()=>U.isOn('digital'))`);
