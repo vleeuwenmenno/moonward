@@ -111,8 +111,9 @@ body:has(#guide.slim) .panel{max-height:max(240px,calc(100% - 200px))}
 .mbox button{min-height:46px;border-radius:8px}
 .mbox .big{min-height:62px;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:#a4553f;border-color:#ffb27a}.mbox .big:hover{background:#bb6549}.mbox .big small{font-size:14px;color:#ffe9c8}
 .mbox .ghost{background:none}
-.slots{display:grid;gap:10px;margin-bottom:4px}
-@media(min-width:640px){.slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* #menu: the inventory grid is called .slots too */
+#menu .slots{grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:4px;padding:0;background:none}
+@media(min-width:640px){#menu .slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .scard{display:flex;flex-direction:column;gap:5px;min-height:150px;padding:10px 12px;text-align:left;background:#211b35;border:2px solid #3a3154;border-radius:10px}
 .scard.full{border-color:#5b4d7c}.scard.cur{border-color:#ffc46b}
 .scard b{font-weight:400;font-size:19px;color:#ffe08a}.scard b em{font-size:13px;color:#9df08a;margin-left:4px}

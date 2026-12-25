@@ -48,7 +48,13 @@ const some = o => `Object.fromEntries(Object.entries(${o}).filter(e=>e[1]))`;
 try {
   await cdp('Runtime.enable'); await cdp('Page.enable');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  await load(); await click('[data-m="view:new"]'); await click('[data-m="new:1"]');
+  await load(); await click('[data-m="view:new"]');
+  // the save slots: a list on a phone, side by side where there is room
+  for (const [w, h, cols] of [[320, 568, 1], [390, 844, 1], [844, 390, 3], [1440, 900, 3]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 900 }); await sleep(120);
+    ok(`save slots at ${w}x${h}: ${cols} across, filling the width`, await ev(`const b=document.querySelector('#menu .slots').getBoundingClientRect(),c=[...document.querySelectorAll('#menu .scard')].map(e=>e.getBoundingClientRect());return [new Set(c.map(r=>Math.round(r.left))).size,Math.abs(Math.max(...c.map(r=>r.right))-b.right)<2&&Math.abs(c[0].left-b.left)<2,b.left>=0&&b.right<=innerWidth]`), [cols, true, true]); await shot('menu-' + w);
+  }
+  await click('[data-m="new:1"]');
   await ev(`S.landed=S.stepped=S.blasted=1;S.les=Object.fromEntries((await import('/js/guide.js')).LES.map(l=>[l[0],1]));S.gh=1;gm.genOn=false`);
   // an empty 3-room base with the shelter far away; rooms span tiles 45..65 (x) and 38..44 (y), floor 46..64 by 39..43
   const base = more => ev(`const W=await import('/js/world.js'),B=await import('/js/belts.js');U.panel(null);gm.arr=false;gm.NEW=null;gm.wire=null;gm.lay=null;U.hideCtx();Object.assign(M.P,{queue:[],cur:null,path:[],lock:null,in:null,x:24+56*7,y:80+56*4+30});
