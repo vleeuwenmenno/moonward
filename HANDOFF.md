@@ -212,7 +212,7 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **Power:** `lampUse(q)` is what the grow lamp over place `q` takes in full darkness, in kWh a second (times 60 is kW): the old number, divided by `slowOf()`, and 40% less (`LIGHT_CUT`) with at least one light in reach. More lights add nothing. `sim()` and `forecast()` both use it, so never write .07 or 4.2 again for a lamp. Pass `lights()` as the second argument in a loop. Growth, water, drip irrigation and the switches do not look at the light: a potato in a bed, slim planter or deep bed takes 5.04 kWh instead of 8.4 in the same time.
 - **While a light or bed is being moved** it counts where it stood (`atRest()`), until it is put down.
 - **Menu:** `lightInfo(id)` gives the places and plants in reach, the plants another light reaches too, and the kW saved now. A plant with several lights counts for the oldest one, so lights never claim more than is saved. The menu of a covered bed or planter says Shared light.
-- **Temporary picture:** `SPR.glight??=SPR.lamp` in data.js and one line in `drawObj()`. A `glight` row in `SPR` replaces the icon by itself. Artwork that sticks out above the 8 by 8 ground also needs its height in `topOf()` in world.js.
+- **Artwork** in render.js rises 10 units above the foot. The preview marks places around the ghost. A standing light checks active lamps at their committed positions through plantAtRest(). Test with tests/glight-art.mjs.
 - Test: `node tests/light.mjs [screenshot folder]`. **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, and the balance in a full playthrough.
 
 ## Field Guide and Missions (26 December 2026)

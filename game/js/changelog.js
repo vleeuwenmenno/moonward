@@ -4,9 +4,12 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 168, notes: [
+  { v: 169, notes: [
     ['new', 'Shared grow light: an optional Tier 2 project. Grow lamps close to one use 40% less power at night.'],
     ['new', 'The menu of a grow light shows how many plants it reaches and what it saves right now.'],
+  ] },
+  { v: 168, notes: [
+    ['better', 'Added artwork for a shared grow light that is not yet available to build.'],
   ] },
   { v: 167, notes: [
     ['fix', 'An extra press on Add support, Take support or Pick up no longer plants the bed behind the button.'],

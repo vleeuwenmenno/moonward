@@ -68,7 +68,8 @@ const atRest = (id, r) => gm.arrD?.id === id ? gm.arrD : r;
 const bedId = i => typeof i === 'number' ? 'p' + i : i;
 export const lights = () => gm.S.objs.filter(isLight).map(o => ({ id: 'g' + o.id, r: atRest('g' + o.id, o) }));
 // the lights that reach growing place q, the oldest first
-export const lightsOver = (q, all = lights()) => { const r = atRest(bedId(q.i), q.r); return all.filter(l => lightCovers(l.r, r)); };
+export const plantAtRest = q => atRest(bedId(q.i), q.r);
+export const lightsOver = (q, all = lights()) => { const r = plantAtRest(q); return all.filter(l => lightCovers(l.r, r)); };
 // does the lamp over this plant burn as soon as it is dark?
 export const lampOn = p => !!p.c && p.g < 1 && p.m > 0 && !!mode(p.l ?? 1);
 // what a grow lamp takes in full darkness without a shared light, in kWh a second (times 60 is kW)
