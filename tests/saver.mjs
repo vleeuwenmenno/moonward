@@ -109,6 +109,32 @@ try {
     await ev(`S.bag={};S.les.drip2=1`);
   }
   ok('a terminal can ask for it only when it fits', await ev(`const R=await import('/js/requests.js'),f=(a,b)=>{S.up.drip=a;S.up.drip2=b;return R.askable().includes('drip2');};const r=[f(0,0),f(1,0),f(1,1)];S.up.cargo=0;S.tech.hop2=1;return [...r,R.askable().includes('hop2')]`), [false, true, false, false]);
+
+  // ---- an extra printer, which has a list and a chosen recipe of its own ----
+  for (const finger of [false, true]) {
+    await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const who = finger ? 'phone' : 'desktop', hit = finger ? tap : click;
+    const extra = (recipe, inv, more = '') => garden({}, `gm.touchy=${finger};S.up.drip=S.up.drip2=S.up.cargo=S.up.hop2=0;S.tech={beds:1,drip:1,drip2:1,cargo:1,hop2:1,autop:1};S.mlinks=[];S.asks=[];S.objs.push({id:70,k:'xprinter',x:${X0 + 12},y:${Y0 + 32},w:20,h:16,inv:${JSON.stringify(inv)},out:{},inList:[],outList:[],job:null,recipe:${JSON.stringify(recipe)}});S.nid=71;S.wires=[];W.relayout();gm.LINK.add('g70');Object.assign(M.P,{x:${X0 + 40},y:${Y0 + 40}});gm.xmId=70;${more};U.panel('machine')`);
+    const list = () => ev(`U.hud();return [...document.querySelectorAll('#xrec option:not([disabled])')].map(o=>o.value)`), X = `const X=await import('/js/machines.js'),o=W.obj('g70');`;
+    const now = () => ev(`${X}U.hud();return [document.querySelector('#xrec').value,document.querySelector('[data-x="xprint"]').disabled,X.startXPrint(o),o.job,o.inv,o.recipe]`);
+    const drip = { ironbar: 2, copperbar: 4, wafer: 2 }, hop = { ironbar: 6, talloy: 4 };
+    for (const [id, first, inv] of [['drip2', 'drip', drip], ['hop2', 'cargo', hop]]) {
+      await extra(id, inv);
+      ok(`${who}, extra printer: ${id} is not on the list before ${first}, normal recipes are`, await list().then(l => [l.includes(id), l.includes(first), l.includes('chest'), l.includes('cable')]), [false, true, true, true]);
+      ok('one that was chosen before does not start and keeps its materials', await now(), ['', true, false, null, inv, id]);
+      ok('and says what is missing', (await text('#mstat')).includes(`install ${first === 'drip' ? 'drip irrigation' : 'the cargo airlock'} first`)); await shot(`extra-${id}-${who}`);
+      ok('nor by itself, from the base printer or as an order', await ev(`${X}o.loop='${id}';S.mat={...o.inv};for(let i=0;i<40;i++){S.power=S.core=20;gm.cut=false;M.sim(.05);}M.craft('${id}');const r=[o.job,o.inv,S.job,S.mat,X.pressPrint(o,X.printRecipe('${id}'))];o.loop=null;return r`), [null, inv, null, inv, false]);
+      await ev(`S.up.${first}=1`); ok(`with ${first} it is on the list, still chosen`, [(await list()).includes(id), await ev(`return [document.querySelector('#xrec').value,document.querySelector('[data-x="xprint"]').disabled]`)], [true, [id, false]]);
+      await hit('[data-x="xprint"]'); ok('and Print pays for it once', await ev(`${X}return [o.job?.id,o.job?.n,o.inv]`), [id, 1, {}]);
+      // paid for, and then the other part is gone, as in a save that was changed
+      ok('a print that is paid for is finished whatever happens', await ev(`${X}S.up.${first}=0;for(let i=0;i<9*20;i++){S.power=S.core=20;gm.cut=false;gm.LINK.add('g70');M.sim(.05);U.hud();}return [o.job,o.out]`), [null, { [id]: 1 }]);
+    }
+    await extra('drip2', drip, `S.up.drip=1`); await hit('[data-x="xprint"]'); await ev(`S.up.drip=0;U.hud()`); await hit('[data-x="pstop"]');
+    ok('Cancel gives all of it back', await ev(`${X}return [o.job,o.inv]`), [null, drip]);
+    await extra('drip2', { ironbar: 8 }); await ev(`const e=document.querySelector('#xrec');e.value='chest';e.dispatchEvent(new Event('change'))`);
+    await hit('[data-x="xprint"]'); ok('another recipe can be chosen and printed', await ev(`${X}return [o.recipe,o.job?.id,o.inv.ironbar]`), ['chest', 'chest', 6]);
+    await extra(null, {}); ok('a new printer starts with a recipe it can make', await ev(`${X}U.hud();return !!X.xRecipeFor(o)&&D.fitsNow(o.recipe)`));
+    await ev(`U.panel(null)`);
+  }
   await screen(1440, 900, false); await zoom(2);
 
   // ---- all crops, all soils ----
