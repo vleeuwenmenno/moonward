@@ -4,6 +4,12 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 166, notes: [
+    ['fix', 'Tapping on after Clear no longer answers the question about clearing a plant.'],
+  ] },
+  { v: 165, notes: [
+    ['fix', 'Tapping on after answering the question about clearing a plant no longer plants or changes your seed.'],
+  ] },
   { v: 164, notes: [
     ['fix', 'The checks of herbs and of the research tree are stricter; the game is the same.'],
   ] },
