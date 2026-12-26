@@ -249,11 +249,13 @@ return [
 
 // which science packs a crop is for
 const packs=k=>{const l=PACKS.filter(p=>RECIPES.some(r=>r[0]===p&&r[3].some(c=>c[k]))).map(p=>ITEMN[p]);return l.length?`<p>Needed for research: ${l.join(' and ')}.</p>`:'';};
+// other words that should find a lesson
+const WORDS={bat:' save power'};
 // every page: a stable id, section (and group), icon, title, state and text. The Field Guide adds the links between pages itself
 export function helpBook(){const S={},add=(sec,e)=>{(S[sec]??=[]).push(e);};
 for(const g of GD)add(SEC.guide,{id:'gd:'+g.t,t:g.t,ic:ic('bulb'),h:`<ol class="hsteps">${g.s.map(x=>`<li>${how(x)}</li>`).join('')}</ol>`,k:g.k,q:'guide step',boost:12});
 for(const e of topics())add(SEC_HOW,{...e,id:'how:'+e.t,ic:ic(e.ic),h:how(e.h),q:'how work',boost:18});
-for(const l of LES)if(gm.S.les[l[0]]||!Array.isArray(l[5])||!l[5].every(unreleased))add(l[1],{id:'les:'+l[0],lesson:1,items:[l[5],l[7]].flat().filter(i=>typeof i==='string'),t:l[3],ic:ic(l[2]),h:`<p>${how(l[4])}</p>`,seen:gm.S.les[l[0]],k:Array.isArray(l[5])?l[5].map(i=>ITEMN[i]||'').join(' '):'',q:'lesson',boost:4});
+for(const l of LES)if(gm.S.les[l[0]]||!Array.isArray(l[5])||!l[5].every(unreleased))add(l[1],{id:'les:'+l[0],lesson:1,items:[l[5],l[7]].flat().filter(i=>typeof i==='string'),t:l[3],ic:ic(l[2]),h:`<p>${how(l[4])}</p>`,seen:gm.S.les[l[0]],k:(Array.isArray(l[5])?l[5].map(i=>ITEMN[i]||'').join(' '):'')+(WORDS[l[0]]||''),q:'lesson',boost:4});
 for(const r of RECIPES){const [id,n,d,cs]=r,l=lvl(id),max=l>=cs.length,lk=hNeed(id),next=max?null:cs[l];
  const sub=max?'Done':lk?'Needs '+lk:Object.keys(next).every(k=>have(k)>=next[k])?'Ready':'Missing';
  const tiers=cs.length>1?`<p class="note">Built ${l} of ${cs.length}.</p>`+cs.map((c,i)=>`<div class="htier${i<l?' hdone':''}"><small>Tier ${i+1}${i<l?' ✓':''}${i===l?' · next':''}</small>${hCost(c)}</div>`).join(''):`<h4>Materials</h4>${hCost(cs[0])}`;
