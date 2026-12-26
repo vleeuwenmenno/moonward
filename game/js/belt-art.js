@@ -2,18 +2,13 @@
 // The cache keys describe geometry, never positions or item types.
 import { gm } from './state.js';
 import { PAL, SPR, spr } from './data.js';
-import { SPEED, inDir, sideDir, rulesOf, shape, beltEnds } from './belts.js';
+import { SPEED, inDir, sideDir, rulesOf, shape } from './belts.js';
 import { DX, DY, tileRect } from './world.js';
 
 const strips = new Map(), housings = new Map();
 const ink = '#231f35', recess = '#141324', steel = '#9396ae';
-const tiers = [
-  // Light, enamel, shadow, tread, slat
-  ['#ffe59a','#eda64d','#9b5834','#504353','#84695c'],
-  ['#b5f6ff','#56c6f0','#3376af','#324562','#52759a'],
-  ['#d7ffa4','#8dd957','#408452','#344d4a','#588162'],
-  ['#ebcdff','#c28aff','#7950bb','#493963','#8160a4']
-];
+const floor = '#4a4461', arrow = '#ffd27a', wing = '#b98d55';
+const rails = ['#8993aa','#8fdcf2','#86cf62','#b79cff']; // one rail colour for each tier
 
 function picture(width = 8) {
   const c = document.createElement('canvas');
@@ -33,36 +28,43 @@ function axis(d,u,v) {
   return d===0 ? u : d===1 ? v : d===2 ? 7-u : 7-v;
 }
 
-function strip(t,d,bend,left,right,ends) {
-  const g = picture(64), [light,paint,shade,bed,slat] = tiers[t];
+// A quiet surface: flat floor, one thin rail on each side and small arrows, so
+// the items stand out. Everything is drawn as if the belt came in from the left.
+function strip(t,d,bend,left,right,bed) {
+  const g = picture(64), rail = rails[t];
   const a = bend ?? d, b = bend == null ? (d+1)%4 : d;
-  for(let v=0; v<8; v++) for(let u=0; u<8; u++) {
-    const x = a%2 ? axis(b,v,u) : axis(a,u,v);
-    const y = a%2 ? axis(a,v,u) : axis(b,u,v);
-    let along = u, across = v;
-    if(bend != null) {
-      // Quarter circle around the inside edge. Match the phase of the
-      // adjoining straight runs at both seams.
-      const radius = Math.hypot(u+.5,7.5-v);
-      if(radius>8) continue;
-      across = 7-Math.floor(radius);
-      along = Math.floor(Math.atan2(u+.5,7.5-v)*16/Math.PI);
+  for(let frame=0; frame<8; frame++) {
+    const box = (u,v,w,h,color) => {
+      for(let j=v; j<v+h; j++) for(let i=u; i<u+w; i++) {
+        const x = a%2 ? axis(b,j,i) : axis(a,i,j);
+        const y = a%2 ? axis(a,j,i) : axis(b,i,j);
+        dot(g,frame*8+x,y,color);
+      }
+    };
+    if(bend == null) {
+      box(0,0,8,8,bed);
+      box(0,0,8,1,rail);
+      box(0,7,8,1,rail);
+      // The rail is open where a side line joins.
+      if(left) box(2,0,4,1,bed);
+      if(right) box(2,7,4,1,bed);
+    } else {
+      box(0,0,6,8,bed);
+      box(6,2,2,6,bed);
+      box(0,0,6,1,rail);
+      box(6,1,1,1,rail);
+      box(7,2,1,6,rail);
+      box(0,7,1,1,rail);
     }
-    const outer = across<4, edge = outer ? across : 7-across;
-    const lit = outer === (b<2);
-    const branch = (outer ? left : right) && u>=1 && u<=6;
-    let fixed;
-    if(edge<2 && branch) fixed = u===1 || u===6 ? ink : edge===0 ? slat : bed;
-    else if(edge===0) fixed = [lit?light:paint,lit?paint:shade,lit?paint:shade,ink][along%4];
-    else if(edge===1) fixed = ink;
-    else if(ends&1 && u===0) fixed = steel;
-    else if(ends&2 && (bend==null ? u : v)===7) fixed = shade;
-    for(let frame=0; frame<8; frame++) {
-      const phase = (along-frame+8)%8;
-      const tip = edge===3 ? 4 : 3;
-      const color = fixed || (phase===tip ? light : phase===tip-1 ? paint :
-        phase===0 ? slat : phase===1 || phase===tip+1 ? ink : bed);
-      dot(g,frame*8+x,y,color);
+    for(const s of [frame, (frame+4)%8]) {
+      if(bend == null || s<4) {
+        box(s,3,1,2,arrow);
+        if(s>0) { box(s-1,2,1,1,wing); box(s-1,5,1,1,wing); }
+      } else {
+        box(3,s,2,1,arrow);
+        box(2,s-1,1,1,wing);
+        box(5,s-1,1,1,wing);
+      }
     }
   }
   return g.canvas;
@@ -72,19 +74,14 @@ export function drawBelt(g,k,d,t,look,tint,{x,y}=tileRect(k)) {
   const bend = look?.bend;
   const left = look?.sides.includes((d+1)%4) || false;
   const right = look?.sides.includes((d+3)%4) || false;
-  const ends = tint ? 0 : beltEnds(k,d,bend);
-  const key = t | d<<2 | (bend??4)<<4 | left<<7 | right<<8 | ends<<9;
+  const key = (t | d<<2 | (bend??4)<<4 | left<<7 | right<<8) + (tint||'');
   let c = strips.get(key);
   if(!c) {
-    c = strip(t,d,bend,left,right,ends);
+    c = strip(t,d,bend,left,right,tint||floor);
     strips.set(key,c);
   }
   const frame = Math.floor(gm.clock*8*SPEED[t])%8;
   g.drawImage(c,frame*8,0,8,8,x,y,8,8);
-  if(tint) {
-    g.fillStyle = tint+'99';
-    g.fillRect(x,y,8,8);
-  }
 }
 
 // Inventory silhouettes double as the casting patterns. Set the metal in
@@ -124,6 +121,11 @@ export function drawPiece(g,t,x,y,d,h) {
   if(t==='under') mode = h?.e ? 'exit' : 'entry';
   if(t==='pmerge') mode = ['p--','-p-','--p'][h?.p??1];
   if(t==='sort') mode = rulesOf(h||{}).map(r=>r.m==='off'?'x':r.m==='over'?'o':'-').join('');
+  // The light frame sets a wall pass apart from a belt that runs up to the wall.
+  if(t==='wpass') {
+    g.fillStyle = '#cbd3df';
+    g.fillRect(x-1,y-1,10,10);
+  }
   g.drawImage(housing(t,d,h,mode),x,y);
 }
 
@@ -132,7 +134,7 @@ export function drawBit(k,g,{x,y}) {
   const t = h?.t, item = spr(b.k);
   const q = (t==='split'||t==='sort' ? Math.min(b.p,.5) : b.p)-.5;
   const e = !h && q<0 ? shape(k).bend??d : d;
-  const px = x+1+Math.round(DX[e]*q*8), py = y+1+Math.round(DY[e]*q*8);
+  const px = x+1+Math.round(DX[e]*q*8), py = y+Math.round(DY[e]*q*8);
   if(t==='hin' || t==='hout' || t==='fout' || t==='under') {
     // Slide behind the lip of the opening. Keep the item at full scale.
     const into = t==='hin' || t==='under' && !h.e;
@@ -144,8 +146,6 @@ export function drawBit(k,g,{x,y}) {
     g.drawImage(item,px,py,6,6);
     g.restore();
   } else {
-    g.fillStyle = '#171326aa';
-    g.fillRect(px,py+1,6,5);
     g.drawImage(item,px,py,6,6);
   }
 }

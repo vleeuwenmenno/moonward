@@ -145,10 +145,3 @@ if(h==='split'||h==='sort'){const l=h==='sort'?waysFor(gm.S.hat[k],b.k).flat():[
 const sends=(n,q)=>{const d=gm.S.belts[n],h=gm.S.hat[n];return d!==undefined&&(h?.t==='split'||h?.t==='sort'?q!==(d+2)%4:h?.t==='hin'||h?.t==='under'&&!h.e?false:d===q);};
 // how to draw a belt: bend is the direction items come from when it is a corner, sides are the lines that join a straight piece
 export function shape(k){const d=gm.S.belts[k],s=[(d+1)%4,(d+3)%4].filter(q=>sends(step1(k,(q+2)%4),q));return s.length===1&&!sends(step1(k,(d+2)%4),d)?{bend:s[0],sides:[]}:{bend:null,sides:s};}
-
-// The first bit marks an exposed tail, the second an exposed nose.
-export function beltEnds(k,d,bend) {
-  const tail = bend==null && !sends(step1(k,(d+2)%4),d);
-  const next = step1(k,d);
-  return (tail ? 1 : 0) | (enter(k,next,d) ? 0 : 2);
-}

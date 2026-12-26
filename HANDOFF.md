@@ -111,7 +111,7 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - v135 fixed proximity to selected machine, missing printer progress import, power gating, stale inventory references between saves and shelter furnace selection. Temporary v136 F8 test removed in v137. In-memory checks passed for furnace and printer placement/link, feed, refusal to pick up full unit, local print, parallel work, blackout pause, JSON round-trip through merge, outputs, collection and pickup. Not a real host save/restart test. Final browser checks: desktop furnace panel; touch started Extra furnace on printer #8. No runtime errors on those paths. Not verified: every machine/recipe, mobile end-to-end unloading, repeated slot switching, real migration, actual power accounting under load. Earlier chest test moved 3 iron, renamed; persistence not comprehensively tested.
 
 ## Logistics art (26 December 2026)
-- `js/belt-art.js` caches eight-frame belt strips and rotated pieces. It uses the same `SPR` patterns as the build menu in `js/data.js`. Geometry comes from `shape()` and `beltEnds()` in `js/belts.js`. Placement and tunnel previews live in `js/render.js`.
+- `js/belt-art.js` caches eight-frame belt strips and rotated pieces. It uses the same `SPR` patterns as the build menu in `js/data.js`. The owner found a busier belt texture distracting: keep the belt surface plain (flat floor, thin rails, small arrows). Geometry comes from `shape()` in `js/belts.js`. Placement and tunnel previews live in `js/render.js`.
 - `js/chests.js` caches empty and filled versions of each chest. The lid still rises three pixels above the footprint. Run `node tests/logistics-art.mjs` with an optional screenshot directory for the contact sheet and in-game views.
 
 ## Code map
