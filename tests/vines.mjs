@@ -131,6 +131,38 @@ try {
       ok(`${who}, ${name}: Add support and Take support move one piece, and it takes no floor`, [...r, [await held(i), await bag(), await total()], await box(id)], [[1, 1, 2], true, [0, 2, 2], was]);
     }
   }
+  // ---- extra presses on those buttons ----
+  // real presses on one point, at these moments (ms) after the first. Gives how many arrived, and whether each came within 400 ms of the one before
+  const series = async (p, finger, times) => {
+    await ev(`window.__down=[];window.__log??=(document.addEventListener('pointerdown',e=>window.__down.push(e.timeStamp),true),1)`);
+    const t0 = performance.now();
+    for (const [i, ms] of [0, ...times].entries()) {
+      await sleep(Math.max(0, ms - (performance.now() - t0)));
+      if (finger) { await touch('touchStart', p); await touch('touchEnd'); } else { await mouse('mousePressed', p, { clickCount: i + 1 }); await mouse('mouseReleased', p, { clickCount: i + 1 }); }
+    }
+    await sleep(40); return ev(`const d=window.__down;return [d.length,d.every((t,i)=>!i||t-d[i-1]<400)]`);
+  };
+  const jobs = () => ev(`return [M.P.cur,...M.P.queue].filter(Boolean).map(t=>t.k+' '+t.i)`), PROPS = [['propUp', 'g5', {}, 'Add support'], ['propDown', 'g5', { s: 1 }, 'Take support'], ['take', 'g5', {}, 'Pick up on a deep bed'], ['decon', 'p0', {}, 'Pick up on a garden bed']];
+  for (const [who, w, h, z] of [['mouse', 1440, 900, 2], ['finger', 390, 844, 1.6], ['finger, on its side', 844, 390, 1.6]]) {
+    const finger = who !== 'mouse'; await screen(w, h, finger); await zoom(z);
+    // the menu is open, and an empty slim planter lies right behind the middle of its button. On a phone on its side the menu stands above the bed, or it would lie over the bar
+    const ready = async (cmd, id, crop, more = '') => {
+      await garden(crop, `gm.touchy=${finger};S.bag={support:1};S.seed='tomato';S.objs=S.objs.filter(o=>o.id!==4&&('g'+o.id==='${id}'||o.id===3));delete W.obj('g3').plot.s;W.relayout();${more}`);
+      await menu(id, finger, h < 400); const p = await at(`#ctx [data-cmd="${cmd}"]`);
+      await ev(`const r=document.querySelector('#c').getBoundingClientRect(),o=W.obj('g3');o.x=Math.round((${p.x}-r.left)/r.width*gm.VW+gm.camX-12);o.y=Math.round((${p.y}-r.top)/r.height*gm.VH+gm.camY-4);W.relayout()`);
+      return { p, under: await ev(`const r=document.querySelector('#c').getBoundingClientRect();return [document.elementsFromPoint(${p.x},${p.y}).find(e=>!e.closest('#ctx')).id,I.pick((${p.x}-r.left)/r.width*gm.VW+gm.camX,(${p.y}-r.top)/r.height*gm.VH+gm.camY)?.i]`) };
+    };
+    const after = { propUp: () => held('g5'), propDown: async () => 1 - await held('g5'), take: () => ev(`return S.bag.deepbed||0`), decon: () => ev(`return S.bag.bed||0`) };
+    for (const [cmd, id, crop, name] of PROPS) for (const times of [[110], [185, 373, 557, 745, 930]]) {
+      const { p, under } = await ready(cmd, id, crop), seen = await series(p, finger, times), planned = await jobs(); await done();
+      ok(`${who}, ${name}: ${times.length + 1} presses within ${times.at(-1)} ms do it once and leave the bed behind the button alone`, [under, seen, planned, await after[cmd](), (await plot('g3')).c, await ev(`return S.cr`)], [['c', 'g3'], [times.length + 1, true], [], 1, null, 200]);
+      await sleep(PAUSE); await series(p, finger, []); const later = await jobs();
+      ok('a later press there plants it as always', later, ['plot g3']);
+    }
+    // the action still waits for a walk
+    { const { p } = await ready('propUp', 'g5', {}, `Object.assign(M.P,{x:${X0 + 12},y:${Y0 + 44}});`), seen = await series(p, finger, [110, 295]), planned = await jobs(); await done();
+      ok(`${who}, Add support from afar: more presses neither plant nor stop the walk`, [seen, planned, await held('g5'), (await plot('g3')).c, await ev(`return S.cr`)], [[3, true], ['use g5propUp'], 1, null, 200]); }
+  }
   await screen(1440, 900, false); await zoom(2);
   await garden({}, `S.bag={support:1}`); await menu('g4'); ok('a pot does not offer it, and refuses it', [await ev(`const a=document.querySelectorAll('#ctx [data-cmd^="prop"]').length;U.hideCtx();U.use('g4','propUp');return a`), await held('g4'), await bag()], [0, 0, 1]);
   await garden(); await floats(); await menu('g5'); await click('#ctx [data-cmd="propUp"]'); await done(); ok('without one in the backpack nothing happens but a hint', [await held('g5'), (await floats()).some(t => t.includes('Print one first')), await total()], [0, true, 0]);

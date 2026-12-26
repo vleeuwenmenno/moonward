@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 167, notes: [
+    ['fix', 'An extra press on Add support, Take support or Pick up no longer plants the bed behind the button.'],
+  ] },
   { v: 166, notes: [
     ['fix', 'Tapping on after Clear no longer answers the question about clearing a plant.'],
   ] },
