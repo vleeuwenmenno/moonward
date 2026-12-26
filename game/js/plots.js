@@ -1,6 +1,6 @@
 // js/plots.js - Little Moon Farm: every place a crop grows. Garden beds p0 to p11 keep their crops in gm.S.plots; a planter carries its own crop, in o.plot
 import { gm } from './state.js';
-import { CROPS, SIZE, beds, owns, seedCost } from './data.js';
+import { CROPS, SIZE, beds, daylight, mode, owns, seedCost } from './data.js';
 import { PLOT, isBed, obj, owned } from './world.js';
 
 // slow: how many times as long a crop takes, unless it is marked small in CROPS: always read it through slowOf(). Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
@@ -54,6 +54,35 @@ export function spots() {
   return l;
 }
 
+// ---------- grow lamps and the Shared grow light ----------
+// A Shared grow light ('glight') is an object without power, cable or state of its own. Within LIGHT_R units, middle to middle, the grow lamp over a plant needs LIGHT_CUT less power.
+// One is enough: more lights over the same plant change nothing. Growth, water, drip irrigation and the switches do not look at it
+export const LIGHT_R = 60, LIGHT_CUT = .4;
+export const isLight = o => o?.k === 'glight';
+// what stands between the plants: indoors only, without a cable, and kept when you pass out
+export const isGarden = o => isPlanter(o) || isLight(o);
+// both are { x, y, w, h }, also a ghost
+export const lightCovers = (light, plant) => Math.hypot(light.x + light.w / 2 - plant.x - plant.w / 2, light.y + light.h / 2 - plant.y - plant.h / 2) <= LIGHT_R;
+// something that is being moved still counts where it stood, until it is put down
+const atRest = (id, r) => gm.arrD?.id === id ? gm.arrD : r;
+const bedId = i => typeof i === 'number' ? 'p' + i : i;
+export const lights = () => gm.S.objs.filter(isLight).map(o => ({ id: 'g' + o.id, r: atRest('g' + o.id, o) }));
+// the lights that reach growing place q, the oldest first
+export const lightsOver = (q, all = lights()) => { const r = atRest(bedId(q.i), q.r); return all.filter(l => lightCovers(l.r, r)); };
+// does the lamp over this plant burn as soon as it is dark?
+export const lampOn = p => !!p.c && p.g < 1 && p.m > 0 && !!mode(p.l ?? 1);
+// what a grow lamp takes in full darkness without a shared light, in kWh a second (times 60 is kW)
+const plainLamp = q => .07 / slowOf(q.t, q.p.c);
+// and what the lamp over q really takes. The simulation and the forecast both use it; all: lights(), to work that out only once
+export const lampUse = (q, all) => plainLamp(q) * (lightsOver(q, all).length ? 1 - LIGHT_CUT : 1);
+// for the menu of a light: the growing places in reach, those with a plant, the plants another light reaches too, and the kW it saves right now.
+// A plant with more lights counts for the oldest one, so the lights together never claim more than is really saved
+export function lightInfo(id) {
+  const all = lights(), near = spots().map(q => ({ q, over: lightsOver(q, all).map(l => l.id) })).filter(n => n.over.includes(id)), plants = near.filter(n => n.q.p.c);
+  const kw = plants.filter(n => n.over[0] === id && lampOn(n.q.p)).reduce((a, { q }) => a + plainLamp(q) * 60 * LIGHT_CUT, 0) * (1 - daylight()) * (gm.lampsOff ? 0 : gm.pace ?? 1);
+  return { places: near.length, plants: plants.length, shared: plants.filter(n => n.over.length > 1).length, kw };
+}
+
 // why crop k cannot grow in this soil, or ''
 export const cropWhy = (t, k) => t.shallow && CROPS[k].deep ? `${CROPS[k].n} needs deeper soil than a ${t.name}` : !CROPS[k].vine || t.held ? '' : canHold(t) ? `${CROPS[k].n} need a plant support first` : `${CROPS[k].n} do not fit in a ${t.name}`;
 // where crop k does or does not grow, or grows better than others, in a few words; '' when there is nothing to say
@@ -73,7 +102,8 @@ export const cleanCount = p => { if (p && p.s !== undefined && p.s !== 1) delete
 // what a save says about planters: a damaged crop is taken out, the planter stays
 export function cleanPlanters(things) {
   const num = (v, d, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, crop = k => typeof k === 'string' && Object.hasOwn(CROPS, k) ? k : null;
-  for (const o of things) if (isPlanter(o)) {
+  for (const o of things) if (isLight(o)) [o.w, o.h] = SIZE.glight;
+  else if (isPlanter(o)) {
     const [w, h] = SIZE[o.k], turned = o.h > o.w && w !== h, p = o.plot = plotOf(o.plot);
     o.w = turned ? h : w; o.h = turned ? w : h;
     p.c = crop(p.c); p.g = p.c ? num(p.g, 0, 0, 1) : 0; p.m = num(p.m, 0, 0, 1);

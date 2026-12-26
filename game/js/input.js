@@ -5,7 +5,7 @@ import { BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PNODE, SIZE, beds, fitN
 import { sfx } from './audio.js';
 import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, posOf, rebuild, regrid, relayout, rmAt, rmRect, setBench, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, lockWhy, rocketDown, tanks, stretch, rigPatch, topOf, turnBed, turns } from './world.js';
 import { save } from './save.js';
-import { isPlanter, spot, spots } from './plots.js';
+import { isGarden, isLight, spot, spots } from './plots.js';
 import { roomItem, roomOf } from './rooms.js';
 import { fitTurn, shapeBar, shapeGhost, turnRoom } from './rooms-ui.js';
 import { node, nodesIn } from './terrain.js';
@@ -26,7 +26,7 @@ export const padBusy=()=>gm.RK.s!=='idle'||gm.S.go&&(gm.S.pad||gm.S.buy)?'Wait f
 export const itemKey=id=>mountOf(id)?mountOf(id).k:isRm(id)?roomItem(roomOf(...rmAt(id))||[]):/^p\d/.test(id)?'bed':id==='print'?'printer':id==='lock'?'door':id;
 
 const oreAt=(x,y)=>nodesIn({x:x-5,y:y-5,w:10,h:10}).find(n=>hit(n,x,y,4));
-export const itemAt=(x,y)=>{if(up('cat')&&Math.hypot(x-CAT.x,y-CAT.y+4)<9)return'cat';{const k=tileKey(x,y);if(gm.S.belts[k]!==undefined)return'belt:'+k;}const m=gm.S.wall.find(m=>hit(wallRect(m.k,m.at),x,y,3));if(m)return'w'+m.id;const o=objAt(x,y,3);if(o&&!(isPlanter(o)&&!hit(o,x,y)&&Object.keys(ITEMS).some(k=>k!=='rug'&&owned(k)&&hit(ITEMS[k],x,y))))return'g'+o.id;if(landerHere()&&hit({x:93,y:90,w:30,h:102},x,y))return'ship';if(!gm.S.lockOff&&hit(item('lock'),x,y))return'lock';
+export const itemAt=(x,y)=>{if(up('cat')&&Math.hypot(x-CAT.x,y-CAT.y+4)<9)return'cat';{const k=tileKey(x,y);if(gm.S.belts[k]!==undefined)return'belt:'+k;}const m=gm.S.wall.find(m=>hit(wallRect(m.k,m.at),x,y,3));if(m)return'w'+m.id;const o=objAt(x,y,3);if(o&&!(isGarden(o)&&!hit(o,x,y)&&Object.keys(ITEMS).some(k=>k!=='rug'&&owned(k)&&hit(ITEMS[k],x,y))))return'g'+o.id;if(landerHere()&&hit({x:93,y:90,w:30,h:102},x,y))return'ship';if(!gm.S.lockOff&&hit(item('lock'),x,y))return'lock';
 const f=Object.keys(ITEMS).filter(owned).sort((a,b)=>(a==='rug')-(b==='rug')).find(k=>hit(ITEMS[k],x,y,3));if(f)return f;if(up('lights')&&hit(lightsRect,x,y))return'lights';const n=oreAt(x,y);if(n)return 'ore:'+n.id;if(onPad(x,y))return'pad';return inRoom(x,y)?'room:'+gxOf(x)+','+gyOf(y):null;};
 
 export const ctxRect=id=>id.startsWith('ore:')?node(id.slice(4))||COT:id==='ship'?{x:93,y:86,w:30,h:104}:isBelt(id)?tileRect(id.slice(5)):isRm(id)?rmRect(...rmAt(id)):id==='cat'?{x:CAT.x-6,y:CAT.y-8,w:12,h:10}:id==='lights'?lightsRect:item(id)||COT;
@@ -61,7 +61,7 @@ export const noGhost=k=>INST.includes(k)&&k!=='pad'||['cat','lights'].includes(k
 // what a pipe can be fixed to
 export const pipeNodes=()=>[...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks()];
 
-// the free place for a planter that is closest to the astronaut, lying flat if it can
+// the free place for a planter or grow light that is closest to the astronaut, lying flat if it can
 function nearSpot(k){const l=[],px=Math.round(P.x/4)*4,py=Math.round(P.y/4)*4;for(let v=-112;v<=112;v+=4)for(let u=-112;u<=112;u+=4)l.push([u,v]);l.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
 const [w,h]=SIZE[k];for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]])for(const [u,v] of l){const r={k,x:px+u-a/2,y:py+v-b/2,w:a,h:b};if(rectDist(r,P.x,P.y)>=4&&fitsOut(r))return r;}return null;}
 export function startPlace(k){if(!gm.S.bag[k]||gm.arr)return;if(WALLK[k]){placeWall(k);return;}if(k==='door'){placeDoor();return;}
@@ -80,7 +80,7 @@ if(k==='orerig'){const f=findOre(P.x,P.y,n=>n.a&&RIGORE.includes(n.k),3);if(f){x
 if(isXKey(k)||more===true){if(!inBase()){no(`Go inside your base to place a ${more?'water tank':'machine'}`);return;}x=Math.round((P.x+16)/4)*4;y=Math.round((P.y-4)/4)*4;}
 if(isChest({k})){if(!inBase()){no('Go inside your base to place a chest');return;}x=Math.round((P.x+8)/4)*4;y=Math.round((P.y-8)/4)*4;}
 if(isData({k})){if(!inBase()){no('Go inside your base to place this');return;}const s=gridOf(k),on=v=>Math.round(v/s)*s;x=on(P.x+8);y=on(P.y-8);for(let i=0;i<160;i++){const a=i*.8,d=16+i*.6,u=on(P.x+Math.cos(a)*d-w/2),v=on(P.y+Math.sin(a)*d-h/2);if(fitsOut({k,x:u,y:v,w,h})){x=u;y=v;break;}}}
-if(isPlanter({k})){if(!inBase()){no(`Go inside your base to place a ${k==='deepbed'?'deep bed':'planter'}`);return;}const f=nearSpot(k);x=f?f.x:Math.round((P.x+8)/4)*4;y=f?f.y:Math.round((P.y-8)/4)*4;if(f){w=f.w;h=f.h;}}
+if(isGarden({k})){if(!inBase()){no(`Go inside your base to place a ${isLight({k})?'grow light':k==='deepbed'?'deep bed':'planter'}`);return;}const f=nearSpot(k);x=f?f.x:Math.round((P.x+8)/4)*4;y=f?f.y:Math.round((P.y-8)/4)*4;if(f){w=f.w;h=f.h;}}
 if(k==='beacon'&&inRoom(P.x,P.y)){x=Math.round((P.x+10)/4)*4;y=Math.round((P.y-4)/4)*4;}
 gm.NEW={...(isRoom(k)?more:{}),k,x,y,w,h,e:0,dust:0};startMove('new');gm.arrD.ok=valid('new');gm.camX=x+w/2-gm.VW/2;gm.camY=y+h/2-gm.VH/2;placeCtx('new');}
 
