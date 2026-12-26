@@ -13,7 +13,7 @@ import { gm } from './state.js';
 import { BOX, ITEMN, MACH, RECIPES, STK, canStore, elsewhere, fitN } from './data.js';
 import { HOME, ITEMS, item, obj, owned } from './world.js';
 import { outFull } from './belts.js';
-import { XDEF, ensureX, isXMach, loopRecipe, printRecipe, xInputBox } from './machines.js';
+import { XDEF, ensureX, isXMach, loopRecipe, printRecipe, procOf, xInputBox } from './machines.js';
 import { batch, madeOf, outstanding, repairAsks, requeue, stopAsk } from './requests.js';
 import { linksOf, netOf, offWhy, online, relinkData, store, take } from './datanet.js';
 
@@ -247,7 +247,7 @@ export function repairLinks(S) {
     if (kind === 'printer') {
       const w = o.want;
       if (plain(w) && typeof w.id === 'string' && count(w.n) && w.n < 1e6) l.want = { id: w.id, n: w.n, of: count(w.of) && w.of >= w.n ? w.of : w.n, ...(count(w.ask) ? { ask: w.ask } : {}) };
-    } else if (typeof o.feed === 'string' && Object.hasOwn(MACH[kind].make, o.feed)) l.feed = o.feed;
+    } else if (typeof o.feed === 'string' && Object.hasOwn(procOf(kind).make, o.feed)) l.feed = o.feed;
     good.push(l);
   }
   // of something you can have only one of, only the first order stands

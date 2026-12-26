@@ -11,6 +11,12 @@ export const XDEF={
  xprinter:{base:'printer',name:'3D printer',kw:72,t:8,need:1,make:{},inOK:k=>anyItem(k)}
 };
 export const isXKey=k=>Object.hasOwn(XDEF,k),isXMach=o=>!!o&&isXKey(o.k),xBase=k=>XDEF[k]?.base;
+// A processor turns one material into one product; its base name is 'furnace' for both the station and the loose xfurnace.
+// MACH only holds the stations of the base, which have a place in ITEMS and boxes of their own in the save. A machine that is
+// always loose stands in XDEF alone, as x + base, with its own make (material: product) and takes (words for the window).
+// Ask these two for anything about processors in general, and MACH only for the stations. A printer is no processor.
+export const procOf=base=>MACH[base]||(base==='printer'?undefined:XDEF['x'+base]);
+export const procs=()=>[...Object.keys(MACH),...Object.values(XDEF).map(d=>d.base).filter(b=>!MACH[b]&&procOf(b))];
 const inKey=id=>'xmi'+id,outKey=id=>'xmo'+id;
 export function ensureX(o){if(!isXMach(o))return;
  o.inv??={};o.out??={};o.inList??=[];o.outList??=[];o.prog??=0;if(o.k==='xprinter'){o.job??=null;o.recipe??=null;}
