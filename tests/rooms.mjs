@@ -101,7 +101,7 @@ try {
   ok('a round room beside that', await put('room', 'dome', 9, 5), [9, 5, 'dome']);
   ok('S goes to the next shape', await (async () => { await ev(`I.startPlace('room')`); const a = await ev(`return gm.NEW.shape`); await key('s'); const b = await ev(`return gm.NEW.shape`); await click('[data-mv="0"]'); return [a, b]; })(), ['dome', 'room']);
   ok('beside a closed wall there is no place', await put('room', 'room', 7, 5), false);
-  ok('without the project only square rooms can be chosen', await ev(`${R}delete S.tech.shapes;const a=R.shapesFor('room');S.tech.shapes=1;return [a,R.shapesFor('green')]`), [['room'], ['green']]);
+  ok('without the project only square rooms can be chosen', await ev(`${R}delete S.tech.shapes;const a=R.shapesFor('room');S.tech.shapes=1;return [a,R.shapesFor('green')]`), [['room'], ['green', 'gdome']]);
 
   // ---- openings, walls and air ----
   const all = [[6, 4], [7, 4, 'tube'], [8, 4, 'arc', 1], [8, 5, 'tee', 3], [9, 5, 'dome'], [8, 6, 'tube', 1], [8, 7, 'bend', 3], [9, 7, 'cross'], [10, 7, 'half', 1], [9, 8, 'soft'], [11, 7]];

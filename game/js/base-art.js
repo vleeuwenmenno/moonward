@@ -1,7 +1,7 @@
 // js/base-art.js - Little Moon Farm: paints the base: walls, floors, doorways, and the shade at night
 import { gm } from './state.js';
 import { BX, BY, DX, DY, NIGHT, T, baseC, darkC, nightC, slab } from './world.js';
-import { KINDS, join, newRoom, roomOf, shapeDepth, shapeOf } from './rooms.js';
+import { isTube, join, newRoom, roomOf, shapeDepth, shapeOf } from './rooms.js';
 import { FLOORS, floorOf } from './floors.js';
 
 const LIGHT = [232, 240, 248], BLUE = [116, 142, 172], DARK = [74, 66, 96], LEAF = [82, 126, 84];
@@ -15,6 +15,7 @@ function wall(s, u, v, d, x, y) {
     const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
     light = -(nx + ny) * Math.min(1, Math.abs(nx * ny) * 3); // nothing on a straight wall, so it joins the ones beside it
   }
+  if (s.glass) return glassWall(s, u, v, d, light, Math.abs(ny) > Math.abs(nx) ? u : v);
   if (d < 2) return mul(LIGHT, light < 0 ? 1 + light * .12 : 1 + light * .06);
   if (d >= 5) return s.kind === 'green' && s.floor && s.floor !== 'garden' ? LEAF : light > .5 ? [86, 78, 110] : DARK;
   if (!s.tube) return mul(BLUE, 1 + light * .16);
@@ -24,10 +25,31 @@ function wall(s, u, v, d, x, y) {
   if (d < 3) return mul([84, 138, 172], 1 + light * .15);
   return p === 3 || p === 4 && d >= 4 ? [196, 234, 246] : mul(d < 4 ? [104, 172, 206] : [78, 132, 174], 1 + light * .15);
 }
+// the wall of a glass corridor or round greenhouse: panes of 14 between thin white bars, on a foot of leaves
+const GLASS = [[206, 246, 228], [134, 212, 188], [92, 176, 158]], FOOT = [[74, 122, 78], [58, 98, 70], [96, 150, 84], [66, 110, 74]];
+function glassWall(s, u, v, d, light, straight) {
+  const along = Math.floor(s.arc >= 0 ? arcAlong(s, u, v, 42) : s.form === 'dome' ? (Math.atan2(v - 28, u - 28) / Math.PI + 1) * 84 : straight), p = along % 14;
+  if (d < 2) return mul([232, 246, 240], 1 + light * (light < 0 ? .12 : .06));
+  if (d >= 5) return FOOT[(along * 5 + (d >= 6 ? 3 : 0) + (along >> 2)) % 4];
+  if (p === 13) return mul([238, 248, 242], 1 + light * .08);
+  if (p === 0) return mul([138, 170, 164], 1 + light * .12);
+  const k = Math.floor(d) - 2, glint = p + k; // a slanting reflection in every pane
+  return glint === 5 || glint === 6 ? [240, 255, 248] : glint === 8 ? [186, 240, 218] : mul(GLASS[k], 1 + light * .15);
+}
+// the roof is glass too: soft reflections on the floor below it
+function roof(s, u, v, x, y) {
+  if (s.form === 'dome') {
+    const r = Math.hypot(u - 28, v - 28), a = Math.atan2(v - 28, u - 28) * 180 / Math.PI;
+    if (r > 14 && r < 16.5 && a < -100 && a > -170 || r > 11 && r < 12.5 && a < -115 && a > -150) return 1.16;
+    return r > 17 && r < 18.5 && a > 15 && a < 75 ? .92 : 1;
+  }
+  const p = (x + y) % 56, q = p < 0 ? p + 56 : p; // 56 long, so it runs on from piece to piece
+  return q < 5 ? 1.12 : q > 7 && q < 10 ? 1.08 : 1;
+}
 // how far along the bend, measured on the middle line, with a rib in both openings
-function arcAlong(s, u, v) {
+function arcAlong(s, u, v, n = 48) {
   const f = [T - u, T - v, u, v], a = Math.atan2(f[s.arc], f[(s.arc + 1) % 4]);
-  return Math.floor(a / (Math.PI / 2) * 48);
+  return Math.floor(a / (Math.PI / 2) * n);
 }
 
 // one room without its doorways. set(x, y, colour) gets places in the world
@@ -37,7 +59,8 @@ function paintRoom(s, X, Y, floor, set) {
     const d = shapeDepth(s, u + .5, v + .5), x = X + u, y = Y + v;
     if (d < 0) continue;
     if (d < 7) { set(x, y, wall(s, u + .5, v + .5, d, x, y)); continue; }
-    const c = at(x, y, u === 0 || v === 0);
+    let c = at(x, y, u === 0 || v === 0);
+    if (s.glass) c = mul(c, roof(s, u + .5, v + .5, x, y));
     set(x, y, d < 11 ? mul(c, .8) : c);
   }
 }
@@ -100,13 +123,13 @@ export function paintBase() {
   if (!gm.S.lockOff) { const k = gm.LK, r = k.dx ? { x: Math.min(k.ex, k.ex + k.dx * 29), y: k.ey - 26, w: 29, h: 43 } : slab(k, 0, 29, 17); n.fillStyle = IN; n.clearRect(r.x - q.x, r.y - q.y, r.w, r.h); n.fillRect(r.x - q.x, r.y - q.y, r.w, r.h); }
 }
 
-// the shade in rooms without power: darkWin for rooms without a window, darkLit for those with one
+// the shade in rooms without power: darkWin for rooms without a window, darkLit for those with one, and for glass
 export function paintDark() {
   if (!gm.S.rooms.length) { darkC.width = darkC.height = 1; gm.darkWin = gm.darkLit = null; return; }
   const W = gm.BQ.w, H = gm.BQ.h, win = new Set(gm.S.wall.filter(m => m.k === 'window').map(m => m.at[0] + ',' + m.at[1])), sheet = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   const w = sheet(), l = sheet(), wi = w.getContext('2d').createImageData(W, H), li = l.getContext('2d').createImageData(W, H);
   for (const [key, s] of gm.SH) {
-    const [gx, gy] = key.split(',').map(Number), to = win.has(key) ? li : wi;
+    const [gx, gy] = key.split(',').map(Number), to = win.has(key) || s.glass ? li : wi;
     for (let v = 0; v < T; v++) for (let u = 0; u < T; u++) { if (shapeDepth(s, u + .5, v + .5) < 5) continue; const k = ((BY + gy * T + v - gm.BQ.y) * W + BX + gx * T + u - gm.BQ.x) * 4; to.data[k] = 11; to.data[k + 1] = 10; to.data[k + 2] = 36; to.data[k + 3] = 255; }
   }
   for (const [X, Y, i, ring] of doors) if (!ring) for (const a of [-18, 14]) for (let e = -2; e < 2; e++) for (let b = 0; b < 4; b++) { // the lamps in the doorways are out as well
@@ -148,7 +171,7 @@ export function shapePic(kind, turn = 0) {
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const d = at(i, j); if (d < 0) continue;
     const edge = [[1, 0], [0, 1], [-1, 0], [0, -1]].some(([a, b]) => at(i + a, j + b) < 0);
-    x.fillStyle = edge ? '#e8f0f8' : d < 7 ? s.tube ? '#68acce' : '#748eac' : (j % 3 === 2 ? '#8f5f42' : '#b07a54'); x.fillRect(i, j, 1, 1);
+    x.fillStyle = edge ? s.glass ? '#e4f8ee' : '#e8f0f8' : d < 7 ? s.glass ? '#7fd0b4' : s.tube ? '#68acce' : '#748eac' : s.glass || kind === 'green' ? (i + j) % 6 === 0 ? '#9fc089' : '#86a074' : (j % 3 === 2 ? '#8f5f42' : '#b07a54'); x.fillRect(i, j, 1, 1);
   }
   return urls[k] = c.toDataURL();
 }
@@ -156,7 +179,7 @@ export function shapePic(kind, turn = 0) {
 export function ghostRoom(g, o) {
   const r = newRoom({ ...o, kind: o.k }, Math.floor((o.x - BX + 1) / T), Math.floor((o.y - BY + 1) / T)), next = i => roomOf(r[0] + DX[i], r[1] + DY[i]);
   const corner = i => { const j = (i + 1) % 4, a = next(i), b = next(j), d = roomOf(r[0] + DX[i] + DX[j], r[1] + DY[i] + DY[j]); return !!d && join(a, d, j) === 2 && join(b, d, i) === 2; };
-  const s = shapeOf(r, next, corner); s.near = [0, 1, 2, 3].map(i => KINDS[next(i)?.[2]]?.item === 'tube');
+  const s = shapeOf(r, next, corner); s.near = [0, 1, 2, 3].map(i => isTube(next(i)?.[2]));
   g.drawImage(picture(s, floorOf(r), o.x, o.y), o.x - PAD, o.y - PAD);
   g.globalAlpha = 1;
   for (let i = 0; i < 4; i++) if (s.open[i]) {

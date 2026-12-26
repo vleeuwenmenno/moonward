@@ -2,7 +2,7 @@
 import { gm } from './state.js';
 import { BRANCH } from './tree.js';
 import { $, clamp, mini, setHTML } from './core.js';
-import { unreleased, wired, CROPS, CYCLE, DAY, FURNI, GATE, ITEMN, KEYS, MACH, ORES, RECIPES, RGRP, TECH, airMax, beds, costOf, daylight, have, ic, known, lvl, openTech, recIcon, recipeName, seedCost, up } from './data.js';
+import { unreleased, wired, CROPS, CYCLE, DAY, FURNI, GATE, gatesOf, ITEMN, KEYS, MACH, ORES, RECIPES, RGRP, TECH, airMax, beds, costOf, daylight, have, ic, known, lvl, openTech, recIcon, recipeName, seedCost, up } from './data.js';
 import { sfx } from './audio.js';
 import {findOre, LAB, MELT, O2GEN, PADR, PLOT, PRINT, owned, landerHere, tanks} from './world.js';
 import { terrainAt } from './terrain.js';
@@ -138,6 +138,7 @@ export const LES=[
 ['seeds','Farming','potato','New crops','You can grow a new crop. Pick its seed in the bar at the bottom, then plant. Seeds cost coins, and the harvest is worth more.',['potato','strawberry']],
 ['drip','Farming','drip','Drip irrigation','Print it and install it from Build. It waters every bed from the tank, so keep the ice coming. {Right-click|Press and hold} a bed to switch it off there.',['drip']],
 ['green','Farming','green','Greenhouse','Snaps on like a room. Beds inside it grow 50% faster by day.',['green']],
+['glass','Farming','gtube','Glass corridors and round greenhouses','Beds in these grow 50% faster by day too, as long as the middle of the bed stands inside. Glass corridors need Greenhouse and Tubes. For a round greenhouse, research Round rooms, place a Greenhouse room and choose the round picture{ or press S|}. {R|↻} turns a corridor.',()=>gm.S.tech.green&&(gm.S.tech.tube||gm.S.tech.shapes),0,['gtube']],
 
 ['research','Research','lab','Research','Print science packs, then open the station. The tree runs from left to right: a line shows what a project needs first. {Drag to look around, scroll to zoom and click|Drag to look around, pinch to zoom and tap} a project for its costs, then press Research. Glowing projects are ones you can pay for now. Research needs power.',['lab']],
 ['packs','Research','sci1','Science packs','Research uses the packs in your backpack, so bring them to the station. Each tier needs the tier before it too: field, tech, advanced, then deep space.',['sci1','sci2','sci3','sci4']],
@@ -201,7 +202,7 @@ const SEC={guide:'Step-by-step guides',rec:'Recipes',tech:'Research projects',ma
 const hOrder=()=>[SEC.guide,SEC_HOW,...[...new Set(LES.map(l=>l[1]))],SEC.rec,SEC.tech,SEC.mat,SEC.crop,SEC.mis];
 const TIC=i=>ic(i==='autop'?'printer':i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i==='digital'?'dterm':i==='dataio'?'din':i==='asks'?'xprinter':i==='stock'?'silo':i.startsWith('density')?i.replace('density','disk')+'f':i);
 const hCost=c=>`<div class="cost">${Object.keys(c).map(k=>`<span>${ic(k)}${c[k]} ${ITEMN[k]}</span>`).join('')}</div>`;
-const hNeed=id=>known(id)?'':recipeName(GATE[id]||id);
+const hNeed=id=>known(id)?'':gatesOf(id).filter(t=>!gm.S.tech[t]).map(recipeName).join(' and ');
 const hPage=(e,open,tag,snip)=>`<details class="hp"${open?' open':''}><summary>${e.ic?e.ic+' ':''}${e.t}${e.sub?` <em>${e.sub}</em>`:''}${tag?` <small class="hsec">${tag}</small>`:''}${snip?`<span class="hsnip">${snip}</span>`:''}</summary>${e.h}</details>`;
 
 // step-by-step pages; {computer|touch} wording goes through how()
@@ -247,7 +248,7 @@ for(const r of RECIPES){const [id,n,d,cs]=r,l=lvl(id),max=l>=cs.length,lk=hNeed(
  const grp=(RGRP.find(g=>g[1].includes(id))||['More'])[0];
  add(SEC.rec,{grp,t:n,ic:recIcon(id),sub,h:`<p>${d}</p>${fact(id)}${tiers}${next?rawCost(next):''}${usedIn(id)}${max?'<p class="note">You have this already.</p>':lk?`<p class="note">Research ${lk} first.</p>`:''}${id==='hop2'&&!up('cargo')?'<p class="note">Also needs the cargo airlock installed.</p>':''}`,al:ITEMN[id]||'',q:'recipe print cost make'});}
 for(const id in TECH){const [br,pt,st,needs,short,name]=TECH[id],c=costOf(id),time=Object.values(c).reduce((a,b)=>a+b,0)*4,done=!!gm.S.tech[id],open=done||openTech(id);
- add(SEC.tech,{grp:br,t:name,ic:TIC(id),sub:done?'Known':open?'Available':'Locked',h:`<p>${short}.</p><p>${br} branch · ${pt} point${pt===1?'':'s'} · ${time} s of study.</p><h4>Costs</h4>${hCost(c)}${needs.length?`<p>Needs first: ${needs.map(x=>TECH[x][5]).join(', ')}.</p>`:''}<p class="note">Pick it at the research station; research needs power. Bring the packs in your backpack.</p>`,al:RECIPES.filter(x=>GATE[x[0]]===id).map(x=>x[1]).join(' '),q:'research study project unlock'});}
+ add(SEC.tech,{grp:br,t:name,ic:TIC(id),sub:done?'Known':open?'Available':'Locked',h:`<p>${short}.</p><p>${br} branch · ${pt} point${pt===1?'':'s'} · ${time} s of study.</p><h4>Costs</h4>${hCost(c)}${needs.length?`<p>Needs first: ${needs.map(x=>TECH[x][5]).join(', ')}.</p>`:''}<p class="note">Pick it at the research station; research needs power. Bring the packs in your backpack.</p>`,al:RECIPES.filter(x=>GATE[x[0]]&&gatesOf(x[0]).includes(id)).map(x=>x[1]).join(' '),q:'research study project unlock'});}
 for(const k of ['ice',...ORES])add(SEC.mat,{t:ITEMN[k],ic:ic(k),sub:'Ore, mined by hand',h:`<p>${OREW[k]}</p><p>${OREUSE[k]}</p>${usedIn(k)}<p class="note">${k==='ice'?'A patch holds 4 ice and freezes over again, one about every 40 seconds.':'Rocks hold 3 to 5. When a whole patch is mined out, a meteor brings a new one there after a few minutes.'}</p>`,k:'raw material ore',q:'mine where deposit',boost:26});
 for(const [k,line] of RF())add(SEC.mat,{t:ITEMN[k],ic:ic(k),sub:'Made in a machine',h:`<p>${line}</p>${usedIn(k)}`,k:'refined material',q:'make',boost:14});
 for(const k of KEYS){const c=CROPS[k],lk=known(k)?'':recipeName(k);add(SEC.crop,{t:c.n,ic:ic(k),sub:lk?'Needs '+lk:'',h:`<p>Seed ${c.cost} coins${k==='lettuce'?' (free while you have fewer than 2)':''}, sells for ${c.sell} coins, and is ready in about ${c.time} s when it has water, light and air.</p>${usedIn(k)}<p>${k==='lettuce'?'Field packs need one.':k==='potato'?'Tech packs need one.':'Advanced and deep space packs need them.'}</p><p class="note">${how('Pick the seed in the bar at the bottom, {click|tap} a bed to plant, water it when the droplet shows and harvest it when it sparkles.')}</p>`,k:'crop seed',q:'grow farm',boost:14});}

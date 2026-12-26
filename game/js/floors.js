@@ -2,6 +2,7 @@
 // Each floor is a function of the place in the world, so a pattern runs on without a seam from one room into the next.
 // It returns [red, green, blue]. Light comes from the upper left, as everywhere in the game.
 import { gm } from './state.js';
+import { isGreen } from './rooms.js';
 
 const mod = (a, n) => ((a % n) + n) % n, shade = (c, f) => c.map(v => Math.max(0, Math.min(255, v * f | 0)));
 // a steady number from 0 to 1 for a pair of whole numbers
@@ -155,7 +156,7 @@ export const FLOORS = {
   carpet: { name: 'Woven carpet', at: carpet, fine: 1 }, terrazzo: { name: 'Terrazzo', at: terrazzo, fine: 1 }, stars: { name: 'Starry glass', at: stars, fine: 1 },
 };
 // the floor of a room: the one that was chosen, or the one it is built with
-export const floorOf = r => FLOORS[r[4]] ? r[4] : r[2] === 'green' ? 'garden' : 'wood';
+export const floorOf = r => FLOORS[r[4]] ? r[4] : isGreen(r[2]) ? 'garden' : 'wood';
 export const floorKnown = id => !FLOORS[id].fine || !!gm.S.tech.floors;
 
 // a small picture of the pattern

@@ -19,14 +19,18 @@ export const KINDS = {
   tee: { item: 'tube', name: 'Tube T piece', sides: 'nnn.', turns: 4 },
   cross: { item: 'tube', name: 'Tube crossing', sides: 'nnnn', turns: 1 },
 };
+// the glass versions have the form of a plain piece, and beds grow in them as in a greenhouse
+for (const [k, form, item, name] of [['gdome', 'dome', 'green', 'Round greenhouse'], ['gtube', 'tube', 'gtube', 'Straight glass corridor'], ['gbend', 'bend', 'gtube', 'Glass corner'],
+  ['garc', 'arc', 'gtube', 'Round glass bend'], ['gtee', 'tee', 'gtube', 'Glass T piece'], ['gcross', 'cross', 'gtube', 'Glass crossing']]) KINDS[k] = { ...KINDS[form], form, item, name, glass: 1 };
 export const LETTERS = ['E', 'S', 'W', 'N'];
 export const kindAt = r => KINDS[r[2]] ? r[2] : 'room', turnOf = r => (r[3] || 0) % 4;
-export const isTube = kind => KINDS[kind]?.item === 'tube';
+export const isTube = kind => ['tube', 'gtube'].includes(KINDS[kind]?.item);
+export const isGreen = kind => kind === 'green' || !!KINDS[kind]?.glass; // beds grow faster in it by day
 export const roomItem = r => KINDS[kindAt(r)].item; // what you get back when you pick it up
 export const roomName = r => kindAt(r) === 'room' ? 'Base room' : KINDS[kindAt(r)].name;
 export const roomOf = (x, y) => gm.S.rooms.find(r => r[0] === x && r[1] === y);
 // the shapes an item can be placed in
-export const shapesFor = item => Object.keys(KINDS).filter(k => KINDS[k].item === item && (item !== 'room' || k === 'room' || gm.S.tech.shapes));
+export const shapesFor = item => Object.keys(KINDS).filter(k => KINDS[k].item === item && (!['room', 'green'].includes(item) || k === item || gm.S.tech.shapes));
 
 const side = (r, s) => KINDS[kindAt(r)].sides[(s - turnOf(r) + 4) % 4];
 // how two neighbours join: 0 not at all, 1 through a doorway, 2 as one space. b lies on side s of a
@@ -86,17 +90,17 @@ function tubeDepth(s, u, v, far) {
 // the shape of one room; next(s) gives the neighbour on side s
 export function shapeOf(r, next, corner = () => false, flat = [0, 0, 0, 0]) {
   const kind = kindAt(r), t = turnOf(r), k = KINDS[kind], c = [0, 1, 2, 3].map(s => { const b = next(s); return b ? join(r, b, s) : 0; });
-  const s = { kind, turn: t, tube: k.item === 'tube', open: [0, 1, 2, 3].map(i => side(r, i) !== '.'), c, flat, floor: r[4], arc: kind === 'arc' ? t : -1 };
+  const form = k.form || kind, s = { kind, form, glass: k.glass, turn: t, tube: isTube(kind), open: [0, 1, 2, 3].map(i => side(r, i) !== '.'), c, flat, floor: r[4], arc: form === 'arc' ? t : -1 };
   s.full = [0, 1, 2, 3].map(i => c[i] === 2 && c[(i + 1) % 4] === 2 && corner(i));
   // a half round room is flat on one side and round on the opposite one
-  s.q = [0, 1, 2, 3].map(i => kind === 'half' && ((i - t + 4) % 4) > 1 ? 28 : k.q || 0);
+  s.q = [0, 1, 2, 3].map(i => form === 'half' && ((i - t + 4) % 4) > 1 ? 28 : k.q || 0);
   s.g = cells(s);
   return s;
 }
 
 // what is on each of the 7 by 7 path cells: 0 open ground, 1 wall, 2 floor
 function cells(s) {
-  const g = new Uint8Array(49), whole = !s.tube && s.kind !== 'dome' && s.kind !== 'half', all = { ...s, c: s.c.map((c, i) => c || (s.open[i] ? 1 : 0)) };
+  const g = new Uint8Array(49), whole = !s.tube && s.form !== 'dome' && s.form !== 'half', all = { ...s, c: s.c.map((c, i) => c || (s.open[i] ? 1 : 0)) };
   for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) {
     const u = i * 8 + 4, v = j * 8 + 4, d = shapeDepth(s, u, v);
     g[j * 7 + i] = d >= 7 ? 2 : d >= 0 || whole || shapeDepth(all, u, v) >= 0 ? 1 : 0; // ground that a doorway could need later stays closed
@@ -172,7 +176,7 @@ function edgeOf(s) {
 // the point on the wall of the room at gx, gy that is closest, or null for a room that fills its square
 export function nearEdge(gx, gy, x, y) {
   const s = shapeAt(gx, gy);
-  if (!s || !s.tube && s.kind !== 'dome' && s.kind !== 'half' && s.kind !== 'soft') return null;
+  if (!s || !s.tube && s.form !== 'dome' && s.form !== 'half' && s.form !== 'soft') return null;
   const X = BX + gx * T, Y = BY + gy * T, l = edgeOf(s);
   if (cellAt(x, y) && depth(x, y) >= 2) return [x, y];
   let b = 1e9, o = null;
@@ -189,7 +193,7 @@ export function rangeBoxes([gx, gy]) {
     if (o[1] || o[3]) l.push(box(a, o[3] ? lo : a, b, o[1] ? hi : b));
     return l;
   }
-  return s?.kind === 'dome' ? [box(6, 6, 49, 49)] : [box(lo, lo, hi, hi)];
+  return s?.form === 'dome' ? [box(6, 6, 49, 49)] : [box(lo, lo, hi, hi)];
 }
 
 // ---------- loading ----------
