@@ -1,7 +1,7 @@
 // Gives every script and the style sheet an address that changes with its contents, tells the loading screen how big they are, and writes game/SHA256SUMS.
 // Without this a browser can keep a few old scripts next to new ones after an update, and then the game does not start.
 // It also writes the build, a short code that differs between any two copies of the game, also with the same version number (js/changelog.js).
-// node stamp.mjs          update game/index.html and game/SHA256SUMS; run it before every commit that touches game/
+// node stamp.mjs          update game/index.html and game/SHA256SUMS; run it before every commit
 // node stamp.mjs --check  only say whether they are up to date
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';

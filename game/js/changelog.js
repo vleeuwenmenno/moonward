@@ -1,9 +1,12 @@
 // js/changelog.js - Little Moon Farm: the version of the game and what changed in each one.
 // This is the only place that holds the version. It has nothing to do with VERSION in save.js, which is the format of a save.
-// Every change to the game adds a release on top, numbered one higher; see AGENTS.md. Check with: node version.mjs
+// Every change adds a release on top, numbered one higher, also one to documents, tests or tools; see AGENTS.md. Check with: node version.mjs
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 139, notes: [
+    ['better', 'Every change now gets its own version and note, also when the game itself stays the same.'],
+  ] },
   { v: 138, notes: [
     ['new', 'The main menu and the settings menu show which version you are playing.'],
     ['new', 'This changelog, opened from the main menu, lists what changed in each version.'],

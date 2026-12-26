@@ -27,7 +27,30 @@ try {
   put('game/a.js', '2'); fails('a change without a version', 'Add { v: 139, notes: [...] }');
   log(r(138, A, B)); fails('a line added to an old version', 'already in the last commit with other notes');
   log(r(138, A)); put('game/new.js', '1'); put('game/a.js', '1'); fails('a new file is a change too', 'still 138'); rmSync(join(dir, 'game/new.js'));
-  put('README.md', 'x'); passes('documents alone need no version'); commit('docs'); passes('also when committed');
+  put('game/a.js', '1');
+  for (const [name, f] of [['a document', 'README.md'], ['a test', 'tests/a.mjs'], ['a tool', 'tool.mjs']]) {
+    mkdirSync(join(dir, 'tests'), { recursive: true }); put(f, 'x'); fails(`${name} alone needs a version`, `${f} changed since the last commit, but the version is still 138`);
+    commit('forgot'); fails(`${name}: also when committed`, 'still 138'); git('reset', '-q', '--hard', 'HEAD^');
+    mkdirSync(join(dir, 'tests'), { recursive: true }); put(f, 'x'); log(r(139, B), r(138, A)); passes(`${name} with a version`); commit('good'); passes(`${name}: and once it is committed`);
+    git('rm', '-q', f); fails(`${name}: throwing it away is a change too`, 'still 139'); git('reset', '-q', '--hard', 'HEAD^');
+  }
+  // what stamp.mjs writes belongs to the change it was made for
+  const html = (hand, made) => put('game/index.html', `${hand}/*sizes*/${made}/*/sizes*/${hand}<!--files-->${made}<!--/files-->${hand}`);
+  html('a', '1'); log(r(139, B), r(138, A)); commit('139'); html('a', '2'); put('game/SHA256SUMS', '2'); passes('a stamp alone needs no version'); commit('stamp'); passes('also when committed');
+  html('b', '2'); fails('the page around it does', 'game/index.html changed'); git('reset', '-q', '--hard', 'HEAD^^');
+
+  // a branch against main counts every commit, also when the last one has a number
+  git('switch', '-qc', 'gap'); put('doc.md', '1'); commit('forgot'); put('doc.md', '2'); log(r(139, B), r(138, A)); commit('139'); passes('the last commit is fine by itself');
+  fails('a forgotten version earlier in the branch', 'There are 2 changes since main, but only 1 new release', 'main');
+  put('doc.md', '3'); log(r(140, C), r(139, B), r(138, A)); fails('the change that is not committed counts too', 'There are 3 changes since main, but only 2', 'main');
+  log(r(141, D), r(140, C), r(139, B), r(138, A)); passes('until every change has one', 'main'); commit('141'); passes('also when committed', 'main');
+  git('switch', '-q', 'main'); git('branch', '-qD', 'gap');
+
+  // two sides that only changed documents
+  git('switch', '-qc', 'left'); put('l.md', '1'); log(r(139, B), r(138, A)); commit('left'); git('switch', '-q', 'main'); git('switch', '-qc', 'right'); put('r.md', '1'); log(r(139, C), r(138, A)); commit('right');
+  merge('left'); log(r(139, B, C), r(138, A)); fails('a merge of two documents that keeps the number', 'already in');
+  log(r(140, C), r(139, B), r(138, A)); passes('a merge of two documents, renumbered'); passes('and against the other branch', 'left'); commit('merge'); passes('and once it is committed'); passes('and then against the other branch', 'left');
+  git('switch', '-q', 'main'); git('branch', '-qD', 'left', 'right');
   put('game/a.js', '2'); commit('forgot'); fails('a forgotten version in a commit', 'still 138'); git('reset', '-q', '--hard', 'HEAD^');
 
   put('game/a.js', '2');
