@@ -49,7 +49,8 @@ const tx=wide?s==='right'?X:X+p.w:clamp(n.cx,X+16,X+p.w-16),ty=wide?clamp(n.cy,Y
 // move the tree no further than it takes to see the project with its popup beside it
 function reveal(){const b=$('treebox'),w=b.clientWidth,h=b.clientHeight;if(!w||!M.open)return;M.side='';putPop();const p=popSize(),n=nodeBox(),wide=roomy();let dx=0,dy=0;
 if(wide){if(!fits(M.side,n,p,w,h)){M.side='right';dx=w-EDGE-p.w-GAPP-n.r;}else if(n.l<34)dx=34-n.l;else if(n.r>w-34)dx=w-34-n.r;if(n.t<EDGE+HEAD)dy=EDGE+HEAD-n.t;else if(n.b>h-EDGE)dy=h-EDGE-n.b;}
-else{dx=n.cx<60?60-n.cx:n.cx>w-60?w-60-n.cx:0;if(!fits(M.side,n,p,w,h)){const up=n.cy>h/2;M.side=up?'above':'below';dy=up?EDGE+p.h+GAPP-n.t:h-EDGE-p.h-GAPP-n.b;}else if(n.t<EDGE+HEAD)dy=EDGE+HEAD-n.t;else if(n.b>h-EDGE)dy=h-EDGE-n.b;}
+// below the project there is only room when it fits with the project clear of the names of the benches; above it always fits (maxHeight in putPop)
+else{const clear=Math.max(0,EDGE+HEAD-n.t),room=EDGE+HEAD+n.b-n.t+GAPP+p.h+EDGE<=h;dx=n.cx<60?60-n.cx:n.cx>w-60?w-60-n.cx:0;if(!fits(M.side,M.side==='below'?{...n,b:n.b+clear}:n,p,w,h)){const up=n.cy>h/2||!room;M.side=up?'above':'below';dy=up?EDGE+p.h+GAPP-n.t:h-EDGE-p.h-GAPP-n.b;}else if(n.t<EDGE+HEAD)dy=EDGE+HEAD-n.t;else if(n.b>h-EDGE)dy=h-EDGE-n.b;}
 M.x-=dx/M.z;M.y-=dy/M.z;place();}
 export const openTree=()=>{M.seen=-1e9;}; // the next draw starts afresh, however soon after the last one
 export function closePop(){if(M.bench){M.bench=false;benchShow();return true;}if(!M.open)return false;M.open=false;place();return true;}

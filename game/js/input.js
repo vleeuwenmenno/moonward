@@ -5,7 +5,7 @@ import { BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PNODE, SIZE, beds, fitN
 import { sfx } from './audio.js';
 import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, posOf, rebuild, regrid, relayout, rmAt, rmRect, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, lockWhy, rocketDown, tanks, stretch, rigPatch, topOf, turnBed, turns } from './world.js';
 import { save } from './save.js';
-import { isPlanter, spots } from './plots.js';
+import { isPlanter, spot, spots } from './plots.js';
 import { roomItem, roomOf } from './rooms.js';
 import { fitTurn, shapeBar, shapeGhost, turnRoom } from './rooms-ui.js';
 import { node, nodesIn } from './terrain.js';
@@ -13,6 +13,7 @@ import { CAT, P, addTask, pod, puff, rectOf, rigText } from './sim.js';
 import { padSeen, skyY } from './render.js';
 import { bagFits, flags, float, give, hideCtx, hud, no, panel, pinned, placeCtx, say } from './ui.js';
 import { devPlaced } from './dev.js';
+import { closeSeeds } from './seed-bar.js';
 
 
 export const inSky=(x,y)=>y<skyY(x)&&!(up('pad')&&padSeen()&&onRocket(x,y));
@@ -86,7 +87,7 @@ export function placeAt(k,x,y){const cam=[gm.camX,gm.camY];startPlace(k);if(!gm.
 // the pointer that brought the icon here now drags its ghost, until release
 export function holdGhost(e){const [x,y]=pos(e);gm.arrD.drag=true;gm.arrD.sx=(x-gm.camX)/gm.VW;gm.arrD.sy=(y-gm.camY)/gm.VH;$('ctx').style.display='none';if(e.pointerType==='touch')pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId);}catch(z){}}
 
-export function startMove(id){const r=item(id);if(!r)return;if(gm.arr&&id!=='new')endMove(false);gm.lay=null;if(id==='lock'&&(P.lock||inLock(P.x,P.y))){no('Step out of the airlock first');return;}if(id==='pad'&&padBusy()){no(padBusy());return;}gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','missions','sorter','digital','garage','trunk','dev'])if(p!=='dev'||!pinned())$(p).classList.remove('on');gm.arr=true;if(r.k==='orerig')rigPatch(r);gm.arrD={patch:r.a,at:mountOf(id)&&mountOf(id).at,id,x:r.x,y:r.y,w:r.w,h:r.h,ok:true,drag:false,ox:0,oy:0};if(isData(r)||linkOf(id))relinkData();cv.style.cursor='grab';
+export function startMove(id){const r=item(id);if(!r)return;if(gm.arr&&id!=='new')endMove(false);gm.lay=null;if(id==='lock'&&(P.lock||inLock(P.x,P.y))){no('Step out of the airlock first');return;}if(id==='pad'&&padBusy()){no(padBusy());return;}closeSeeds();gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','missions','sorter','digital','garage','trunk','dev'])if(p!=='dev'||!pinned())$(p).classList.remove('on');gm.arr=true;if(r.k==='orerig')rigPatch(r);gm.arrD={patch:r.a,at:mountOf(id)&&mountOf(id).at,id,x:r.x,y:r.y,w:r.w,h:r.h,ok:true,drag:false,ox:0,oy:0};if(isData(r)||linkOf(id))relinkData();cv.style.cursor='grab';
 $('ctx').innerHTML='<button class="nope" data-mv="0" aria-label="Cancel move">✕</button>'+(turns(id)||id==='new'&&isPiece(gm.NEW.k)?'<button data-mv="turn" aria-label="Turn it">↻</button>':'')+'<button class="yes" data-mv="1" aria-label="Confirm move">✓</button>';shapeBar();placeCtx(id);sfx('tap');hud();}
 
 export function endMove(keep){const d=gm.arrD,at=d&&d.dev&&{...item(d.id)};finishMove(keep);if(at&&gm.arrD!==d)devPlaced(d,keep,at);}
@@ -119,7 +120,7 @@ export function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.le
 // ---------- laying belts ----------
 export function beltOK(k){const r=tileRect(k);if(!inWorld(r)||wallAhead(k))return false;if(inRoom(r.x+4,r.y+4)&&(!gm.S.lockOff&&over(r,slab(gm.LK,-10,0,12))||Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],r))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at)))))return false;return![...(up('pad')?[PADZ]:[]),...(landerHere()?[HULL]:[]),...solids(r)].some(b=>over(r,b));}
 
-export function startLay(k='belt'){if(gm.arr)return;gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];gm.lay={k,dir:gm.lay?gm.lay.dir:0,del:false,drag:null,a:null,b:null};$('build').classList.remove('on');sfx('tap');hud();}
+export function startLay(k='belt'){if(gm.arr)return;closeSeeds();gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];gm.lay={k,dir:gm.lay?gm.lay.dir:0,del:false,drag:null,a:null,b:null};$('build').classList.remove('on');sfx('tap');hud();}
 
 // Laying works with a plan: a start (a) and an end (b), shown as a ghost line with at most one corner. Nothing is built until layRun().
 export function layCmd(c){if(c==='done'){putAway();return;}const l=gm.lay;if(!l)return;if(c==='ok'){layRun();return;}
@@ -198,6 +199,9 @@ hud();}
 
 export function act(x,y){if(!gm.S.landed)return;if(!gm.S.stepped){if(!gm.stepT){gm.stepT=.01;sfx('door');}return;}if(gm.wire){connect(x,y);return;}
 let t=pick(x,y);if(t&&t.k==='rig'){float(rigText(t.o),x,y-10,'#d9f7ff');t=null;return;}if(t){const r=rectOf(t);if(P.lock&&indoors(r.x+r.w/2,r.y+r.h/2)===P.lock.out){P.queue=[];P.cur=null;P.path=[];}addTask(t);}else{P.queue=[];P.cur=null;P.path=[];addTask({k:'go',x,y});gm.S.did.walk=1;}}
+
+// dragging on over a bed or planter. One that this drag already dealt with (addTask marks it, unless the queue is full) is not planted again after its harvest or clearing
+export function sweep(t){const q=spot(t.i),bare=q&&!q.p.c&&!q.p.x;if(!(bare&&gm.swept.has(t.i)))addTask(t);}
 
 export function dropPress(){if(gm.press){clearTimeout(gm.press.timer);gm.press=null;}}
 

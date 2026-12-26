@@ -1,13 +1,13 @@
 // js/save.js - Little Moon Farm: save data format, saving to the browser or host storage, save codes
 import { gm } from './state.js';
 import { $, LIM, clamp } from './core.js';
-import { CYCLE, DAY, airMax } from './data.js';
+import { CROPS, CYCLE, DAY, airMax } from './data.js';
 import {cleanRooms} from './rooms.js';
 import {cleanPos, inLock, inRoom, unstick, rocketDown} from './world.js';
 import { GRACE, P, pod } from './sim.js';
 import { camT, camTY } from './render.js';
 import { repairDigital } from './digital.js';
-import { cleanPlanters } from './plots.js';
+import { cleanCount, cleanPlanters } from './plots.js';
 import { cleanBuggy } from './buggy.js';
 import { cleanBench } from './bench.js';
 
@@ -28,7 +28,7 @@ if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,
 // the old ice drill did nothing and was only in the dev window; it becomes an ice mining rig
 if(s.up?.drill){s.bag.drill=(s.bag.drill||0)+1;delete s.up.drill;}
 for(const o of [s.bag,s.mat,s.hop,s.sh.mat,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...things.map(o=>o.items)])if(o?.drill!==undefined){if(o.drill>0)o.miner=(o.miner||0)+o.drill;delete o.drill;}
-s.buggy=cleanBuggy(s.buggy);s.rooms=cleanRooms(s.rooms);cleanPos(s.pos);cleanPlanters(things);noRover(s,things);cleanBench(s,d);
+s.buggy=cleanBuggy(s.buggy);s.rooms=cleanRooms(s.rooms);cleanPos(s.pos);cleanPlanters(things);s.plots.forEach(cleanCount);noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
 // what had to be repaired; not part of the save
 Object.defineProperty(s,'fixes',{value:repairDigital(s)});return s;}
 // the untouched text of a farm that had to be repaired is kept next to its slot, as a way back

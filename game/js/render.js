@@ -8,7 +8,7 @@ import { BELTS, podOff, wired, ALL, MCOL, PAL, PNODE, SPR, asObj, busyWith, cach
 import { BIKE, BTN, BX, BY, CABLE, CENT, COT, CRATE, DIRS, DX, DY, FURNACE, GRINDER, ITEMS, LAB, MELT, NIGHT, O2GEN, PAD0, PADZ, PLOT, PRESS, padX, padY, PRINT, RUG, SHELF, T, TANK, TERM, WRECK, ahead, anchor, baseC, darkC, earthC, gxOf, gyOf, hill, inRoom, indoors, item, nightC, nodeUnder, rigNode, rigPatch, onFloor, owned, slab, tileKey, tileRect, wallAhead, wallPoint, wallRect, landerHere, rocketDown, tanks, cableLen, mid, nodeAt, obj, plugs, reach, topOf } from './world.js';
 import { CAT, FLY, GRACE, P, beacons, burning, lift, leftOf, lowAir, nodeLeft, rectOf, riding, rocketBack, trouble, wilt } from './sim.js';
 import { CH, area, chunkAt, node, nodesIn, obsIn, stone } from './terrain.js';
-import { growSpots, isPlanter, paintPlanter, spots } from './plots.js';
+import { fruitStage, growSpots, grownUp, isPlanter, paintPlanter, spots } from './plots.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade, layPlan } from './input.js';
@@ -60,12 +60,24 @@ const {w:W0,h:H0}=r,side=H0>W0?1:0;R(r.x-1,r.y+H0-1,W0+2,3,'#5f3d35');R(r.x-1,r.
 drawCrop(r,p,GROW[side],i);}
 // a planter that is still a ghost has no crop yet
 function drawPlanter(o){paintPlanter(o,R);if(o.plot)drawCrop(o,o.plot,growSpots(o),o.id);}
+// upright stems in blue-green, 5 wide, unlike the round leaves of the other crops. 0 just cut: short stems with pale tops, 1 young shoots, 2 full leaves, 3 ripe: in blossom
+function drawHerbs(Q,v,b){const D='#2f6b5a',M='#3fae8c',L='#a8f0d4';
+if(v===0){for(const [x,h] of [[-2,2],[0,3],[2,2]]){Q(x,1-h,1,h,D);Q(x,-h,1,1,'#eef2b8');}Q(-1,0,1,1,M);Q(1,0,1,1,M);return;}
+const H=[0,3,5,6][v];for(const [x,h] of [[-2,H-1],[0,H+1],[2,H-1]]){Q(x,1-h,1,h,D);for(let i=1;i<h;i+=2)Q(x+(x<0||!x&&i%4===1?1:-1),1-i-1,1,1,M);Q(x,-h,1,2,v===1?L:M);}
+if(v>1){Q(-2,-2,5,2,M);Q(-1,-3,1,1,L);Q(2,-3,1,1,L);Q(-2,-1,1,1,L);}
+if(v===3)for(const [x,y] of [[-2,-6],[0,-8],[2,-6]]){Q(x,y+b,1,2,'#d8ccff');Q(x,y+2+b,1,1,'#8f7ad6');}}
 // the plants in a bed or planter, at these places; n sets them apart from their neighbours
-function drawCrop(r,p,at,n){const thin=r.w===8&&p.c!=='lettuce'?1:0; // keeps plants that lean right between the rims of a planter 8 wide
+function drawCrop(r,p,at,n){const thin=r.w===8&&p.c!=='lettuce'&&p.c!=='herbs'?1:0; // keeps plants that lean right between the rims of a planter 8 wide
 if(p.x){for(const [ox,oy] of at){const x=r.x+ox-thin,y=r.y+oy;R(x,y-3,1,4,'#6e5230');R(x+1,y-4,2,1,'#6e5230');R(x+3,y-3,1,2,'#8a6a3f');R(x-2,y,3,1,'#8a6a3f');R(x+1,y+1,3,1,'#5a4229');}return;}
 if(!p.c)return;const s=p.g>=1?3:p.g>.6?2:p.g>.25?1:0,t=Math.ceil((1-(p.h??1))*5)/5,b=p.g>=1&&!t?Math.round(Math.sin(gm.clock*3+n)*.6):0,Q=(x,y,w,h,c)=>R(x,y,w,h,wilt(c,t));
 for(const [ox,oy] of at){const x=0,y=0;g.save();g.translate(r.x+ox-thin,r.y+oy);if(t){g.transform(1,0,-.35*t,1,0,0);g.scale(1+.15*t,1-.4*t);}
-if(s===0){Q(x,y-2,1,3,'#69ad50');Q(x-1,y-2,1,1,'#9adb6c');Q(x+1,y-3,1,1,'#9adb6c');}
+if(p.c==='herbs'&&(s||grownUp(p)))drawHerbs(Q,grownUp(p)?fruitStage(p):s,b);
+// a grown up strawberry plant keeps its full leaves, and shows flowers and pale fruit before the red ones
+else if(grownUp(p)){const f=fruitStage(p);Q(x-3,y-4,7,5,'#3f8a45');Q(x-2,y-5,5,2,'#6ab957');Q(x-3,y-3,1,1,'#6ab957');Q(x+3,y-2,1,1,'#357a3d');
+if(f===1)for(const [u,v] of [[-2,-2],[2,-3]]){Q(x+u-1,y+v,3,1,'#ffffff');Q(x+u,y+v-1,1,3,'#ffffff');Q(x+u,y+v,1,1,'#ffd34d');}
+if(f===2){Q(x-3,y-1,2,2,'#d9e39a');Q(x+2,y-2,2,2,'#d9e39a');Q(x,y,1,1,'#f0c9a0');}
+if(f===3){Q(x-3,y-1+b,2,3,'#e24a52');Q(x+2,y-2+b,2,3,'#e24a52');Q(x,y+b,2,2,'#ff7d78');}}
+else if(s===0){Q(x,y-2,1,3,'#69ad50');Q(x-1,y-2,1,1,'#9adb6c');Q(x+1,y-3,1,1,'#9adb6c');}
 else if(p.c==='lettuce'){if(s===3)g.drawImage(sprWilt('lettuce',t),x-4,y-6+b);else{const w=s*2+1;Q(x-s,y-s-1,w,s+2,'#4f9a4a');Q(x-s+1,y-s-2,w-2,s+1,'#86cf62');}}
 else if(p.c==='potato'){const h=s*2+2;Q(x,y-h+1,1,h,'#3d7e40');Q(x-3,y-h+1,3,2,'#5ba350');Q(x+1,y-h,3,2,'#6fb95a');if(s>1)Q(x-2,y-h-1,3,2,'#6fb95a');if(s===3){Q(x-1,y-h-2+b,2,2,'#f3e3ff');Q(x-3,y,4,2,'#d9a968');Q(x+1,y+1,3,2,'#b98a50');}}
 else{Q(x-3,y-s-1,7,s+2,'#3f8a45');Q(x-2,y-s-2,5,2,'#6ab957');if(s===2)Q(x+1,y-1,1,1,'#ffffff');if(s===3){Q(x-3,y-1+b,2,3,'#e24a52');Q(x+2,y-2+b,2,3,'#e24a52');Q(x,y+b,2,2,'#ff7d78');}}

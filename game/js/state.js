@@ -116,6 +116,7 @@ export const gm = {
   dragI: null,
   sure: 0,
   drag: false,
+  swept: new Set(), // the beds and planters this drag has been over
   pinch: 0,
   zT: 1,
   zC: [0,0],
