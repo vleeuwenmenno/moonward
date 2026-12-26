@@ -138,6 +138,15 @@ const pressing = async (finger, who) => {
   ok('a real yes afterwards drops it, walks there and plants nothing', [now, (await plot(0)).c, await ev(`return S.cr`)], [['use p0'], null, 200]);
 };
 // ---- pressing on after the answer ----
+// goes on tapping: an answer and then presses at these moments (ms after it), each at most a few pixels off. Says whether every press came within 400 ms of the one before and the last one later than that after the answer
+const BURST = [185, 373, 557], LONG = [...BURST, 745, 930];
+const tapping = async (p, finger, times) => {
+  await ev(`window.__down=[];window.__log??=(document.addEventListener('pointerdown',e=>window.__down.push(e.timeStamp),true),1)`);
+  const t0 = performance.now(); await one(p, finger);
+  for (const [i, ms] of times.entries()) { await sleep(Math.max(0, ms - (performance.now() - t0))); await one({ x: p.x + [6, -5, 0][i % 3], y: p.y + [-4, 5, 0][i % 3] }, finger, i + 2); }
+  return ev(`const d=window.__down;return [d.length,d.every((t,i)=>!i||t-d[i-1]<400),d.at(-1)-d[0]>420]`);
+};
+const TAPPED = times => [times.length + 1, true, true];
 // the menu goes away with the answer, so an extra press reaches the ground. p1 and p2 are empty beds, one under each button of the question about p0. low: the menu stands above the plant, because on a phone on its side it would lie over the bar with the seeds
 const behind = async (finger, who, low) => {
   const hit = finger ? tap : click, FAR = `Object.assign(M.P,{x:${X0 + 14},y:${Y0 + 14}});`;
@@ -166,6 +175,28 @@ const behind = async (finger, who, low) => {
   { const { p } = await asking(false, 'cropNo', FAR); await ev(`M.addTask({k:'go',x:${X0 + 14},y:${Y0 + 150}})`);
     const seen = await twice(p, 110, finger), planned = await jobs(); await done();
     ok(`${who}: after Cancel a walk that was going on goes on`, [seen, planned.length, planned[0]?.split(' ')[0], await ev(`return M.P.y>${Y0 + 130}`), await beds()], [['cropNo', '', true], 1, 'go', true, [['strawberry', null, null], 200, 0]]); }
+  // tapping on for longer than the wait: nothing, until the point has been left alone for a moment
+  for (const ripe of [false, true]) for (const [cmd, bed] of [[ripe ? 'cropRipe' : 'cropYes', 1], ['cropNo', 2]]) for (const times of ripe ? [BURST] : [BURST, LONG]) {
+    const { p, under } = await asking(ripe, cmd, 'gm.panned=true;'), left = cmd === 'cropNo' ? 'strawberry' : null;
+    const seen = await tapping(p, finger, times); await sleep(30); const planned = await jobs(), state = await idle(); await done();
+    ok(`${who}, ${ripe ? 'ripe' : 'growing'}: tapping on until ${times.at(-1)} ms after ${cmd} does nothing to the empty bed behind it`, [under, seen, planned, state, await beds()], [[bed, null], TAPPED(times), [], IDLE, [[left, null, null], 200, 0]]);
+    await sleep(PAUSE); await one(p, finger); await sleep(40); await done();
+    ok('a later press there plants as always', await beds(), [[left, bed === 1 ? 'strawberry' : null, bed === 2 ? 'strawberry' : null], 188, 1]);
+  }
+  // meanwhile the rest of the ground works: the other bed, moving the view, and two fingers
+  const locked = () => ev(`return window.__down.at(-1)`), soonAfter = async t => (await locked()) - t < 400;
+  { const { p } = await asking(false, 'cropNo'), seen = await tapping(p, finger, BURST), t = await locked(), q = await spot(X0 + 76, Y0 + (low ? 24 : 88));
+    await one(q, finger); const soon = await soonAfter(t); await sleep(40); await done();
+    ok(`${who}: right after tapping on, the bed beside it can be planted`, [seen, Math.hypot(q.x - p.x, q.y - p.y) > 24, soon, await beds()], [TAPPED(BURST), true, true, [['strawberry', 'strawberry', null], 188, 1]]); }
+  { const { p } = await asking(false, 'cropNo'), cam = () => ev('return [gm.camX,gm.camY]'), was = await cam(), seen = await tapping(p, finger, BURST), t = await locked(), q = finger && !low ? await spot(X0 + 84, Y0 + 14) : await spot(X0 + 30, Y0 + 90);
+    if (finger) await touch('touchStart', q); else await mouse('mousePressed', q); const soon = await soonAfter(t);
+    for (const d of [15, 30, 45]) { const m = { x: q.x + d, y: q.y }; if (finger) await touch('touchMove', m); else await mouse('mouseMoved', m); await sleep(20); }
+    const now = await cam(); await sleep(150); if (finger) await touch('touchEnd'); else await mouse('mouseReleased', { x: q.x + 45, y: q.y });
+    ok(`${who}: and the view can be dragged from elsewhere`, [seen, soon, now[0] < was[0] - 5, await beds()], [TAPPED(BURST), true, true, [['strawberry', null, null], 200, 0]]); }
+  if (finger) { const { p } = await asking(false, 'cropNo'), was = await ev('return gm.zT'), seen = await tapping(p, finger, BURST), t = await locked(), two = (type, d) => cdp('Input.dispatchTouchEvent', { type, touchPoints: [{ x: p.x, y: p.y, id: 1 }, { x: p.x + d, y: p.y, id: 2 }] });
+    await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y, id: 1 }] }); const soon = await soonAfter(t); await two('touchStart', 60); for (const d of [68, 76, 84]) { await two('touchMove', d); await sleep(20); }
+    const now = await ev('return gm.zT'); await touch('touchEnd'); await sleep(40);
+    ok(`${who}: and two fingers zoom, also from the same point`, [seen, soon, now > was * 1.1, await idle(), await beds()], [TAPPED(BURST), true, true, IDLE, [['strawberry', null, null], 200, 0]]); await zoom(1.6); }
   // two fingers right after the answer still zoom, although the ground ignores the first of them
   if (finger) { const { p } = await asking(false, 'cropNo'), two = (type, d) => cdp('Input.dispatchTouchEvent', { type, touchPoints: [{ x: 200 - d, y: 200, id: 1 }, { x: 200 + d, y: 200, id: 2 }] }), was = await ev('return gm.zT');
     await one(p, finger); await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 170, y: 200, id: 1 }] }); const soon = await ev('return U.justAnswered(performance.now())'); await two('touchStart', 30);
@@ -211,7 +242,15 @@ const overSeeds = async (finger, who) => {
     await sleep(PAUSE); await one(p, finger); await sleep(60);
     ok('and a later press there works', await seeds(), row ? [target.match(/"(.*)"/)[1], false] : ['strawberry', true]); await ev(`document.querySelector('#tray').classList.contains('on')&&document.querySelector('[data-seeds]').click()`);
   }
+  for (const target of row ? ['[data-seed="lettuce"]'] : ['[data-seeds]']) for (const [cmd, ripe, times] of [['cropYes', false, BURST], ['cropRipe', true, LONG], ['cropNo', false, BURST]].slice(0, row ? 3 : 2)) {
+    const { p, under } = await asking(cmd, target, ripe), seen = await tapping(p, finger, times); await sleep(60);
+    ok(`${who}: tapping on until ${times.at(-1)} ms after ${cmd} leaves ${target} behind the question alone`, [under, seen, await seeds(), await ev(`return S.cr`)], [true, TAPPED(times), ['strawberry', false], 200]);
+    await sleep(PAUSE); await one(p, finger); await sleep(60);
+    ok('and a later press there works', await seeds(), row ? ['lettuce', false] : ['strawberry', true]); await ev(`document.querySelector('#tray').classList.contains('on')&&document.querySelector('[data-seeds]').click()`);
+  }
   if (!row) return;
+  { const { p } = await asking('cropNo', '[data-seed="lettuce"]'), seen = await tapping(p, finger, BURST), t = await ev(`return window.__down.at(-1)`), q = middle(await box('#bar [data-seed="potato"]')); await one(q, finger); const soon = await ev(`return window.__down.at(-1)-${t}<400`); await sleep(60); const other = (await seeds())[0]; await key('1');
+    ok(`${who}: right after tapping on, another seed and the number keys work`, [seen, Math.hypot(q.x - p.x, q.y - p.y) > 24, soon, other, (await seeds())[0]], [TAPPED(BURST), true, true, 'potato', 'lettuce']); }
   // held until the wait is over: the moment of pressing counts, not that of letting go
   { const { p, under } = await asking('cropNo', '[data-seed="lettuce"]'); await one(p, finger); await sleep(60);
     if (finger) await touch('touchStart', p); else await mouse('mousePressed', p); await sleep(PAUSE); if (finger) await touch('touchEnd'); else await mouse('mouseReleased', p); await sleep(60);
