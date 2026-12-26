@@ -161,6 +161,23 @@ try {
   ok('separate leftovers are not added up', await ev(`${DRY}S.tankw={wtank:.5,g50:.5};return [one(),S.tankw]`), [false, { wtank: .5, g50: .5 }]);
   ok('but tanks joined by a pipe are, and stay level', await ev(`${DRY}S.pipes=[['wtank','g50']];S.tankw={wtank:.5,g50:.5};W.relayout();return [one(),S.tankw]`), [true, { wtank: .125, g50: .125 }]);
 
+  // ---- the amount on the screen ----
+  await garden();
+  ok('the amount never shows more than there is, and agrees with what a refill needs', await ev(`const H=await import('/js/water.js');return [0,.004,.74,.7499,.75-1e-9,.75,.99,1,1.5,2.999,3-1e-9,8.25,11.999,12].map(w=>{S.tankw={wtank:w};const t=H.waterText(['wtank']);return [t,parseFloat(t)>=.75===H.hasWater(['wtank'],.75)];})`),
+    ['0', '0', '0.74', '0.74', '0.75', '0.75', '0.99', '1', '1.5', '2.99', '3', '8.25', '11.99', '12'].map(t => [t + '/12', true]));
+  ok('four refills count down in steps of 0.75', await ev(`${DRY}S.tankw={wtank:3};const l=[];for(let i=0;i<5;i++){one();l.push(H.waterText(['wtank']));}return l`), ['2.25/12', '1.5/12', '0.75/12', '0/12', '0/12']);
+  ok('joined tanks show their sum, separate ones each their own', await ev(`${tanks}const H=await import('/js/water.js');S.pipes=[['wtank','g50']];S.tankw={wtank:.375,g50:.375};W.relayout();const a=H.waterText(H.supplyOf('g50'));S.pipes=[];S.tankw={wtank:.5,g50:.25};W.relayout();return [a,H.supplies().map(H.waterText)]`), ['0.75/24', ['0.5/12', '0.25/12']]);
+  for (const [w, h] of [[390, 844], [320, 568], [844, 390]]) {
+    const finger = w < 1000; await screen(w, h, finger); await zoom(finger ? 1.6 : 2);
+    await garden({}, `gm.touchy=${finger};S.up.tank=2;for(let i=0;i<2;i++)S.objs.push({id:60+i,k:'wtank',big:0,x:${X0 + 12},y:${Y0 + 34}+i*16,w:14,h:16,e:0,dust:0});W.relayout();S.tankw={wtank:.99,g60:.99,g61:.99}`); await sleep(80);
+    ok(`${w} by ${h}: the amount fits its gauge`, await ev(`U.hud();const b=document.querySelector('[data-gz="water"]'),t=b.querySelector('b'),r=t.getBoundingClientRect(),q=b.getBoundingClientRect();const g=document.createRange();g.selectNodeContents(t);const x=g.getBoundingClientRect();return [t.textContent,x.left>=q.left+1&&x.right<=q.right-1,g.getClientRects().length]`), ['2.97', true, 1]);
+    await (finger ? tap : click)('[data-gz="water"]'); await shot(`water-${w}`);
+    ok('and pressing it shows the rest', await ev(`U.hud();const e=[...document.querySelectorAll('b')].find(e=>/^Water 2.97\\/144$/.test(e.textContent)&&e.getClientRects().length),r=e?.getBoundingClientRect();return !!e&&r.left>=0&&r.right<=innerWidth&&e.parentElement.textContent.includes('0.99/48 + 0.99/48 + 0.99/48')`));
+    await ev(`gm.gz=null;U.hud()`);
+  }
+  await screen(1440, 900, false); await zoom(2);
+  ok('desktop: the amount is in the line at the top', await ev(`gm.touchy=false;U.hud();const e=[...document.querySelectorAll('#hud .stat')].find(e=>e.title.startsWith('Water')),r=e.getBoundingClientRect();return [e.textContent,r.right<=innerWidth]`), ['Base2.97/144', true]);
+
   // ---- switches and power ----
   await garden();
   ok('switches: off waters nothing, sun only just by day', await ev(`${DRY}S.tankw={wtank:9};return [one({p:{d:0}}),one({p:{d:2},t:540}),S.tankw.wtank,one({p:{d:2}}),S.tankw.wtank]`), [false, false, 9, true, 8.25]);

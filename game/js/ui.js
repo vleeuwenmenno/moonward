@@ -324,7 +324,7 @@ export const suitShown=()=>P.suit===4||gm.oxy<airMax()-1||!indoors(P.x,P.y),base
 
 export function gauges(){const cr=Math.max(0,Math.floor(gm.S.cr-gm.owed)),n=hereNet(),pw=n?0:powerState()[1],fl=gm.S.power/powerCap(),t=gm.S.t%CYCLE,day=t<DAY,left=day?DAY-t:CYCLE-t,back=rocketBack();
 let h=gauge('coin',ic('coin'),`${cr} coins`,0,'',cr>9999?Math.floor(cr/1000)+'k':String(cr),'num');
-if(atBase()&&tanks().length){const low=waterIn(tanks())<3;h+=gauge('water',ic('water'),'Water',fillOf(tanks()),'#8fdcf2',low?waterText(tanks()):'',low?'warn':'');}
+if(atBase()&&tanks().length){const low=waterIn(tanks())<3;h+=gauge('water',ic('water'),'Water',fillOf(tanks()),'#8fdcf2',low?waterText(tanks()).split('/')[0]:'',low?'warn':'');} // the gauge is too narrow for the size of the tanks as well; its card says both
 if(n){const f=netInfo(n);h+=gauge('power',ic('power'),'Power',f.cap?f.e/f.cap:0,'#8bd66f','','');}else h+=gauge('power',ic('power'),'Power',fl,fl<.25?'#ffb347':'#8bd66f',pw?Math.floor(gm.S.power)+'kWh':'',pw?'warn':'');
 if(suitShown()){const low=lowAir()&&!P.in;h+=gauge('air',ic('o2'),'Suit air',gm.oxy/airMax(),'#8fdcf2',low?mmss(gm.oxy):'',low?'warn':'');if(baseGasp())h+=gauge('base',ic('air'),'Base air',0,'',gm.S.bar.toFixed(1),'warn');}
 else h+=gauge('base',ic('air'),'Base air',gm.S.bar/1.2,'#8bd66f',gm.S.bar<.5?gm.S.bar.toFixed(1):'',gm.S.bar<.5?'warn':'');
