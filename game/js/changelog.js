@@ -4,6 +4,16 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 176, notes: [
+    ['new', 'With a Water saver, drip irrigation gives both plants on a growing shelf 1.5 water together instead of 2.'],
+    ['new', 'The Water saver has its own picture.'],
+  ] },
+  { v: 175, notes: [
+    ['better', 'Added checks that the Shared grow light and the Water saver work well together; the game is the same.'],
+  ] },
+  { v: 174, notes: [
+    ['new', 'Water saver: an optional Tier 2 project and part that lets drip irrigation use a quarter less water.'],
+  ] },
   { v: 173, notes: [
     ['better', 'The project Growing shelf now comes after the Shared grow light.'],
     ['new', 'A shared grow light works on both plants of a growing shelf, and its menu counts them both.'],

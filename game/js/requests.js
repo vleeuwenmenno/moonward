@@ -4,7 +4,7 @@
 // A free printer gets its share as an ordinary order (want in mach-link.js) with the number of the request in it, and so does
 // the print itself (job.ask). keep is the number of the target it is for, when it was made by keep.js. A request is over when none of these are left. What it makes always goes to the storage.
 import { gm } from './state.js';
-import { BOX, ITEMN, RECIPES, STK, canStore, known, up, usedCells } from './data.js';
+import { BOX, ITEMN, RECIPES, STK, canStore, fitsNow, known, usedCells } from './data.js';
 import { obj } from './world.js';
 import { printRecipe } from './machines.js';
 import { netOf, online } from './datanet.js';
@@ -18,7 +18,7 @@ export const MOST = 12; // requests at the same time
 export const madeOf = id => id === 'beds' ? 'bed' : id, batch = id => STK[id] || 1;
 const jobs = () => [gm.S.job, ...gm.S.objs.map(o => o.job)];
 // what a terminal can ask for
-export const askable = () => RECIPES.map(r => r[0]).filter(id => known(id) && (id !== 'hop2' || up('cargo')) && canStore(madeOf(id)) && printRecipe(id));
+export const askable = () => RECIPES.map(r => r[0]).filter(id => known(id) && fitsNow(id) && canStore(madeOf(id)) && printRecipe(id));
 export const asksOn = c => gm.S.asks.filter(a => netOf(obj(a.at) || {}) === c);
 // printers on this network, with the state of each
 const printers = c => gm.S.mlinks.filter(o => netOf(o) === c).map(o => ({ o, m: side(o) })).filter(p => p.m?.s);

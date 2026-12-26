@@ -1,5 +1,5 @@
 // js/sim.js - Little Moon Farm: the simulation: astronaut, cat, farming, machines, power, rockets, belts
-import { addWater, hasRoom, hasWater, settleWater, supplyAt, supplyOf, waterIn, waterText } from './water.js';
+import { addWater, hasRoom, hasWater, refill, settleWater, supplyAt, supplyOf, waterIn, waterText } from './water.js';
 import { gm } from './state.js';
 import { $, clamp, cv, over, rectDist, rnd } from './core.js';
 import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, o2Can, o2Rate, o2avg, station, setStation, powerCap, recipeName, rtgNow, seedCost, spr, sunOn, up, worn } from './data.js';
@@ -152,7 +152,7 @@ if(on){for(const p of pending)startPrint(p[0],p[1],1,!orders.includes(p));machin
 if(st>0)runMachine('furnace',gm.S.sh,st);
 if(melting&&on){gm.S.melt+=wt/4;if(gm.S.melt>=1){gm.S.melt=0;gm.S.ice--;addWater(supplyOf('melt'),2);}}
 beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.id)?wt:st)/dt);
-for(const q of grow){const {p,t}=q;if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on){const n=manyOf(t),s=supplyAt(q,n);if(s){addWater(s,-n);p.m=1;}}if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=Math.min(1,p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(q)?1.5:1)/growTime(p)/slowOf(t,p.c));p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/slowOf(t,p.c));}}}
+for(const q of grow){const {p,t}=q;if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on)refill(q);if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=Math.min(1,p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(q)?1.5:1)/growTime(p)/slowOf(t,p.c));p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/slowOf(t,p.c));}}}
 if(!gm.away)for(const q of grow)tend(q,dt);
 regrow(dt);if(gm.away)meteorsAway(dt);
 if(gm.S.res&&on){gm.S.res.t-=wt*labRate(gm.S.res.id);if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id])gm.S.up[id]=1;if(gm.started){float('Discovered: '+recipeName(id),LAB.x+LAB.w/2,LAB.y-10,'#ffe08a');}}}

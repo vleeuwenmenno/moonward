@@ -1,7 +1,7 @@
 // js/input.js - Little Moon Farm: picking, dragging, placing and laying belts
 import { gm } from './state.js';
 import { $, cv, hit, over, rectDist } from './core.js';
-import { BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PNODE, SIZE, beds, fitN, isRoom, up } from './data.js';
+import { AFTER, BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PNODE, SIZE, beds, fitN, fitsNow, isRoom, up } from './data.js';
 import { sfx } from './audio.js';
 import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, posOf, rebuild, regrid, relayout, rmAt, rmRect, setBench, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, lockWhy, rocketDown, tanks, stretch, rigPatch, topOf, turnBed, turns } from './world.js';
 import { save } from './save.js';
@@ -67,7 +67,7 @@ const [w,h]=SIZE[k];for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]])for(const [u,
 export function startPlace(k){if(!gm.S.bag[k]||gm.arr)return;if(WALLK[k]){placeWall(k);return;}if(k==='door'){placeDoor();return;}
 if(k==='pad'&&up(k)){no('One is already set up');return;}
 if(k==='aicomp'){if(up(k)){no('One is already set up');return;}if(!owned('lab')){no('Place a research station first');return;}panel(null);addTask({k:'lab'});return;} // you choose its slot at the bench
-if(INST.includes(k)&&noGhost(k)){if(up(k)){no('One is already set up');return;}if(k==='hop2'&&!up('cargo')){no('Install the cargo airlock first');return;}gm.S.bag[k]--;gm.S.up[k]=1;relayout();sfx('buy');float(ITEMN[k]+' installed',P.x,P.y-26,'#c9f29b');save();hud();return;}
+if(INST.includes(k)&&noGhost(k)){if(up(k)){no('One is already set up');return;}if(!fitsNow(k)){no(`Install ${AFTER[k][1]} first`);return;}gm.S.bag[k]--;gm.S.up[k]=1;relayout();sfx('buy');float(ITEMN[k]+' installed',P.x,P.y-26,'#c9f29b');save();hud();return;}
 if(noGhost(k)){if(up(k)){no('One is already set up');return;}gm.S.bag[k]--;gm.S.up[k]=1;const e=k==='cat'?CAT:null;if(e){e.x=P.x;e.y=P.y;e.path=[];}relayout();sfx('buy');float(ITEMN[k]+' set up',P.x,P.y-26,'#c9f29b');save();hud();return;}
 let more=k==='wtank'&&owned(k);if(FURNI[k]&&!more){placeFurn(k);return;}
 if(isPiece(k)){gm.NEW=newPiece(k);startMove('new');gm.arrD.ok=valid('new');look2(gm.NEW,'new');return;}
