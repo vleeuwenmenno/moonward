@@ -13,7 +13,14 @@ export const SOIL = {
 export const PLANTERS = ['slim', 'pot'], isPlanter = o => !!o && PLANTERS.includes(o.k);
 export const newPlot = () => ({ c: null, g: 0, m: 0 });
 // takes the plant out, also a withered one. The switches for lamp and drip irrigation stay
-export const emptyPlot = p => Object.assign(p, { c: null, g: 0, m: 0, h: 1, w: 0, dry: 0, dark: 0, x: null });
+export const emptyPlot = p => { delete p.n; return Object.assign(p, { c: null, g: 0, m: 0, h: 1, w: 0, dry: 0, dark: 0, x: null }); };
+// p.n counts the harvests of a plant that stays (again in CROPS); missing means it still grows its first crop.
+// After the first harvest it is grown up: it rests without water or light instead of withering, and only a lack of air can kill it
+export const grownUp = p => !!p.c && p.n > 0 && !!CROPS[p.c].again;
+export const growTime = p => grownUp(p) ? CROPS[p.c].again : CROPS[p.c].time;
+// what a grown up plant shows: 0 leaves, 1 flowers, 2 unripe fruit, 3 ripe fruit
+export const fruitStage = p => p.g >= 1 ? 3 : p.g > .65 ? 2 : p.g > .3 ? 1 : 0;
+export const cropTime = k => `${CROPS[k].time} s${CROPS[k].again ? `, then every ${CROPS[k].again} s` : ''}`;
 
 // one growing place: i is the number of a bed or the id of a planter ('g12'), r its ground, p its crop, t its soil. Null when it is not there (any more)
 export function spot(i) {
@@ -35,6 +42,8 @@ export const cropWhy = (t, k) => t.shallow && CROPS[k].deep ? `${CROPS[k].n} nee
 // '3 beds are', '1 planter is'
 export const count = l => { const n = l.length, w = l.every(s => s.t === SOIL.bed) ? 'bed' : l.some(s => s.t === SOIL.bed) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${l[0].t === SOIL.bed ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
 
+// a count of harvests only belongs to a plant that stays
+export const cleanCount = p => { if (p && p.n !== undefined && !(Object.hasOwn(CROPS, p.c) && CROPS[p.c].again && Number.isSafeInteger(p.n) && p.n > 0)) delete p.n; };
 // what a save says about planters: a damaged crop is taken out, the planter stays
 export function cleanPlanters(things) {
   const num = (v, d, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, crop = k => typeof k === 'string' && Object.hasOwn(CROPS, k) ? k : null;
@@ -42,6 +51,7 @@ export function cleanPlanters(things) {
     const [w, h] = SIZE[o.k], turned = o.h > o.w && w !== h, p = o.plot && typeof o.plot === 'object' ? o.plot : o.plot = newPlot();
     o.w = turned ? h : w; o.h = turned ? w : h;
     p.c = crop(p.c); p.g = p.c ? num(p.g, 0, 0, 1) : 0; p.m = num(p.m, 0, 0, 1);
+    cleanCount(p);
     if (p.h !== undefined) p.h = num(p.h, 1, 0, 1);
     if (p.x !== undefined) p.x = p.c ? null : crop(p.x);
     for (const f of ['dry', 'dark']) if (p[f] !== undefined) p[f] = num(p[f], 0, 0, 1e6);

@@ -65,7 +65,7 @@ const plant = (id, k, x, y, turned, crop = {}) => `S.objs.push({id:${id},k:'${k}
 const ROOMS = [[6, 4], [7, 4]], WALL = [6, 4, 'W'];
 const PLACES = [[0, 'p0', 'bed'], ['g3', 'g3', 'slim planter'], ['g4', 'g4', 'pot']];
 // a bed, a slim planter and a pot in the east room, a full water tank in the west one, and the astronaut beside the plants
-const garden = (crop = {}, more = '') => farm(ROOMS, WALL, `delete S.off.p0;S.pos.p0=[${X0 + 64},${Y0 + 12}];delete S.off.wtank;S.pos.wtank=[${X0 + 12},${Y0 + 14}];W.applyPos();S.tankw={wtank:12};Object.assign(S.plots[0],${JSON.stringify(crop)});${plant(3, 'slim', X0 + 60, Y0 + 40, 0, crop)}${plant(4, 'pot', X0 + 92, Y0 + 36, 0, crop)}Object.assign(M.P,{x:${X0 + 84},y:${Y0 + 34}});S.up.potato=S.up.strawberry=1;document.querySelectorAll('.float').forEach(e=>e.remove());${more}`);
+const garden = (crop = {}, more = '') => farm(ROOMS, WALL, `delete S.off.p0;S.pos.p0=[${X0 + 64},${Y0 + 12}];delete S.off.wtank;S.pos.wtank=[${X0 + 12},${Y0 + 14}];W.applyPos();S.tankw={wtank:12};Object.assign(S.plots[0],${JSON.stringify(crop)});${plant(3, 'slim', X0 + 60, Y0 + 40, 0, crop)}${plant(4, 'pot', X0 + 92, Y0 + 36, 0, crop)}Object.assign(M.P,{x:${X0 + 84},y:${Y0 + 34}});S.up.potato=S.up.strawberry=1;Object.assign(S.st,{plant:0,water:0,harvest:0});document.querySelectorAll('.float').forEach(e=>e.remove());${more}`);
 const plot = i => ev(`const p=(await import('/js/plots.js')).spot(${JSON.stringify(i)}).p;return {...p}`);
 // what must not change; the garden itself goes on while the test looks
 const calm = ({ c, g, l, d }) => [c, Math.round(g * 10), l, d];
@@ -128,9 +128,79 @@ try {
   ok('and fruit that ripens during the walk is kept', [(await plot(0)).c, (await floats()).includes('It is ripe now. Harvest it, or clear it again')], ['potato', true]);
   ok('a cleared bed and planter can be picked up', await ev(`S.bag={};U.use('p0','cropRipe');U.use('g3','cropYes');U.use('g3','take');return [U.deconWhy('p0'),S.bag.slim]`), ['', 1]);
 
+  // ---- plants that bear again ----
+  // lets the garden run in quarters of a second with everything a plant needs; t is the time of day
+  const RUN = `const Q=await import('/js/plots.js'),go=(sec,o={})=>{for(let n=0;n<sec*4;n++){S.t=o.t??60;S.power=S.core=o.power??20;gm.cut=o.power===0;S.air=S.bar=S.setbar=o.air??1;gm.genOn=false;if(o.water!==0)for(const s of Q.spots())if(s.p.m<=0)s.p.m=1;M.sim(.25);}gm.cut=false;},ripe=(p,o)=>{let n=0;for(;p.g<1&&n<9000;n+=.25)go(.25,o);return Math.round(n);};`;
+  ok('only the strawberry bears again: 280 s first, then 360 s', await ev(`return Object.fromEntries(D.KEYS.map(k=>[k,[D.CROPS[k].time,D.CROPS[k].again||0]]))`), { lettuce: [45, 0], potato: [120, 0], strawberry: [280, 360] });
+  for (const [i, id, name, slow] of [[0, 'p0', 'bed', 1], ['g3', 'g3', 'slim planter', 1.5], ['g4', 'g4', 'pot', 2]]) {
+    await garden({}, `S.seed='strawberry'`); await press(id);
+    ok(`${name}: the first fruit and every next one keep their time`, await ev(`${RUN}const p=Q.spot(${JSON.stringify(i)}).p,r=[];for(let n=0;n<4;n++){r.push(ripe(p));M.reap(${JSON.stringify(i)});}return [r.map(v=>Math.round(v/${slow})),p.n,p.c]`), [[280, 360, 360, 360], 4, 'strawberry']);
+    ok('the seed was paid once', await ev(`return [S.cr,S.st.plant,S.st.harvest]`), [188, 1, 4]);
+  }
+  for (const finger of [false, true]) {
+    await garden({ c: 'strawberry', g: 1, m: .5, l: 2, d: 0 }, `S.seed='strawberry'`); if (finger) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
+    for (const [i, id, name] of PLACES) {
+      await ev(`S.bag={}`); const r = [];
+      for (let n = 0; n < 3; n++) { await change(i, { g: 1, m: .75 }); await press(id, finger); const p = await plot(i); r.push([p.c, p.n, p.g < .01, p.m > .7, p.l, p.d, await ev(`return S.bag.strawberry`)]); }
+      ok(`${finger ? 'finger' : 'mouse'}, ${name}: three presses pick one each, and plant, water and switches stay`, r, [1, 2, 3].map(n => ['strawberry', n, true, true, 2, 0, n]));
+    }
+    ok('nothing was paid', await ev(`return S.cr`), 200); await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+  }
+  await garden({}, `S.seed='potato'`);
+  ok('lettuce and potatoes are still gone after one harvest', await ev(`${RUN}return ['lettuce','potato'].map(k=>{M.plantAt(0,k);const p=S.plots[0],t=ripe(p);return [t,M.reap(0),p.c,p.g,p.m,'n' in p];})`), [[45, 'lettuce', null, 0, 0, false], [120, 'potato', null, 0, 0, false]]);
+
+  await garden({ c: 'strawberry', g: 1, m: .5, n: 2 }, `S.bag={iron:32}`); await press('p0');
+  ok('a full backpack leaves the fruit on the plant', [await ev(`return [S.plots[0].c,S.plots[0].g,S.plots[0].n,S.bag,S.st.harvest]`), (await floats()).some(t => t.startsWith('Backpack full'))], [['strawberry', 1, 2, { iron: 32 }, 0], true]);
+  await garden({ c: 'strawberry', g: .5, m: .1, n: 2 }, `S.bag={iron:32}`);
+  ok('also when it ripens while the watering can is out', await ev(`M.finish({k:'plot',i:0});S.plots[0].g=1;M.finish({k:'plot',i:0});return [S.plots[0].g,S.plots[0].n,S.bag.strawberry||0]`), [1, 2, 0]);
+
+  // ---- rest instead of withering ----
+  for (const [i, , name] of PLACES) ok(`${name}: once picked it rests without water, and without light, and then goes on`, await ev(`${RUN}const p=Q.spot(${JSON.stringify(i)}).p,r=[];for(const o of [{water:0},{t:540,power:0}]){for(const s of Q.spots())Object.assign(s.p,{c:null,x:null});Object.assign(p,{c:'strawberry',n:1,g:.4,m:o.water===0?0:1,h:1,dry:0,dark:0,w:0});go(900,o);r.push([p.c,Math.round(p.g*100),p.h,p.w]);p.m=1;go(20);r.push(p.g>.4);}return r`), [['strawberry', 40, 1, 0], true, ['strawberry', 40, 1, 0], true]);
+  ok('one that was never picked still withers without water', await ev(`${RUN}const p=S.plots[0];Object.assign(p,{c:'strawberry',g:.4,m:0,h:1,dry:0});delete p.n;go(260,{water:0});return [p.c,p.x]`), [null, 'strawberry']);
+  ok('without air it is lost too, and the count goes with it', await ev(`${RUN}const p=S.plots[0];Object.assign(p,{c:'strawberry',n:3,g:1,m:1,h:1,x:null});go(200,{air:.2});return [p.c,p.x,'n' in p,p.g]`), [null, 'strawberry', false, 0]);
+  await press('p0'); await ev(`S.seed='strawberry'`); await press('p0'); ok('a new plant starts with its first crop', await ev(`const p=S.plots[0];return [p.c,'n' in p,(await import('/js/plots.js')).growTime(p)]`), ['strawberry', false, 280]);
+  await garden({ c: 'strawberry', g: .5, m: .5, n: 3 }); await menu('p0'); await click('#ctx [data-cmd="cropAsk"]'); await click('#ctx [data-cmd="cropYes"]'); await done();
+  ok('so does one planted after Clear', await ev(`const a='n' in S.plots[0];M.plantAt(0,'strawberry');return [a,S.plots[0].n??0]`), [false, 0]);
+
+  // ---- lamp, greenhouse, drip irrigation, power ----
+  await garden();
+  ok('lamp, greenhouse and drip irrigation work as for any crop', await ev(`${RUN}const p=S.plots[0],one=(o,room)=>{Object.assign(p,{c:'strawberry',n:1,g:0,m:1,h:1,l:1});S.rooms[1][2]=room||'room';if(!room)S.rooms[1].length=2;W.relayout();go(10,o);return Math.round(p.g*3600);},r=[one({}),one({},'green'),one({t:540})];p.l=0;const g=p.g;go(10,{t:540});r.push(p.g===g);one({});S.up.drip=1;S.tankw={wtank:5};Object.assign(p,{g:.2,m:0,d:1});for(const s of Q.spots())if(s.p!==p)s.p.d=0;go(1,{water:0});r.push(Math.round(S.tankw.wtank),p.m>.9);return r`), [100, 150, 100, true, 4, true]);
+  await garden({ c: 'strawberry', g: .2, m: 0, n: 1 }); await press('g4'); ok('and so does watering by hand', await ev(`return [W.obj('g4').plot.m>.9,W.obj('g4').plot.n,Math.round(S.tankw.wtank)]`), [true, 1, 11]);
+
+  // ---- saving, old farms, being away, moving ----
+  await garden({ c: 'strawberry', g: .5, m: .5, n: 3 }, `S.objs[0].plot.n=7;V.save()`);
+  await load(); await ev(`document.querySelector('[data-m="play:1"]').click()`); await sleep(100); await zoom(2);
+  ok('a reload keeps what is grown up', await ev(`return [S.plots[0].n,S.objs[0].plot.n,S.objs[1].plot.n,S.plots[0].c]`), [3, 7, 3, 'strawberry']);
+  await ev(`V.copySave();window.__code=document.querySelector('#code').value;S.plots[0].n=99;S.objs[0].plot.n=99;document.querySelector('#code').value=window.__code;document.querySelector('#imp').click();`); await sleep(100);
+  ok('and so does a save code', await ev(`document.querySelector('#modal').style.display='none';return [S.plots[0].n,S.objs[0].plot.n]`), [3, 7]);
+  ok('a farm from before loads unchanged, and its strawberry finishes its first crop', await ev(`const f=V.fresh();f.plots[2]={c:'strawberry',g:.5,m:.2,h:.9,l:2};const t=JSON.stringify(f),g=V.merge(JSON.parse(t)),Q=await import('/js/plots.js');return [JSON.stringify({...g})===t,Q.growTime(g.plots[2]),Q.grownUp(g.plots[2])]`), [true, 280, false]);
+  ok('a wrong count is dropped, in beds and planters', await ev(`const f=V.fresh();[['strawberry',-1],['strawberry','x'],['strawberry',1.5],['lettuce',2],[null,4],['strawberry',2]].forEach(([c,n],i)=>{f.plots[i]={c,g:0,m:0,n};f.objs.push({id:i+1,k:'pot',x:0,y:0,w:8,h:8,plot:{c,g:0,m:0,n}});});const g=V.merge(JSON.parse(JSON.stringify(f)));return [g.plots.slice(0,6).map(p=>p.n??0),g.objs.map(o=>o.plot.n??0)]`), [[0, 0, 0, 0, 0, 2], [0, 0, 0, 0, 0, 2]]);
+  await garden({ c: 'strawberry', g: .99, m: 1, n: 2 });
+  ok('away: fruit ripens once and waits, nothing is picked or withers', await ev(`S.t=10;const l=M.catchUp(3600);return [S.plots[0].g,S.plots[0].n,S.plots[0].c,S.bag.strawberry||0,S.st.harvest,l.includes('3 beds and planters are ready to harvest.')]`), [1, 2, 'strawberry', 0, 0, true]);
+  ok('away and dry it waits for water', await ev(`Object.assign(S.plots[0],{g:.1,m:1});S.t=10;const l=M.catchUp(3600),p=S.plots[0];return [p.c,p.n,Math.round(p.g*360),p.h??1]`), ['strawberry', 2, 96, 1]);
+  await garden({ c: 'strawberry', g: .5, m: .5, n: 3, l: 2 }, `Object.assign(W.obj('g3'),{x:${X0 + 88},y:${Y0 + 16}});W.relayout();Object.assign(M.P,{x:${X0 + 50},y:${Y0 + 32}})`);
+  for (const id of ['p0', 'g3']) { await menu(id); await click(`[data-move="${id}"]`); await ev(`run(5,()=>gm.arr)`); await click('[data-mv="turn"]'); await click('[data-mv="1"]'); }
+  ok('turning a bed or planter keeps the plant and its count', await ev(`return [gm.arr,W.ITEMS.p0.h,W.obj('g3').h,...[S.plots[0],W.obj('g3').plot].map(p=>[p.c,p.n,p.l,p.g>.4])]`), [false, 24, 24, ['strawberry', 3, 2, true], ['strawberry', 3, 2, true]]);
+  await garden({ c: 'strawberry', g: 1, m: .1, n: 1 }, `S.seed='strawberry';M.addTask({k:'plot',i:0});M.addTask({k:'plot',i:0});`); await done();
+  ok('pressing twice before it is picked picks once and pays nothing', await ev(`return [S.bag.strawberry,S.plots[0].n,S.cr]`), [1, 2, 200]);
+
+  // ---- research, words and pictures ----
+  ok('the strawberry project does not change the chosen seed, potatoes still do', await ev(`delete S.off.lab;W.relayout();S.up.lab=1;S.seed='lettuce';const go=id=>{S.up[id]=0;S.res={id,t:.1};S.power=20;gm.cut=false;M.sim(.2);M.sim(.2);return [S.up[id],S.seed];};return [go('strawberry'),go('potato')]`), [[1, 'lettuce'], [1, 'potato']]);
+  await garden({ c: 'strawberry', g: .4, m: 0, n: 2 }); await menu('p0');
+  ok('the menu says how far the next fruit is, and that the plant pauses', await ev(`const t=document.querySelector('#cstat').textContent;return [t.includes('next fruit 40%'),t.includes('Pausedno water'),t.includes('2 so far'),t.includes('Needs help')]`), [true, true, true, false]); await shot('menu-mouse'); await ev('U.hideCtx()');
+  { const p = await spot(...await ev(`const r=W.item('p0');return [r.x+r.w/2,r.y+r.h/2]`)); await mouse('mouseMoved', p, { buttons: 0 }); await sleep(40); ok('so does pointing at it', await ev(`return document.querySelector('#tip').textContent`), 'Strawberry, next fruit 40%, paused: no water'); }
+  ok('the seed button, handbook and crop page tell the times', await ev(`U.hud();const r=[document.querySelector('[data-seed="strawberry"]').title.includes('280 s, then every 360 s')];U.panel('help');const q=document.querySelector('#helpq');for(const t of ['strawberry','clear plant','how crops grow']){q.value=t;q.dispatchEvent(new Event('input'));U.hud();r.push(/every 360 s|Clear|bear again/.test(document.querySelector('#helpinfo').textContent));}q.value='';U.panel(null);return r`), [true, true, true, true]);
+  ok('leaves, flowers, unripe and ripe fruit look different', await ev(`const Q=await import('/js/plots.js'),H=await import('/js/core.js'),R=await import('/js/render.js'),c=H.cv.getContext('2d'),f=c.fillRect,all=[];gm.clock=0;for(const g of [.1,.5,.8,1]){Object.assign(S.plots[0],{c:'strawberry',n:1,g,m:1,h:1});const s=new Set();c.fillRect=function(){s.add(c.fillStyle);};try{R.drawPlot(0);}finally{delete c.fillRect;}all.push(['#3f8a45','#ffffff','#d9e39a','#e24a52'].map(k=>s.has(k)));}return all`), [[true, false, false, false], [true, true, false, false], [true, false, true, false], [true, false, false, true]]);
+  const look = [[{ g: .5 }], [{ g: 1 }], [{ g: .1, n: 1 }], [{ g: .5, n: 1 }], [{ g: .8, n: 1 }], [{ g: 1, n: 1 }]].map(([o]) => ({ c: 'strawberry', m: 1, ...o }));
+  await farm([[6, 6], [7, 6], [8, 6], [6, 7], [7, 7], [8, 7]], [6, 6, 'W'], look.map((c, i) => plant(10 + i, 'slim', X0 + 8 + i * 26, Y0 + 170, 0, c) + plant(20 + i, 'pot', X0 + 8 + i * 26, Y0 + 194, 0, c) + `delete S.off.p${i};S.pos.p${i}=[${X0 + 8 + i * 26},${Y0 + 144}];Object.assign(S.plots[${i}],${JSON.stringify(c)});`).join('') + `S.up.beds=8;W.applyPos();W.relayout();S.t=100;gm.panned=true;gm.paused=true`);
+  await zoom(3.4); await ev(`gm.camX=${X0 + 84}-gm.VW/2;gm.camY=${Y0 + 172}-gm.VH/2`); await sleep(250); await shot('stages-day');
+  await ev(`gm.paused=false;S.t=600;S.power=S.core=20`); await sleep(200); await ev(`gm.paused=true`); await shot('stages-night'); await ev(`gm.paused=false`); await zoom(2);
+
   // ---- phone ----
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(200); await zoom(1.6);
   await clearing(true, 'phone');
+  await garden({ c: 'strawberry', g: .5, m: 0, n: 2 }, 'gm.touchy=true'); await menu('g4', true); await shot('menu-phone');
+  ok('phone: the menu of a grown up plant fits', await ev(`return [...document.querySelectorAll('#ctx button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.height>=44;})`));
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

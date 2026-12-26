@@ -136,7 +136,13 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **Clear** is in the menu (right-click or press and hold) of every bed and planter with a living plant. It always asks first, warns when fruit is ripe, gives nothing back and needs no room in the backpack. `askClear()` shows the question and `clearPlant()` in ui.js does it. The answer is `cropRipe` when the warning was shown and `cropYes` when it was not, so fruit that ripens meanwhile is not lost without a warning. A withered plant is still cleared with one press.
 - `clearPlant()` also drops waiting and running `plot` tasks for the same plant. Those decide on arrival what to do, so an old press would otherwise plant and pay for a new crop. Anything else that empties a place on request must do the same.
 - `emptyPlot(p)` in plots.js is the way to take a plant out. It keeps the switches for the lamp and drip irrigation.
-- Test: `node tests/crops.mjs [screenshot folder]`.
+- **Bearing again** is data: `again` in `CROPS` is the number of seconds until the next fruit after the first harvest. Only the strawberry has it (280 s, then 360 s without end, one fruit each time). The soil, greenhouse, lamp, drip irrigation, air and power rules apply to it as to any crop; `growTime(p)` in plots.js picks the time.
+- **Saved as** `p.n`, the number of harvests of this plant, in `gm.S.plots` and `o.plot`. A missing `n` means the first crop, so saves stay v:7 and older farms load unchanged. `cleanCount()` drops a wrong one in `merge()`, `emptyPlot()` removes it with the plant.
+- `grownUp(p)` (picked at least once) decides the rest: the plant keeps its full leaves with flowers, pale fruit and ripe fruit (`fruitStage()`), and without water or light it pauses and never withers. A lack of air still kills it. Before the first harvest it withers like any crop. Ripe fruit waits, also while the game is closed, and a full backpack leaves it on the plant.
+- Finishing the research of a crop that bears again does not change the chosen seed.
+- `drawCrop()` in render.js draws every grown up plant as a strawberry plant; a second crop with `again` needs its own picture there.
+- An older version of the game ignores `n` and would clear such a plant at the next harvest.
+- Test: `node tests/crops.mjs [screenshot folder]`. **Not verified:** a real phone, browsers other than Chromium, and the balance of endless strawberries in a full playthrough.
 
 ## Run and protect progress
 - The ZIP includes the unchanged game in `game/`. From the extracted folder run `python3 -m http.server 8080 --bind 127.0.0.1 --directory game` and visit http://127.0.0.1:8080/ . No npm, bundler or backend needed to serve the ES modules. Tiny5 loads from Google Fonts; offline fallback can change measurements. Local serving has not been tested here.

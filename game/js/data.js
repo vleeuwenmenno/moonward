@@ -12,7 +12,8 @@ import { extra, linkState, printLink, wanted } from './mach-link.js';
 
 
 // ---------- data ----------
-export const CROPS={lettuce:{n:'Lettuce',cost:2,sell:6,time:45},potato:{n:'Potato',cost:5,sell:16,time:120,deep:1},strawberry:{n:'Strawberry',cost:12,sell:42,time:280}};
+// time: seconds from seed to harvest. again: the plant stays after a harvest and has new fruit after this many seconds, for as long as it lives
+export const CROPS={lettuce:{n:'Lettuce',cost:2,sell:6,time:45},potato:{n:'Potato',cost:5,sell:16,time:120,deep:1},strawberry:{n:'Strawberry',cost:12,sell:42,time:280,again:360}};
 
 export const KEYS=Object.keys(CROPS),DAY=360,CYCLE=720;
 
@@ -264,7 +265,7 @@ export const TECH={
 locker:['Logistics',1,2,[],'16 slots per chest','Storage chest'],vault:['Logistics',2,3,['locker'],'32 slots per chest','Large chest'],silo:['Logistics',3,4,['vault'],'64 slots per chest','Industrial chest'],
 
 beds:['Farming',1,2,[],'More garden beds, and slim planters and pots for small spaces. Your first bed needs no research','Garden beds'],potato:['Farming',1,4,['beds'],'A second crop, and Tech packs','Potatoes'],
-drip:['Farming',2,3,['potato'],'Waters the beds for you','Drip irrigation'],strawberry:['Farming',2,5,['potato'],'A third crop, and Advanced packs','Strawberries'],
+drip:['Farming',2,3,['potato'],'Waters the beds for you','Drip irrigation'],strawberry:['Farming',2,5,['potato'],'A crop that stays and bears fruit again and again, and Advanced packs','Strawberries'],
 green:['Farming',2,6,['strawberry'],'Beds and planters grow 50% faster by day. With Tubes you can also print glass corridors, and with Round rooms a greenhouse can be round','Greenhouse'],autop:['Industry',2,6,['factory'],'Keep making the same item on any 3D printer','Nonstop printing'],
 factory:['Industry',2,8,['grinder'],'Build more furnaces, grinders, presses, centrifuges and printers','Production lines'],grinder:['Industry',1,3,[],'Sand and ore powder','Grinder'],press:['Industry',1,8,['grinder'],'Titanium alloy','Press'],
 centrifuge:['Industry',3,5,['press'],'Fuel, and Deep space packs','Centrifuge'],airtank:['Industry',1,3,[],'Twice the suit air','Air tank'],ipick:['Industry',1,3,[],'Mine twice as fast','Iron pick'],
