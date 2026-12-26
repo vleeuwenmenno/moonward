@@ -6,7 +6,7 @@ import { ALL, BELTS, isRig, podOff, podPace, wired, BOX, CROPS, CYCLE, DAY, FROM
 import { audio, sfx, vol } from './audio.js';
 import { floorButton, roomHint, roomTitle } from './rooms-ui.js';
 import { boxOnFloor } from './rooms.js';
-import {cropWhy, spot, spots, isPlanter} from './plots.js';
+import {cropWhy, emptyPlot, spot, spots, isPlanter} from './plots.js';
 import {CABLE, ITEMS, along, cableLen, floorOK, freeNear, freeSpot, hereNet, inLock, inRoom, indoorB, indoors, isBelt, isRm, item, joined, mountOf, netInfo, nodeUnder, rigPatch, obj, owned, reachOK, rebuild, regrid, relayout, remap, rmAt, rmRect, tileRect, wallRect, landerHere, rocketDown, rocketRect, HULL, tanks, plugs, reach, turns} from './world.js';
 import {isXMach,currentXM,xProgress,XDEF as XMETA,busyX,ensureX,startXPrint,pressPrint,xRecipeFor,loopRecipe,missingPrint,xInputBox,xOutputBox} from './machines.js';
 import { save } from './save.js';
@@ -398,15 +398,24 @@ export const MODES=['Off','Always on','Sun only'];
 export function menuHTML(id){const btn=(attr,icon,text,tip,cls='')=>`<button class="tool ${cls}" ${attr} title="${tip}" aria-label="${tip}">${ic(icon)}<span>${text}</span></button>`,sw=(k,icon,label,v)=>btn(`data-sw="${k}"`,icon,['Off','On','Sun only'][v],`${label}: ${MODES[v]}. Click to change`,'m'+v);let h='';
 if(id.startsWith('ore:'))return `<button data-cmd="clearAsk">Clear permanently</button>`;
 if(isBelt(id))return (smartAt(id.slice(5))?btn('data-cmd="bsort"',gm.S.hat[id.slice(5)].t,'Set up','Choose what goes where'):'')+btn('data-cmd="brot"','move','Turn','Turn this piece')+(gm.S.hat[id.slice(5)]?'':btn('data-cmd="bgo"',beltItem(id.slice(5)),'Lay more','Drag to lay belt'))+btn('data-cmd="bdel"','take','Pick up','Pick up this piece');
-{const q=spot(id);if(q){const {i,p}=q;h+=sw('lamp:'+i,'lamp','Grow lamp',p.l??1);if(up('drip'))h+=sw('drip:'+i,'water','Drip irrigation',p.d??1);}}
+{const q=spot(id);if(q){const {i,p}=q;if(p.c)h+=btn('data-cmd="cropAsk"',p.c,'Clear','Take the plant out');h+=sw('lamp:'+i,'lamp','Grow lamp',p.l??1);if(up('drip'))h+=sw('drip:'+i,'water','Drip irrigation',p.d??1);}}
 if(id==='melt')h+=sw(id,'ice','Melter',gm.S.sw[id]);
 if(id==='ship'&&landerHere())h+=btn('data-cmd="recy"','take','Recycle','Recycle the lander for parts');else if(obj(id)&&obj(id).k==='shelter')h+=btn('data-cmd="recy"','take','Recycle','Recycle the shelter');else if(obj(id)){h+=btn('data-cmd="take"','take','Pick up','Pick up');if(gm.S.wires.some(w=>w.includes(id)))h+=btn('data-cmd="unplug"','unplug','Unplug','Unplug the power cables');if(linksOf(id).length)h+=btn('data-cmd="dunplug"','dcable','Unplug data','Unplug the data cables');}
 if(gm.S.pipes.some(p=>p.includes(id)))h+=btn('data-cmd="unpipe"','unplug','Unpipe','Take the pipes off');
 if(isRm(id))h+=floorButton();if(item(id))h+=btn(`data-move="${id}"`,'move','Move','Move '+nameOf(id));if(!obj(id)&&(item(id)||isRm(id)||['cat','lights'].includes(id)))h+=btn('data-cmd="decon"','take','Pick up','Deconstruct '+nameOf(id));return h;}
 
+// taking out a plant that still lives always asks first. 'cropRipe' is a yes that knew about the ripe fruit, 'cropYes' one that did not
+export function askClear(id){const q=spot(id);if(!q||!q.p.c){hideCtx();return;}const n=CROPS[q.p.c].n.toLowerCase(),ripe=q.p.g>=1;
+$('ctx').innerHTML=`<div id="cstat"></div><p class="ask">Clear this ${n} plant? You get nothing back.${ripe?`<b>The ripe ${n} will be lost too. Harvest it first to keep it.</b>`:''}</p><button class="nope" data-cmd="${ripe?'cropRipe':'cropYes'}">Clear plant</button><button data-cmd="cropNo">Cancel</button>`;ctxStats();}
+function clearPlant(id,cmd){const q=spot(id);if(!q)return;const {p,r}=q;if(!p.c&&!p.x)return;if(p.c&&p.g>=1&&cmd!=='cropRipe'){no('It is ripe now. Harvest it, or clear it again');return;}
+// what was still planned for this plant would now plant and pay for a new one
+const old=t=>t&&t.k==='plot'&&spot(t.i)?.p===p;P.queue=P.queue.filter(t=>!old(t));if(old(P.cur)){P.cur=null;P.path=[];}
+emptyPlot(p);sfx('plant');puff(r.x+r.w/2,r.y+6,'#8a6a3f',12,-20);float('Plant cleared',r.x+r.w/2,r.y-4,'#e8cfa0');save();hud();}
+
 export const near=id=>rectDist(ctxRect(id),P.x,P.y)<=18;
 
 export function use(id,cmd){if(isBelt(id)){const k=id.slice(5);if(gm.S.belts[k]===undefined)return;if(cmd==='brot'){const t=gm.S.hat[k]?.t,l=t&&!isRoute(t)?pieceDirs(t,k):[0,1,2,3];if(l.length){const d=l[(l.indexOf(gm.S.belts[k])+1)%l.length];if(t==='under')setPiece(k,t,d);else gm.S.belts[k]=d;}sfx(l.length>1?'switch':'no');}else if(cmd==='bsort'){openSorter(k);return;}else if(cmd==='bdel')liftBelt(k);else startLay(beltItem(k));save();hud();return;}
+if(cmd==='cropYes'||cmd==='cropRipe'){clearPlant(id,cmd);return;}
 if(cmd==='move')startMove(id);else if(cmd==='unplug'){const nw=gm.S.wires.length;if(!bagFits({cable:gm.S.wires.filter(w=>w.includes(id)).length})){no('No room in your backpack for the cables');return;}regrid(()=>{gm.S.wires=gm.S.wires.filter(w=>!w.includes(id));});give('cable',nw-gm.S.wires.length);sfx('switch');save();hud();}
 else if(cmd==='dunplug'){const l=linksOf(id);if(!bagFits({dcable:l.length})){no('No room in your backpack for the data cables');return;}gm.S.dataLinks=gm.S.dataLinks.filter(w=>!l.includes(w));give('dcable',l.length);relinkData();sfx('switch');save();hud();}
 else if(cmd==='recy'){if(id==='ship')recycleLander();else recycle();}else if(cmd==='decon')deconstruct(id);
@@ -419,7 +428,7 @@ if(id.startsWith('ore:')){
  const i=id.slice(4),n=node(i);if(!n||n.dead){hideCtx();return;}
  if(cmd==='clearAsk'){$('ctx').innerHTML=`<div id="cstat"></div><button style="background:#942f44;border-color:#ff8590" data-cmd="clearYes">Confirm · no respawn</button><button data-cmd="clearCancel">Cancel</button>`;ctxStats();return;}
  hideCtx();if(cmd==='clearYes')addTask({k:'ore',i,clear:true,ox:n.x,oy:n.y});return;
-}hideCtx();if(!P.cur&&!P.lock&&!P.path.length&&near(id))use(id,cmd);else{P.queue=[];P.cur=null;P.path=[];addTask({k:'use',id,cmd,i:id+cmd});}}
+}if(cmd==='cropAsk'||cmd==='cropYes'&&spot(id)?.p.g>=1){askClear(id);return;}hideCtx();if(cmd==='cropNo')return;if(!P.cur&&!P.lock&&!P.path.length&&near(id))use(id,cmd);else{P.queue=[];P.cur=null;P.path=[];addTask({k:'use',id,cmd,i:id+cmd});}}
 
 export function flip(k){const [a,i]=k.split(':');if(i===undefined)gm.S.sw[a]=(gm.S.sw[a]+1)%3;else{const q=spot(/^g/.test(i)?i:+i);if(!q)return;const p=q.p,f=a==='lamp'?'l':'d';p[f]=((p[f]??1)+1)%3;}sfx('switch');save();hud();}
 

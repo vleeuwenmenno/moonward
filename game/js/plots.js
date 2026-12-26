@@ -12,6 +12,8 @@ export const SOIL = {
 };
 export const PLANTERS = ['slim', 'pot'], isPlanter = o => !!o && PLANTERS.includes(o.k);
 export const newPlot = () => ({ c: null, g: 0, m: 0 });
+// takes the plant out, also a withered one. The switches for lamp and drip irrigation stay
+export const emptyPlot = p => Object.assign(p, { c: null, g: 0, m: 0, h: 1, w: 0, dry: 0, dark: 0, x: null });
 
 // one growing place: i is the number of a bed or the id of a planter ('g12'), r its ground, p its crop, t its soil. Null when it is not there (any more)
 export function spot(i) {
