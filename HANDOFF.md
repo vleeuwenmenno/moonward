@@ -187,7 +187,7 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **Speed** is `held: .8` in `CROPS.tomato`, read only through `slowOf(soil, crop)`. `spot()` and `spots()` give a soil with `held: 1` while a support stands there, so growth, water, lamp, drip irrigation, forecast and `cropWhy()` all follow. Always take the soil from `spot(i).t`, never from `SOIL[o.k]`, when a crop is involved, and do not compare it with `SOIL.bed`. A supported tomato takes 192 s in a bed and 288 s in a slim planter, for the same water and light. Other crops do not change.
 - **Planting from the queue** is checked at the start and at the end with the support that stands there at that moment: without it no grapes are planted and no coins are taken.
 - **Pictures:** `paintSupport()` in plots.js draws two steel posts with copper wires behind every plant; `drawTomato()` (a low bush, or climbing with a support) and `drawGrapes()` are in render.js, with leaves, flowers, green fruit and ripe fruit.
-- **Words:** the tray says "Support helps" and "Needs support" (in red while no place has one). The lesson is `les:support`, the recipe `rec:support`.
+- **Words:** the tray says "Support helps" and "Needs support" (in red while no place has one). The lesson is `les:support`, the recipe `rec:support`. `items` on the topic How crops grow keeps the garden bed among its links, which show eight at most.
 - Not part of this: the research bench, and the open question about a quick press right after a yes to Clear.
 - Test: `node tests/vines.mjs [screenshot folder]`. **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, and the balance in a full playthrough.
 
