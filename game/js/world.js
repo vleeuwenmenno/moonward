@@ -72,7 +72,7 @@ export const indoors=(x,y)=>inRoom(x,y)||inLock(x,y);
 
 export const PLOTS=Array.from({length:12},(_,i)=>({x:88+(i%4)*32,y:[128,100,156][i/4|0],w:24,h:16})),PLOT=i=>PLOTS[i];
 
-export const MELT={x:36,y:92,w:22,h:26},COT={x:36,y:166,w:26,h:14},SHELF={x:66,y:90,w:12,h:12},BIKE={x:216,y:92,w:16,h:12},PRINT={x:66,y:166,w:20,h:14},TERM={x:222,y:122,w:14,h:14},LAB={x:190,y:166,w:20,h:14},FURNACE={x:150,y:170,w:18,h:14},GRINDER={x:126,y:170,w:16,h:14},PRESS={x:100,y:170,w:18,h:14},TANK={x:64,y:112,w:14,h:16},O2GEN={x:62,y:140,w:18,h:14},CENT={x:170,y:112,w:16,h:14},RUG={x:110,y:168,w:54,h:14};
+export const MELT={x:36,y:92,w:22,h:26},COT={x:36,y:166,w:26,h:14},SHELF={x:66,y:90,w:12,h:12},BIKE={x:216,y:92,w:16,h:12},PRINT={x:66,y:166,w:20,h:14},TERM={x:222,y:122,w:14,h:14},LAB={x:190,y:166,w:30,h:14},FURNACE={x:150,y:170,w:18,h:14},GRINDER={x:126,y:170,w:16,h:14},PRESS={x:100,y:170,w:18,h:14},TANK={x:64,y:112,w:14,h:16},O2GEN={x:62,y:140,w:18,h:14},CENT={x:170,y:112,w:16,h:14},RUG={x:110,y:168,w:54,h:14};
 
 export const WRECK=[0,1,2].map(i=>({x:274+i*30,y:62,w:25,h:14}));
 
@@ -92,7 +92,9 @@ export function turnBed(r){r.x+=(r.w-r.h)/2;r.y+=(r.h-r.w)/2;[r.w,r.h]=[r.h,r.w]
 // what a save says about places: only a bed can have a turn
 export function cleanPos(pos){for(const k in pos){const p=pos[k];if(Array.isArray(p)&&p.length>2)p.length=isBed(k)&&p[2]===1?3:2;}}
 
-export function applyPos(){for(const k in ITEMS){const p=gm.S.pos&&gm.S.pos[k]||HOME[k];ITEMS[k].x=+p[0];ITEMS[k].y=+p[1];if(isBed(k))setTurn(ITEMS[k],p[2]===1);}[PADZ.x,PADZ.y]=gm.S.pos&&gm.S.pos.pad||PAD0;}
+// the research station is 30 wide, or 20 when an older farm had no room for that (growBench in bench.js)
+export function setBench(wide){gm.S.labWide=wide?1:0;LAB.w=wide?30:20;}
+export function applyPos(){LAB.w=gm.S.labWide===1?30:20;for(const k in ITEMS){const p=gm.S.pos&&gm.S.pos[k]||HOME[k];ITEMS[k].x=+p[0];ITEMS[k].y=+p[1];if(isBed(k))setTurn(ITEMS[k],p[2]===1);}[PADZ.x,PADZ.y]=gm.S.pos&&gm.S.pos.pad||PAD0;}
 
 
 export const obj=id=>gm.S.objs.find(o=>'g'+o.id===id)||gm.S.mlinks.find(o=>'g'+o.id===id),item=id=>id==='lock'?slab(gm.LK,-8,29,18):id==='new'?gm.NEW:id==='pad'?up('pad')?PADZ:undefined:ITEMS[id]||obj(id)||mountRect(id);
@@ -136,6 +138,10 @@ const far=flood(si,sj,4000+gm.S.rooms.length*49,seen);
 const want=[...(gm.S.lockOff?[]:[...(up('pad')?[PADR]:[]),...gm.S.objs]),...Object.keys(ITEMS).filter(k=>k!=='rug'&&owned(k)).map(k=>ITEMS[k])];if(extra)want.push(extra);
 return want.every(r=>{const by=[];for(let y=r.y-12;y<r.y+r.h+16;y+=8)for(let x=r.x-12;x<r.x+r.w+16;x+=8){const i=Math.floor(x/8),j=Math.floor(y/8);if(blk(i,j)||rectDist(r,i*8+4,j*8+4)>=9)continue;if(seen.has(key(i,j)))return true;by.push([i,j]);}
 if(!far||inRoom(r.x+r.w/2,r.y+r.h/2))return false;const tried=new Set();return by.some(([i,j])=>{if(tried.has(key(i,j)))return false;const own=new Set(),ok=flood(i,j,2500,own);for(const k of own)(ok?seen:tried).add(k);return ok;});});}
+
+// the floor of the base you can walk to from the airlock, or without one from the free spot of inCell(). Call after rebuild()
+export function floorCells(){const [x,y]=gm.S.rooms.length&&!gm.S.lockOff?[gm.LK.ex-gm.LK.dx*12,gm.LK.ey-gm.LK.dy*12]:inCell(),q=[[Math.floor(x/8),Math.floor(y/8)]],seen=new Set();if(blk(...q[0]))return seen;seen.add(q[0].join());
+for(const [i,j] of q)for(let d=0;d<4;d++){const u=i+DX[d],v=j+DY[d],k=u+','+v;if(!seen.has(k)&&!blk(u,v)&&inRoom(u*8+4,v*8+4)){seen.add(k);q.push([u,v]);}}return seen;}
 
 // would the astronaut, standing in the base, still get to the airlock? Without an airlock: to the free spot of inCell(). Someone standing
 // where the new thing comes is pushed aside first, as unstick() does. Call after rebuild()
