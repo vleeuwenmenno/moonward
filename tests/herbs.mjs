@@ -55,8 +55,11 @@ const zoom = z => ev(`gm.S.zm=gm.zT=${z};(await import('/js/render.js')).size()`
 const spot = (x, y) => ev(`const r=document.querySelector('#c').getBoundingClientRect();return {x:r.left+(${x}-gm.camX)/gm.VW*r.width,y:r.top+(${y}-gm.camY)/gm.VH*r.height}`);
 const key = async k => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, text: k.length > 1 ? undefined : k }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k }); await sleep(30); };
 const touch = (type, p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+// the ground ignores presses for a moment after an answer about clearing
+const settle = () => ev(`while(U.justAnswered(performance.now()))await new Promise(f=>setTimeout(f,20))`);
 // press the middle of a thing on the ground, as a player does, and wait until the astronaut is done
 const press = async (id, finger) => {
+  await settle();
   await ev(`const r=W.item('${id}');gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y+r.h/2-gm.VH/2;`);
   const [x, y] = await ev(`const r=W.item('${id}');return [r.x+r.w/2,r.y+r.h/2]`), p = await spot(x, y);
   if (finger) { await touch('touchStart', p); await touch('touchEnd'); } else { await mouse('mousePressed', p); await mouse('mouseReleased', p); }
@@ -77,6 +80,7 @@ const floats = () => ev(`const l=[...document.querySelectorAll('.float')].map(e=
 const ctxText = () => ev(`const c=document.querySelector('#ctx');return c.style.display==='none'?'':c.querySelector('.ask')?.textContent||'menu'`);
 // the menu of a plant, opened the way a player does
 const menu = async (id, finger, low) => {
+  await settle();
   const [x, y] = await ev(`const r=W.item('${id}');gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y+r.h/2-gm.VH/2-${low ? 1 : 0}*(gm.VH/2-r.h/2-34);return [r.x+r.w/2,r.y+r.h/2]`), p = await spot(x, y);
   if (finger) { await touch('touchStart', p); await sleep(560); await touch('touchEnd'); } else { await mouse('mousePressed', p, { button: 'right', buttons: 2 }); await mouse('mouseReleased', p, { button: 'right' }); }
   await sleep(120);
@@ -161,6 +165,8 @@ try {
     await hit('#helppage [data-x="fg:go:crop:herbs"]'); await hit('#helppage [data-x="fg:go:tech:herbs"]'); ok('the project links back to the crop', await ev(`return !!document.querySelector('#helppage [data-x="fg:go:crop:herbs"]')`)); await ev(`U.panel(null)`);
   };
   await page('desktop');
+  ok('the Field Guide gives the drip power for every soil, and 0.6 kW for herbs in all of them', await ev(`const H=await import('/js/handbook.js'),t=H.topics().find(t=>t.t==='What uses power').h.replace(/<[^>]*>/g,' ');U.panel('help');const F=await import('/js/field-guide.js');F.guideCmd('open:rec:drip');const p=document.querySelector('#helppage').textContent;U.panel(null);return [t.includes('0.6 kW a bed, 0.4 a slim planter, 0.3 a pot. Herbs 0.6 everywhere'),p.includes('Uses 0.6 kW for each bed, 0.4 kW for a slim planter and 0.3 kW for a pot. With herbs it is 0.6 kW everywhere.')]`), [true, true]);
+  ok('and that is what the game uses', await ev(`const Q=await import('/js/plots.js'),kw=(i,k)=>{for(const s of Q.spots())Object.assign(Q.emptyPlot(s.p),{d:s.i===i?1:0});Object.assign(Q.spot(i).p,{c:k,m:1});S.up.drip=1;S.t=60;S.power=S.core=20;gm.cut=false;M.sim(.05);return Math.round(gm.wants.drip*600)/10;};const r=['herbs','lettuce'].map(k=>[0,'g3','g4'].map(i=>kw(i,k)));S.up.drip=0;return r`), [[.6, .6, .6], [.6, .4, .3]]);
 
   // ---- the tray, the row and the key ----
   await garden({}, `S.seed='lettuce'`); await key('4'); ok('key 4 chooses them', await ev(`return S.seed`), 'herbs');
@@ -170,7 +176,18 @@ try {
     if (await ev(`return !!document.querySelector('#seeds [data-seeds]')`)) { await tap('[data-seeds]'); await shot(`tray-${w}`); ok(`${w}x${h}: nothing in the tray is cut off or too small`, await ev(`return [...document.querySelectorAll('#tray button')].filter(b=>{const r=b.getBoundingClientRect();return r.width<44||r.height<44||r.left<0||r.right>innerWidth||b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1;}).length`), 0); await tap('#tray [data-seed="herbs"]'); } else await tap('#seeds [data-seed="herbs"]');
     await zoom(1.6); await press('g4', true); ok(`${w}x${h}: a tap chooses them and the next one plants`, await ev(`return [S.seed,W.obj('g4').plot.c]`), ['herbs', 'herbs']);
   }
-  await screen(390, 844, true); await page('phone');
+  // the tray and the answer about clearing together: the extra press does nothing, and the first press after that works at once
+  await screen(390, 844, true); await zoom(1.6);
+  { const tray = () => ev(`return [S.seed,document.querySelector('#tray').classList.contains('on')]`), seen = () => ev(`return [S.plots[0].c,S.cr,S.st.plant]`), one = async p => { await touch('touchStart', p); await touch('touchEnd'); await sleep(40); };
+    await garden({ c: 'herbs', g: .4, m: .5, n: 1 }, `gm.touchy=true;S.seed='strawberry'`); await menu('p0', true); const p = await spot(...await ev(`const r=W.item('p0');return [r.x+r.w/2,r.y+r.h/2]`));
+    await tap('#ctx [data-cmd="cropAsk"]'); await sleep(PAUSE); const yes = await at('#ctx [data-cmd="cropYes"]');
+    await one(yes); await one(p); const soon = await ev(`return U.justAnswered(performance.now())`); await done();
+    ok('phone: an extra tap on the bed that was just cleared plants nothing', [soon, await seen()], [true, [null, 200, 0]]);
+    await settle(); await tap('[data-seeds]'); ok('the first tap opens the tray', await tray(), ['strawberry', true]);
+    await one(p); await done(); ok('a tap on the ground only closes it', [await tray(), await seen()], [['strawberry', false], [null, 200, 0]]);
+    await tap('[data-seeds]'); await tap('#tray [data-seed="herbs"]'); ok('the first tap in the tray chooses herbs and closes it', await tray(), ['herbs', false]);
+    await one(p); await done(); ok('and the next tap plants them once', await seen(), ['herbs', 194, 1]); }
+  await page('phone');
 
   // ---- pictures ----
   await screen(1440, 900, false);

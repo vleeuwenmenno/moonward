@@ -162,7 +162,8 @@ try {
 
     // clearing: what was planned before does not come back to spend coins
     const ask = async id => { const p = await world(id); if (finger) { await touch('touchStart', p); await sleep(560); await touch('touchEnd'); } else { await mouse('mousePressed', p, { button: 'right', buttons: 2 }); await mouse('mouseReleased', p, { button: 'right' }); } await sleep(120); await hit('#ctx [data-cmd="cropAsk"]'); };
-    const yes = async () => { await sleep(450); await hit('#ctx [data-cmd="cropYes"]'); await sleep(60); };
+    // the wait for the question, and after the answer the moment in which the ground ignores presses
+    const yes = async () => { await sleep(450); await hit('#ctx [data-cmd="cropYes"]'); await ev(`while(U.justAnswered(performance.now()))await new Promise(f=>setTimeout(f,20))`); };
     // both kinds of old press: one made on the living plant, and one that still holds a seed from when the bed was empty
     for (const [name, seed] of [['on the plant', null], ['from when the bed was empty', 'strawberry']]) {
       await start(`Object.assign(S.plots[0],{c:'potato',g:.4,m:0,h:1});Object.assign(M.P,{x:W.ITEMS.p0.x+12,y:W.ITEMS.p0.y+22})`); await ask('p0'); await ev(`gm.paused=true;gm.held0=[{k:'plot',i:0,seed:${JSON.stringify(seed)}},{k:'plot',i:1,seed:'lettuce'}]`); await sleep(450);
