@@ -162,6 +162,12 @@ try {
   ok('turning does not change which tank waters it', await ev(`const w=await import('/js/water.js'),r=W.ITEMS.p0;delete S.off.wtank;S.objs=[{id:5,k:'wtank',x:${X0 + 90},y:${Y0 + 10},w:14,h:16,e:0,dust:0}];W.ITEMS.wtank.x=${X0 + 10};W.ITEMS.wtank.y=${Y0 + 30};S.tankw={wtank:6,g5:6};W.relayout();const bad=[];for(let x=${X0 + 8};x<${X0 + 80};x+=4)for(let y=${Y0 + 12};y<${Y0 + 28};y+=4){W.setTurn(r,0);r.x=x;r.y=y;const a=w.supplyAt(0)[0],b=w.supplyNear(x,y)[0];W.setTurn(r,1);r.x=x+4;r.y=y-4;if(a!==b||w.supplyAt(0)[0]!==a)bad.push([x,y]);}return bad`), []);
   ok('you can press every part of a turned bed, and nothing beside it', await ev(`S.off.wtank=1;S.objs=[];const r=W.ITEMS.p0;W.setTurn(r,1);r.x=${X0 + 20};r.y=${Y0 + 16};W.relayout();const at=(x,y)=>I.pick(r.x+x,r.y+y)?.k||null;return [at(1,1),at(15,1),at(1,23),at(15,23),at(8,12),at(23,8),at(-8,12),I.itemAt(r.x+8,r.y+22)]`), ['plot', 'plot', 'plot', 'plot', 'plot', null, null, 'p0']);
 
+  await farm([[6, 4], [7, 4]], [6, 4, 'W'], `delete S.off.p0`); await look(X0 + 56, Y0 + 28);
+  for (const [name, turn, want] of [['flat', 0, [12, 6, 12, -6]], ['turned', 1, [8, 10, 8, -6]]])
+    ok(`a crop that withers in a ${name} bed puffs and says so at its middle`, await ev(`const r=W.ITEMS.p0;W.setTurn(r,${turn});r.x=${X0 + 40};r.y=${Y0 + 16};document.querySelectorAll('.float').forEach(e=>e.remove());gm.parts=[];Object.assign(S.plots[0],{c:'lettuce',g:.5,m:0,h:.0001,x:null,dry:99,dark:0});M.tend(0,.05);
+      const puff=gm.parts.filter(p=>p.c==='#8a6a3f'),e=[...document.querySelectorAll('.float')].find(q=>q.textContent==='Lettuce withered'),round=v=>Math.round(v*10)/10;
+      return [S.plots[0].x,puff.length,puff.every(p=>p.x===puff[0].x&&p.y===puff[0].y),puff[0].x-r.x,puff[0].y-r.y,round(parseFloat(e.style.left)/100*gm.VW+gm.camX-r.x),round(parseFloat(e.style.top)/100*gm.VH+gm.camY-r.y)]`), ['lettuce', 10, true, ...want]);
+
   // ---- how it looks: every stage, flat and turned ----
   const beds = `S.rooms=[[6,4],[7,4],[8,4],[6,5],[7,5],[8,5]];S.lock=[6,4,'W'];W.relayout();S.up.beds=8;const put=(i,x,y,t,o)=>{delete S.off['p'+i];S.pos['p'+i]=t?[x,y,1]:[x,y];S.plots[i]={c:null,g:0,m:0,h:1,...o};};
     put(0,${X0 + 12},${Y0 + 56},0,{});put(1,${X0 + 44},${Y0 + 12},0,{c:'lettuce',g:.4,m:1});put(2,${X0 + 76},${Y0 + 12},0,{c:'potato',g:1,m:1});put(3,${X0 + 108},${Y0 + 12},0,{c:'strawberry',g:.8,m:0,h:.6});put(4,${X0 + 140},${Y0 + 12},0,{x:'lettuce'});
