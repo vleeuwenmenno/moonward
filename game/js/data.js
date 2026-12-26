@@ -199,6 +199,9 @@ garage:['..KKKK..','.KwwwwK.','KTTTTTTK','KjjjjjjK','KjjOOjjK','KjOOOOjK','Kjkjj
 buggy:['K.......','k..ww...','k..wcc..','bb.TT.k.','bbOTTOOy','OOOOOOOO','jkj..jkj','jjj..jjj'],
 
 lab:['..wwww..','...ww...','...ww...','..wccw..','.wccccw.','wcclcccw','wccccccw','.wwwwww.'],
+aicomp:['.SSSSSS.','.stjjts.','.sjSsjS.','.jsTTsj.','.jSTTsj.','.sjssjS.','.SccccS.','.jj..jj.'],
+computing:['..s..s..','.SSSSSS.','sSjjjjSs','.SjccjS.','.SjccjS.','sSjjjjSs','.SSSSSS.','..s..s..'],
+techdivider:['...SS...','..SssS..','.SsjjsS.','ScjccjcS','ScjccjcS','.SsjjsS.','..SssS..','...SS...'],
 cargo:['KKKKKKKK','KjjjjjjK','.KbbBbK.','.KbBbbK.','..KbbK..','..KkkK..','...KK...','...KK...'],
 hop2:['KKKKKKKK','KBbBbBbK','KbBbBbBK','KBbBbBbK','.KbBbBK.','..KkkK..','...KK...','...KK...'],
 bulb:['..kkkk..','.kjjjjk.','.kjjjjk.','.kjjjjk.','..kjjk..','..kkkk..','..KKKK..','...KK...'],

@@ -197,7 +197,7 @@ if(a==='back'){xfer('hold','bag',k,Math.min(many,gm.S.hold[k]||0,fitN(k)));sfx('
 if(a==='put')move(gm.S.bag,gm.S.hop,Math.min(many,gm.S.bag[k]||0,fitN(k,'hop')));
 if(a==='take')move(gm.S.hop,gm.S.bag,Math.min(many,gm.S.hop[k]||0,fitN(k)));
 if(a==='go'&&gm.S.pad&&gm.RK.s==='idle'){gm.S.go=1;sfx('helmet');panel(null);}
-if(a==='res'){const t=TECH[k];if(t&&!gm.S.res&&!gm.S.tech[k]&&openTech(k)){const c=costOf(k);if(Object.keys(c).every(i=>(gm.S.bag[i]||0)>=c[i])){for(const i in c)gm.S.bag[i]-=c[i];gm.S.res={id:k,t:Object.values(c).reduce((x,y)=>x+y,0)*4};sfx('switch');}}}
+if(a==='res'){const t=TECH[k];if(t&&!gm.S.res&&!gm.S.tech[k]&&openTech(k)){const c=costOf(k);if(Object.keys(c).every(i=>(gm.S.bag[i]||0)>=c[i])){for(const i in c)gm.S.bag[i]-=c[i];gm.S.res={id:k,t:Object.values(c).reduce((x,y)=>x+y,0)*4};}}}
 save();hud();}
 
 // raw ore behind a cost; with stock set, only what is still to be gathered
