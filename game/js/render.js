@@ -2,10 +2,11 @@
 import { fillOf, hasRoom, supplyOf, tankCap } from './water.js';
 import { gm } from './state.js';
 import { $, D, W, clamp, cv, hit, rnd } from './core.js';
-import { BELTS, podOff, wired, ALL, MCOL, PAL, PNODE, SPR, asObj, beds, busyWith, cache, capOf, daylight, hopCap, hopN, isRoom, live, mode, o2Can, spr, up, jobP } from './data.js';
+import { BELTS, podOff, wired, ALL, MCOL, PAL, PNODE, SPR, asObj, busyWith, cache, capOf, daylight, hopCap, hopN, isRoom, live, mode, o2Can, spr, up, jobP } from './data.js';
 import { BIKE, BTN, BX, BY, CABLE, CENT, COT, CRATE, DIRS, DX, DY, FURNACE, GRINDER, ITEMS, LAB, MELT, NIGHT, O2GEN, PAD0, PADZ, PLOT, PRESS, padX, padY, PRINT, RUG, SHELF, T, TANK, TERM, WRECK, ahead, anchor, baseC, darkC, earthC, gxOf, gyOf, hill, inRoom, indoors, item, nightC, nodeUnder, rigNode, rigPatch, onFloor, owned, slab, tileKey, tileRect, wallAhead, wallPoint, wallRect, landerHere, rocketDown, tanks, cableLen, mid, nodeAt, obj, plugs, reach, topOf } from './world.js';
 import { CAT, FLY, GRACE, P, beacons, burning, lift, leftOf, lowAir, nodeLeft, rectOf, riding, rocketBack, trouble, wilt } from './sim.js';
 import { CH, area, chunkAt, node, nodesIn, obsIn, stone } from './terrain.js';
+import { growSpots, isPlanter, paintPlanter, spots } from './plots.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade, layPlan } from './input.js';
@@ -54,23 +55,28 @@ export const camT=()=>P.x-gm.VW/2,camTY=()=>P.y-10-gm.VH/2;
 const GROW=[[[6,7],[17,7],[11,12]],[[5,7],[10,13],[5,19]]];
 export function drawPlot(i){const r=PLOT(i),p=gm.S.plots[i];if(!owned('p'+i))return;
 const {w:W0,h:H0}=r,side=H0>W0?1:0;R(r.x-1,r.y+H0-1,W0+2,3,'#5f3d35');R(r.x-1,r.y-1,W0+2,H0+1,'#c98d58');R(r.x-1,r.y-1,W0+2,1,'#edb87c');R(r.x+1,r.y+1,W0-2,H0-3,p.m>0?'#4c3330':'#7b5644');for(let k=3;k<H0-4;k+=4)R(r.x+3,r.y+k,W0-6,1,p.m>0?'#3c2829':'#684738');
-if(p.x){for(const [ox,oy] of GROW[side]){const x=r.x+ox,y=r.y+oy;R(x,y-3,1,4,'#6e5230');R(x+1,y-4,2,1,'#6e5230');R(x+3,y-3,1,2,'#8a6a3f');R(x-2,y,3,1,'#8a6a3f');R(x+1,y+1,3,1,'#5a4229');}return;}
-if(!p.c)return;const s=p.g>=1?3:p.g>.6?2:p.g>.25?1:0,t=Math.ceil((1-(p.h??1))*5)/5,b=p.g>=1&&!t?Math.round(Math.sin(gm.clock*3+i)*.6):0,Q=(x,y,w,h,c)=>R(x,y,w,h,wilt(c,t));
-for(const [ox,oy] of GROW[side]){const x=0,y=0;g.save();g.translate(r.x+ox,r.y+oy);if(t){g.transform(1,0,-.35*t,1,0,0);g.scale(1+.15*t,1-.4*t);}
+drawCrop(r,p,GROW[side],i);}
+// a planter that is still a ghost has no crop yet
+function drawPlanter(o){paintPlanter(o,R);if(o.plot)drawCrop(o,o.plot,growSpots(o),o.id);}
+// the plants in a bed or planter, at these places; n sets them apart from their neighbours
+function drawCrop(r,p,at,n){const thin=r.w===8&&p.c!=='lettuce'?1:0; // keeps plants that lean right between the rims of a planter 8 wide
+if(p.x){for(const [ox,oy] of at){const x=r.x+ox-thin,y=r.y+oy;R(x,y-3,1,4,'#6e5230');R(x+1,y-4,2,1,'#6e5230');R(x+3,y-3,1,2,'#8a6a3f');R(x-2,y,3,1,'#8a6a3f');R(x+1,y+1,3,1,'#5a4229');}return;}
+if(!p.c)return;const s=p.g>=1?3:p.g>.6?2:p.g>.25?1:0,t=Math.ceil((1-(p.h??1))*5)/5,b=p.g>=1&&!t?Math.round(Math.sin(gm.clock*3+n)*.6):0,Q=(x,y,w,h,c)=>R(x,y,w,h,wilt(c,t));
+for(const [ox,oy] of at){const x=0,y=0;g.save();g.translate(r.x+ox-thin,r.y+oy);if(t){g.transform(1,0,-.35*t,1,0,0);g.scale(1+.15*t,1-.4*t);}
 if(s===0){Q(x,y-2,1,3,'#69ad50');Q(x-1,y-2,1,1,'#9adb6c');Q(x+1,y-3,1,1,'#9adb6c');}
 else if(p.c==='lettuce'){if(s===3)g.drawImage(sprWilt('lettuce',t),x-4,y-6+b);else{const w=s*2+1;Q(x-s,y-s-1,w,s+2,'#4f9a4a');Q(x-s+1,y-s-2,w-2,s+1,'#86cf62');}}
 else if(p.c==='potato'){const h=s*2+2;Q(x,y-h+1,1,h,'#3d7e40');Q(x-3,y-h+1,3,2,'#5ba350');Q(x+1,y-h,3,2,'#6fb95a');if(s>1)Q(x-2,y-h-1,3,2,'#6fb95a');if(s===3){Q(x-1,y-h-2+b,2,2,'#f3e3ff');Q(x-3,y,4,2,'#d9a968');Q(x+1,y+1,3,2,'#b98a50');}}
 else{Q(x-3,y-s-1,7,s+2,'#3f8a45');Q(x-2,y-s-2,5,2,'#6ab957');if(s===2)Q(x+1,y-1,1,1,'#ffffff');if(s===3){Q(x-3,y-1+b,2,3,'#e24a52');Q(x+2,y-2+b,2,3,'#e24a52');Q(x,y+b,2,2,'#ff7d78');}}
 g.restore();}
-if(p.g>=1&&Math.sin(gm.clock*4+i*2)>.5){const q=(gm.clock*2+i|0)%3;const x=r.x+(side?3+q*5:5+q*7);R(x,r.y-3,1,3,'#fff3b0');R(x-1,r.y-2,3,1,'#fff3b0');}}
+if(p.g>=1&&Math.sin(gm.clock*4+n*2)>.5){const q=(gm.clock*2+n|0)%3;const x=r.x+(r.w>16?5+q*7:r.w>8?3+q*5:1+q*3);R(x,r.y-3,1,3,'#fff3b0');R(x-1,r.y-2,3,1,'#fff3b0');}}
 
 export const wiltC={};
 export function sprWilt(k,t){if(!t)return spr(k);const id=k+'~'+t;if(cache[id])return cache[id];const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');SPR[k].forEach((r,j)=>[...r].forEach((q,i)=>{if(PAL[q]){x.fillStyle=wilt(PAL[q],t);x.fillRect(i,j,1,1);}}));return cache[id]=c;}
 
 export function homeSign(){if(indoors(P.x,P.y))return;for(const b of beacons()){const x=b.x-gm.camX,y=b.y-gm.camY;if(x>-20&&x<gm.VW+20&&y>skyH()&&y<gm.VH+20)continue;const u=clamp(x,14,gm.VW-14),v=clamp(y,Math.min(skyH()+14,gm.VH-52),gm.VH-52),low=b.icon==='air'&&lowAir()&&Math.sin(gm.clock*7)>0;R(u-8,v-8,16,16,low?'#ff6a55':'#5b4d7c');R(u-7,v-7,14,14,'#17132a');g.drawImage(spr(b.icon),Math.round(u)-4,Math.round(v)-4);const a=Math.atan2(y-v,x-u);R(u+Math.cos(a)*11-1,v+Math.sin(a)*11-1,3,3,'#ffe08a');}}
 
-export function plotSigns(){for(let i=0;i<beds();i++){const p=gm.S.plots[i],r=PLOT(i);if(!p.c)continue;const w=trouble(p),h=p.h??1,n=w.length;
-if(n){const W0=n*10+2,x=r.x+r.w/2-W0/2,y=r.y-13+Math.round(Math.sin(gm.clock*4)*.8),hot=p.w&&Math.sin(gm.clock*7)>-.3;R(x-1,y-1,W0+2,12,hot?'#ff6a55':'#5b4d7c');R(x,y,W0,10,'#17132a');w.forEach((k,j)=>{g.drawImage(spr(k),x+2+j*10,y+1);if(k!=='water')for(let q=0;q<8;q++)R(x+2+j*10+q,y+1+q,1,1,'#ff6a55');});}
+export function plotSigns(){for(const {p,r,t} of spots()){if(!p.c)continue;const w=trouble(p),h=p.h??1,n=w.length;
+if(n){const W0=n*10+2,x=r.x+r.w/2-W0/2,y=r.y-13-(t.rise>>1)+Math.round(Math.sin(gm.clock*4)*.8),hot=p.w&&Math.sin(gm.clock*7)>-.3;R(x-1,y-1,W0+2,12,hot?'#ff6a55':'#5b4d7c');R(x,y,W0,10,'#17132a');w.forEach((k,j)=>{g.drawImage(spr(k),x+2+j*10,y+1);if(k!=='water')for(let q=0;q<8;q++)R(x+2+j*10+q,y+1+q,1,1,'#ff6a55');});}
 if(h<.99){R(r.x+1,r.y+r.h+3,r.w-2,4,'#17132a');R(r.x+2,r.y+r.h+4,Math.max(1,Math.round((r.w-4)*h)),2,h>.6?'#ffe08a':h>.3?'#ffb347':'#ff6a55');}}}
 
 
@@ -184,7 +190,7 @@ import {isPort} from './ports.js';
 import {hasLink,linksOf,moving,netOf,online} from './datanet.js';
 import {paintCrate} from './salvage.js';
 import {isXMach,paintXMachine} from './machines.js';
-export function drawObj(o){if(o.k==='garage'){paintGarage(o,g,R);return;}if(isChest(o)){paintChest(o,g);return;}if(isData(o)){paintData(o,R,!!o.id&&online(netOf(o)),gm.clock);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
+export function drawObj(o){if(o.k==='garage'){paintGarage(o,g,R);return;}if(isChest(o)){paintChest(o,g);return;}if(isPlanter(o)){drawPlanter(o);return;}if(isData(o)){paintData(o,R,!!o.id&&online(netOf(o)),gm.clock);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
 if(o.k==='rtg'){const w=o.w,h=o.h+6,t=y-6;R(x+1,y+o.h-1,w,2,'#4b456366');for(let i=0;i<w;i+=4)R(x+i,t+1,2,h-3,'#6d6886');R(x+3,t-2,w-6,h,'#3a344f');R(x+3,t-2,w-6,2,'#c5bfd2');const p=Math.sin(gm.clock*2+x)>0;for(let j=t+2;j<t+h-4;j+=3)R(x+5,j,w-10,2,p?'#ffb347':'#e08a3a');R(x+w/2-1,t-4,2,2,on?'#8bd66f':'#ef6f5b');R(x+4,y+o.h-3,w-8,2,'#ffe08a');for(let i=x+5;i<x+w-5;i+=4)R(i,y+o.h-3,2,2,'#2d2a3d');return;}
 if(o.big&&o.k==='solar'){R(x+8,y+20,3,5,'#6d6886');R(x+29,y+20,3,5,'#6d6886');R(x,y,40,21,'#d5d8e5');R(x+1,y+1,38,19,'#28497f');for(let k=5;k<38;k+=6)R(x+k,y+1,1,19,'#6d9fcb');R(x+1,y+7,38,1,'#6d9fcb');R(x+1,y+13,38,1,'#6d9fcb');if(daylight()>.5&&(o.dust||0)<.5)R(x+3+(gm.clock*4+x|0)%33,y+2,2,4,'#cfeeff');for(let k=0;k<(o.dust||0)*170;k++)R(x+1+(k*37)%38,y+1+(k*53+(k/38|0)*5)%19,k%3?1:2,1,k%2?'#a9a1b8':'#c3bacd');R(x+19,y+21,2,2,on?'#8bd66f':'#ef6f5b');return;}
 if(o.k==='bat'){drawBat(o,on);return;}if(o.k==='shelter'){shelterDraw(o);return;}
@@ -409,7 +415,7 @@ for(const p of gm.parts){g.fillStyle=p.c;g.fillRect(p.x|0,p.y|0,p.l>.4?2:1,p.l>.
 if(ni>0){g.globalAlpha=ni;drawNight();oreGlints(g,ores,ni);}
 drawFlow();
 if(gm.S.landed)drawDark(dl);
-g.globalCompositeOperation='lighter';const f=1+Math.sin(gm.clock*2.2)*.02;if(!gm.lampsOff){if(busyWith('centrifuge'))glow(CENT.x+8,CENT.y,22,'#8be04a',.2+.25*ni);if(owned('furnace')&&busyWith('furnace'))glow(FURNACE.x+9,FURNACE.y+6,28,'#ff8a3d',.25+.25*ni);for(const m of gm.S.wall)if(m.k==='window'){const r=wallRect(m.k,m.at),[dx,dy]=DIRS[m.at[2]];glow(r.x+r.w/2+dx*8,r.y+r.h/2+dy*8,18,'#ffc46b',.4*ni);}for(const [x,y] of gm.S.rooms)glow(BX+x*T+28,BY+y*T+28,50*f,'#ff9a45',.05+.2*ni);if(!gm.S.lockOff)glow(gm.LK.ex+gm.LK.dx*10,gm.LK.ey+gm.LK.dy*10,34,'#ffb766',.3*ni);for(let i=0;i<beds();i++){const p=gm.S.plots[i],r=PLOT(i);if(p.c&&p.g<1&&p.m>0&&mode(p.l??1))glow(r.x+r.w/2,r.y+r.h/2-1,18,'#d65bd0',.2*ni);}}for(const o of ores)if(o.k==='uranium')glow(o.x+8,o.y+5,16,'#8be04a',.12+.22*ni);for(const o of gm.S.objs)if(o.k==='bat'&&o.e>=1)glow(o.x+o.w/2,o.y+4,o.big?20:15,batCol(o,wired('g'+o.id)),.28*ni);for(const o of gm.S.objs)if(o.k==='rtg')glow(o.x+o.w/2,o.y,o.big?26:18,'#ff9a45',.12+.25*ni);buggyLights(glow,ni);if(!gm.lampsOff)doorLamps(glow,ni);if(!indoors(P.x,P.y))glow(P.x,P.y-9,34,'#ffe0a0',.36*ni);if(burning()){const h=lift();glow(padX(),padY(166)-h,46,'#ffb257',.3+.3*ni+Math.random()*.08);if(h<80)glow(padX(),padY(168),70,'#ff8a3d',(.14+.22*ni)*(1-h/80));}else if(Math.sin(gm.clock*3)>0)glow(padX(),padY(166),14,'#ff6a55',.3*ni);g.globalCompositeOperation='source-over';
+g.globalCompositeOperation='lighter';const f=1+Math.sin(gm.clock*2.2)*.02;if(!gm.lampsOff){if(busyWith('centrifuge'))glow(CENT.x+8,CENT.y,22,'#8be04a',.2+.25*ni);if(owned('furnace')&&busyWith('furnace'))glow(FURNACE.x+9,FURNACE.y+6,28,'#ff8a3d',.25+.25*ni);for(const m of gm.S.wall)if(m.k==='window'){const r=wallRect(m.k,m.at),[dx,dy]=DIRS[m.at[2]];glow(r.x+r.w/2+dx*8,r.y+r.h/2+dy*8,18,'#ffc46b',.4*ni);}for(const [x,y] of gm.S.rooms)glow(BX+x*T+28,BY+y*T+28,50*f,'#ff9a45',.05+.2*ni);if(!gm.S.lockOff)glow(gm.LK.ex+gm.LK.dx*10,gm.LK.ey+gm.LK.dy*10,34,'#ffb766',.3*ni);for(const {p,r,t} of spots())if(p.c&&p.g<1&&p.m>0&&mode(p.l??1))glow(r.x+r.w/2,r.y+r.h/2-1,t.shallow?12:18,'#d65bd0',.2*ni);}for(const o of ores)if(o.k==='uranium')glow(o.x+8,o.y+5,16,'#8be04a',.12+.22*ni);for(const o of gm.S.objs)if(o.k==='bat'&&o.e>=1)glow(o.x+o.w/2,o.y+4,o.big?20:15,batCol(o,wired('g'+o.id)),.28*ni);for(const o of gm.S.objs)if(o.k==='rtg')glow(o.x+o.w/2,o.y,o.big?26:18,'#ff9a45',.12+.25*ni);buggyLights(glow,ni);if(!gm.lampsOff)doorLamps(glow,ni);if(!indoors(P.x,P.y))glow(P.x,P.y-9,34,'#ffe0a0',.36*ni);if(burning()){const h=lift();glow(padX(),padY(166)-h,46,'#ffb257',.3+.3*ni+Math.random()*.08);if(h<80)glow(padX(),padY(168),70,'#ff8a3d',(.14+.22*ni)*(1-h/80));}else if(Math.sin(gm.clock*3)>0)glow(padX(),padY(166),14,'#ff6a55',.3*ni);g.globalCompositeOperation='source-over';
 plotSigns();if(!gm.mapOn){drawSky(ni);drawTall(ni);shipSky(ni);}g.restore();if(gm.mapOn)return;homeSign();guideArrow();drawFade();}
 
 // out of air: the edges close in on the astronaut, then all goes black. Slow at first, so there is time to find the way
