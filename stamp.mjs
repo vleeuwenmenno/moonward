@@ -1,9 +1,9 @@
-// Gives every script and the style sheet an address that changes with its contents, and writes game/SHA256SUMS.
+// Gives every script and the style sheet an address that changes with its contents, tells the loading screen how big they are, and writes game/SHA256SUMS.
 // Without this a browser can keep a few old scripts next to new ones after an update, and then the game does not start.
 // node stamp.mjs          update game/index.html and game/SHA256SUMS; run it before every commit that touches game/
 // node stamp.mjs --check  only say whether they are up to date
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(import.meta.dirname, 'game'), check = process.argv.includes('--check');
@@ -13,9 +13,13 @@ const version = f => `./${f}?v=${of(f).slice(0, 10)}`;
 
 const page = readFileSync(join(root, 'index.html'), 'utf8');
 const map = JSON.stringify({ imports: Object.fromEntries(files.filter(f => /^js\/.*\.js$/.test(f)).map(f => ['./' + f, version(f)])) });
-let next = page.replace(/<script type="importmap">.*?<\/script>\n?/s, '').replace(/href="[^"]*css\/style\.css[^"]*"/, `href="${version('css/style.css')}"`);
-next = next.replace(/<script type="module"[^>]*><\/script>/, `<script type="importmap">${map}</script>\n<script type="module" src="${version('js/main.js')}"></script>`);
-if (!next.includes('importmap')) throw Error('the script tag of the game was not found in index.html');
+// The loading screen in index.html counts these sizes, and the preload links fetch every script at once instead of one import level at a time.
+// The import map has to come before the first preload: older Safari ignores a map that arrives later.
+const scripts = files.filter(f => /^js\/.*\.js$/.test(f)), style = 'css/style.css';
+const sizes = JSON.stringify(Object.fromEntries([style, ...scripts].map(f => [f, statSync(join(root, f)).size])));
+const tags = [`<script type="importmap">${map}</script>`, `<link href="${version(style)}" rel="stylesheet">`, ...scripts.map(f => `<link rel="modulepreload" href="${version(f)}">`), `<script type="module" src="${version('js/main.js')}"></script>`].join('\n');
+const put = (text, from, to, body) => { const a = text.indexOf(from), b = text.indexOf(to); if (a < 0 || b < a) throw Error(`${from} was not found in index.html`); return text.slice(0, a + from.length) + body + text.slice(b); };
+const next = put(put(page, '/*sizes*/', '/*/sizes*/', `FILES=${sizes};`), '<!--files-->', '<!--/files-->', '\n' + tags + '\n');
 
 const sums = files.map(f => `${f === 'index.html' ? sum(next) : of(f)}  ${f}`).join('\n') + '\n';
 if (check) { const good = next === page && sums === readFileSync(join(root, 'SHA256SUMS'), 'utf8'); console.log(good ? 'up to date' : 'run node stamp.mjs'); process.exit(good ? 0 : 1); }

@@ -186,7 +186,7 @@ hud();
 
 // the main menu and slots: the host keeps them under save1..save3 ('save' is an older single save, shown as slot 1)
 const HKEYS=[hostKey(1),hostKey(2),hostKey(3),'save'],seen=new Set();
-function hostDone(force){if(gm.menuShown)return;if(!force)for(const k of HKEYS)if(!seen.has(k))return;if(!gm.slots[1]&&gm.hostLegacy)gm.slots[1]=gm.hostLegacy;saveInfo();showMenu('main');}
+function hostDone(force){if(gm.menuShown)return;if(!force)for(const k of HKEYS)if(!seen.has(k))return;if(!gm.slots[1]&&gm.hostLegacy)gm.slots[1]=gm.hostLegacy;saveInfo();showMenu('main');window.bootDone?.();}
 window.addEventListener('message',e=>{const d=e.data;if(e.source!==parent||parent===window||!d||!HKEYS.includes(d.key))return;
 if(d.mvl==='storage-error'){gm.storageErr='Saving failed: '+d.error+'. Make a save code to be safe.';gm.canSave=false;gm.host=false;if(gm.menuShown)showMenu(gm.menuView||'main');return;}
 if(d.mvl!=='storage'||!('value' in d))return;

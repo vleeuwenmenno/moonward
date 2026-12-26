@@ -1,8 +1,97 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Little Moon Farm</title>
-<link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet">
-<link href="./css/style.css?v=88eab276fd" rel="stylesheet"></head><body>
+<style>
+/* the loading screen brings its own styles, so it shows before anything else has arrived */
+html,body{margin:0;background:#12101f}
+#boot{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;box-sizing:border-box;text-align:center;font:16px 'Tiny5',monospace;color:#f7e9d0;background:radial-gradient(ellipse at 50% 18%,#2a2350 0%,#15122b 55%,#0c0a18 100%)}
+#boot>*{animation:bootin .2s .15s both}@keyframes bootin{from{opacity:0}}
+#boot b{font-size:26px;font-weight:400}#boot p{margin:0;min-height:1.3em;max-width:340px;color:#b9aed6}
+#bootbar{width:min(260px,80vw);height:18px;padding:3px;box-sizing:border-box;border:2px solid #5b4d7c;background:#0c0a18}
+#bootbar i{display:block;width:0;height:100%;background:#ffb347;transition:width .2s steps(4)}
+#boot button{font:inherit;min-height:44px;padding:8px 20px;color:#fff;background:#3b3163;border:2px solid #7d6ba8;cursor:pointer}#boot [hidden]{display:none}
+</style></head><body>
+<div id="boot"><img src="./icon.svg" width="96" height="96" alt=""><b>Little Moon Farm</b>
+<div id="bootbar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="bootmsg" role="status">Loading</p><button id="bootagain" hidden>Try again</button></div>
+<script>
+// Plain script, so it also runs when the game itself cannot. FILES (written by stamp.mjs) holds the size of every file.
+(function(){
+  var FILES={},all=0,got=0,last=Date.now(),failed=false,bare=false,$=function(i){return document.getElementById(i)};
+  function say(t,again){$('bootmsg').textContent=t;$('bootagain').hidden=!again}
+  function show(){var p=Math.min(100,Math.round(got/all*100));$('bootbar').firstChild.style.width=p+'%';$('bootbar').setAttribute('aria-valuenow',p);
+    if(!failed)say(p<100?p+'% · '+Math.round(got/1024)+' of '+Math.round(all/1024)+' KB':'Starting the game')}
+  function fail(t){failed=true;say(t,true)}
+  function onError(e){var t=e.target;
+    if(t&&t.tagName==='LINK'&&/style\.css/.test(t.href))bare=true;
+    if(bare||t&&t.tagName==='SCRIPT')fail('Part of the game did not arrive. Check your connection.');
+    else if(e.message)fail('The game could not start: '+e.message)}
+  $('bootagain').onclick=function(){location.reload()};
+  addEventListener('error',onError,true);
+  var slow=setInterval(function(){if(!failed&&Date.now()-last>15000)say('Still waiting. Your connection seems slow.',true)},1000);
+  // main.js calls this once the menu is up; without its style sheet the game would be unusable, so then the message stays
+  window.bootDone=function(){if(bare)return;clearInterval(slow);removeEventListener('error',onError,true);var b=$('boot');if(b)b.remove();window.bootDone=function(){}};
+  /*sizes*/FILES={"css/style.css":41568,"js/ask-ui.js":4067,"js/astro.js":6221,"js/audio.js":13183,"js/base-art.js":11602,"js/belts.js":19256,"js/biome-art.js":3133,"js/buggy-art.js":6878,"js/buggy.js":10878,"js/chests.js":1169,"js/core.js":1581,"js/data.js":49310,"js/datanet.js":4808,"js/dev.js":16720,"js/digital-ui.js":11389,"js/digital.js":13151,"js/floors.js":10863,"js/flow.js":9148,"js/guide.js":50308,"js/handbook.js":41366,"js/heightmap.js":11164,"js/input.js":26345,"js/keep-ui.js":4254,"js/keep.js":14897,"js/link-ui.js":2859,"js/mach-link.js":15136,"js/machines.js":6573,"js/main.js":24757,"js/map.js":13478,"js/menu.js":5549,"js/model.js":9241,"js/ore-art.js":6593,"js/pause.js":2353,"js/port-ui.js":2852,"js/ports.js":6417,"js/relief-art.js":1653,"js/render.js":59702,"js/requests.js":8966,"js/rooms-ui.js":5307,"js/rooms.js":12255,"js/salvage.js":2291,"js/save.js":7341,"js/sim.js":51291,"js/sorter.js":4313,"js/state.js":3631,"js/terminal.js":11296,"js/terrain.js":14724,"js/tree.js":12093,"js/ui.js":82532,"js/water.js":2112,"js/world.js":27943};/*/sizes*/
+  for(var f in FILES)all+=FILES[f];
+  try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){var f=e.name.replace(/^.*\/(js|css)\//,'$1/').replace(/\?.*/,'');
+    if(FILES[f]&&!(e.responseStatus>=400)){got+=FILES[f];FILES[f]=0;last=Date.now();if($('boot'))show()}})}).observe({type:'resource',buffered:true})}catch(e){}
+})();
+</script>
+<!--files-->
+<script type="importmap">{"imports":{"./js/ask-ui.js":"./js/ask-ui.js?v=2fade81c93","./js/astro.js":"./js/astro.js?v=e6345efbac","./js/audio.js":"./js/audio.js?v=9df5b249c4","./js/base-art.js":"./js/base-art.js?v=ccf4b893a6","./js/belts.js":"./js/belts.js?v=5d5f734e56","./js/biome-art.js":"./js/biome-art.js?v=a06f4c613c","./js/buggy-art.js":"./js/buggy-art.js?v=6fce88b4d9","./js/buggy.js":"./js/buggy.js?v=15e0a8a005","./js/chests.js":"./js/chests.js?v=d1ddf6c883","./js/core.js":"./js/core.js?v=4967a86986","./js/data.js":"./js/data.js?v=c3d7513031","./js/datanet.js":"./js/datanet.js?v=85bc1880d2","./js/dev.js":"./js/dev.js?v=598b47bfc4","./js/digital-ui.js":"./js/digital-ui.js?v=838424bd83","./js/digital.js":"./js/digital.js?v=248697dabf","./js/floors.js":"./js/floors.js?v=4776b00efc","./js/flow.js":"./js/flow.js?v=0c827fe7a3","./js/guide.js":"./js/guide.js?v=da21093087","./js/handbook.js":"./js/handbook.js?v=7c32ea3f13","./js/heightmap.js":"./js/heightmap.js?v=0bccf8701d","./js/input.js":"./js/input.js?v=c4fed63338","./js/keep-ui.js":"./js/keep-ui.js?v=057625fc2e","./js/keep.js":"./js/keep.js?v=7a2e0123e6","./js/link-ui.js":"./js/link-ui.js?v=a9021dc84f","./js/mach-link.js":"./js/mach-link.js?v=67c4323e20","./js/machines.js":"./js/machines.js?v=f852924dce","./js/main.js":"./js/main.js?v=439d6d9da6","./js/map.js":"./js/map.js?v=0b0613daa2","./js/menu.js":"./js/menu.js?v=c699052abb","./js/model.js":"./js/model.js?v=2a070c6005","./js/ore-art.js":"./js/ore-art.js?v=76d690b1f1","./js/pause.js":"./js/pause.js?v=3c8834a144","./js/port-ui.js":"./js/port-ui.js?v=50f14df79a","./js/ports.js":"./js/ports.js?v=b55afcf6c4","./js/relief-art.js":"./js/relief-art.js?v=aaed85a94a","./js/render.js":"./js/render.js?v=78a717590a","./js/requests.js":"./js/requests.js?v=4524791716","./js/rooms-ui.js":"./js/rooms-ui.js?v=fb396cc570","./js/rooms.js":"./js/rooms.js?v=87632730b9","./js/salvage.js":"./js/salvage.js?v=cbb5fc6074","./js/save.js":"./js/save.js?v=c370075755","./js/sim.js":"./js/sim.js?v=961e221911","./js/sorter.js":"./js/sorter.js?v=885b98e06d","./js/state.js":"./js/state.js?v=8f4ecd94a8","./js/terminal.js":"./js/terminal.js?v=2fcf591414","./js/terrain.js":"./js/terrain.js?v=7144c4e722","./js/tree.js":"./js/tree.js?v=3934f2f9dd","./js/ui.js":"./js/ui.js?v=6394db3eb0","./js/water.js":"./js/water.js?v=e9331bfb7c","./js/world.js":"./js/world.js?v=4823cfdc92"}}</script>
+<link href="./css/style.css?v=88eab276fd" rel="stylesheet">
+<link rel="modulepreload" href="./js/ask-ui.js?v=2fade81c93">
+<link rel="modulepreload" href="./js/astro.js?v=e6345efbac">
+<link rel="modulepreload" href="./js/audio.js?v=9df5b249c4">
+<link rel="modulepreload" href="./js/base-art.js?v=ccf4b893a6">
+<link rel="modulepreload" href="./js/belts.js?v=5d5f734e56">
+<link rel="modulepreload" href="./js/biome-art.js?v=a06f4c613c">
+<link rel="modulepreload" href="./js/buggy-art.js?v=6fce88b4d9">
+<link rel="modulepreload" href="./js/buggy.js?v=15e0a8a005">
+<link rel="modulepreload" href="./js/chests.js?v=d1ddf6c883">
+<link rel="modulepreload" href="./js/core.js?v=4967a86986">
+<link rel="modulepreload" href="./js/data.js?v=c3d7513031">
+<link rel="modulepreload" href="./js/datanet.js?v=85bc1880d2">
+<link rel="modulepreload" href="./js/dev.js?v=598b47bfc4">
+<link rel="modulepreload" href="./js/digital-ui.js?v=838424bd83">
+<link rel="modulepreload" href="./js/digital.js?v=248697dabf">
+<link rel="modulepreload" href="./js/floors.js?v=4776b00efc">
+<link rel="modulepreload" href="./js/flow.js?v=0c827fe7a3">
+<link rel="modulepreload" href="./js/guide.js?v=da21093087">
+<link rel="modulepreload" href="./js/handbook.js?v=7c32ea3f13">
+<link rel="modulepreload" href="./js/heightmap.js?v=0bccf8701d">
+<link rel="modulepreload" href="./js/input.js?v=c4fed63338">
+<link rel="modulepreload" href="./js/keep-ui.js?v=057625fc2e">
+<link rel="modulepreload" href="./js/keep.js?v=7a2e0123e6">
+<link rel="modulepreload" href="./js/link-ui.js?v=a9021dc84f">
+<link rel="modulepreload" href="./js/mach-link.js?v=67c4323e20">
+<link rel="modulepreload" href="./js/machines.js?v=f852924dce">
+<link rel="modulepreload" href="./js/main.js?v=439d6d9da6">
+<link rel="modulepreload" href="./js/map.js?v=0b0613daa2">
+<link rel="modulepreload" href="./js/menu.js?v=c699052abb">
+<link rel="modulepreload" href="./js/model.js?v=2a070c6005">
+<link rel="modulepreload" href="./js/ore-art.js?v=76d690b1f1">
+<link rel="modulepreload" href="./js/pause.js?v=3c8834a144">
+<link rel="modulepreload" href="./js/port-ui.js?v=50f14df79a">
+<link rel="modulepreload" href="./js/ports.js?v=b55afcf6c4">
+<link rel="modulepreload" href="./js/relief-art.js?v=aaed85a94a">
+<link rel="modulepreload" href="./js/render.js?v=78a717590a">
+<link rel="modulepreload" href="./js/requests.js?v=4524791716">
+<link rel="modulepreload" href="./js/rooms-ui.js?v=fb396cc570">
+<link rel="modulepreload" href="./js/rooms.js?v=87632730b9">
+<link rel="modulepreload" href="./js/salvage.js?v=cbb5fc6074">
+<link rel="modulepreload" href="./js/save.js?v=c370075755">
+<link rel="modulepreload" href="./js/sim.js?v=961e221911">
+<link rel="modulepreload" href="./js/sorter.js?v=885b98e06d">
+<link rel="modulepreload" href="./js/state.js?v=8f4ecd94a8">
+<link rel="modulepreload" href="./js/terminal.js?v=2fcf591414">
+<link rel="modulepreload" href="./js/terrain.js?v=7144c4e722">
+<link rel="modulepreload" href="./js/tree.js?v=3934f2f9dd">
+<link rel="modulepreload" href="./js/ui.js?v=6394db3eb0">
+<link rel="modulepreload" href="./js/water.js?v=e9331bfb7c">
+<link rel="modulepreload" href="./js/world.js?v=4823cfdc92">
+<script type="module" src="./js/main.js?v=439d6d9da6"></script>
+<!--/files-->
+<link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <div id="menu"></div>
 <div id="pause" role="dialog" aria-modal="true" aria-label="Paused"></div>
 <div id="top"><div id="hud"></div><button id="bsave" style="display:none">Copy save</button><button id="bhelp" class="icon" aria-label="Handbook" title="Handbook">?</button><button id="bset" class="icon" aria-label="Quick menu" aria-expanded="false" title="Quick menu"></button><div id="quick"></div></div>
@@ -42,6 +131,4 @@
 <div class="panel" id="atmo"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Atmosphere</h2><div id="atmoinfo"></div></div>
 <div class="modal" id="modal"></div></div>
 <div id="guide" role="status"></div><div id="itip" role="tooltip"></div><div id="drop"></div><div id="hand"></div><div id="dock"><div id="goal"></div><div id="podbar"></div><div id="flowbar"></div><div id="laybar"></div><div id="build"></div><div id="bar"><span id="seeds"></span><span class="div"></span><button id="bbuild" class="tool"></button><button id="bmap" class="tool"></button><button id="binv" class="tool"></button></div></div>
-<script type="importmap">{"imports":{"./js/ask-ui.js":"./js/ask-ui.js?v=2fade81c93","./js/astro.js":"./js/astro.js?v=e6345efbac","./js/audio.js":"./js/audio.js?v=9df5b249c4","./js/base-art.js":"./js/base-art.js?v=ccf4b893a6","./js/belts.js":"./js/belts.js?v=5d5f734e56","./js/biome-art.js":"./js/biome-art.js?v=a06f4c613c","./js/buggy-art.js":"./js/buggy-art.js?v=6fce88b4d9","./js/buggy.js":"./js/buggy.js?v=15e0a8a005","./js/chests.js":"./js/chests.js?v=d1ddf6c883","./js/core.js":"./js/core.js?v=4967a86986","./js/data.js":"./js/data.js?v=c3d7513031","./js/datanet.js":"./js/datanet.js?v=85bc1880d2","./js/dev.js":"./js/dev.js?v=598b47bfc4","./js/digital-ui.js":"./js/digital-ui.js?v=838424bd83","./js/digital.js":"./js/digital.js?v=248697dabf","./js/floors.js":"./js/floors.js?v=4776b00efc","./js/flow.js":"./js/flow.js?v=0c827fe7a3","./js/guide.js":"./js/guide.js?v=da21093087","./js/handbook.js":"./js/handbook.js?v=7c32ea3f13","./js/heightmap.js":"./js/heightmap.js?v=0bccf8701d","./js/input.js":"./js/input.js?v=c4fed63338","./js/keep-ui.js":"./js/keep-ui.js?v=057625fc2e","./js/keep.js":"./js/keep.js?v=7a2e0123e6","./js/link-ui.js":"./js/link-ui.js?v=a9021dc84f","./js/mach-link.js":"./js/mach-link.js?v=67c4323e20","./js/machines.js":"./js/machines.js?v=f852924dce","./js/main.js":"./js/main.js?v=5c33c014bb","./js/map.js":"./js/map.js?v=0b0613daa2","./js/menu.js":"./js/menu.js?v=c699052abb","./js/model.js":"./js/model.js?v=2a070c6005","./js/ore-art.js":"./js/ore-art.js?v=76d690b1f1","./js/pause.js":"./js/pause.js?v=3c8834a144","./js/port-ui.js":"./js/port-ui.js?v=50f14df79a","./js/ports.js":"./js/ports.js?v=b55afcf6c4","./js/relief-art.js":"./js/relief-art.js?v=aaed85a94a","./js/render.js":"./js/render.js?v=78a717590a","./js/requests.js":"./js/requests.js?v=4524791716","./js/rooms-ui.js":"./js/rooms-ui.js?v=fb396cc570","./js/rooms.js":"./js/rooms.js?v=87632730b9","./js/salvage.js":"./js/salvage.js?v=cbb5fc6074","./js/save.js":"./js/save.js?v=c370075755","./js/sim.js":"./js/sim.js?v=961e221911","./js/sorter.js":"./js/sorter.js?v=885b98e06d","./js/state.js":"./js/state.js?v=8f4ecd94a8","./js/terminal.js":"./js/terminal.js?v=2fcf591414","./js/terrain.js":"./js/terrain.js?v=7144c4e722","./js/tree.js":"./js/tree.js?v=3934f2f9dd","./js/ui.js":"./js/ui.js?v=6394db3eb0","./js/water.js":"./js/water.js?v=e9331bfb7c","./js/world.js":"./js/world.js?v=4823cfdc92"}}</script>
-<script type="module" src="./js/main.js?v=5c33c014bb"></script>
 </body></html>
