@@ -4,6 +4,26 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 155, notes: [
+    ['fix', 'The Field Guide gives the power of a study in each tier, and of drip irrigation in every kind of soil.'],
+  ] },
+  { v: 154, notes: [
+    ['fix', 'In a damaged farm, a crop you plant no longer disappears after saving.'],
+  ] },
+  { v: 153, notes: [
+    ['new', 'Root vegetables: an optional Tier 2 project with carrots, a crop for beds and slim planters.'],
+    ['new', 'Print a deep bed, where carrots and potatoes take a quarter less time.'],
+  ] },
+  { v: 152, notes: [
+    ['better', 'New art for the wide and the compact research bench, with the AI computer in a cabinet at the side.'],
+    ['better', 'You hear and see the fan of the AI computer when it speeds up a study in Tier 1 or 2.'],
+  ] },
+  { v: 151, notes: [
+    ['better', 'The research bench is wider. One in an older farm grows where it fits, and works the same where it does not.'],
+    ['better', 'The basic bench now studies Tiers 1 and 2. Only Tiers 3 and 4 need the AI computer.'],
+    ['new', 'With an AI computer, studies in Tiers 1 and 2 go 25% faster.'],
+    ['better', 'A study uses 3, 9, 30 or 45 kW, depending on its tier, and each tier has its own columns in the tree.'],
+  ] },
   { v: 150, notes: [
     ['fix', 'The Field Guide gives the right power for drip irrigation on herbs, in every kind of soil.'],
   ] },

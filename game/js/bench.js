@@ -1,7 +1,8 @@
-// js/bench.js - Little Moon Farm: the research station and its AI computer. Tier 1 projects run on the basic bench; tiers 2 to 4 need the computer in one of its two side slots
+// js/bench.js - Little Moon Farm: the research station and its AI computer. Tier 1 and 2 projects run on the basic bench; tiers 3 and 4 need the computer in one of its two side slots
 import { gm } from './state.js';
-import { ITEMN, RECIPES, TECH, costOf, ic, made, openTech, up } from './data.js';
-import { LAB, owned } from './world.js';
+import { ITEMN, PACKS, RECIPES, TECH, costOf, ic, made, openTech, up } from './data.js';
+import { LAB, fits, floorCells, owned, rebuild, relayout, setBench } from './world.js';
+import { over } from './core.js';
 import { forecast } from './sim.js';
 import { float, no, span } from './ui.js';
 import { save } from './save.js';
@@ -9,21 +10,36 @@ import { sfx } from './audio.js';
 import { pageLink } from './handbook.js';
 
 // what is saved: gm.S.up.aicomp is 1 while the computer is installed and missing otherwise, gm.S.aiSide is the slot it uses ('left' or 'right'),
-// and gm.S.res.ai is 1 for a project that was started on the advanced bench. Without that mark a project uses the power of the basic bench
-export const BASIC_KW = 3, AI_KW = 45, SIDES = ['left', 'right'];
+// gm.S.res.ai is 1 for a Tier 3 or 4 project, which runs on the advanced bench, and gm.S.res.old is 1 for a study from before the AI computer, which stays at OLD_KW.
+// gm.S.labWide is 1 for a bench of 30 by 14, 0 for one of 20 by 14 that had no room to grow, and 2 for one of 20 by 14 in an older farm that still has to be checked (growBench)
+export const TIER_KW = [0, 3, 9, 30, 45], OLD_KW = 3, BOOST = 1.25, SIDES = ['left', 'right'];
 
-export const packTier = id => TECH[id][1], needsAI = id => packTier(id) > 1;
+export const packTier = id => TECH[id][1], needsAI = id => packTier(id) > 2;
+// the packs a project of this tier costs
+export const tierPacks = t => PACKS.slice(Math.max(0, t - 2), t);
 export const hasAI = () => up('aicomp') > 0, benchOK = id => !needsAI(id) || hasAI();
 export const aiSide = () => gm.S.aiSide === 'left' ? 'left' : 'right';
+// the work in a project, in seconds on a bench without a computer. gm.S.res.t counts this down
 export const studyTime = id => Object.values(costOf(id)).reduce((a, b) => a + b, 0) * 4;
-export const projectKW = id => needsAI(id) ? AI_KW : BASIC_KW;
+// an installed computer does the work of Tiers 1 and 2 faster, for the same power
+export const labRate = id => hasAI() && !needsAI(id) ? BOOST : 1;
+export const studySecs = id => studyTime(id) / labRate(id);
+export const projectKW = id => TIER_KW[packTier(id)];
 // what the running project uses at full speed; nothing runs, nothing is used
-export const labKW = (r = gm.S.res) => !r ? 0 : r.ai === 1 ? AI_KW : BASIC_KW;
-export const labKWh = (r = gm.S.res) => r ? Math.max(0, r.t) * labKW(r) / 60 : 0;
+export const labKW = (r = gm.S.res) => !r ? 0 : r.old === 1 ? OLD_KW : projectKW(r.id);
+// the seconds the running project still takes at full power
+export const labSecs = (r = gm.S.res) => r ? Math.max(0, r.t) / labRate(r.id) : 0;
+export const labKWh = (r = gm.S.res) => labSecs(r) * labKW(r) / 60;
 export const kwhText = v => (v > 0 && v < .1 ? 'less than 0.1' : Math.round(v * 10) / 10) + ' kWh';
 
-// what the bench looks like now, for the drawing in render.js and for effects. The footprint (LAB) is the same with and without the computer
-export const benchView = () => ({ r: LAB, ai: hasAI(), side: aiSide(), busy: !!gm.S.res, run: !!gm.S.res && !gm.lampsOff, hard: gm.S.res?.ai === 1, pace: gm.pace ?? 1 });
+// the two side bays: the ends of the footprint, 8 wide on a bench of 30 and 6 wide on a compact one
+export function benchBays() {
+  const w = LAB.w > 20 ? 8 : 6, bay = x => ({ x, y: LAB.y, w, h: LAB.h });
+  return { left: bay(LAB.x), right: bay(LAB.x + LAB.w - w) };
+}
+// what the bench looks like now, for the drawing in render.js and for effects. r is the ground it really stands on, 30 or 20 wide, with and without the computer.
+// hard: a Tier 3 or 4 project runs. boost: the computer speeds up a project of Tier 1 or 2
+export const benchView = () => ({ r: LAB, bays: benchBays(), ai: hasAI(), side: aiSide(), busy: !!gm.S.res, run: !!gm.S.res && !gm.lampsOff, hard: gm.S.res?.ai === 1, boost: !!gm.S.res && labRate(gm.S.res.id) > 1, pace: gm.pace ?? 1 });
 // Live progress and completion cues belong to labFrame, never offline simulation.
 const SOUND = { install: 'buy', swap: 'switch' };
 export const benchEvent = k => sfx(SOUND[k]);
@@ -51,7 +67,7 @@ export function installAI(side) {
   }
   gm.S.aiSide = side;
   benchEvent(was ? 'swap' : 'install');
-  float(was ? `AI computer moved to the ${side} slot` : 'Advanced bench ready', LAB.x + 10, LAB.y - 10, '#c9f29b');
+  float(was ? `AI computer moved to the ${side} slot` : 'Advanced bench ready', LAB.x + LAB.w / 2, LAB.y - 10, '#c9f29b');
   save();
   return true;
 }
@@ -66,7 +82,7 @@ export function labLeft() {
 // what a project needs from the power network: the running one from what it really uses, as an old study can be on less, any other as if you start it now
 export function powerNote(id) {
   if (gm.S.res?.id === id) return `Uses ${labKW()} kW while studying, ${kwhText(labKWh())} to go.`;
-  const kw = projectKW(id), t = studyTime(id), p = `Uses ${kw} kW while studying, ${kwhText(kw * t / 60)} in total.`;
+  const kw = projectKW(id), t = studySecs(id), p = `Uses ${kw} kW while studying, ${kwhText(kw * t / 60)} in total.`;
   if (gm.S.res || !benchOK(id)) return p;
   const s = forecast({ t, kw }).lab;
   return p + (s === null ? ' There is not enough power to finish it within a day.' : s > t * 1.05 + 1 ? ` Power is short: it would take about ${span(s)}.` : '');
@@ -77,7 +93,7 @@ export function benchStep() {
   if (hasAI()) return '';
   if (gm.S.bag.aicomp > 0) return 'Choose the left or right slot of the research station for your AI computer.';
   if (made('aicomp')) return 'Get your AI computer and bring it here in your backpack.';
-  return gm.S.tech.computing ? `Print an AI computer (${aiCost()}) and bring it here in your backpack.` : `Research Computing first (${costOf('computing').sci1} field packs, Tier 1). Then print an AI computer.`;
+  return gm.S.tech.computing ? `Print an AI computer (${aiCost()}) and bring it here in your backpack.` : `Research Computing first (${Object.entries(costOf('computing')).map(([k, n]) => `${n} ${ITEMN[k].toLowerCase()}s`).join(' and ')}, Tier 2). Then print an AI computer.`;
 }
 
 // the picture of the bench with its two slots
@@ -89,19 +105,42 @@ export function benchBox() {
   };
   return `<div class="dhead">${ic('lab')}<div><b>${ai ? 'Advanced bench' : 'Basic bench'}</b><small>Research station</small></div><button data-x="bench:close" aria-label="Close bench" title="Close bench">✕</button></div>
 <div class="bslots">${slot('left')}<div>${ic('lab')}</div>${slot('right')}</div>
-${ai ? '<p class="tok">✓ All four tiers can be studied here.</p>' : `<p><b>Next:</b> ${benchStep()}</p>`}
-<div class="need"><div>Tier 1<small>Basic bench</small></div><b>${BASIC_KW} kW</b></div><div class="need"><div>Tiers 2 to 4<small>Needs the AI computer</small></div><b>${AI_KW} kW</b></div>
-<p class="note">Only uses power while studying. Tier 1 stays at ${BASIC_KW} kW with the computer installed.</p>
+${ai ? '<p class="tok">✓ All four tiers can be studied here, Tiers 1 and 2 25% faster.</p>' : `<p><b>Next:</b> ${benchStep()}</p>`}
+<div class="bkw">${[1, 2, 3, 4].map(t => `<div${t > 2 && !ai ? ' class="off"' : ''}><b>Tier ${t}</b><span>${tierPacks(t).map(k => ic(k)).join('')}</span><em>${TIER_KW[t]} kW</em></div>`).join('')}</div>
+<p class="note">${ai ? '' : 'Tiers 3 and 4 need the AI computer. It also studies Tiers 1 and 2 25% faster, for the same power. '}The bench only uses power while studying.</p>
 <div class="tls">${gm.S.tech.computing ? '' : '<button class="tl" data-t="computing">' + ic('computing') + 'Computing</button>'}${pageLink('rec:aicomp', ic('aicomp'), 'AI computer in the Field Guide')}</div>`;
 }
 
 // ---------- saves ----------
+// A bench from before it was 30 wide grows from its middle, once, when its farm is loaded. It has to fit there like a new one, on no loose crate, and every
+// piece of floor you could walk to must stay within reach. If not, it stays 20 wide and does everything a wide one does; nothing else is moved
+export function growBench() {
+  if (gm.S.labWide !== 2) return;
+  if (!owned('lab')) { setBench(1); return; }
+  const { x, w } = LAB;
+  rebuild();
+  const was = floorCells();
+  setBench(1); LAB.x = x - (LAB.w - w) / 2;
+  let ok = fits('lab') && !gm.S.salv.some(c => over(c, LAB));
+  if (ok) { const now = floorCells(); ok = [...was].every(k => now.has(k) || over(LAB, cellBox(k))); }
+  if (ok) gm.S.pos.lab = [LAB.x, LAB.y]; else { setBench(0); LAB.x = x; }
+  relayout();
+}
+const cellBox = k => { const [i, j] = k.split(',').map(Number); return { x: i * 8 + 3, y: j * 8 + 3, w: 2, h: 2 }; };
 // farms from before the AI computer have no aiSide. When they already know or study something above Tier 1 they get the computer, installed.
 // raw is the save as it was read: a farm of this version always has the field, so taking the computer out never earns a second one
 export function cleanBench(s, raw) {
-  const hard = id => Object.hasOwn(TECH, id || '') && needsAI(id);
+  const known = id => Object.hasOwn(TECH, id || ''), hard = id => known(id) && packTier(id) > 1;
   if (raw.aiSide === undefined && (Object.keys(s.tech).some(k => s.tech[k] && hard(k)) || hard(s.res?.id))) s.up.aicomp = 1;
-  if (s.res && s.res.ai !== undefined && s.res.ai !== 1) delete s.res.ai;
+  // a running study keeps its progress. What it uses follows from its tier now, except for one from before the computer: that was started for OLD_KW
+  if (known(s.res?.id)) {
+    const r = s.res, first = raw.labWide === undefined && r.old !== 1;
+    if (first && hard(r.id) && r.ai !== 1) r.old = 1;
+    if (r.old !== undefined && r.old !== 1) delete r.old;
+    if (needsAI(r.id) && r.old !== 1) r.ai = 1; else delete r.ai;
+  }
+  // checked by growBench() once the farm is there
+  if (raw.labWide !== 0 && raw.labWide !== 1) s.labWide = 2;
   if (s.up.aicomp > 0) s.up.aicomp = 1; else delete s.up.aicomp;
   s.aiSide = s.aiSide === 'left' ? 'left' : 'right';
 }

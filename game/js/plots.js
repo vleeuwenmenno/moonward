@@ -4,16 +4,21 @@ import { CROPS, SIZE, beds, owns, seedCost } from './data.js';
 import { PLOT, isBed, obj, owned } from './world.js';
 
 // slow: how many times as long a crop takes, unless it is marked small in CROPS: always read it through slowOf(). Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
-// shallow: crops marked deep in CROPS do not fit. rise: how far the plants stick out above the footprint
+// roots: the same number for crops marked deep in CROPS. shallow: crops marked deep in CROPS do not fit. rise: how far the plants stick out above the footprint
 export const SOIL = {
   bed: { slow: 1, rise: 0, name: 'bed' },
   slim: { slow: 1.5, rise: 6, name: 'slim planter' },
   pot: { slow: 2, rise: 6, name: 'pot', shallow: 1 },
+  deepbed: { slow: 1, roots: .75, rise: 3, name: 'deep bed' },
 };
 // how many times as long crop k takes in this soil. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
-export const slowOf = (t, k) => k && CROPS[k].small ? 1 : t.slow;
-export const PLANTERS = ['slim', 'pot'], isPlanter = o => !!o && PLANTERS.includes(o.k);
+export const slowOf = (t, k) => k && CROPS[k].small ? 1 : k && CROPS[k].deep && t.roots || t.slow;
+// does the player call it a bed? The others are planters
+export const bedLike = t => t.name.endsWith('bed');
+export const PLANTERS = ['slim', 'pot', 'deepbed'], isPlanter = o => !!o && PLANTERS.includes(o.k);
 export const newPlot = () => ({ c: null, g: 0, m: 0 });
+// a damaged save can hold something else here. A list is no plot either: JSON leaves out what is written on it, so a crop in it is gone after the next save
+export const plotOf = p => p && typeof p === 'object' && !Array.isArray(p) ? p : newPlot();
 // takes the plant out, also a withered one. The switches for lamp and drip irrigation stay
 export const emptyPlot = p => { delete p.n; return Object.assign(p, { c: null, g: 0, m: 0, h: 1, w: 0, dry: 0, dark: 0, x: null }); };
 // p.n counts the harvests of a plant that stays (again in CROPS); missing means it still grows its first crop.
@@ -51,7 +56,7 @@ export function fitHint(k) {
 // why crop k cannot be planted here now, or ''
 export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way' : !owns(k) ? 'You do not have that seed yet' : cropWhy(q.t, k) || (gm.S.cr < seedCost(k) ? 'Not enough credits' : '');
 // '3 beds are', '1 planter is'
-export const count = l => { const n = l.length, w = l.every(s => s.t === SOIL.bed) ? 'bed' : l.some(s => s.t === SOIL.bed) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${l[0].t === SOIL.bed ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
+export const count = l => { const n = l.length, w = l.every(s => bedLike(s.t)) ? 'bed' : l.some(s => bedLike(s.t)) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${bedLike(l[0].t) ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
 
 // a count of harvests only belongs to a plant that stays
 export const cleanCount = p => { if (p && p.n !== undefined && !(Object.hasOwn(CROPS, p.c) && CROPS[p.c].again && Number.isSafeInteger(p.n) && p.n > 0)) delete p.n; };
@@ -59,7 +64,7 @@ export const cleanCount = p => { if (p && p.n !== undefined && !(Object.hasOwn(C
 export function cleanPlanters(things) {
   const num = (v, d, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, crop = k => typeof k === 'string' && Object.hasOwn(CROPS, k) ? k : null;
   for (const o of things) if (isPlanter(o)) {
-    const [w, h] = SIZE[o.k], turned = o.h > o.w && w !== h, p = o.plot && typeof o.plot === 'object' ? o.plot : o.plot = newPlot();
+    const [w, h] = SIZE[o.k], turned = o.h > o.w && w !== h, p = o.plot = plotOf(o.plot);
     o.w = turned ? h : w; o.h = turned ? w : h;
     p.c = crop(p.c); p.g = p.c ? num(p.g, 0, 0, 1) : 0; p.m = num(p.m, 0, 0, 1);
     cleanCount(p);
@@ -70,9 +75,9 @@ export function cleanPlanters(things) {
   }
 }
 
-// ---------- pictures: a slender enamel trough, and a clay pot on a saucer ----------
+// ---------- pictures: a slender enamel trough, a clay pot on a saucer, and a deep steel bed with copper corners and a window onto the roots ----------
 // where the plants stand
-export const GROW = { slim: [[[7, 4], [17, 4]], [[4, 7], [4, 17]]], pot: [[[4, 3]]] };
+export const GROW = { slim: [[[7, 4], [17, 4]], [[4, 7], [4, 17]]], pot: [[[4, 3]]], deepbed: [[[6, 5], [17, 5], [12, 7]], [[5, 5], [11, 10], [5, 15]]] };
 export const growSpots = r => GROW[r.k][r.h > r.w ? 1 : 0];
 export function paintPlanter(o, R) {
   const { x, y, w, h } = o, wet = o.plot?.m > 0, soil = wet ? '#4c3330' : '#7b5644', crumb = wet ? '#3c2829' : '#684738';
@@ -83,6 +88,7 @@ export function paintPlanter(o, R) {
     R(x + 1, y - 1, 6, 1, '#f0aa7c'); R(x, y, 8, 3, '#d98a5e'); R(x + 7, y, 1, 3, '#b9603f'); R(x + 1, y, 6, 2, soil); R(x + 3, y + 1, 2, 1, crumb);
     return;
   }
+  if (o.k === 'deepbed') { paintDeep(o, R, soil, crumb); return; }
   R(x, y + h, w, 1, '#4a354066');
   R(x, y - 1, w, h + 1, '#e6f3ee'); R(x + 1, y, w - 2, h - 4, soil);
   if (w > h) for (let i = 3; i < w - 3; i += 4) R(x + i, y + 2, 2, 1, crumb); else for (let i = 3; i < h - 5; i += 4) R(x + 3, y + i, 2, 1, crumb);
@@ -90,4 +96,22 @@ export function paintPlanter(o, R) {
   R(x, y + h - 4, w, 4, '#4c9c95'); R(x, y + h - 4, w, 1, '#aee0d2'); R(x, y + h - 1, w, 1, '#2f6b70');
   if (w > h) for (const i of [5, 17]) R(x + i, y + h - 3, 2, 2, '#efc078'); else R(x + 3, y + h - 3, 2, 2, '#efc078');
   R(x + 1, y + h, 2, 1, '#2f4a5a'); R(x + w - 3, y + h, 2, 1, '#2f4a5a');
+}
+function paintDeep({ x, y, w, h, plot: p }, R, soil, crumb) {
+  const f = y + h - 7; // the top of the front
+  R(x, y + h, w, 1, '#4a354066');
+  R(x, y - 2, w, h + 2, '#8b97bd'); R(x, y - 2, w, 1, '#d5dcf0'); R(x + 1, y - 1, w - 2, h - 6, soil); R(x + 1, y - 1, w - 2, 1, '#3a2b33');
+  for (let j = 2; j < h - 8; j += 4) for (let i = 3 + j % 8; i < w - 3; i += 6) R(x + i, y + j, 2, 1, crumb);
+  R(x, f, w, 7, '#56628a'); R(x, f, w, 1, '#d5dcf0'); R(x, y + h - 1, w, 1, '#363f63');
+  for (const i of [0, w - 3]) { R(x + i, y - 2, 3, 2, '#ffb98a'); R(x + i, f, 3, 7, '#d9774f'); R(x + i, f, 1, 7, '#ffb98a'); R(x + i + 1, f + 3, 1, 1, '#8f4634'); }
+  // behind the glass: layers of soil, and what grows down into them
+  const u = x + 4, n = w - 8;
+  R(u, f + 1, n, 5, '#2b2440'); R(u, f + 1, n, 2, soil); R(u, f + 3, n, 2, crumb); R(u, f + 5, n, 1, '#2f2230');
+  for (let i = 1; i < n; i += 5) R(u + i, f + 4, 1, 1, '#8a7f86');
+  if (p?.c && CROPS[p.c].deep) for (let i = 2; i < n - 1; i += 5) {
+    const s = p.g >= 1 ? 3 : p.g > .6 ? 2 : p.g > .25 ? 1 : 0;
+    if (p.c === 'carrot') { R(u + i, f + 1, 1, s + 1, '#ff9a3d'); if (s > 1) R(u + i + 1, f + 1, 1, s - 1, '#d97b2d'); }
+    else if (s) { R(u + i, f + 2, s > 1 ? 2 : 1, s > 2 ? 2 : 1, '#d9a968'); if (s > 2) R(u + i + 1, f + 3, 1, 1, '#b07a45'); }
+  }
+  R(u + n - 2, f + 1, 1, 2, '#c5d4f2');
 }

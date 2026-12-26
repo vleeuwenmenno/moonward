@@ -62,49 +62,52 @@ try {
     S.lockOff=1;S.wall=[];S.objs=[];S.air=1;S.power=20;
     S.up.lab=1;delete S.off.lab;S.zm=gm.zT=2;
     S.pos.lab=[380,326];S.pos.print=[440,316];S.up.printer=1;delete S.off.print;W.applyPos();
-    Object.assign(M.P,{x:410,y:342,in:null});
+    Object.assign(M.P,{x:427,y:352,in:null});
     W.relayout();U.hud();
   `);
-  ok('monitor moves only with power and fan only on advanced work',await art(`
-    const {paintLab}=await import('/js/lab-art.js');
-    const paint=(on,work,t)=>{
-      const pixels=[];
-      paintLab((x,y,w,h,c)=>{
-        for(let i=x;i<x+w;i++)for(let j=y;j<y+h;j++)pixels[i+20*j]=c;
-      },{x:0,y:5},on,true,false,work,t);
-      return pixels;
-    };
-    const change=(on,work,x,y)=>paint(on,work,0)[x+20*y]!==paint(on,work,.21)[x+20*y];
-    return [change(true,1,8,5),change(false,2,8,5),change(true,1,16,13),change(true,2,16,13)];
-  `),[true,false,false,true]);
   const sheet=await art(`
     const {paintLab}=await import('/js/lab-art.js');
-    const c=document.createElement('canvas');c.width=112;c.height=46;
-    const g=c.getContext('2d');g.fillStyle='#746e83';g.fillRect(0,0,112,46);
-    for(let i=0;i<10;i++){
-      const x=i%5*22+2,y=7+23*Math.floor(i/5);
-      paintLab((a,b,w,h,color)=>{
-        if(a<x||a+w>x+20||b<y-5||b+h>y+14)throw Error('bounds');
-        g.fillStyle=color;g.fillRect(a,b,w,h);
-      },{x,y},i%5!==4,i%5!==0,i<5,[0,0,1,2,2][i%5],i<5?.3:.6);
+    const c=document.createElement('canvas');c.width=160;c.height=88;
+    const g=c.getContext('2d');g.fillStyle='#746e83';g.fillRect(0,0,c.width,c.height);
+    for(const w of [20,30])for(const left of [true,false]){
+      const y=6+22*((w===30?2:0)+(left?0:1)),bay=w===30?8:6;
+      const paint=(col,on,installed,work,t)=>{
+        const x=col*32+1,px=[];
+        paintLab((a,b,width,h,color)=>{
+          if(a<x||a+width>x+w||b<y-5||b+h>y+14||width<=0||h<=0)throw Error('bounds');
+          g.fillStyle=color;g.fillRect(a,b,width,h);
+          for(let i=a;i<a+width;i++)for(let j=b;j<b+h;j++)px[(j-y+5)*w+i-x]=color;
+        },{r:{x,y,w,h:14},bays:{left:{x,w:bay},right:{x:x+w-bay,w:bay}},
+          side:left?'left':'right',ai:installed,boost:installed&&work===1},on,work,t);
+        return px;
+      };
+      const empty=paint(0,true,false,0,0);
+      for(const [col,work] of [[1,0],[2,1],[3,2],[4,2]]){
+        const first=paint(col,col!==4,true,work,0),next=paint(col,col!==4,true,work,col===3?.33:.21);
+        const region=(a,b)=>next.some((v,i)=>i%w>=a&&i%w<b&&v!==first[i]);
+        const active=col===2||col===3;
+        const start=left?0:w-bay;
+        if(region(start,start+bay)!==active||region(bay,w-bay)!==active)throw Error('animation '+[w,left,col]);
+        if(col===1&&next.some((v,i)=>(left?i%w>=w-bay:i%w<bay)&&v!==empty[i]))throw Error('occupied opposite bay');
+      }
     }
-    const big=document.createElement('canvas');big.width=896;big.height=368;
-    const ctx=big.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(c,0,0,896,368);
+    const big=document.createElement('canvas');big.width=c.width*8;big.height=c.height*8;
+    const ctx=big.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(c,0,0,big.width,big.height);
     return big.toDataURL().split(',')[1];
   `);
   if(shots)writeFileSync(join(shots,'sheet.png'),Buffer.from(sheet,'base64'));
   ok('basic project in the live frame loop',await art(`
-    S.t=90;S.bag={sci1:4};S.power=S.core=20;
+    S.t=90;S.bag={sci1:4,sci2:4};S.power=S.core=20;
     R.size();gm.camX=390-gm.VW/2;gm.camY=330-gm.VH*.65;
     gm.paused=false;return B.startProject('computing');
   `));
   await sleep(350);
-  ok('basic monitor advances',await art('return [gm.labWork,S.res.t<16]'),[1,true]);
+  ok('basic monitor advances',await art('return [gm.labWork,S.res.t<32]'),[1,true]);
   await shot('basic');
-  ok('Computing unlocks the print',await art('gm.paused=true;M.catchUp(20);return S.tech.computing'),1);
+  ok('Computing unlocks the print',await art('gm.paused=true;M.catchUp(40);return S.tech.computing'),1);
   const printAI = `
-    S.tech.beds=S.tech.potato=1;
-    S.mat={ironbar:4,copperbar:4,wafer:6};S.bag={sci1:3,sci2:3};
+    S.tech.grinder=S.tech.press=1;delete S.tech.centrifuge;
+    S.mat={ironbar:4,copperbar:4,wafer:6};S.bag={sci1:3,...D.costOf("centrifuge")};
     gm.st='base';S.core=S.power=20;S.setbar=1;S.air=S.bar=1;
     M.craft('aicomp');
     for(let i=0;i<300&&S.job;i++)M.sim(.05);
@@ -120,11 +123,38 @@ try {
       const installed=B.installAI('${side}');
       R.size();gm.camX=390-gm.VW/2;gm.camY=330-gm.VH*.65;U.hud();
       gm.paused=false;
-      return [installed,B.aiSide(),B.startProject('drip')];
+      return [installed,B.aiSide(),B.startProject('centrifuge')];
     `),[true,side,true]);
     await sleep(1600);
-    ok(name+' live advanced work',await art('return [gm.labWork,S.res.t<24]'),[2,true]);
+    ok(name+' live advanced work',await art('return [gm.labWork,S.res.t<B.studyTime("centrifuge")]'),[2,true]);
     await shot(name);
+    // Run the actual frame loop for each footprint, including a throttled Tier 2 study.
+    const wide=await art('return S.labWide');
+    for(const w of [20,30])for(const slot of ['left','right']){
+      for(const state of ['idle','assisted','active','blackout']){
+        const id=state==='idle'?null:state==='assisted'?'factory':w===20?'rtg2':'rtg';
+        await art(`
+          W.setBench(${w===30});S.aiSide='${slot}';S.res=null;
+          S.core=S.power=${state==='blackout'?0:state==='assisted'?5:20};
+          const id=${JSON.stringify(id)};
+          if(id){
+            for(const k of D.TECH[id][3])S.tech[k]=1;
+            delete S.tech[id];S.bag=D.costOf(id);
+            if(!B.startProject(id))throw Error(id);
+          }
+          S.zm=gm.zT=1;R.size();gm.camX=390-gm.VW/2;gm.camY=330-gm.VH*.65;
+        `);
+        await sleep(250);
+        const label=[name,w,slot,state].join('-');
+        ok(label,await art(`
+          const v=B.benchView(),bay=v.bays[v.side];
+          return [bay.x-v.r.x,bay.w,gm.labWork,v.boost,gm.lampsOff,gm.pace>0&&gm.pace<1];
+        `),[slot==='left'?0:w-(w===30?8:6),w===30?8:6,state==='active'?2:state==='assisted'?1:0,
+          state==='assisted',state==='blackout',state==='assisted']);
+        await shot(label);
+      }
+    }
+    await art(`W.setBench(${wide});S.aiSide='${side}';delete S.tech.centrifuge;delete S.tech.rtg;`);
     await art('S.core=S.power=0');
     await sleep(250);
     ok(name+' stalled',await art('return [gm.lampsOff,gm.labWork]'),[true,0]);
@@ -153,7 +183,16 @@ try {
     const gains=[],makeGain=ac.createGain.bind(ac);
     ac.createGain=()=>{const g=makeGain();gains.push(g);return g};
     const tick=()=>{const r=S.res,t=r?.t;if(!gm.paused)M.sim(.05);labFrame(r,t);return count()};
-    tick();const start=nodes.length;B.startProject('drip');
+    tick();
+    for(const id of ['bike','factory']){
+      S.bag=D.costOf(id);
+      if(!B.startProject(id))throw Error(id);
+      S.core=S.power=5;tick();
+      if(!B.benchView().boost||gm.labWork!==1||count()!==2||!(gm.pace>0&&gm.pace<1))throw Error('assisted low power '+id+' '+[gm.labWork,count(),gm.pace]);
+      S.res=null;tick();
+    }
+    S.core=S.power=20;S.bag=D.costOf('centrifuge');
+    const start=nodes.length;B.startProject('centrifuge');
     const list=[tick(),gm.labWork,nodes.length-start];
     S.core=S.power=0;tick();const left=S.res.t;
     list.push(tick(),gm.labWork,S.res.t===left);
@@ -165,17 +204,17 @@ try {
     list.push(tick());delete document.hidden;
     // All three points are on the same room floor network, 11, 55 and 115 from the bench.
     M.P.y=334;
-    for(const x of [411,455,515]){
+    const edge=W.LAB.x+W.LAB.w;for(const x of [edge+11,edge+55,edge+115]){
       resetLabSound();M.P.x=x;const i=gains.length;
       list.push(W.indoors(x,M.P.y),tick(),gains[i]?.gain.value.toFixed(2)??null);
     }
-    M.P.x=411;tick();
-    for(let i=0;i<500&&S.res.t>.05;i++){S.setbar=1;S.air=S.bar=1;if(S.power<10)S.power=S.core=20;tick()}
+    M.P.x=edge+11;tick();
+    for(let i=0;i<900&&S.res.t>.05;i++){S.setbar=1;S.air=S.bar=1;if(S.power<10)S.power=S.core=20;tick()}
     const before=nodes.length;
-    tick();tick();list.push(S.tech.drip,count(),nodes.length-before);
-    resetLabSound();S.bag={sci1:3};if(!B.startProject('grinder'))throw Error('offline start');
+    tick();tick();list.push(S.tech.centrifuge,count(),nodes.length-before);
+    resetLabSound();S.bag={sci1:3};if(!B.startProject('bike'))throw Error('offline start');
     const offline=nodes.length;
-    M.catchUp(60);labFrame();list.push(S.tech.grinder,S.res,nodes.length-offline);
+    M.catchUp(60);labFrame();list.push(S.tech.bike,S.res,nodes.length-offline);
     resetLabSound();gm.paused=true;return list;
   `),[2,2,3,0,0,true,2,2,0,0,0,0,0,true,2,'0.90',true,2,'0.50',true,0,null,1,0,1,1,null,0]);
   ok('no script errors', errors, []);
