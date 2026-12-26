@@ -6,7 +6,7 @@ import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEA
 import { sfx } from './audio.js';
 import {newRoom, spotIn} from './rooms.js';
 import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, blk, cableLen, clearNode, cross, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
-import { SOIL, count, cropWhy, emptyPlot, grownUp, growTime, isPlanter, newPlot, plantWhy, spot, spots } from './plots.js';
+import { SOIL, count, cropWhy, emptyPlot, grownUp, growTime, isPlanter, newPlot, plantWhy, slowOf, spot, spots } from './plots.js';
 import { node } from './terrain.js';
 import { restorePlace, save } from './save.js';
 import {currentXM,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
@@ -127,7 +127,7 @@ const use=(pending||sh.job&&sh.job.t>0?1.2:0)+(busyWith('furnace',sh)&&!(sh.prog
 B.pace=paceFor(f.e,f.gen,use,dt,B.cut);B.cut=B.pace<=0;B.use=use*B.pace;B.gen=f.gen;const e=clamp(f.e+(f.gen-B.use)*dt,0,f.cap);for(const o of n.map(obj))if(o&&stores(o))o.e=e*capOf(o)/f.cap;B.off=B.cut||e<=0;return B.off?0:dt*B.pace;}
 
 export function sim(dt){gm.S.t+=dt;const dl=daylight();const grow=spots(),d={lamps:0,melt:0,drip:0,print:0};let lit=0;
-for(const {p,t} of grow){if(p.c&&p.g<1&&p.m>0&&dl<1&&mode(p.l??1)){d.lamps+=.07*(1-dl)/t.slow;lit++;}if(up('drip')&&mode(p.d??1))d.drip+=.01/t.slow;}
+for(const {p,t} of grow){if(p.c&&p.g<1&&p.m>0&&dl<1&&mode(p.l??1)){d.lamps+=.07*(1-dl)/slowOf(t,p.c);lit++;}if(up('drip')&&mode(p.d??1))d.drip+=.01/slowOf(t,p.c);}
 // Include ready printers in demand before deciding speed. Only pay once their network can run.
 const pending=[],shLoop=gm.S.sh.loop&&pod()&&readyLoop(gm.S.sh);
 checkGot();runKeeps(dt);runAsks();const orders=readyOrders();pending.push(...orders); // an order goes before what a printer keeps printing
@@ -151,7 +151,7 @@ if(on){for(const p of pending)startPrint(p[0],p[1],1,!orders.includes(p));machin
 if(st>0)runMachine('furnace',gm.S.sh,st);
 if(melting&&on){gm.S.melt+=wt/4;if(gm.S.melt>=1){gm.S.melt=0;gm.S.ice--;addWater(supplyOf('melt'),2);}}
 beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.id)?wt:st)/dt);
-for(const q of grow){const {p,t}=q;if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on){const s=supplyAt(q);if(s){addWater(s,-1);p.m=1;}}if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=Math.min(1,p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(q)?1.5:1)/growTime(p)/t.slow);p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/t.slow);}}}
+for(const q of grow){const {p,t}=q;if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on){const s=supplyAt(q);if(s){addWater(s,-1);p.m=1;}}if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=Math.min(1,p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(q)?1.5:1)/growTime(p)/slowOf(t,p.c));p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/slowOf(t,p.c));}}}
 if(!gm.away)for(const q of grow)tend(q,dt);
 regrow(dt);if(gm.away)meteorsAway(dt);
 if(gm.S.res&&on){gm.S.res.t-=wt;if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id])gm.S.up[id]=1;if(gm.started){sfx('buy');float('Discovered: '+recipeName(id),LAB.x+10,LAB.y-10,'#ffe08a');}}}
@@ -327,7 +327,7 @@ if(gm.intro>=6){gm.S.landed=1;gm.S.blasted=1;P.x=108;P.y=155;relayout();float('T
 
 export const PEDAL=.2,pedalling=()=>riding()?PEDAL:0;
 
-export function forecast(){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,beds0=spots().filter(({p})=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).reduce((a,q)=>a+1/q.t.slow,0),fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.lab||0)+(d.drip||0)+(d.data||0),step=2;let melt=gm.S.ice*4;const prints=printJobs().map(j=>jobLeft(j));
+export function forecast(){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,beds0=spots().filter(({p})=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).reduce((a,q)=>a+1/slowOf(q.t,q.p.c),0),fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.lab||0)+(d.drip||0)+(d.data||0),step=2;let melt=gm.S.ice*4;const prints=printJobs().map(j=>jobLeft(j));
 let e=gm.S.power,off=null,stopped=gm.cut;
 for(let t=0;t<CYCLE;t+=step){const dl=daylight(gm.S.t+t),gen=suns*sunOn(dl)+rt,use=fixed+beds0*.07*(1-dl)+(melt>0?d.melt||0:0)+1.2*prints.filter(s=>s>0).length;
 const air=lifeUse()+o2avg(),f=paceFor(e,gen-air,use,step,stopped);stopped=f<=0;if(f<.99&&off===null)off=t;melt-=step*f;prints.forEach((s,i)=>{prints[i]=s-step*f;});

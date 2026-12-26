@@ -3,13 +3,15 @@ import { gm } from './state.js';
 import { CROPS, SIZE, beds, owns, seedCost } from './data.js';
 import { PLOT, isBed, obj, owned } from './world.js';
 
-// slow: how many times as long a crop takes. Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
+// slow: how many times as long a crop takes, unless it is marked small in CROPS: always read it through slowOf(). Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
 // shallow: crops marked deep in CROPS do not fit. rise: how far the plants stick out above the footprint
 export const SOIL = {
   bed: { slow: 1, rise: 0, name: 'bed' },
   slim: { slow: 1.5, rise: 6, name: 'slim planter' },
   pot: { slow: 2, rise: 6, name: 'pot', shallow: 1 },
 };
+// how many times as long crop k takes in this soil. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
+export const slowOf = (t, k) => k && CROPS[k].small ? 1 : t.slow;
 export const PLANTERS = ['slim', 'pot'], isPlanter = o => !!o && PLANTERS.includes(o.k);
 export const newPlot = () => ({ c: null, g: 0, m: 0 });
 // takes the plant out, also a withered one. The switches for lamp and drip irrigation stay
@@ -18,7 +20,9 @@ export const emptyPlot = p => { delete p.n; return Object.assign(p, { c: null, g
 // After the first harvest it is grown up: it rests without water or light instead of withering, and only a lack of air can kill it
 export const grownUp = p => !!p.c && p.n > 0 && !!CROPS[p.c].again;
 export const growTime = p => grownUp(p) ? CROPS[p.c].again : CROPS[p.c].time;
-// what a grown up plant shows: 0 leaves, 1 flowers, 2 unripe fruit, 3 ripe fruit
+// what a plant that stays has next: fruit, or the leaves of herbs
+export const nextOf = k => 'next ' + (CROPS[k].gives || 'fruit');
+// what a grown up plant shows: 0 leaves, 1 flowers, 2 unripe fruit, 3 ripe fruit. Herbs show cut stems, new shoots, full leaves and blossom
 export const fruitStage = p => p.g >= 1 ? 3 : p.g > .65 ? 2 : p.g > .3 ? 1 : 0;
 export const cropTime = k => `${CROPS[k].time} s${CROPS[k].again ? `, then every ${CROPS[k].again} s` : ''}`;
 
@@ -39,10 +43,10 @@ export function spots() {
 
 // why crop k cannot grow in this soil, or ''
 export const cropWhy = (t, k) => t.shallow && CROPS[k].deep ? `${CROPS[k].n} needs deeper soil than a ${t.name}` : '';
-// where crop k does or does not grow, in a few words; '' when every place will do
+// where crop k does or does not grow, or grows better than others, in a few words; '' when there is nothing to say
 export function fitHint(k) {
   const all = Object.values(SOIL), no = all.filter(t => cropWhy(t, k)), yes = all.filter(t => !no.includes(t)), names = l => l.map(t => t.name + 's').join(' or ');
-  return !no.length ? '' : !yes.length ? 'Fits nowhere yet' : no.length > yes.length ? 'Only in ' + names(yes) : 'Not in ' + names(no);
+  return !no.length ? CROPS[k].small ? 'Good in pots' : '' : !yes.length ? 'Fits nowhere yet' : no.length > yes.length ? 'Only in ' + names(yes) : 'Not in ' + names(no);
 }
 // why crop k cannot be planted here now, or ''
 export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way' : !owns(k) ? 'You do not have that seed yet' : cropWhy(q.t, k) || (gm.S.cr < seedCost(k) ? 'Not enough credits' : '');

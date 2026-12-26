@@ -6,7 +6,7 @@ import { ALL, BELTS, isRig, podOff, podPace, wired, BOX, CROPS, CYCLE, DAY, FROM
 import { audio, sfx, vol } from './audio.js';
 import { floorButton, roomHint, roomTitle } from './rooms-ui.js';
 import { boxOnFloor } from './rooms.js';
-import {cropWhy, emptyPlot, grownUp, spot, spots, isPlanter} from './plots.js';
+import {cropWhy, emptyPlot, grownUp, nextOf, slowOf, spot, spots, isPlanter} from './plots.js';
 import {CABLE, ITEMS, along, cableLen, floorOK, freeNear, freeSpot, hereNet, inLock, inRoom, indoorB, indoors, isBelt, isRm, item, joined, mountOf, netInfo, nodeUnder, rigPatch, obj, owned, reachOK, rebuild, regrid, relayout, remap, rmAt, rmRect, tileRect, wallRect, landerHere, rocketDown, rocketRect, HULL, tanks, plugs, reach, turns} from './world.js';
 import {isXMach,currentXM,xProgress,XDEF as XMETA,busyX,ensureX,startXPrint,pressPrint,xRecipeFor,loopRecipe,missingPrint,xInputBox,xOutputBox} from './machines.js';
 import { save } from './save.js';
@@ -411,7 +411,7 @@ if(isRm(id))h+=floorButton();if(item(id))h+=btn(`data-move="${id}"`,'move','Move
 // taking out a plant that still lives always asks first. 'cropRipe' is a yes that knew about the ripe fruit, 'cropYes' one that did not
 // The yes stands where Clear was, so for ASKED ms after each new question it does nothing: a second quick press never answers it. Cancel works at once
 const ASKED=400;let askedAt=-ASKED;
-export function askClear(id){const q=spot(id);if(!q||!q.p.c){hideCtx();return;}const n=CROPS[q.p.c].n.toLowerCase(),ripe=q.p.g>=1;
+export function askClear(id){const q=spot(id);if(!q||!q.p.c){hideCtx();return;}const n=(CROPS[q.p.c].one||CROPS[q.p.c].n).toLowerCase(),ripe=q.p.g>=1;
 $('ctx').innerHTML=`<div id="cstat"></div><p class="ask">Clear this ${n} plant? You get nothing back.${ripe?`<b>The ripe ${n} will be lost too. Harvest it first to keep it.</b>`:''}</p><button class="nope" data-cmd="${ripe?'cropRipe':'cropYes'}">Clear plant</button><button data-cmd="cropNo">Cancel</button>`;askedAt=performance.now();ctxStats();}
 function clearPlant(id,cmd){const q=spot(id);if(!q)return;const {p,r}=q;if(!p.c&&!p.x)return;if(p.c&&p.g>=1&&cmd!=='cropRipe'){no('It is ripe now. Harvest it, or clear it again');return;}
 // what was still planned for this plant would now plant and pay for a new one
@@ -447,8 +447,8 @@ const smartRows=h=>h.t==='fout'?[['Takes out',ruleText(rulesOf(h)[0])]]:h.t==='p
 export function statsOf(id){if(id.startsWith('ore:')){const i=id.slice(4),n=node(i);return {t:ITEMN[n.k],rows:[['Left to mine',nodeLeft(i)],['After clearing','Buildable forever']]};}const kw=v=>Math.round(v*600)/10+' kW',pct=v=>Math.round(clamp(v,0,1)*100)+'%',o=obj(id),nm=isBelt(id)?ITEMN[gm.S.hat[id.slice(5)]?.t||beltItem(id.slice(5))]:isRm(id)?roomTitle(id):nameOf(id),t=nm[0].toUpperCase()+nm.slice(1),out=(rows,bar,c)=>({t,rows:rows.filter(Boolean),bar,c}),link=()=>gm.LINK.has(id)?null:['Cable',wired(id)?'Connected to the shelter':'Not connected']; // a cable to the base is the normal case and needs no words
 const run=(k,s,off=gm.lampsOff,p=gm.pace)=>{const M=MACH[k],i=busyWith(k,s);return i?off?'No power':'Making '+ITEMN[M.make[i]].toLowerCase()+slow(p):'Idle';},job=(j=gm.S.job,off=gm.lampsOff,p=gm.pace)=>j?off?'No power':`Printing${(j.n||1)>1?' '+(j.done+1)+'/'+j.n:''}, ${secsLeft(j.t,p)} left`:'Idle';
 if(isBelt(id)){const k=id.slice(5),b=gm.S.bits[k];return out([['Carrying',b?ITEMN[b.k]:'Nothing'],['Status',pieceState(k)],...flowRows(k),...(gm.S.hat[k]?.t==='under'?[['Part',gm.S.hat[k].e?'Exit':'Entrance']]:[]),...(smartAt(k)?[...smartRows(gm.S.hat[k]),['Uses',gm.lampsOff?'0 kW':'0.2 kW']]:[])]);}
-{const q=spot(id);if(q){const {p,t}=q;if(p.x)return out([['Plants',t.slow>1?'Withered, clear the planter':'Withered, clear the bed']]);if(!p.c)return out([['Growing','Nothing planted'],...(t.slow>1?[['Crops take',t.slow+'x as long']]:[]),...(t.shallow?[['Fits',KEYS.filter(k=>!cropWhy(t,k)).map(k=>CROPS[k].n).join(', ')]]:[])]);const w=trouble(p),rests=grownUp(p)&&!w.includes('air');
-return out([['Growing',CROPS[p.c].n+(grownUp(p)&&p.g<1?', next fruit ':', ')+pct(p.g)],['Water',pct(p.m)],(p.h??1)<.995&&['Health',pct(p.h)],...(w.length?[[rests?'Paused':'Needs help',w.map(k=>WHY[k]).join(', ')]]:[]),!!CROPS[p.c].again&&['Harvests',p.n?p.n+' so far':'Bears again and again']],p.g,'#9df08a');}}
+{const q=spot(id);if(q){const {p,t}=q;if(p.x)return out([['Plants',t.slow>1?'Withered, clear the planter':'Withered, clear the bed']]);if(!p.c)return out([['Growing','Nothing planted'],...(t.slow>1?[['Crops take',[t.slow+'x as long',...KEYS.filter(k=>(k==='lettuce'||up(k))&&slowOf(t,k)<t.slow).map(k=>'not '+CROPS[k].n.toLowerCase())].join(', ')]]:[]),...(t.shallow?[['Fits',KEYS.filter(k=>!cropWhy(t,k)).map(k=>CROPS[k].n).join(', ')]]:[])]);const w=trouble(p),rests=grownUp(p)&&!w.includes('air');
+return out([['Growing',CROPS[p.c].n+(grownUp(p)&&p.g<1?`, ${nextOf(p.c)} `:', ')+pct(p.g)],['Water',pct(p.m)],(p.h??1)<.995&&['Health',pct(p.h)],...(w.length?[[rests?'Paused':'Needs help',w.map(k=>WHY[k]).join(', ')]]:[]),!!CROPS[p.c].again&&['Harvests',p.n?p.n+' so far':'Bears again and again']],p.g,'#9df08a');}}
 if(id==='ship'&&landerHere())return out([['Status','Landed, out of fuel'],['Can be recycled',landerWhy()?'Not yet':'Yes, for iron, copper, wafers and alloy'],...(gm.S.rocket==='order'?[['New rocket','Arriving soon']]:[])]);
 if(isChest(o)){const n=usedCells(o.items||{},'chest');return out([['Slots',n+'/'+capacities[o.k]+' slots']],n/capacities[o.k],'#8fdcf2');}
 if(isData(o)){const u=isRack(o)?rackUse(o):null;return out([...devRows(o),...(u?[['Drives',u.n+' / '+o.bays.length],['Items here',fill(u.used,u.cap)]]:[]),...(isPort(o)?[portRow(o)]:[]),...(o.k==='dctrl'?[link()]:[])],u?u.cap?u.used/u.cap:0:undefined,'#9df08a');}
