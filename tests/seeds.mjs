@@ -119,6 +119,16 @@ try {
   { const a = await world('p0'), b = await world('p1'); await mouse('mousePressed', a); await mouse('mouseMoved', b); await idle(); for (const p of [a, b, a]) { await mouse('mouseMoved', { x: p.x + 1, y: p.y }); await mouse('mouseMoved', p); } await idle(); await mouse('mouseReleased', a); }
   ok('one drag back and forth harvests and clears, but does not plant again', await ev(`return [S.plots[0].c,S.plots[1].c,S.plots[1].x,S.bag.lettuce,S.cr]`), [null, null, null, 1, 200]);
 
+  // the list of tasks is full while the drag passes; when there is room again the same drag still plants the bed
+  for (const finger of [false, true]) {
+    await garden(`gm.touchy=${finger};M.P.cur={k:'go',x:M.P.x,y:M.P.y};M.P.act=0;M.P.need=1e9;for(let i=0;i<31;i++)M.P.queue.push({k:'go',x:M.P.x,y:M.P.y})`); await look(X0 + 56, Y0 + 28);
+    const a = await world('p0'), b = await world('p1'), move = p => finger ? touch('touchMove', p) : mouse('mouseMoved', p), beds = async () => (await todo()).filter(t => t[0] === 'plot').map(t => t[1]);
+    await (finger ? touch('touchStart', a) : mouse('mousePressed', a)); await sleep(20); await move({ x: a.x + 12, y: a.y }); await move(b); await sleep(30); const full = await beds();
+    await ev(`M.P.queue=[]`); await look(X0 + 56, Y0 + 28); await move({ x: b.x + 1, y: b.y }); await move(a); await sleep(30); const later = await beds();
+    await ev(`M.P.need=0`); await idle(); await move(b); await move(a); await sleep(30); if (finger) { await sleep(150); await touch('touchEnd'); } else await mouse('mouseReleased', a); await idle();
+    ok(`${finger ? 'finger' : 'mouse'}: beds passed while the list of tasks was full are planted by the same drag, once each`, [full, later, (await crops()).slice(0, 2)], [[], ['p1', 'p0'].map(k => +k.slice(1)), ['lettuce', 'lettuce']]);
+  }
+
   // ---- together with clearing and plants that bear again ----
   const RIPE = `{c:'strawberry',g:1,m:.8,h:1}`, plots = () => ev(`return S.plots.slice(0,4).map(p=>[p.c,p.n??0,p.g>=1])`), money = () => ev(`return [S.cr,S.st.plant-gm.was0]`), told = t => ev(`return [...document.querySelectorAll('.float')].some(e=>e.textContent.startsWith('${t}'))`);
   // no crop is for sale now, so the shop gets one for a moment
@@ -212,6 +222,58 @@ try {
   ok('the keyboard opens the tray, chooses and returns to the button', [f1, await ev(`return [S.seed,'seeds' in document.activeElement.dataset]`), await tray()], ['lettuce', ['tomato', true], SHUT]);
   await ev(`document.activeElement.blur()`); await key('0'); ok('the tenth crop has key 0', await ev('return S.seed'), 'radish');
   ok('each crop says where it does not fit', await ev(`B.toggleSeeds();const r=['herbs','carrot'].map(k=>document.querySelector('#tray [data-seed='+k+'] em')?.textContent||'');B.closeSeeds();return r`), ['', 'Not in pots']);
+
+  // ---- the first tap on a button works, also when it closes the tray ----
+  // what is in hand, near four beds: a planned belt, a belt without a plan, a cable, and the shelter with the astronaut inside
+  const HELD = {
+    plan: `S.bag={belt:20};I.startLay('belt');I.layTap(${X0 + 76},${Y0 + 34});I.layTap(${X0 + 92},${Y0 + 34})`,
+    belt: `S.bag={belt:20};I.startLay('belt')`,
+    remove: `S.bag={belt:20};I.startLay('belt');gm.lay.del=true`,
+    cable: `S.bag={cable:3};gm.wire={a:null}`,
+    pod: `S.objs.push({id:10,k:'shelter',x:${X0 + 30},y:${Y0 - 60},w:44,h:20,e:0,dust:0});W.relayout();M.P.in='pod';M.P.x=${X0 + 52};M.P.y=${Y0 - 40};gm.st='pod'`,
+  };
+  // the shelter goes in one step, before the next farm: a frame in between would look for its power
+  const drop = () => ev(`gm.lay=gm.wire=null;M.P.in=null;S.objs=S.objs.filter(o=>o.k!=='shelter');W.relayout();U.hud()`);
+  const holding = (what, touchy = true) => drop().then(() => garden(`gm.touchy=${touchy};${HELD[what]}`)).then(() => look(X0 + 56, Y0 + 28));
+  const places = () => ev(`U.hud();return [...document.querySelectorAll('#laybar button,#podbar button,#bar button')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return [b.textContent,r.x,r.y,r.width,r.height]})`);
+  const FIRST = [
+    ['Build', 'plan', '#laybar [data-lay="ok"]', `return [gm.lay?.a??null,Object.keys(S.belts).length>0]`, [null, true]],
+    ['Cancel', 'plan', '#laybar [data-lay="clear"]', `return [gm.lay?.a??null,Object.keys(S.belts).length]`, [null, 0]],
+    ['Turn', 'belt', '#laybar [data-lay="turn"]', `return gm.lay.dir!==gm.was`, true],
+    ['cable Done', 'cable', '#laybar [data-lay="done"]', `return gm.wire`, null],
+    ['Step out', 'pod', '#podbar [data-x="pod:out"]', `return M.P.in`, null],
+  ];
+  await own(12);
+  for (const [w, h] of [[390, 844], [320, 568], [568, 320]]) {
+    await screen(w, h, true);
+    for (const [name, what, sel, state, want] of FIRST) {
+      await holding(what); await ev(`gm.was=gm.lay?.dir`); await tap('[data-seeds]'); const open = await tray(), before = await places();
+      const p = await at(sel); await touch('touchStart', p); await sleep(60); const moved = !isDeepStrictEqual(await places(), before); await touch('touchEnd'); await sleep(120);
+      ok(`${w}x${h}: the first tap on ${name} closes the tray, moves no button and works`, [open, moved, await tray(), await ev(state)], [OPEN, false, SHUT, want]);
+    }
+    await holding('plan'); await tap('[data-seeds]'); { const plan = () => ev(`return [gm.lay.a,gm.lay.b,Object.keys(S.belts).length,gm.camX,gm.camY]`), was = await plan(), t = await ev(`const r=document.querySelector('#stage').getBoundingClientRect();for(let y=r.top+60;y<r.bottom;y+=6)for(const x of [4,r.right-4])if(document.elementFromPoint(x,y)?.id==='c')return {x,y};`); await tapAt(t);
+      ok(`${w}x${h}: a tap on the ground beside the tray leaves the planned belt alone`, [await tray(), await plan(), await todo()], [SHUT, was, []]); }
+    await drop();
+  }
+
+  // everything above the bar fits together, with twelve crops, the tray open or shut
+  for (const [w, h] of [[320, 568], [390, 844], [568, 320], [480, 320], [844, 390]]) for (const what of Object.keys(HELD)) {
+    await screen(w, h, true); await holding(what); await tap('[data-seeds]'); await shot(`held-${what}-${w}x${h}`);
+    const inside = () => ev(`const top=document.querySelector('#top').getBoundingClientRect().bottom,r=[];let y=top;for(const e of document.querySelector('#dock').children){if(!e.offsetParent||!e.innerHTML)continue;const b=e.getBoundingClientRect();if(b.left<0||b.right>innerWidth+.5||b.bottom>innerHeight+.5||b.top<y-.5)r.push([e.id,b.top,b.bottom,y]);y=b.bottom;}return r`);
+    const open = await inside(), row = await ev(`const t=document.querySelector('#tray'),b=t.querySelector('button');return [t.clientHeight>=b.offsetHeight+14,b.offsetHeight>=44]`);
+    await tap('#tray [data-seed="mint"]');
+    ok(`${w}x${h}, ${what}: tray, buttons and bar fit, and the last seed can be chosen`, [open, row, await inside(), await ev(`return S.seed`)], [[], [true, true], [], 'mint']);
+    await drop();
+  }
+
+  // ---- Enter presses the button that has the focus, and only that ----
+  await screen(700, 800, false); await garden(`gm.touchy=false;S.bag={pot:1,belt:20}`);
+  const focus = sel => ev(`document.querySelector('${sel}').focus()`), ghost = () => ev(`return [!!gm.arr,S.objs.length,S.seed]`);
+  await ev(`I.startPlace('pot')`); await focus('[data-seeds]'); await enter(); ok('Enter on the seed button opens the tray and does not confirm what is being placed', [await tray(), await ghost()], [OPEN, [true, 2, 'lettuce']]);
+  await focus('#tray [data-seed="tomato"]'); await enter(); ok('Enter on a seed chooses it, and the ghost stays', [await tray(), await ghost()], [SHUT, [true, 2, 'tomato']]);
+  await ev(`document.activeElement.blur()`); await enter(); ok('without a focused button Enter still confirms', (await ghost())[0], false); await idle();
+  await holding('plan', false); await focus('[data-seeds]'); await enter(); await focus('#tray [data-seed="carrot"]'); await enter(); ok('nor does it build a planned belt', await ev(`return [S.seed,!!gm.lay.a,Object.keys(S.belts).length]`), ['carrot', true, 0]);
+  await ev(`document.activeElement.blur()`); await enter(); ok('and then Enter builds it', await ev(`return Object.keys(S.belts).length>0`)); await ev(`gm.lay=null;U.hud()`);
 
   // ---- every screen ----
   for (const [w, h, mobile] of [[320, 568, true], [360, 740, true], [390, 844, true], [430, 932, true], [844, 390, true], [768, 1024, true], [1024, 768, true], [1440, 900, false]]) for (const n of [1, 3, 7, 12]) {

@@ -316,4 +316,7 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 #tray{display:none;pointer-events:auto;width:min(560px,calc(100vw - 16px));min-height:90px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));align-content:start;grid-auto-rows:max-content;gap:6px;padding:7px;background:#211b35f7;border:2px solid #ffc46b;border-radius:10px;box-shadow:0 4px 0 #120f20}#tray.on{display:grid}
 #tray .seed{min-width:0;min-height:72px;padding:6px 4px;font-size:14px}#tray em{font-size:12px;line-height:1.1}#tray em.poor{color:#ffb0a6}
 .phone #bar .seed small img.i{width:13px;height:13px}
-#dock.seeding{z-index:5}#dock.seeding>:not(#tray){flex:none}
+/* the tray is the first thing in the dock and the dock grows upwards, so nothing below it moves when a press closes the tray */
+#dock{justify-content:flex-end}#dock.seeding{z-index:5}#dock.seeding>:not(#tray){flex:none}
+/* low screens: the hints above the buttons make way for the tray */
+@media(max-height:400px){#laybar{font-size:15px}#laybar small{order:-1}#dock.seeding #goal,#dock.seeding #laybar small{display:none}#tray .seed{min-height:60px;padding:3px 4px;gap:2px}#tray .seed img.i{width:20px;height:20px}#tray .seed small img.i{width:13px;height:13px}}

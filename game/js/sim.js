@@ -170,7 +170,7 @@ if(got)l.push(`Your order arrived: ${got}.`);if(dcr)l.push(`Your balance changed
 // A press on an empty bed or planter means planting, with the seed that is chosen at that moment (t.seed). Any other press there never plants, whatever happens before its turn.
 // Pressing a bed that still waits for its seed again, with another seed chosen, changes that seed
 export function addTask(t){gm.panned=false;if(t.k==='plot'&&t.seed===undefined){const q=spot(t.i);t.seed=q&&!q.p.c&&!q.p.x?gm.S.seed:null;}
-const same=t.k!=='go'&&[P.cur,...P.queue].find(q=>q&&q.k===t.k&&q.i===t.i);if(same){if(same.seed&&t.seed&&same.seed!==t.seed){same.seed=t.seed;sfx('tap');}return;}if(P.queue.length>30)return;P.queue.push(t);sfx('tap');}
+const same=t.k!=='go'&&[P.cur,...P.queue].find(q=>q&&q.k===t.k&&q.i===t.i);if(same){if(same.seed&&t.seed&&same.seed!==t.seed){same.seed=t.seed;sfx('tap');}if(t.k==='plot')gm.swept.add(t.i);return;}if(P.queue.length>30)return;if(t.k==='plot')gm.swept.add(t.i);P.queue.push(t);sfx('tap');}
 
 import {bindChest,currentChest} from './chests.js';
 import {clearCrates,currentCrate,dropCrate} from './salvage.js';

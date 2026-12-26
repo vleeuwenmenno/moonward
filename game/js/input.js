@@ -199,8 +199,8 @@ hud();}
 export function act(x,y){if(!gm.S.landed)return;if(!gm.S.stepped){if(!gm.stepT){gm.stepT=.01;sfx('door');}return;}if(gm.wire){connect(x,y);return;}
 let t=pick(x,y);if(t&&t.k==='rig'){float(rigText(t.o),x,y-10,'#d9f7ff');t=null;return;}if(t){const r=rectOf(t);if(P.lock&&indoors(r.x+r.w/2,r.y+r.h/2)===P.lock.out){P.queue=[];P.cur=null;P.path=[];}addTask(t);}else{P.queue=[];P.cur=null;P.path=[];addTask({k:'go',x,y});gm.S.did.walk=1;}}
 
-// dragging on over a bed or planter. One that this drag already dealt with is not planted again after its harvest or clearing
-export function sweep(t){const q=spot(t.i),bare=q&&!q.p.c&&!q.p.x;if(!(bare&&gm.swept.has(t.i)))addTask(t);gm.swept.add(t.i);}
+// dragging on over a bed or planter. One that this drag already dealt with (addTask marks it, unless the queue is full) is not planted again after its harvest or clearing
+export function sweep(t){const q=spot(t.i),bare=q&&!q.p.c&&!q.p.x;if(!(bare&&gm.swept.has(t.i)))addTask(t);}
 
 export function dropPress(){if(gm.press){clearTimeout(gm.press.timer);gm.press=null;}}
 
