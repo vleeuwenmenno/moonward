@@ -1,4 +1,4 @@
-// Missions, new handbook pages and the small menu of a machine: they inform without standing in the way.
+// Missions, new Field Guide pages and the small menu of a machine: they inform without standing in the way.
 // node tests/guide.mjs [screenshot folder]
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -80,12 +80,13 @@ try {
   ok('pressing it shows the text, also at the next mission', await ev(`const e=document.querySelector('#guide'),a=e.textContent.includes('Smelt 3 iron ore');S.mi=9;U.hud();return [a,e.textContent.includes('Print Cable'),S.gx]`), [true, true, 1]);
   await shot('guide-open');
   await click('#guide .gmin'); ok('and the minus makes it small again', (await box('#guide'))[1] < 50);
-  await ev(things); ok('new pages are only a number on the handbook button', await ev(`const G=await import('/js/guide.js'),n=G.newLessons().length;return [n>1,document.querySelector('#bhelp i').textContent===String(n),document.querySelector('#guide').textContent.includes('Got it')]`), [true, true, false]);
+  await ev(things); ok('new pages are only a number on the Field Guide button', await ev(`const G=await import('/js/guide.js'),n=G.newLessons().length;return [n>1,document.querySelector('#bhelp i').textContent===String(n),document.querySelector('#guide').textContent.includes('Got it')]`), [true, true, false]);
   await click('#bhelp'); await shot('guide-new');
-  ok('the handbook starts with them', await ev(`return [...document.querySelectorAll('#helpinfo h3')][0].textContent`), 'New');
+  ok('the Field Guide starts with them', await ev(`return [...document.querySelectorAll('#helplist h3')][0].textContent`), 'New');
+  await click('[data-x="fg:read"]');
   await click('#bhelp');
   ok('after that they are read', await ev(`const G=await import('/js/guide.js');return [G.newLessons().length,!!document.querySelector('#bhelp i'),S.les.dust]`), [0, false, 1]);
-  ok('and stay in the handbook', await ev(`U.panel('help');const r=[[...document.querySelectorAll('#helpinfo h3')][0].textContent!=='New',document.querySelector('#helpinfo').textContent.includes('Dusty panels')];U.panel(null);return r`), [true, true]);
+  ok('and stay in the Field Guide', await ev(`U.panel('help');const r=[[...document.querySelectorAll('#helplist h3')][0].textContent!=='New',document.querySelector('#helpinfo').textContent.includes('Dusty panels')];U.panel(null);return r`), [true, true]);
   ok('a mission lies under a window', await ev(`U.panel('inv');const a=+getComputedStyle(document.querySelector('#guide')).zIndex<+getComputedStyle(document.querySelector('#inv')).zIndex;U.panel(null);return a`));
 
   // the menu of a machine

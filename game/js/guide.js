@@ -1,15 +1,14 @@
 // js/guide.js - Little Moon Farm: missions, lessons and the on-screen hints
 import { gm } from './state.js';
-import { BRANCH } from './tree.js';
-import { $, clamp, mini, setHTML } from './core.js';
-import { unreleased, wired, CROPS, CYCLE, DAY, FURNI, GATE, gatesOf, ITEMN, KEYS, MACH, ORES, RECIPES, RGRP, TECH, airMax, beds, costOf, daylight, have, ic, known, lvl, openTech, recIcon, recipeName, seedCost, up } from './data.js';
+import { $, clamp, setHTML } from './core.js';
+import { unreleased, wired, CROPS, CYCLE, DAY, FURNI, PACKS, GATE, gatesOf, ITEMN, KEYS, MACH, ORES, RECIPES, RGRP, TECH, airMax, beds, costOf, daylight, have, ic, known, lvl, openTech, recIcon, recipeName, seedCost, up } from './data.js';
 import { spots } from './plots.js';
 import { sfx } from './audio.js';
 import {findOre, LAB, MELT, O2GEN, PADR, PLOT, PRINT, owned, landerHere, tanks} from './world.js';
 import { terrainAt } from './terrain.js';
 import { baseFed, P, homeXY, leftOf, nodeLeft, piped, pod } from './sim.js';
 import { R, skyH } from './render.js';
-import { SEC_HOW, fact, rawCost, search, snippet, topics, usedIn } from './handbook.js';
+import { SEC_HOW, fact, pageLink, rawCost, topics, usedIn } from './handbook.js';
 import { anyPanel, got, isOn, phone, podWhy } from './ui.js';
 
 
@@ -81,7 +80,7 @@ export const MI=[
 ['Trade','Ship a harvest','{Click|Tap} the pad to load crops, then press the red button beside it. You are paid when the rocket lands.',()=>gm.S.st.sold>0,()=>PADR],
 ['Trade','Open the shop','Print a shop terminal and place it inside. {Click|Tap} it to order from Earth.',()=>owned('term'),()=>whereFor('term'),()=>uiFor('term')]];
 
-// id, group, icon, title, text, what brings it up (items, or a test); quiet ones wait in the handbook, as a mission teaches them
+// id, group, icon, title, text, what brings it up (items, or a test); quiet ones wait in the Field Guide, as a mission teaches them
 export const LES=[
 ['walk','Basics','boots','Getting around','{Click|Tap} the ground to walk and {click|tap} things to use them. Jobs queue up. Drag the ground to look around, {scroll|pinch} to zoom. {Press Esc|Tap the ground} to stop.',()=>gm.S.stepped,1],
 ['autop','Machines','printer','Nonstop printing','Pick a recipe you can make again, like Cable. {Click|Tap} Keep printing. Each print takes materials from this printer when it starts. It waits for supplies, power or room and starts again on its own. Turn it off to finish the current job, or press Cancel to get unused materials back.',()=>!!gm.S.tech.autop],
@@ -173,19 +172,19 @@ export const LES=[
 
 export const lesWhen=l=>typeof l[5]==='function'?l[5]():l[5].some(got);
 
-// Lessons never open by themselves. A page that has become useful is marked 2, which puts a number on the handbook button;
-// 1 is read. Quiet ones (l[6]) are taught by a mission and count as read
+// Lessons never open by themselves. A page that has become useful is marked 2, which puts a number on the Field Guide button
+// until you open the page; 1 is read. Quiet ones (l[6]) are taught by a mission and count as read
 export function newLessons(){for(const l of LES)if(!gm.S.les[l[0]]&&lesWhen(l))gm.S.les[l[0]]=l[6]?1:2;return LES.filter(l=>gm.S.les[l[0]]===2);}
 export function readLessons(){for(const l of LES)if(gm.S.les[l[0]]===2)gm.S.les[l[0]]=1;}
-function badge(n){const b=$('bhelp'),t=n?`Handbook, ${n} new ${n===1?'page':'pages'}`:'Handbook';setHTML(b,'?'+(n?`<i>${n}</i>`:''));if(b.title!==t){b.title=t;b.setAttribute('aria-label',t);}}
+function badge(n){const b=$('bhelp'),t=n?`Field Guide, ${n} new ${n===1?'page':'pages'}`:'Field Guide';setHTML(b,'?'+(n?`<i>${n}</i>`:''));if(b.title!==t){b.title=t;b.setAttribute('aria-label',t);}}
 
-// the mission: one line in the corner that opens when you press it. It stays under the windows, and on a phone it goes away while one is open
+// the mission: one line in the corner that opens when you press it. It stays under the windows, and on a phone it goes away while one is open, and always while the Missions or the Field Guide are
 
 export function guide(){const el=$('guide');if(!gm.started||!gm.S.landed){el.className='';hint(null);badge(0);return;}badge(newLessons().length);
 let up1=0;while(gm.S.mi<MI.length&&MI[gm.S.mi][3]()){gm.S.mi++;up1=1;}if(up1)sfx('tink');
 const m=MI[gm.S.mi],open=anyPanel();if(gm.S.gh||!m){el.className='';hint(null);return;}
 const wide=gm.S.gx??gm.S.mi<3,step=`${m[0]} ${MI.slice(0,gm.S.mi+1).filter(x=>x[0]===m[0]).length}/${MI.filter(x=>x[0]===m[0]).length}`; // the first three open by themselves, until you choose
-el.className=open&&phone()?'':'on'+(wide?'':' line');el.style.top=$('top').offsetHeight+(phone()?0:8)+'px';
+el.className=open&&phone()||isOn('missions')||isOn('help')?'':'on'+(wide?'':' line');el.style.top=$('top').offsetHeight+(phone()?0:8)+'px';
 setHTML(el,wide?`<div class="ghead"><b>${m[1]}</b><button class="gmin" data-x="gopen:0" aria-label="Make this smaller" title="Make smaller">−</button></div><p>${how(m[2])}</p><div class="gact"><em>${step}</em><button data-x="ghide:1">Hide missions</button><button data-x="gskip:1">Skip</button></div>`
 :`<button class="gline" data-x="gopen:1" aria-expanded="false" title="Show what to do"><b>${m[1]}</b><em>${step}</em><i>▾</i></button>`);
 {const h=m&&!gm.S.gh&&!gm.arr?m[5]&&m[5]():null;hint(h||(m&&!gm.S.gh&&!gm.arr&&!open&&P.in==='pod'&&m[4]&&m[4]()===pod()?'[data-x="pod:pod"]':null));}}
@@ -198,14 +197,14 @@ const x=r.x+r.w/2-gm.camX,y=r.y-gm.camY,top=skyH()+4,bob=Math.round(Math.abs(Mat
 const row=(i,w,c,d)=>{if(d===1)R(X-w/2,Y-14+i-bob,w,1,c);else if(d===3)R(X-w/2,Y+14-i+bob,w,1,c);else if(d===0)R(X-14+i-bob,Y-w/2,1,w,c);else R(X+14-i+bob,Y-w/2,1,w,c);};
 const d=X!==x?(x>X?0:2):Y!==y?(y>Y?1:3):1;for(let i=-1;i<12;i++)row(i,i<3?7:i<4?13:23-i*2,'#2d2a3d',d);for(let i=0;i<10;i++)row(i,i<4?5:19-i*2,'#ffe08a',d);}
 
-// ---------- the handbook: searchable pages with guides, recipes, research, materials and crops ----------
-const escH=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const SEC={guide:'Step-by-step guides',rec:'Recipes',tech:'Research projects',mat:'Ores and parts',crop:'Crops',mis:'Missions'};
-const hOrder=()=>[SEC.guide,SEC_HOW,...[...new Set(LES.map(l=>l[1]))],SEC.rec,SEC.tech,SEC.mat,SEC.crop,SEC.mis];
+// ---------- the pages of the Field Guide: guides, recipes, research, materials, crops and missions. field-guide.js shows them ----------
+export const escH=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+export const SEC={guide:'Step-by-step guides',rec:'Recipes',tech:'Research projects',mat:'Ores and parts',crop:'Crops',mis:'Missions'};
 const TIC=i=>ic(i==='autop'?'printer':i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i==='digital'?'dterm':i==='dataio'?'din':i==='asks'?'xprinter':i==='stock'?'silo':i.startsWith('density')?i.replace('density','disk')+'f':i);
-const hCost=c=>`<div class="cost">${Object.keys(c).map(k=>`<span>${ic(k)}${c[k]} ${ITEMN[k]}</span>`).join('')}</div>`;
+// materials as rows that open their own page; 'bed' and the like have no page under their own name
+const hPageId=k=>RECIPES.some(r=>r[0]===k)?'rec:'+k:KEYS.includes(k)?'crop:'+k:'mat:'+k;
+const hCost=c=>`<div class="fgmats">${Object.keys(c).map(k=>pageLink(hPageId(k),ic(k),ITEMN[k],'× '+c[k])).join('')}</div>`;
 const hNeed=id=>known(id)?'':gatesOf(id).filter(t=>!gm.S.tech[t]).map(recipeName).join(' and ');
-const hPage=(e,open,tag,snip)=>`<details class="hp"${open?' open':''}><summary>${e.ic?e.ic+' ':''}${e.t}${e.sub?` <em>${e.sub}</em>`:''}${tag?` <small class="hsec">${tag}</small>`:''}${snip?`<span class="hsnip">${snip}</span>`:''}</summary>${e.h}</details>`;
 
 // step-by-step pages; {computer|touch} wording goes through how()
 const GD=[
@@ -220,7 +219,7 @@ const GD=[
 'Launch. Press the red LAUNCH button in the console, or the small red button beside the pad. The rocket lifts off and is back about 17 seconds later with your coins, which are paid when it lands.',
 'Shop orders. The shop terminal also needs the Landing pad research. Print it (2 iron plates, 2 wafers), place it inside the base and {click|tap} it. Orders also launch the rocket, so they can only be placed while it is on the pad. Orders and gear come back with it; gear is left in a crate beside the pad, which you {click|tap} to unpack.']},
 {t:'Trading with your own rocket',k:'rocket trade launch sell crops coins shop order crate load hold',s:[
-'Build a landing pad after recycling the lander (see the page above).',
+'Build a landing pad after recycling the lander (see the page Landing pad after the lander is recycled).',
 '{Click|Tap} the pad to load every crop in your backpack and open the launch console. In the console you can drag crops into the hold yourself, or press Load all.',
 'Press the red LAUNCH button, or the small red button beside the pad. The trip takes about 17 seconds and you are paid when the rocket lands.',
 'You can order at the shop terminal while the rocket is on the pad. Ordering sends it off; the order comes back with it, and gear is left in a crate beside the pad.']}];
@@ -240,32 +239,22 @@ return [
 ['uenr',`2 uranium powder → ${Ch}, 2 powder into 1 → 1 enriched uranium. Press it into a fuel pellet.`],
 ['pellet',`2 uranium → 2 uranium powder (${Gh} each) → ${Ch}, 2 powder into 1 → 1 enriched uranium → ${Ph} → 1 fuel pellet. Fuel for RTGs.`]];}
 
-function helpBook(){const S={},add=(sec,e)=>{(S[sec]??=[]).push(e);};
-for(const g of GD)add(SEC.guide,{t:g.t,ic:ic('bulb'),h:`<ol class="hsteps">${g.s.map(x=>`<li>${how(x)}</li>`).join('')}</ol>`,k:g.k,q:'guide step',boost:12});
-for(const e of topics())add(SEC_HOW,{...e,ic:ic(e.ic),h:how(e.h),q:'how work',boost:18});
-for(const l of LES)if(gm.S.les[l[0]]||!Array.isArray(l[5])||!l[5].every(unreleased))add(l[1],{t:l[3],ic:ic(l[2]),h:`<p>${how(l[4])}</p>`,seen:gm.S.les[l[0]],k:Array.isArray(l[5])?l[5].map(i=>ITEMN[i]||'').join(' '):'',q:'lesson',boost:4});
+// which science packs a crop is for
+const packs=k=>{const l=PACKS.filter(p=>RECIPES.some(r=>r[0]===p&&r[3].some(c=>c[k]))).map(p=>ITEMN[p]);return l.length?`<p>Needed for research: ${l.join(' and ')}.</p>`:'';};
+// every page: a stable id, section (and group), icon, title, state and text. The Field Guide adds the links between pages itself
+export function helpBook(){const S={},add=(sec,e)=>{(S[sec]??=[]).push(e);};
+for(const g of GD)add(SEC.guide,{id:'gd:'+g.t,t:g.t,ic:ic('bulb'),h:`<ol class="hsteps">${g.s.map(x=>`<li>${how(x)}</li>`).join('')}</ol>`,k:g.k,q:'guide step',boost:12});
+for(const e of topics())add(SEC_HOW,{...e,id:'how:'+e.t,ic:ic(e.ic),h:how(e.h),q:'how work',boost:18});
+for(const l of LES)if(gm.S.les[l[0]]||!Array.isArray(l[5])||!l[5].every(unreleased))add(l[1],{id:'les:'+l[0],lesson:1,items:[l[5],l[7]].flat().filter(i=>typeof i==='string'),t:l[3],ic:ic(l[2]),h:`<p>${how(l[4])}</p>`,seen:gm.S.les[l[0]],k:Array.isArray(l[5])?l[5].map(i=>ITEMN[i]||'').join(' '):'',q:'lesson',boost:4});
 for(const r of RECIPES){const [id,n,d,cs]=r,l=lvl(id),max=l>=cs.length,lk=hNeed(id),next=max?null:cs[l];
  const sub=max?'Done':lk?'Needs '+lk:Object.keys(next).every(k=>have(k)>=next[k])?'Ready':'Missing';
- const tiers=cs.length>1?`<p class="note">Built ${l} of ${cs.length}.</p>`+cs.map((c,i)=>`<div class="htier${i<l?' hdone':''}"><small>Tier ${i+1}${i<l?' ✓':''}${i===l?' · next':''}</small>${hCost(c)}</div>`).join(''):`<h4>Costs</h4>${hCost(cs[0])}`;
+ const tiers=cs.length>1?`<p class="note">Built ${l} of ${cs.length}.</p>`+cs.map((c,i)=>`<div class="htier${i<l?' hdone':''}"><small>Tier ${i+1}${i<l?' ✓':''}${i===l?' · next':''}</small>${hCost(c)}</div>`).join(''):`<h4>Materials</h4>${hCost(cs[0])}`;
  const grp=(RGRP.find(g=>g[1].includes(id))||['More'])[0];
- add(SEC.rec,{grp,t:n,ic:recIcon(id),sub,h:`<p>${d}</p>${fact(id)}${tiers}${next?rawCost(next):''}${usedIn(id)}${max?'<p class="note">You have this already.</p>':lk?`<p class="note">Research ${lk} first.</p>`:''}${id==='hop2'&&!up('cargo')?'<p class="note">Also needs the cargo airlock installed.</p>':''}`,al:ITEMN[id]||'',q:'recipe print cost make'});}
+ add(SEC.rec,{id:'rec:'+id,grp,t:n,ic:recIcon(id),sub,h:`<p>${d}</p>${tiers}${next?rawCost(next):''}${fact(id)&&'<h4>Good to know</h4>'+fact(id)}${usedIn(id)}${max?'<p class="note">You have this already.</p>':lk?`<p class="note">Research ${lk} first.</p>`:''}${id==='hop2'&&!up('cargo')?'<p class="note">Also needs the cargo airlock installed.</p>':''}`,al:ITEMN[id]||'',q:'recipe print cost make'});}
 for(const id in TECH){const [br,pt,st,needs,short,name]=TECH[id],c=costOf(id),time=Object.values(c).reduce((a,b)=>a+b,0)*4,done=!!gm.S.tech[id],open=done||openTech(id);
- add(SEC.tech,{grp:br,t:name,ic:TIC(id),sub:done?'Known':open?'Available':'Locked',h:`<p>${short}.</p><p>${br} branch · ${pt} point${pt===1?'':'s'} · ${time} s of study.</p><h4>Costs</h4>${hCost(c)}${needs.length?`<p>Needs first: ${needs.map(x=>TECH[x][5]).join(', ')}.</p>`:''}<p class="note">Pick it at the research station; research needs power. Bring the packs in your backpack.</p>`,al:RECIPES.filter(x=>GATE[x[0]]&&gatesOf(x[0]).includes(id)).map(x=>x[1]).join(' '),q:'research study project unlock'});}
-for(const k of ['ice',...ORES])add(SEC.mat,{t:ITEMN[k],ic:ic(k),sub:'Ore, mined by hand',h:`<p>${OREW[k]}</p><p>${OREUSE[k]}</p>${usedIn(k)}<p class="note">${k==='ice'?'A patch holds 4 ice and freezes over again, one about every 40 seconds.':'Rocks hold 3 to 5. When a whole patch is mined out, a meteor brings a new one there after a few minutes.'}</p>`,k:'raw material ore',q:'mine where deposit',boost:26});
-for(const [k,line] of RF())add(SEC.mat,{t:ITEMN[k],ic:ic(k),sub:'Made in a machine',h:`<p>${line}</p>${usedIn(k)}`,k:'refined material',q:'make',boost:14});
-for(const k of KEYS){const c=CROPS[k],lk=known(k)?'':recipeName(k);add(SEC.crop,{t:c.n,ic:ic(k),sub:lk?'Needs '+lk:'',h:`<p>Seed ${c.cost} coins${k==='lettuce'?' (free while you have fewer than 2)':''}, sells for ${c.sell} coins, and is ready in about ${c.time} s when it has water, light and air.</p>${usedIn(k)}<p>${k==='lettuce'?'Field packs need one.':k==='potato'?'Tech packs need one.':'Advanced and deep space packs need them.'}</p>${c.deep?'<p>Grows in a garden bed or a slim planter. A pot is too shallow.</p>':''}<p class="note">${how('Pick the seed in the bar at the bottom, {click|tap} a bed or planter to plant, water it when the droplet shows and harvest it when it sparkles.')}</p>`,k:'crop seed',q:'grow farm',boost:14});}
-for(const c of [...new Set(MI.map(m=>m[0]))]){const st=MI.map((m,i)=>[m,i]).filter(([m])=>m[0]===c),dn=st.filter(([m,i])=>i<gm.S.mi).length;add(SEC.mis,{t:c,ic:'',sub:`${dn}/${st.length} done`,h:`<ol class="hsteps">${st.map(([m,i])=>`<li class="${i<gm.S.mi?'hdone':i===gm.S.mi?'hnow':''}">${how(m[2])}</li>`).join('')}</ol>`,q:'mission step task walkthrough',boost:-90});}
+ add(SEC.tech,{id:'tech:'+id,grp:br,t:name,ic:TIC(id),sub:done?'Known':open?'Available':'Locked',h:`<p>${short}.</p><p>${br} branch · ${pt} point${pt===1?'':'s'} · ${time} s of study.</p><h4>Costs</h4>${hCost(c)}<p class="note">Pick it at the research station; research needs power. Bring the packs in your backpack.</p>`,al:RECIPES.filter(x=>GATE[x[0]]&&gatesOf(x[0]).includes(id)).map(x=>x[1]).join(' '),q:'research study project unlock'});}
+for(const k of ['ice',...ORES])add(SEC.mat,{id:'mat:'+k,t:ITEMN[k],ic:ic(k),kind:'Ore, mined by hand',h:`<p>${OREW[k]}</p><p>${OREUSE[k]}</p>${usedIn(k)}<p class="note">${k==='ice'?'A patch holds 4 ice and freezes over again, one about every 40 seconds.':'Rocks hold 3 to 5. When a whole patch is mined out, a meteor brings a new one there after a few minutes.'}</p>`,k:'raw material ore',q:'mine where deposit',boost:26});
+for(const [k,line] of RF())add(SEC.mat,{id:'mat:'+k,t:ITEMN[k],ic:ic(k),kind:'Made in a machine',h:`<p>${line}</p>${usedIn(k)}`,k:'refined material',q:'make',boost:14});
+for(const k of KEYS){const c=CROPS[k],lk=known(k)?'':recipeName(k);add(SEC.crop,{id:'crop:'+k,kind:'Grown in your base',t:c.n,ic:ic(k),sub:lk?'Needs '+lk:'',h:`<p>Seed ${c.cost} coins${k==='lettuce'?' (free while you have fewer than 2)':''}, sells for ${c.sell} coins, and is ready in about ${c.time} s when it has water, light and air.</p>${usedIn(k)}${packs(k)}${c.deep?'<p>Grows in a garden bed or a slim planter. A pot is too shallow.</p>':''}<p class="note">${how('Pick the seed in the bar at the bottom, {click|tap} a bed or planter to plant, water it when the droplet shows and harvest it when it sparkles.')}</p>`,k:'crop seed',q:'grow farm',boost:14});}
+for(const c of [...new Set(MI.map(m=>m[0]))]){const st=MI.map((m,i)=>[m,i]).filter(([m])=>m[0]===c),dn=st.filter(([m,i])=>i<gm.S.mi).length;add(SEC.mis,{id:'mis:'+c,t:'Missions: '+c,ic:ic('flag'),sub:`${dn}/${st.length} done`,h:`<ol class="hsteps">${st.map(([m,i])=>`<li class="${i<gm.S.mi?'hdone':i===gm.S.mi?'hnow':''}">${how(m[2])}</li>`).join('')}</ol>`,k:'task goal objective quest',q:'step walkthrough',boost:-90});}
 return S;}
-
-export function helpPanel(){const q=(($('helpq')||{}).value||'').trim(),S=helpBook();
-const seg=`<div class="seg"><button data-x="ghide:${gm.S.gh?0:1}" ${gm.S.mi>=MI.length?'disabled':''}>${gm.S.mi>=MI.length?'Missions done':gm.S.gh?'Show missions':'Hide missions'}</button></div>`;
-const fresh=newLessons();let h=q?'':seg+(fresh.length?'<h3>New</h3>'+fresh.map(l=>hPage({t:l[3],ic:ic(l[2]),h:`<p>${how(l[4])}</p>`},fresh.length===1)).join(''):'');
-if(q){const f=search(q,hOrder().flatMap(sec=>(S[sec]||[]).map(e=>[sec,e]))),row=(p,open)=>hPage(p.e,open,p.sec,open?'':snippet(p,f.words,escH)),n=f.main.length;
- h+=n?`<p class="note" role="status">${f.partial?'No page has all of those words. Closest pages:':f.fixed?`Showing results for “${escH(f.fixed)}”`:`${n} ${n===1?'page':'pages'} about “${escH(q)}”`}</p>`+f.main.map((p,i)=>row(p,!i)).join('')+(f.more.length?`<h3>Also mentioned in</h3>`+f.more.map(p=>row(p)).join(''):''):`<p role="status">Nothing in the handbook matches “${escH(q)}”.</p><p class="note">Try a word like copper, landing pad, battery or research.</p>`;}
-else{h+=`<h3>${SEC.guide}</h3>`+S[SEC.guide].map(e=>hPage(e)).join('')+`<h3>${SEC_HOW}</h3>`+S[SEC_HOW].map(e=>hPage(e)).join('');
- let left=0;for(const c of [...new Set(LES.map(l=>l[1]))]){const all=S[c]||[],seen=all.filter(e=>e.seen===1);left+=all.filter(e=>!e.seen).length;if(seen.length)h+=`<h3>${c}</h3>`+seen.map(e=>hPage(e)).join('');}
- if(left)h+=`<p class="note">${left} more ${left===1?'page appears':'pages appear'} as you discover new things. The search box finds them already.</p>`;
- h+=`<h3>${SEC.rec}</h3>`+[...RGRP.map(g=>g[0]),'More'].map(g=>{const l=S[SEC.rec].filter(e=>e.grp===g);return l.length?`<h4>${g}</h4>`+l.map(e=>hPage(e)).join(''):'';}).join('');
- h+=`<h3>${SEC.tech}</h3>`+Object.keys(BRANCH).map(g=>{const l=S[SEC.tech].filter(e=>e.grp===g);return l.length?`<h4>${g}</h4>`+l.map(e=>hPage(e)).join(''):'';}).join('');
- for(const sec of [SEC.mat,SEC.crop,SEC.mis])h+=`<h3>${sec}</h3>`+S[sec].map(e=>hPage(e)).join('');}
-setHTML($('helpinfo'),h);}

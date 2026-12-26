@@ -259,7 +259,19 @@ try {
   { const t = await ev(`S.objs=[];for(let i=0;i<120;i++)S.objs.push({id:100+i,k:'pot',big:0,x:${X0}+i%12*8,y:${Y0}+(i/12|0)*8,w:8,h:8,e:0,dust:0,plot:{c:'strawberry',g:0,m:1}});W.relink();const go=()=>{S.t=10;for(const o of S.objs)Object.assign(o.plot,{g:0,m:1});const a=performance.now();M.catchUp(28800);return performance.now()-a;};return go()`); console.log(`     eight hours away with 120 pots: ${(t / 1000).toFixed(2)} s`); ok('many planters stay quick to catch up', t < 4000); }
 
   // ---- help ----
-  ok('the handbook finds them, with their lesson and research', await ev(`const o=[];await import('/js/guide.js');U.panel('help');const q=document.querySelector('#helpq');for(const t of ['slim planter','plant pot','corridor planter']){q.value=t;q.dispatchEvent(new Event('input'));U.hud();o.push(/slim planter|plant pot/i.test(document.querySelector('#helpinfo').textContent));}q.value='';U.panel(null);return o`), [true, true, true]);
+  // the rows of the list itself: the text above it repeats what was typed, so that proves nothing
+  const guideRows = q => ev(`const e=document.querySelector('#helpq');e.value=${JSON.stringify(q)};e.dispatchEvent(new Event('input'));return [...document.querySelectorAll('#helplist .fgrow')].map(b=>b.dataset.x.slice(8))`);
+  const lacks = async (q, ids) => { const l = await guideRows(q); return ids.filter(i => !l.includes(i)); };
+  await ev(`U.panel('help')`);
+  for (const [q, top, ids] of [['slim planter', 'rec:slim', ['les:planters', 'tech:beds', 'how:How crops grow', 'rec:drip']], ['plant pot', 'rec:pot', ['les:planters', 'tech:beds', 'how:How crops grow', 'crop:potato']], ['corridor planter', 'rec:slim', ['les:planters', 'les:glass', 'rec:gtube', 'how:How crops grow']]])
+    ok(`the Field Guide finds "${q}": its recipe first, with the lesson, research and explanation`, [(await guideRows(q))[0], await lacks(q, ids)], [top, []]);
+  ok('nothing is found for a word that is on no page', await guideRows('qqqqzz'), []);
+  await guideRows(''); await click('[data-x="fg:cat:Recipes"]'); ok('both are among the recipes that need iron plates', await lacks('iron plate', ['rec:slim', 'rec:pot']), []); await click('[data-x="fg:cat:All"]'); await guideRows('');
+  const onPage = id => ev(`(await import('/js/field-guide.js')).guideCmd('open:${id}');const p=document.querySelector('#helppage');return {text:p.textContent,links:[...p.querySelectorAll('[data-x^="fg:go:"]')].map(b=>b.dataset.x.slice(6))}`);
+  { const p = await onPage('crop:potato'); ok('the potato page says where it grows and that a pot is too shallow, and links to the garden bed', [p.text.includes('Grows in a garden bed or a slim planter. A pot is too shallow.'), /{|\|/.test(p.text), p.text.includes('a bed or planter to plant'), p.links.includes('rec:beds'), p.links.includes('rec:cot')], [true, false, true, true, false]); }
+  ok('only crops that the game refuses in a pot say so, and every crop fits the other two', await ev(`const L=await import('/js/plots.js'),F=await import('/js/field-guide.js'),deep=D.KEYS.filter(k=>L.cropWhy(L.SOIL.pot,k)),said=D.KEYS.filter(k=>{F.guideCmd('open:crop:'+k);return document.querySelector('#helppage').textContent.includes('A pot is too shallow');});return [deep,said,D.KEYS.filter(k=>L.cropWhy(L.SOIL.slim,k)||L.cropWhy(L.SOIL.bed,k))]`), [['potato'], ['potato'], []]);
+  { const l = (await onPage('les:planters')).links; ok('their lesson links to both, to the garden bed and not to the bed to sleep in', [...['rec:slim', 'rec:pot', 'rec:beds', 'rec:cot'].map(i => l.includes(i))], [true, true, true, false]); }
+  await ev(`U.panel(null)`); await ev(`U.panel('missions');I.startMove('p0')`); ok('moving a bed closes the Missions window', await ev(`return [gm.arr,U.isOn('missions')]`), [true, false]); await ev(`I.endMove(false)`);
 
   // ---- how it looks: every stage, flat, turned and in pots ----
   const Y1 = Y0 + 112;

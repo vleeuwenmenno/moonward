@@ -100,12 +100,12 @@ document.addEventListener('pointerdown',e=>{if(!e.button&&e.target.closest('[dat
 
 document.addEventListener('pointerdown',e=>{if(!e.button&&e.target.closest('[data-air]')){e.preventDefault();sfx('tap');panel('atmo');}});
 
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('tostore' in b.dataset){toSink();b.blur();return;}if(b.dataset.dev){devClick(b,e);b.blur();return;}if(b.dataset.gz){if(!e.detail)tapGauge(b.dataset.gz);return;}if('air' in b.dataset){if(!e.detail)panel('atmo');return;}if('power' in b.dataset){if(!e.detail)panel('power');return;}if(b.dataset.x)doX(b.dataset.x,e.shiftKey||+b.dataset.n||1);else if(b.dataset.cell)e.detail||clickCell(...cellOf(b.dataset.cell),false);else if(b.dataset.craft)craft(b.dataset.craft,+b.dataset.n||1);else if(b.dataset.place)startPlace(b.dataset.place);else if(b.dataset.belt){panel(null);startLay(b.dataset.belt);}else if(b.dataset.lay){layCmd(b.dataset.lay);}else if('pipe' in b.dataset){panel(null);gm.wire={a:null,pipe:1};sfx('tap');hud();}else if('dwire' in b.dataset){panel(null);gm.wire={a:null,data:1};sfx('tap');hud();}else if('wire' in b.dataset){panel(null);gm.wire={a:null};sfx('tap');hud();}else if(b.dataset.cmd)need(gm.menuId,b.dataset.cmd);else if(b.dataset.move)need(b.dataset.move,'move');else if(b.dataset.mv==='turn')turnNew();else if(b.dataset.mv)endMove(b.dataset.mv==='1');else if(b.dataset.buy)buy(b.dataset.buy);else if(b.dataset.seed){gm.S.seed=b.dataset.seed;sfx('tap');hud();}else if(b.dataset.sw)need(gm.menuId,b.dataset.sw);else if('close' in b.dataset)goBack();b.blur();});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('tostore' in b.dataset){toSink();b.blur();return;}if(b.dataset.dev){devClick(b,e);b.blur();return;}if(b.dataset.gz){if(!e.detail)tapGauge(b.dataset.gz);return;}if('air' in b.dataset){if(!e.detail)panel('atmo');return;}if('power' in b.dataset){if(!e.detail)panel('power');return;}if(b.dataset.x)doX(b.dataset.x,e.shiftKey||+b.dataset.n||1);else if(b.dataset.cell)e.detail||clickCell(...cellOf(b.dataset.cell),false);else if(b.dataset.craft)craft(b.dataset.craft,+b.dataset.n||1);else if(b.dataset.place)startPlace(b.dataset.place);else if(b.dataset.belt){panel(null);startLay(b.dataset.belt);}else if(b.dataset.lay){layCmd(b.dataset.lay);}else if('pipe' in b.dataset){panel(null);gm.wire={a:null,pipe:1};sfx('tap');hud();}else if('dwire' in b.dataset){panel(null);gm.wire={a:null,data:1};sfx('tap');hud();}else if('wire' in b.dataset){panel(null);gm.wire={a:null};sfx('tap');hud();}else if(b.dataset.cmd)need(gm.menuId,b.dataset.cmd);else if(b.dataset.move)need(b.dataset.move,'move');else if(b.dataset.mv==='turn')turnNew();else if(b.dataset.mv)endMove(b.dataset.mv==='1');else if(b.dataset.buy)buy(b.dataset.buy);else if(b.dataset.seed){gm.S.seed=b.dataset.seed;sfx('tap');hud();}else if(b.dataset.sw)need(gm.menuId,b.dataset.sw);else if('close' in b.dataset)goBack();if(e.detail||!b.closest('.fg'))b.blur();});
 
 $('bbuild').innerHTML=ic('hammer')+'<span>Build</span>';
 $('bset').innerHTML=ic('gear');
 
-$('helpq').oninput=()=>hud();
+wireGuide();
 wireSorter();
 wireRack();
 wireTerm();
@@ -120,6 +120,8 @@ wireMap((x,y)=>{panel(null);if(seenAt(x,y)||!gm.S.stepped)act(x,y);else{P.queue=
 wireTree(()=>{sfx('tap');hud();});
 $('bbuild').onclick=()=>panel('build');
 $('bhelp').onclick=()=>panel('help');
+$('bmis').innerHTML=ic('flag')+'<span>Missions</span>';
+$('bmis').onclick=()=>panel('missions');
 
 $('bset').onclick=()=>quick(!$('quick').classList.contains('on'));
 $('quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset.q;if(q==='pause'){quick(false);pauseOn();}else if(q==='flow'){quick(false);toggleFlow();}else if(q==='more'){quick(false);if(!$('settings').classList.contains('on'))panel('settings');}else if(q==='mm'&&gm.S.ma){gm.S.ma=0;gm.S.mm=0;vol();save();quickMenu();}else mute(q);};
@@ -164,7 +166,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(!gm.started)return;zoom(Ma
 
 cv.addEventListener('pointerleave',()=>$('tip').style.display='none');
 
-window.addEventListener('keydown',e=>{if(/TEXTAREA|INPUT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(gm.paused){if(k==='escape'&&pauseBack())pauseOff();return;}if(!gm.started)return;if(k==='`'||k==='~'){panel('dev');return;}const o=KEYS.filter(owns);if(o[+k-1]){gm.S.seed=o[+k-1];sfx('tap');hud();}if(k==='b'&&!gm.arr&&shops().length){P.queue=[];P.cur=null;P.path=[];const d=o=>rectDist(o.r,P.x,P.y);addTask({k:'term',i:shops().sort((a,b)=>d(a)-d(b))[0].i});}if(k==='p')panel('power');if(k==='n')panel('map');if(k==='l'){if(anyPanel())panel(null);toggleFlow();}if(k==='h')panel('help');if(k==='e')panel('inv');if(gm.lay&&gm.lay.a&&k==='enter'){e.preventDefault();layCmd('ok');}if(gm.arr&&k==='enter'){e.preventDefault();endMove(true);}if(k==='m')mute();if(k==='r'&&gm.lay)layCmd('turn');if(k==='r'&&gm.arr)turnNew();if(k==='s')nextShape();if(k==='escape'){if($('tech').classList.contains('on')&&closePop()||termBack())return;if(gm.lay&&gm.lay.a&&!anyPanel()){layCmd('clear');return;}if((gm.lay||gm.wire)&&!anyPanel()){putAway();return;}if(gm.flow&&!anyPanel()){toggleFlow();return;}gm.lay=null;P.queue=[];P.cur=null;P.path=[];if(anyPanel())goBack();else pauseOn();}});
+window.addEventListener('keydown',e=>{if(/TEXTAREA|INPUT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(gm.paused){if(k==='escape'&&pauseBack())pauseOff();return;}if(!gm.started)return;if(k==='`'||k==='~'){panel('dev');return;}const o=KEYS.filter(owns);if(o[+k-1]){gm.S.seed=o[+k-1];sfx('tap');hud();}if(k==='b'&&!gm.arr&&shops().length){P.queue=[];P.cur=null;P.path=[];const d=o=>rectDist(o.r,P.x,P.y);addTask({k:'term',i:shops().sort((a,b)=>d(a)-d(b))[0].i});}if(k==='p')panel('power');if(k==='n')panel('map');if(k==='l'){if(anyPanel())panel(null);toggleFlow();}if(k==='h')panel('help');if(k==='j')panel('missions');if(k==='e')panel('inv');if(gm.lay&&gm.lay.a&&k==='enter'){e.preventDefault();layCmd('ok');}if(gm.arr&&k==='enter'){e.preventDefault();endMove(true);}if(k==='m')mute();if(k==='r'&&gm.lay)layCmd('turn');if(k==='r'&&gm.arr)turnNew();if(k==='s')nextShape();if(k==='escape'){if($('tech').classList.contains('on')&&closePop()||termBack()||guideEscape())return;if(gm.lay&&gm.lay.a&&!anyPanel()){layCmd('clear');return;}if((gm.lay||gm.wire)&&!anyPanel()){putAway();return;}if(gm.flow&&!anyPanel()){toggleFlow();return;}gm.lay=null;P.queue=[];P.cur=null;P.path=[];if(anyPanel())goBack();else pauseOn();}});
 new ResizeObserver(()=>{size();if(gm.arr)placeCtx(gm.arrD.id);else hideCtx();}).observe($('stage'));
 gm.zT=gm.S.zm||1;
 size();
@@ -204,4 +206,5 @@ import { driving } from './buggy.js';
 import { devTip, dropOnBay, sendToDevice, wireRack } from './digital-ui.js';
 import { wirePort } from './port-ui.js';
 import { storeHand, termBack, wireTerm } from './terminal.js';
+import { guideEscape, wireGuide } from './field-guide.js';
 $('chestName').addEventListener('input',e=>{const o=currentChest();if(o){o.label=e.target.value.trim().slice(0,24);save();}});
