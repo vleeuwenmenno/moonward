@@ -269,8 +269,8 @@ Use the repository's headless pattern in tests/storage.mjs (disposable profile, 
 
 **5C · First working network and unlock.** Ship Digital storage with all five kit recipes, 1K, multiple racks and searchable terminals. No ports or higher tiers required for a useful base.
 
-- Add terminal transfer service and UI above. Wire data.js SPR/ITEMN/INFO/TAG/RECIPES/STK/ONE/RGRP/TECH/GATE, tree.js BRANCH/techIcon, guide.js TIC/LES/uiFor/held and handbook.js topics/fact. Reuse dev.js found/sortOf, main.js pointer and keyboard handlers. Add PC/touch lessons for kit, cable and media with distinct new LES IDs. Update Storage, Power, running out of air and belt help. Repeat recipes, icons, lessons and handbook changes with every later unlock.
-- New tests/terminal.mjs pays exact packs, prints kit, places it, stores across 1,023/1,024/1,025, takes across drives, checks 7/8 bag stack and full bag, disallowed singleton and no lab/printer access. Exercise search caret, scrolling, tap, half, drag cancellation, Shift, range close, pinned Dev, two clients requesting last item, stale terminal after switch, blackout/restart and copy/import. Regress tree, handbook, storage, printing, dev. Preserve storage.mjs exclusion of obsolete store/wstore keys.
+- Add terminal transfer service and UI above. Wire data.js SPR/ITEMN/INFO/TAG/RECIPES/STK/ONE/RGRP/TECH/GATE, tree.js BRANCH/techIcon, guide.js TIC/LES/uiFor/held and handbook.js topics/fact. Reuse dev.js found/sortOf, main.js pointer and keyboard handlers. Add PC/touch lessons for kit, cable and media with distinct new LES IDs. Update Storage, Power, running out of air and belt help. Repeat recipes, icons, lessons and Field Guide changes with every later unlock.
+- New tests/terminal.mjs pays exact packs, prints kit, places it, stores across 1,023/1,024/1,025, takes across drives, checks 7/8 bag stack and full bag, disallowed singleton and no lab/printer access. Exercise search caret, scrolling, tap, half, drag cancellation, Shift, range close, pinned Dev, two clients requesting last item, stale terminal after switch, blackout/restart and copy/import. Regress tree, Field Guide, storage, printing, dev. Preserve storage.mjs exclusion of obsolete store/wstore keys.
 
 **5D · Import.** Unlock dataio with din first. A plate line can now build stock while away.
 
@@ -279,12 +279,12 @@ Use the repository's headless pattern in tests/storage.mjs (disposable profile, 
 
 **5E · Export.** Add dout to the same research. Existing owners of dataio know it immediately.
 
-- Extend digital.js withdrawal and belts.js tagged output block, feeds, letsOut predicate and status integration. Keep ordinary hatches unchanged. Add filter intersection and loop example to handbook and lesson.
+- Extend digital.js withdrawal and belts.js tagged output block, feeds, letsOut predicate and status integration. Keep ordinary hatches unchanged. Add filter intersection and loop example to Field Guide and lesson.
 - Extend data-ports for 30/60/60/60 ceilings, half pace, no filter selection, competing outputs, staged bit through blackout and disconnect, blocked printer, loop conservation and reload. Compare small steps and sim(1) on steady lines allowing one boundary item, and exact counts after draining. New tests/data-away.mjs measures the budgets above. Regress lines, routes, printing, power.
 
 **5F · Density upgrades.** Add three density projects and blank recipes via data.js, guide.js, handbook.js and shared tier table. No new inventory mechanics.
 
-- Extend drives and terminal for nested blank costs, full printer output, cancel refunds, formatted drives refused as ingredients even if empty, 65,535/65,536/65,537, mixed tiers and four 64K bays (262,144 units). Run all new suites and existing air, belts, dev, handbook, lines, pad, power, printing, rigs, routes, storage, tanks, tree and world. Verify host messaging in a disposable parent and report real host and iPhone checks separately.
+- Extend drives and terminal for nested blank costs, full printer output, cancel refunds, formatted drives refused as ingredients even if empty, 65,535/65,536/65,537, mixed tiers and four 64K bays (262,144 units). Run all new suites and existing air, belts, dev, Field Guide, lines, pad, power, printing, rigs, routes, storage, tanks, tree and world. Verify host messaging in a disposable parent and report real host and iPhone checks separately.
 
 ### Later milestones, outside Phase 5
 

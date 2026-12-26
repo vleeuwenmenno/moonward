@@ -214,6 +214,8 @@ cable:['oo......','oO......','.y......','.y...yy.','.y..y..y','..yy...y','......
 pin:['..rrrr..','..rRrr..','...rR...','...rr...','.rrRrrr.','...KK...','...KK...','...K....'],
 gear:['...KK...','.KKKKKK.','.KK..KK.','KK....KK','KK....KK','.KK..KK.','.KKKKKK.','...KK...'],
 hammer:['.kkkkk..','.KKKKKk.','.kkkkkk.','...BB...','...BB...','...BB...','...bb...','...bb...'],
+book:['.yy..yy.','ywwyywwy','ywwyywwy','ywwyywwy','ywwyywwy','ywwyywwy','yBBnnBBy','...nn...'],
+flag:['.wyyyyy.','.wyooyyy','.wyyooy.','.wyyyy..','.w......','.w......','.w......','kkk.....'],
 note:['..wwwwww','..wwwwww','..w....w','..w....w','..w....w','.ww...ww','www..www','.w....w.'],
 lettuce:['..GGGG..','.GgGGgG.','GGgGGgGG','GgGwwGgG','GGgwwgGG','.GGwwGG.','.dGggGd.','..dddd..'],
 potato:['........','..BBBb..','.BBBnBb.','.BBBBBb.','BBnBBBbb','BBBBBbb.','.bBBnbb.','..bbbb..'],

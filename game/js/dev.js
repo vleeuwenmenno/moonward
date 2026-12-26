@@ -36,7 +36,7 @@ const nameOf = k => ITEMN[k] || k, byName = (a, b) => nameOf(a).localeCompare(na
 const tell = t => { msg = t; };
 const query = () => $('devq').value.trim().toLowerCase();
 
-// names and keys that contain every word, best first; without any, the handbook search tries other words and typos
+// names and keys that contain every word, best first; without any, the search of the Field Guide tries other words and typos
 export function found(q) {
   const words = q.split(/\s+/), rank = k => { const n = nameOf(k).toLowerCase(); return n.startsWith(q) ? 0 : (' ' + n).includes(' ' + q) ? 1 : n.includes(q) ? 2 : 3; };
   const l = ALL.filter(k => words.every(w => nameOf(k).toLowerCase().includes(w) || k.toLowerCase().includes(w)));
