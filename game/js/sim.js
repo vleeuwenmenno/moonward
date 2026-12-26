@@ -1,5 +1,5 @@
 // js/sim.js - Little Moon Farm: the simulation: astronaut, cat, farming, machines, power, rockets, belts
-import { addWater, hasRoom, hasWater, settleWater, supplyNear, supplyOf, waterIn, waterText } from './water.js';
+import { addWater, hasRoom, hasWater, settleWater, supplyAt, supplyOf, waterIn, waterText } from './water.js';
 import { gm } from './state.js';
 import { $, clamp, cv, over, rectDist, rnd } from './core.js';
 import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, beds, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, o2Can, o2Rate, o2avg, station, setStation, powerCap, recipeName, rtgNow, seedCost, spr, sunOn, up, worn } from './data.js';
@@ -64,7 +64,7 @@ export function trouble(p){const l=[];if(!p.c)return l;if(gm.S.air<.5)l.push('ai
 
 export function tend(i,dt){const p=gm.S.plots[i];if(!p.c)return;const w=trouble(p),h=p.h??1;p.dry=w.includes('water')?(p.dry||0)+dt:0;p.dark=w.includes('bulb')?(p.dark||0)+dt:0;
 const rate=Math.max(w.includes('air')?1/180:0,p.dry>60?1/180:0,p.dark>60?1/300:0);p.w=rate>0?1:0;
-if(rate){p.h=h-rate*dt;const r=PLOT(i);if(h>=1&&gm.clock-gm.wiltMsg>8){gm.wiltMsg=gm.clock;float('Plants are withering: '+w.map(k=>WHY[k]).join(', '),r.x+12,r.y-14,'#ff9a90');sfx('no');}
+if(rate){p.h=h-rate*dt;const r=PLOT(i);if(h>=1&&gm.clock-gm.wiltMsg>8){gm.wiltMsg=gm.clock;float('Plants are withering: '+w.map(k=>WHY[k]).join(', '),r.x+r.w/2,r.y-14,'#ff9a90');sfx('no');}
 if(Math.random()<dt*.5)gm.parts.push({x:r.x+rnd(4,20),y:r.y+4,vx:rnd(-5,5),vy:-6,l:.9,c:'#a87b3e'});
 if(p.h<=0){p.x=p.c;p.c=null;p.g=0;p.m=0;p.h=1;p.w=0;puff(r.x+12,r.y+6,'#8a6a3f',10);float(CROPS[p.x].n+' withered',r.x+12,r.y-6,'#ff9a90');}}
 else if(!w.length)p.h=Math.min(1,h+dt/60);}
@@ -149,7 +149,7 @@ if(on){for(const p of pending)startPrint(p[0],p[1],1,!orders.includes(p));machin
 if(st>0)runMachine('furnace',gm.S.sh,st);
 if(melting&&on){gm.S.melt+=wt/4;if(gm.S.melt>=1){gm.S.melt=0;gm.S.ice--;addWater(supplyOf('melt'),2);}}
 beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.id)?wt:st)/dt);
-for(let i=0;i<n;i++){const p=gm.S.plots[i];if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on){const s=supplyNear(PLOT(i).x,PLOT(i).y);if(s){addWater(s,-1);p.m=1;}}if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=Math.min(1,p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(i)?1.5:1)/CROPS[p.c].time);p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60);}}}
+for(let i=0;i<n;i++){const p=gm.S.plots[i];if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on){const s=supplyAt(i);if(s){addWater(s,-1);p.m=1;}}if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=Math.min(1,p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(i)?1.5:1)/CROPS[p.c].time);p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60);}}}
 if(!gm.away)for(let i=0;i<n;i++)tend(i,dt);
 regrow(dt);if(gm.away)meteorsAway(dt);
 if(gm.S.res&&on){gm.S.res.t-=wt;if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id]){gm.S.up[id]=1;gm.S.seed=id;}if(gm.started){sfx('buy');float('Discovered: '+recipeName(id),LAB.x+10,LAB.y-10,'#ffe08a');}}}
@@ -177,7 +177,7 @@ export function rectOf(t){return t.k==='bug'?gm.S.buggy?buggyRect():COT:t.k==='g
 export function begin(t){ // can this be done, and how long
 if(['chest','data','salv','xmach','sorter'].includes(t.k))return .2;if(t.k==='bug'||t.k==='garage')return .2;if(t.k==='use')return .25;if(t.k==='ent')return .3;if(t.k==='build')return 1.2;if(t.k==='wire'||t.k==='dwire')return .6;
 if(t.k==='wreck'){if(!gm.S.wreck[t.i])return 0;if(!up('printer')){no('Broken. A 3D printer could reuse the metal');return 0;}if(fitN(WKIND[t.i])<1){no('Backpack full');return 0;}return 1.6;}
-if(t.k==='plot'){const p=gm.S.plots[t.i];if(p.x)return .6;if(!p.c){if(gm.S.cr<seedCost(gm.S.seed)){no('Not enough credits');return 0;}return .35;}if(p.g>=1){if(fitN(p.c)<1){no('Backpack full: visit the rocket');return 0;}return .35;}if(p.m<.6){if(!tanks().length){no('Place a water tank first');return 0;}if(!hasWater(tanks())||!supplyNear(PLOT(t.i).x,PLOT(t.i).y)){no('No water: bring ice to the melter');return 0;}return .45;}return 0;}
+if(t.k==='plot'){const p=gm.S.plots[t.i];if(p.x)return .6;if(!p.c){if(gm.S.cr<seedCost(gm.S.seed)){no('Not enough credits');return 0;}return .35;}if(p.g>=1){if(fitN(p.c)<1){no('Backpack full: visit the rocket');return 0;}return .35;}if(p.m<.6){if(!tanks().length){no('Place a water tank first');return 0;}if(!hasWater(tanks())||!supplyAt(t.i)){no('No water: bring ice to the melter');return 0;}return .45;}return 0;}
 if(t.k==='ore'){
 const n=node(t.i);if(!n||n.dead)return 0;
 if(t.clear){if(n.x!==t.ox||n.y!==t.oy||gm.rocks.some(q=>q.n===n.a)){no('Patch moving. Try again after impact.');return 0;}
@@ -205,7 +205,7 @@ if(t.k==='chest'){if(!gm.S.objs.includes(t.o)||rectDist(t.o,P.x,P.y)>18){no('Can
 if(t.k==='salv'){if(!gm.S.salv.includes(t.o)||rectDist(t.o,P.x,P.y)>20){no('Cannot reach the crate');return;}if(isOn('store'))panel(null);setStation('salv');gm.crateId=t.o.id;panel('store');return;}
 if(t.k==='ent'){if(t.i==='pod'&&!pod())return;const inside=P.in===t.i;P.in=t.i;if(!inside)sfx('door');if(t.i==='pod'){if(inside){if(!isOn('pod'))panel('pod');}else{panel(null);gm.S.did.podin=1;}}else{gm.S.did.ship=1;if(landerHere()){setStation('ship');if(!isOn('store'))panel('store');}else{loadPad(x,y);if(!isOn('rocket'))panel('rocket');}}save();hud();return;}
 if(t.k==='use'){use(t.id,t.cmd);return;}
-if(t.k==='plot'){const p=gm.S.plots[t.i];if(p.x){p.x=null;sfx('plant');puff(x,y+6,'#8a6a3f',12,-20);float('Bed cleared',x,y-4,'#e8cfa0');}else if(!p.c){const c=seedCost(gm.S.seed);if(plantAt(t.i,gm.S.seed)){spend(c,x,y+8);sfx('plant');puff(x,y+7,'#6b4934',7);}}else if(p.g>=1){const k=reap(t.i);gm.S.bag[k]=(gm.S.bag[k]||0)+1;sfx('pick');puff(x,y+3,'#86cf62',9,-24);float('+1 '+CROPS[k].n,x,y-4,'#c9f29b');}else if(supplyNear(PLOT(t.i).x,PLOT(t.i).y)){addWater(supplyNear(PLOT(t.i).x,PLOT(t.i).y),-1);p.m=1;gm.S.st.water++;sfx('water');puff(x,y+2,'#8fdcf2',12,-17);}}
+if(t.k==='plot'){const p=gm.S.plots[t.i];if(p.x){p.x=null;sfx('plant');puff(x,y+6,'#8a6a3f',12,-20);float('Bed cleared',x,y-4,'#e8cfa0');}else if(!p.c){const c=seedCost(gm.S.seed);if(plantAt(t.i,gm.S.seed)){spend(c,x,y+8);sfx('plant');puff(x,y+7,'#6b4934',7);}}else if(p.g>=1){const k=reap(t.i);gm.S.bag[k]=(gm.S.bag[k]||0)+1;sfx('pick');puff(x,y+3,'#86cf62',9,-24);float('+1 '+CROPS[k].n,x,y-4,'#c9f29b');}else if(supplyAt(t.i)){addWater(supplyAt(t.i),-1);p.m=1;gm.S.st.water++;sfx('water');puff(x,y+2,'#8fdcf2',12,-17);}}
 
 if(t.k==='ore'){const n=node(t.i),k=n&&n.k,l=leftOf(n);
 if(!n||n.dead)return;

@@ -67,7 +67,7 @@ export const MI=[
 ['First base','Fill the base with air','The oxygen generator is at work. Wait until the base has at least 0.5 bar.',()=>gm.S.air>=.5,()=>O2GEN],
 ['First base','Set up the ice melter','Print an ice melter, place it inside and pipe it to the water tank.',()=>piped('melt','wtank'),()=>owned('melt')?null:whereFor('melt'),()=>held(owned('melt')?'pipe':'melt')],
 ['First base','Melt some ice','Mine a few blue ice patches outside. Then {click|tap} the melter and press Add all ice.',()=>gm.S.st.melt>0,()=>gm.S.bag.ice?MELT:nearest('ice'),()=>isOn('melter')?'[data-x="iceall"]':null],
-['Farming','Plant lettuce','Print a garden bed (2 iron plates), place it inside your base, then {click|tap} the bed to plant.',()=>gm.S.st.plant>0,()=>owned('p0')?PLOT(0):whereFor('bed'),()=>owned('p0')?null:uiFor('bed','beds')],
+['Farming','Plant lettuce','Print a garden bed (2 iron plates), place it inside your base ({press R|press ↻} to turn it), then {click|tap} the bed to plant.',()=>gm.S.st.plant>0,()=>owned('p0')?PLOT(0):whereFor('bed'),()=>owned('p0')?null:uiFor('bed','beds')],
 ['Farming','Water it','Beds with a droplet are thirsty. {Click|Tap} one to water it.',()=>gm.S.st.water>0,()=>PLOT(0)],
 ['Farming','Harvest','{Click|Tap} the lettuce when it sparkles.',()=>gm.S.st.harvest>0,()=>PLOT(0)],
 ['Moving out','Make the base stand alone','Your base needs its own 3D printer (in the lander cargo, it takes 4 backpack slots) and a furnace (print it). Small chests give you more room. Then carry everything out of the shelter.',()=>!pod()||!podWhy(),()=>whereFor(firstOf(['printer','furnace'])),()=>uiFor(firstOf(['printer','furnace']))],
@@ -133,7 +133,7 @@ export const LES=[
 ['buggyfar','Exploring','buggy','Far from home','A full battery lasts more than two minutes of driving, which is a very long way. The sun charges it a little. When it is empty it only crawls and gives no air, so turn back in time. The map shows where you left it. A hangar can bring it back for 30 coins, and a second hangar far out charges it there.',()=>!!gm.S.buggy],
 
 ['nice','Base','cat','Cozy things','They do nothing useful, and that is fine. Place them inside. {Click|Tap} the cat to pet it.',['cat','lights','rug']],
-['crops','Farming','lettuce','Growing crops','{Click|Tap} a bed to plant the seed chosen in the bar, water it when the droplet shows, and harvest when it sparkles. {Drag|Swipe} over beds to do several.',['bed','beds'],1],
+['crops','Farming','lettuce','Growing crops','{Click|Tap} a bed to plant the seed chosen in the bar, water it when the droplet shows, and harvest when it sparkles. {Drag|Swipe} over beds to do several. In a small room a bed can fit better the other way: while you place or move it, {press R|press ↻} to turn it. What grows in it stays.',['bed','beds'],1],
 ['wither','Farming','water','Withering','A plant is in trouble. It needs air, water and light. {Point at|Look at} the sign above it to see what is missing. Withered plants are lost.',()=>gm.S.plots.slice(0,beds()).some(p=>p.c&&p.w)],
 ['seeds','Farming','potato','New crops','You can grow a new crop. Pick its seed in the bar at the bottom, then plant. Seeds cost coins, and the harvest is worth more.',['potato','strawberry']],
 ['drip','Farming','drip','Drip irrigation','Print it and install it from Build. It waters every bed from the tank, so keep the ice coming. {Right-click|Press and hold} a bed to switch it off there.',['drip']],

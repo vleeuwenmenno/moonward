@@ -1,7 +1,7 @@
 // js/water.js - Little Moon Farm: water. Every tank holds its own, pipes join tanks and machines into one supply
 import { gm } from './state.js';
 import { up } from './data.js';
-import { ITEMS, obj, owned, tanks } from './world.js';
+import { ITEMS, PLOT, obj, owned, tanks } from './world.js';
 
 export const tankCap=()=>[12,24,48][up('tank')];
 const placed=k=>ITEMS[k]?owned(k):!!obj(k);
@@ -23,6 +23,8 @@ export const addWater=(s,n)=>level(s,Math.max(0,Math.min(capIn(s),waterIn(s)+n))
 
 // beds have no pipes: they get water from the nearest tank that has some
 export function supplyNear(x,y){const d=k=>{const r=ITEMS[k]||obj(k);return Math.hypot(r.x+r.w/2-x,r.y+r.h/2-y);};for(const t of tanks().sort((a,b)=>d(a)-d(b))){const s=supplyOf(t);if(hasWater(s))return s;}return null;}
+// the tank that waters bed i, measured from the corner of a flat bed around the same middle, so turning it changes nothing
+export const supplyAt=i=>{const r=PLOT(i);return supplyNear(r.x+r.w/2-12,r.y+r.h/2-8);};
 
 // after building, piping or loading. Water of a tank that was picked up waits in gm.S.water for the next tank that is placed
 export function settleWater(){const w=gm.S.tankw??={},all=tanks(),cap=tankCap();for(const k in w)if(!all.includes(k)){gm.S.water+=w[k];delete w[k];}

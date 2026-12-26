@@ -282,7 +282,7 @@ export const unreleased=k=>!!GATE[k]&&GATE[k]!=='never'&&!TECH[GATE[k]];
 const noBed=()=>!made('bed')&&Array.from({length:beds()},(_,i)=>'p'+i).every(k=>gm.S.off[k]);
 export const known=id=>{if(id==='beds'&&!gm.S.tech.beds)return noBed();const t=GATE[id]||(TECH[id]?id:null);return !t||!!gm.S.tech[t];},recipeName=id=>TECH[id]?TECH[id][5]:RECIPES.find(r=>r[0]===id)[1];
 
-export const inGreen=i=>{const r=PLOT(i);return gm.KM.get(gxOf(r.x+12)+','+gyOf(r.y+8))==='green';};
+export const inGreen=i=>{const r=PLOT(i);return gm.KM.get(gxOf(r.x+r.w/2)+','+gyOf(r.y+r.h/2))==='green';};
 
 export const rtgNow=()=>gm.S.objs.reduce((a,o)=>a+((o.k==='rtg'||o.k==='shelter')&&gm.LINK.has('g'+o.id)?genOf(o,1):0),0);
 

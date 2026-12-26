@@ -79,7 +79,17 @@ export const ITEMS={wtank:TANK,o2gen:O2GEN,press:PRESS,centrifuge:CENT,furnace:F
 
 export const HOME={};
 
-export function applyPos(){for(const k in ITEMS){const p=gm.S.pos&&gm.S.pos[k]||HOME[k];ITEMS[k].x=+p[0];ITEMS[k].y=+p[1];}[PADZ.x,PADZ.y]=gm.S.pos&&gm.S.pos.pad||PAD0;}
+// a garden bed lies flat, 24 by 16, or is turned a quarter, 16 by 24. A turned one has a 1 behind its place in gm.S.pos
+export const isBed=id=>/^p\d/.test(id),turned=r=>r.h>r.w;
+export function setTurn(r,t){r.w=t?16:24;r.h=t?24:16;}
+// what gm.S.pos keeps of a thing in the base
+export const posOf=id=>{const r=ITEMS[id];return isBed(id)&&turned(r)?[r.x,r.y,1]:[r.x,r.y];};
+// turns a bed around its middle, so a second turn puts it back
+export function turnBed(r){r.x+=(r.w-r.h)/2;r.y+=(r.h-r.w)/2;setTurn(r,!turned(r));}
+// what a save says about places: only a bed can have a turn
+export function cleanPos(pos){for(const k in pos){const p=pos[k];if(Array.isArray(p)&&p.length>2)p.length=isBed(k)&&p[2]===1?3:2;}}
+
+export function applyPos(){for(const k in ITEMS){const p=gm.S.pos&&gm.S.pos[k]||HOME[k];ITEMS[k].x=+p[0];ITEMS[k].y=+p[1];if(isBed(k))setTurn(ITEMS[k],p[2]===1);}[PADZ.x,PADZ.y]=gm.S.pos&&gm.S.pos.pad||PAD0;}
 
 
 export const obj=id=>gm.S.objs.find(o=>'g'+o.id===id)||gm.S.mlinks.find(o=>'g'+o.id===id),item=id=>id==='lock'?slab(gm.LK,-8,29,18):id==='new'?gm.NEW:id==='pad'?up('pad')?PADZ:undefined:ITEMS[id]||obj(id)||mountRect(id);
@@ -143,7 +153,8 @@ export function fitsLock(l){if(wallInset(l)===null)return false;const [dx,dy]=DI
 
 export function nearWall(x,y){let b=null,bd=1e9;for(const [gx,gy] of gm.S.rooms)for(const z in DIRS){if(!outer([gx,gy,z]))continue;const k=geo([gx,gy,z]),d=Math.hypot(k.ex+k.dx*8-x,k.ey+k.dy*8-y);if(d<bd){bd=d;b=[gx,gy,z];}}return b;}
 
-export function findSpot(id){const r=ITEMS[id],ox=r.x,oy=r.y;if(fits(id))return true;for(let y=gm.BQ.y;y<gm.BQ.y+gm.BQ.h;y+=4)for(let x=gm.BQ.x;x<gm.BQ.x+gm.BQ.w;x+=4){r.x=x;r.y=y;if(fits(id)){gm.S.pos[id]=[x,y];return true;}}r.x=ox;r.y=oy;return false;}
+// a free place for something in the base. A bed is tried flat first, and turned when there is no room for that
+export function findSpot(id){const r=ITEMS[id],{x:ox,y:oy,w,h}=r;for(const t of isBed(id)?[0,1]:[null]){if(t!==null)setTurn(r,t);r.x=ox;r.y=oy;if(fits(id))return true;for(let y=gm.BQ.y;y<gm.BQ.y+gm.BQ.h;y+=4)for(let x=gm.BQ.x;x<gm.BQ.x+gm.BQ.w;x+=4){r.x=x;r.y=y;if(fits(id)){gm.S.pos[id]=posOf(id);return true;}}}Object.assign(r,{x:ox,y:oy,w,h});return false;}
 
 // a room without an airlock was built where the astronaut stands: step out to the nearest free ground
 export function stepOut(){const o=freeNear(P.x,P.y,(x,y)=>!indoors(x,y));if(o){P.x=o[0];P.y=o[1];P.path=[];}}

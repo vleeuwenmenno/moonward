@@ -124,10 +124,10 @@ return [
  ps('Mine ice and put it in the ice melter. One ice becomes 2 water in 4 seconds. The melter needs power and a pipe to the water tank.')+
  rows([['One water tank','12, then 24 and 48 from the shop'],['Tanks joined by pipes','Act as one bigger tank, like batteries on a cable'],['Tanks without a pipe between them','Keep their own water'],['Watering a bed','1 water, lasts a minute, from the nearest tank that has some'],['Oxygen generator','1 water per 20 s while filling']])+
  ps('An ice mining rig with belts brings ice to the melter without you.')},
-{t:'How crops grow',ic:'lettuce',k:'crop crops plant plants farm farming grow growing garden bed seed harvest water light wither withering lamp food',h:
+{t:'How crops grow',ic:'lettuce',k:'crop crops plant plants farm farming grow growing garden bed turn rotate move seed harvest water light wither withering lamp food',h:
  rows(KEYS.map(k=>[CROPS[k].n,`${CROPS[k].time} s, seed ${CROPS[k].cost}, sells for ${CROPS[k].sell}`]))+
  ps('A plant grows only with water, light and at least 0.5 bar of air. One watering lasts a minute. At night the lamp over the bed uses power.',
- 'Without air a plant starts to wither at once and is lost after 3 minutes. Without water or light it first waits a minute. Fix the problem and it recovers.','A greenhouse grows 50% faster by day.')},
+ 'Without air a plant starts to wither at once and is lost after 3 minutes. Without water or light it first waits a minute. Fix the problem and it recovers.','A greenhouse grows 50% faster by day.','<b>Turning a bed:</b> {press R|press ↻} while you place it. To turn a bed that stands, {right-click|press and hold} it and choose Move first. Its plants, water and switches stay as they are.')},
 {t:'Research and science packs',ic:'lab',k:'research science pack packs lab study technology tech tree unlock tier field advanced deep space',h:
  ps('Carry packs to the research station in your backpack and pick a project. Each pack takes 4 seconds of study, and the station needs power all that time.')+
  rows([['Tier 1','Field packs'],['Tier 2','Field and tech packs'],['Tier 3','Tech and advanced packs'],['Tier 4','Advanced and deep space packs']])+
