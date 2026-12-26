@@ -21,8 +21,8 @@ export function resetLabSound(){
 }
 document.addEventListener('visibilitychange',resetLabSound);
 
-function run(fast){
-  if(motor?.fast===fast)return;
+function run(fast,assisted){
+  if(motor?.fast===fast&&motor.assisted===assisted)return;
   stop();
   const ac=gm.AC,level=ac.createGain(),hum=ac.createOscillator();
   level.gain.value=0;
@@ -31,8 +31,8 @@ function run(fast){
   hum.frequency.value=fast?154:128;
   hum.connect(level);
   hum.start();
-  motor={level,hum,fast};
-  if(fast){
+  motor={level,hum,fast,assisted};
+  if(assisted){
     const fan=ac.createBufferSource(),filter=ac.createBiquadFilter();
     fan.buffer=gm.noiseB;
     fan.loop=true;
@@ -70,7 +70,7 @@ export function labFrame(before,remaining){
   }else if(farm&&!project&&gm.labWork){
     tone(310,t,.12,.04,'sine',output,515);
   }
-  if(gm.labWork)run(gm.labWork===2);
+  if(gm.labWork)run(gm.labWork===2,s.up.aicomp===1);
   else stop();
   farm=s;
   project=r;
