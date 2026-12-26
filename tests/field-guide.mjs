@@ -80,8 +80,19 @@ try {
   ]) await first(q, want);
   const ice = await find('ice'); ok('"ice" does not match words like price or device', [...ice.main, ...ice.more].some(t => /Earning coins|Saving/.test(t)), false);
   const pr = await find('printer'); ok('"printer" does not list every recipe', pr.main.length <= 12 && !pr.main.includes('Window'));
-  ok('typos say what is shown', (await find('coper')).note, 'Showing results for “copper”');
-  ok('missing words are said', (await find('copper zebra')).note, 'No page has all of those words. Closest pages:');
+  const typo = await find('coper'); ok('typos say what is shown', typo.note, `Showing ${typo.main.length + typo.more.length} pages for “copper”`);
+  const near = await find('copper zebra'); ok('missing words are said', near.note, `No page has all of those words. ${near.main.length + near.more.length} closest pages:`);
+  // nothing is left out: the recipes that need a material come from the game data, and the number above the list is the number of rows
+  const needs = k => ev(`return D.RECIPES.filter(r=>r[3].some(c=>c.${k})).map(r=>'rec:'+r[0])`), total = () => ev(`return +document.querySelector('#helplist [role=status]').textContent.match(/\\d+/)[0]`);
+  await find(''); await click(cat('Recipes'));
+  for (const [q, k, same] of [['iron plate', 'ironbar', 1], ['silicon wafer', 'wafer', 1], ['copper', 'copperbar', 1], ['coper', 'copperbar'], ['silicon wafr', 'wafer'], ['iron plte', 'ironbar']]) {
+    await type(q); const rows = await rowIds(), want = await needs(k);
+    ok(`Recipes, "${q}": all ${want.length} recipes that need it`, [want.length > 20, want.filter(i => !rows.includes(i)), new Set(rows).size === rows.length, await total() === rows.length], [true, [], true, true]);
+    if (same) ok('and every other row has the words on its page', await ev(`const l=(await import('/js/guide.js')).helpBook().Recipes;return ${JSON.stringify(rows)}.filter(i=>!${JSON.stringify(q.split(' '))}.every(w=>(l.find(e=>e.id===i).t+' '+l.find(e=>e.id===i).h).toLowerCase().includes(w)))`), []);
+  }
+  await type('copper'); const good = await rowIds(); await type('coper'); ok('a typo gives the same recipes as the right word', [await rowIds(), await ev(`return document.querySelector('#helplist [role=status]').textContent`)], [good, `Showing ${good.length} pages for “copper”`]);
+  await click(cat('Crops')); ok('also where nothing is about it', await rowIds(), []); await click(cat('Recipes')); await type('strawberry'); ok('a word that exists elsewhere is no typo', (await ev(`return document.querySelector('#helplist [role=status]').textContent`)).includes('“strawberry”'));
+  await type('zebra'); await click(cat('All'));
   const none = await find('qqqqzz'); ok('nothing found', [none.main.length, none.note, await title()], [0, 'Nothing in the Field Guide matches “qqqqzz”.', null]);
   await click('[data-x="fg:clear"]'); ok('and the search can be cleared', await ev(`return [document.querySelector('#helpq').value,document.activeElement.id,document.querySelectorAll('.fgrow').length>150]`), ['', 'helpq', true]);
   ok('typed text is not run as HTML', await ev(`const e=document.querySelector('#helpq');e.value='<img src=x onerror=alert(1)> [(*';e.dispatchEvent(new Event('input'));return document.querySelectorAll('#helpinfo [onerror]').length`), 0);
@@ -102,6 +113,12 @@ try {
     let a=see('crop:basil');r.push(a[0],a[1].includes('rec:trough'),a[1].includes('tech:basil'));a=see('rec:trough');r.push(a[0],a[1].includes('crop:basil'));a=see('tech:basil');r.push(a[1].includes('rec:trough'),a[1].includes('crop:basil'),a[1].includes('tech:beds'));
     D.RECIPES.pop();D.KEYS.pop();for(const o of [D.CROPS,D.TECH])delete o.basil;delete D.GATE.trough;F.helpPanel();return r`), ['Basil', true, true, 'Trough', true, true, true, true]);
 
+  // ---- a bed to grow in and a bed to sleep in ----
+  const named = t => ev(`return (await import('/js/field-guide.js')).mentions(${JSON.stringify(t)}).map(m=>m.id)`);
+  ok('a bed in a text is a garden bed', [await named('Beds with a droplet are thirsty. Click one to water it.'), await named('Click the bed to plant.')], [['rec:beds'], ['rec:beds']]);
+  ok('the bed you wake up in is the other one', await named('You wake up in your bed. Water the beds.'), ['rec:cot', 'rec:beds']);
+  ok('pages link to the right bed', await ev(`const F=await import('/js/field-guide.js');return ['les:cot','how:Suit air and passing out','les:crops','how:How crops grow','les:drip','les:green'].map(id=>{F.guideCmd('open:'+id);return [document.querySelector('#helppage h3').textContent.length>0,...['cot','beds'].map(k=>!!document.querySelector('#helppage [data-x="fg:go:rec:'+k+'"]'))]})`), [[true, true, false], [true, true, false], ...Array(4).fill([true, false, true])]);
+
   // ---- filters, and the page beside the list ----
   await ev(`S.tech={};S.mat={};S.bag={};U.hud()`); await click(cat('Recipes'));
   ok('Recipes shows every recipe and nothing else', await ev(`const l=[...document.querySelectorAll('#helplist .fgrow')].map(b=>b.dataset.x.slice(8));return [l.length===D.RECIPES.length,l.every(i=>i.startsWith('rec:')),document.querySelector('${cat('Recipes')}').getAttribute('aria-pressed'),document.querySelector('#helpq').placeholder]`), [true, true, 'true', 'Search recipes…']);
@@ -116,6 +133,8 @@ try {
   await click(open('rec:locker')); ok('a locked recipe names its project and links to it', [await ev(`return document.querySelector('.fghero em').textContent`), await ev(`return !!document.querySelector('${go('tech:locker')}')`)], ['Needs Storage chest', true]);
   await click(go('mat:ironbar')); ok('a material opens beside the same list', [await title(), await ev(`return document.querySelector('${cat('Recipes')}').className`)], ['Iron plate', 'on']);
   await click(go('rec:solar')); await click('#helpback'); await click('#helpback'); ok('Back follows the links in return', [await title(), await ev(`return document.querySelector('#helpback').getClientRects().length`)], ['Storage chest', 0]);
+  await click(go('tech:locker')); await key('Escape'); ok('Escape closes at once, also after following a link', await ev(`return [U.isOn('help'),!!gm.paused]`), [false, false]);
+  await key('h', 'KeyH'); ok('and the way back is gone the next time', [await title(), await ev(`return document.querySelector('#helpback').getClientRects().length`)], ['Storage chest', 0]);
   await ev(`document.querySelector('#helplist').scrollTop=900`); await sleep(80); for (let i = 0; i < 4; i++) await ev(`S.mat={ironbar:${i}};U.hud()`);
   ok('the list keeps its place while the game goes on', await ev(`return document.querySelector('#helplist').scrollTop`), 900);
   await ev(`U.panel(null);U.panel('help')`); ok('and when the window was closed', [await ev(`return document.querySelector('#helplist').scrollTop`), await title()], [900, 'Storage chest']);
@@ -135,7 +154,11 @@ try {
   await shot('desktop-new'); await ev(`U.panel(null)`); ok('closing the window does not lose the others', await badge(), '2');
   await click('#bhelp'); await click('[data-x="fg:read"]'); ok('all can be marked as read', [await badge(), await ev(`return Object.values(S.les).includes(2)`)], [null, false]);
   await ev(`delete S.les.dust;S.objs=S.objs.filter(o=>o.k!=='solar');S.tech={};U.hud()`); ok('a page that has not come up yet is not in the list, but can be found', [(await rowIds()).includes('les:dust'), (await find('dusty panels')).main[0], await ev(`return S.les.dust||0`)], [false, 'Dusty panels', 0]);
-  await find(''); await ev(`S.les.dust=1`);
+  await sleep(700); ok('and stays unseen after you looked at it', await ev(`return S.les.dust||0`), 0);
+  await find(''); await ev(`S.les.dust=S.les.bat=2;U.hud()`); await type('dusty panels'); ok('a new page beside the search results is not read at once', [(await title()), await ev(`return S.les.dust`)], ['Dusty panels', 2]);
+  await type('dust'); await type('solar panel'); await sleep(700); ok('nor when it flashes by while typing', [await title() !== 'Dusty panels', await ev(`return S.les.dust`)], [true, 2]);
+  await type('dusty panels'); await sleep(700); ok('but it is after a moment, and only that one', [await ev(`return [S.les.dust,S.les.bat,!!document.querySelector('${open('les:dust')} .new')]`), await badge()], [[1, 2, false], '1']);
+  await find(''); await ev(`S.les.dust=S.les.bat=1`);
 
   // ---- missions ----
   await ev(`S.gh=0;S.mi=9;S.did={walk:1,ship:1,pod:1,craft:1,pan:1,zoom:1};delete S.gx;U.panel(null)`);
@@ -146,6 +169,22 @@ try {
   ok('the line in the corner makes room', await ev(`return document.querySelector('#guide').className`), '');
   await click('#missioninfo .mchap summary'); await ev(`U.hud();U.hud()`); ok('a finished chapter opens and stays open', await ev(`const c=document.querySelector('.mchap');return [c.open,c.querySelector('em').textContent]`), [true, '✓ 7/7']);
   ok('it follows the game', await ev(`S.mi=10;U.hud();return [document.querySelector('#missioninfo h3').textContent,document.querySelector('#missioninfo .fghero small').textContent]`), ['Place the panel', 'Power · 3 of 7 complete']);
+  // what is open, the focus and the place on the page stay while the game goes on
+  const at0 = () => ev(`const a=document.activeElement;return a.closest('details')?.dataset.k||a.dataset.k||a.tagName`), opened = () => ev(`return [...document.querySelectorAll('#missioninfo details[open]')].map(d=>d.dataset.k).sort()`);
+  await ev(`for(const k of ['chapter:Trade','step:9'])document.querySelector('#missioninfo [data-k="'+k+'"]').open=true;const e=document.querySelector('#missioninfo');e.scrollTop=150;document.querySelector('[data-k="chapter:Trade"] summary').focus({preventScroll:true})`);
+  const keptOpen = ['chapter:Landing', 'chapter:Trade', 'step:9'];
+  await ev(`S.mi=11;U.hud()`); ok('the next step leaves open chapters, focus and position alone', [await opened(), await at0(), await ev(`return document.querySelector('#missioninfo').scrollTop`)], [keptOpen, 'chapter:Trade', 150]);
+  await ev(`document.querySelector('[data-k="hint"]').focus()`); for (const [k, want] of [['Enter', 1], ['Enter', 0]]) { await key(k); ok(`the hint button keeps the focus, and chapters stay open (${want})`, [await ev(`return S.gh`), await opened(), await at0()], [want, keptOpen, 'hint']); }
+  await ev(`document.querySelector('[data-k="step:11"] summary').focus();S.mi=13;U.hud();S.mi=14;U.hud()`); ok('a step whose chapter is done hands the focus to its chapter', [await opened(), await at0()], [keptOpen, 'chapter:Power']);
+  await ev(`document.querySelector('#missioninfo .fgline button').focus();S.mi=17;U.hud();S.mi=9;U.hud()`); ok('the focus never leaves the window', await ev(`return document.querySelector('#missioninfo').contains(document.activeElement)`));
+  // links out of the missions
+  const links = i => ev(`S.mi=${i};U.hud();return [...document.querySelectorAll('#missioninfo .fghero~.fgline')][0].textContent&&[...document.querySelector('#missioninfo .fgline').querySelectorAll('button')].map(b=>b.dataset.x.slice(6))`), mi = async t => ev(`return (await import('/js/guide.js')).MI.findIndex(m=>m[1]===${JSON.stringify(t)})`);
+  for (const t of ['Water it', 'Plant lettuce']) { const l = await links(await mi(t)); ok(`"${t}" links to the garden bed`, [l.includes('rec:beds'), l.includes('rec:cot')], [true, false]); }
+  await click('#missioninfo [data-x="fg:go:rec:beds"]'); ok('and opens it', await title(), 'Garden bed');
+  await click(cat('Crops')); await type('potato'); await ev(`S.mi=10;U.panel('missions')`); await click('#missioninfo [data-x="fg:go:rec:solar"]').catch(() => ev(`S.mi=9;U.hud();document.querySelector('#missioninfo [data-x="fg:go:rec:solar"]').click()`));
+  ok('a filter and search that hide the page are cleared', await ev(`const r=document.querySelector('.fgrow.on'),a=r.getBoundingClientRect(),b=document.querySelector('#helplist').getBoundingClientRect();return [document.querySelector('#helpcats .on').textContent,document.querySelector('#helpq').value,r.dataset.x.slice(8),a.top>=b.top&&a.bottom<=b.bottom,document.activeElement.textContent]`), ['All', '', 'rec:solar', true, 'Solar panel']);
+  await click(cat('Recipes')); await type('solar'); await ev(`S.mi=9;U.panel('missions');document.querySelector('#missioninfo [data-x="fg:go:rec:solar"]').click()`); ok('a filter and search that show it stay', await ev(`return [document.querySelector('#helpcats .on').textContent,document.querySelector('#helpq').value]`), ['Recipes', 'solar']);
+  await type(''); await click(cat('All')); await ev(`S.mi=10;S.gh=0;U.panel('missions')`);
   await click('#missioninfo [data-x="ghide:1"]'); ok('the hint can be hidden and shown', await ev(`const a=S.gh;document.querySelector('#missioninfo [data-x="ghide:0"]').click();return [a,S.gh]`), [1, 0]);
   await click('#missioninfo [data-x="fg:go:rec:solar"]'); ok('an item in a mission opens its page', [await ev(`return [U.isOn('missions'),U.isOn('help')]`), await title()], [[false, true], 'Solar panel']);
   await find('missions'); ok('searching for missions finds them, with the way to their window', [(await rowIds())[0].slice(0, 4), await ev(`return !!document.querySelector('#helppage [data-x="fg:missions"]')`)], ['mis:', true]); await find('');
@@ -162,15 +201,31 @@ try {
   await tap('#helppage [data-x^="fg:go:"]'); await tap('#helpback'); ok('phone: Back first undoes the link', await ev(`return U.isOn('help')&&document.querySelector('#help').classList.contains('reading')`));
   await tap('#helpback'); ok('phone: then the list is as you left it', [place > 0, await ev(`return [document.querySelector('#helplist').scrollTop,document.querySelector('#helpq').value,document.querySelector('#helpcats .on').textContent]`)], [true, [place, 'iron', 'Recipes']]);
   await ev(`document.querySelector('[data-x="fg:open:${id}"]').click()`); await key('Escape'); ok('phone: Escape also goes back to the list', [await title(), await ev(`return U.isOn('help')`)], [null, true]);
-  await type(''); await shot('phone-list'); await tap(open('rec:solar')); await shot('phone-page');
+  // the list keeps its place when the phone turns, when a new page comes in, and both
+  const top = () => ev(`const l=document.querySelector('#helplist'),y=l.getBoundingClientRect().top,r=[...l.querySelectorAll('.fgrow')].find(b=>b.getBoundingClientRect().bottom>y+.5);return [r.dataset.x.slice(8),Math.round(l.scrollTop)]`);
+  ok('phone: nothing but the game moves the list', await ev(`return getComputedStyle(document.querySelector('#helplist')).overflowAnchor`), 'none');
+  for (const [c, q, y] of [['Recipes', '', 1500], ['Recipes', 'iron', 700], ['All', '', 9000], ['All', 'copper', 1100]]) {
+    await tap(cat(c)); await type(q); await ev(`document.querySelector('#helplist').scrollTop=${y}`); await sleep(120); const was = await top();
+    await size(844, 390, true); await sleep(150); const wide = await top(); await size(390, 844, true); await sleep(150); const back = await top();
+    ok(`phone: ${c} "${q}" turned and back`, [was[1] > 300, wide[0], back], [true, was[0], was]);
+  }
+  await type(''); await ev(`document.querySelector('#helplist').scrollTop=3000`); await sleep(120); const before = await top(); await ev(`S.les.bat=2;U.hud()`); await sleep(120); const pushed = await top();
+  ok('phone: a new page above does not push the list away', [pushed[0], pushed[1] > before[1], (await rowIds())[0]], [before[0], true, 'les:bat']);
+  await size(844, 390, true); await sleep(150); const turned = (await top())[0]; await size(390, 844, true); await sleep(150); ok('phone: nor does turning after that', [turned, await top()], [before[0], pushed]);
+  await ev(`document.querySelector('[data-x="fg:open:${before[0]}"]').click()`); await size(844, 390, true); await sleep(150); await size(390, 844, true); await ev(`S.les.map=2;U.hud()`); await tap('#helpback'); ok('phone: nor a turn and a new page while reading', (await top())[0], before[0]);
+  await ev(`document.querySelector('#helplist').scrollTop=0`); await sleep(120); await ev(`S.les.dust=2;U.hud()`); ok('phone: at the top you see the new page', await ev(`return document.querySelector('#helplist').scrollTop`), 0);
+  await ev(`for(const k of ['bat','map','dust'])S.les[k]=1;U.panel(null);U.panel('help')`);
+  await type(''); await tap(cat('Recipes')); await shot('phone-list'); await tap(open('rec:solar')); await shot('phone-page');
   await type('controls'); await tap(cat('All')).catch(() => {}); await ev(`document.querySelector('#helplist .fgrow')?.click()`);
   ok('phone: touch wording', await ev(`const t=document.querySelector('#helppage').textContent;return [t.includes('Press and hold'),t.includes('Shift')]`), [true, false]);
   await tap('#helpback'); await type('');
 
   // ---- every size: nothing overlaps, is cut off or is too small to tap ----
+  const hintFits = () => ev(`const q=document.querySelector('#helpq'),s=getComputedStyle(q),g=document.createElement('canvas').getContext('2d'),bad=[];g.font=s.fontSize+' '+s.fontFamily;for(const c of ['Recipes','Parts','Crops','Guides','Research','All']){document.querySelector('[data-x="fg:cat:'+c+'"]').click();const w=g.measureText(q.placeholder).width,room=q.offsetWidth-['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((n,k)=>n+parseFloat(s[k]),0);if(w>room)bad.push(q.placeholder+' '+w+' > '+room);}return bad`);
   for (const [w, h, phone] of [[390, 844, 1], [320, 568, 1], [844, 390, 1], [667, 375, 1], [768, 1024, 1], [1440, 900], [1000, 730], [700, 600], [500, 700], [1280, 420]]) {
     await size(w, h, phone); await ev(`if(!U.isOn('help'))U.panel('help');U.hud();if(document.querySelector('#help').classList.contains('reading'))document.querySelector('#helpback').click()`); const wide = w > 660;
     ok(`${w}x${h}: the Field Guide fits`, [await fits('help'), await small('help'), !!await title()], [[], [], wide]);
+    ok(`${w}x${h}: the text in the search field fits`, await hintFits(), []);
     await ev(`document.querySelector('#helplist .fgrow').click()`); ok(`${w}x${h}: and so does a page`, [await fits('help'), await small('help'), await ev(`return !!document.querySelector('#helplist').getClientRects().length`)], [[], [], wide]);
     if (!wide) await ev(`document.querySelector('#helpback').click()`);
     await ev(`S.mi=9;U.panel('missions')`); ok(`${w}x${h}: the Missions fit`, [await fits('missions'), await small('missions')], [[], []]); await shot(`missions-${w}x${h}`); await ev(`U.panel('help')`); await shot(`guide-${w}x${h}`);

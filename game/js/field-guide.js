@@ -16,8 +16,8 @@ const lessonGroups = () => [...new Set(LES.map(l => l[1]))];
 const catOf = sec => ({ [SEC.rec]: 'Recipes', [SEC.mat]: 'Parts', [SEC.crop]: 'Crops', [SEC.tech]: 'Research', [SEC.mis]: 'Missions' })[sec] || 'Guides';
 
 // what is on screen. It stays while the game runs, also when the window closes; nothing of it is saved
-const start = () => ({ cat: 'All', sel: null, detail: false, trail: [], pos: 0, q: '', fresh: new Set(), farm: gm.S });
-let v = null, want = null, shown = null, wasNarrow = null;
+const start = () => ({ cat: 'All', sel: null, detail: false, trail: [], pos: null, q: '', fresh: new Set(), farm: gm.S });
+let v = null, want = null, shown = null, laid = null; // laid: the size of the screen the list was last drawn for
 const view = () => { if (!v || v.farm !== gm.S) { v = start(); $('helpq').value = ''; } return v; };
 export const narrow = () => $('stage').clientWidth <= 660;
 
@@ -44,14 +44,16 @@ const listed = e => e.cat !== 'Missions' && !(e.lesson && !e.seen);
 const pageOf = (all, k) => ['mat:', 'crop:', 'rec:'].map(p => all.find(e => e.id === p + k)).find(Boolean) || (k === 'bed' ? all.find(e => e.id === 'rec:beds') : undefined);
 const link = e => pageLink(e.id, e.ic, e.t);
 
-// items named in a text, in the order they are named. 'Press' and 'window' are mostly ordinary words there
+// items named in a text, in the order they are named. 'Press' and 'window' are mostly ordinary words there.
+// A bed is a garden bed, unless the sentence is about waking up: then it is the one to sleep in
 let names = null; const found = new Map();
 export const mentions = (text, max = 6) => { let m = found.get(text); if (!m) { if (found.size > 300) found.clear(); found.set(text, m = named(text)); } return m.slice(0, max); };
 function named(text) {
   names ??= [...RECIPES.filter(r => !['press', 'window'].includes(r[0])).flatMap(r => [[r[1], 'rec:' + r[0], r[0]], [ITEMN[r[0]], 'rec:' + r[0], r[0]]]), ...[...new Set(['ice', ...Object.keys(FROM), ...Object.values(FROM).map(f => f[0]), ...Object.values(MACH).flatMap(m => Object.entries(m.make).flat())])].map(k => [ITEMN[k], 'mat:' + k, k]), ...KEYS.map(k => [ITEMN[k], 'crop:' + k, k])]
     .filter(n => n[0]).map(([n, id, k]) => { const t = n.replace(/, \d+ pieces$/, ''); return [t, id, k, new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|es)?\\b', 'gi')]; }).sort((a, b) => b[0].length - a[0].length);
   let t = String(text).replace(/<[^>]*>/g, ' '); const at = new Map();
-  for (const [, id, k, re] of names) t = t.replace(re, (m, i) => { if (!at.has(id)) at.set(id, [i, k]); return ' '.repeat(m.length); });
+  const plain = t, wakes = i => /\bwake/i.test(plain.slice(plain.lastIndexOf('.', i) + 1).split('.')[0]);
+  for (const [, id0, k0, re] of names) t = t.replace(re, (m, i) => { const [id, k] = k0 === 'cot' && !wakes(i) ? ['rec:beds', 'beds'] : [id0, k0]; if (!(at.get(id)?.[0] <= i)) at.set(id, [i, k]); return ' '.repeat(m.length); });
   return [...at].sort((a, b) => a[1][0] - b[1][0]).map(([id, [, k]]) => ({ id, k }));
 }
 export const itemLink = ({ id, k }) => { const r = RECIPES.find(r => 'rec:' + r[0] === id); return pageLink(id, ic(k === 'beds' ? 'bed' : k === 'brush' ? 'gear' : k), r ? r[1] : ITEMN[k]); };
@@ -99,19 +101,47 @@ function groups(l) {
   return h;
 }
 
+// where the list is: the first row on the screen and how far it has scrolled past. Pixels alone will not do, because rows
+// get another height when a phone turns, and a new page pushes the others down. Null is the top
+const size = () => $('stage').clientWidth + 'x' + $('stage').clientHeight;
+const rowOf = id => [...$('helplist').querySelectorAll('.fgrow')].find(b => b.dataset.x === 'fg:open:' + id);
+function keepPlace() {
+  const list = $('helplist'), top = list.scrollTop;
+  if (!list.clientHeight || laid !== size() || top === (v.pos?.top || 0)) return;
+  const r = [...list.querySelectorAll('.fgrow')].find(b => b.offsetTop + b.offsetHeight > top);
+  v.pos = top ? { id: r?.dataset.x.slice(8), past: r ? top - r.offsetTop : 0, top } : null;
+}
+function takePlace() {
+  const list = $('helplist'), r = v.pos && rowOf(v.pos.id);
+  list.scrollTop = r ? r.offsetTop + v.pos.past : v.pos?.top || 0;
+  if (v.pos) v.pos.top = list.scrollTop;
+}
+
+// a new page that comes up beside the list counts as read after a moment, so not the ones that flash by while you type
+let waits = null, timer = 0;
+function readSoon(id) {
+  if (id === waits) return;
+  clearTimeout(timer); waits = id; const mine = v;
+  if (id) timer = setTimeout(() => { waits = null; if (v === mine && v.farm === gm.S && isOn('help') && v.sel === id && (v.detail || !narrow())) { read(id); helpPanel(); } }, 500);
+}
+
+const matches = (q, l, all) => { const p = e => [e.sec, e]; return search(q, l.map(p), all.map(p)); };
+const inCat = e => v.cat === 'All' || e.cat === v.cat;
+
 export function helpPanel() {
   view(); const el = $('help'), list = $('helplist'), page = $('helppage'), slim = narrow(), all = pages(), q = $('helpq').value.trim();
-  if (q !== v.q) { v.q = q; v.pos = 0; v.detail = false; v.trail = []; v.sel = null; list.scrollTop = 0; }
+  if (q !== v.q) { v.q = q; v.pos = null; v.detail = false; v.trail = []; v.sel = null; list.scrollTop = 0; }
+  keepPlace(); const hidden = !list.clientHeight, before = list._h;
   frame(el);
-  const mine = all.filter(e => v.cat === 'All' || e.cat === v.cat);
+  const mine = all.filter(inCat);
   let h = '', order;
   // the page beside the list: the chosen one, or else the first in the list
   const settle = () => { if (!all.some(e => e.id === v.sel)) { v.sel = null; v.detail = false; } if (!v.detail && !order.some(e => e.id === v.sel)) v.sel = order[0]?.id || null; };
   if (q) {
-    const f = search(q, mine.map(e => [e.sec, e])), n = f.main.length;
-    order = [...f.main, ...f.more].map(p => p.e);
+    const f = matches(q, mine, all);
+    order = [...f.main, ...f.more].map(p => p.e); const n = order.length, pages = n === 1 ? 'page' : 'pages';
     settle(); const line = p => row(p.e, snippet(p, f.words, escH));
-    h = n ? `<p class="note" role="status">${f.partial ? 'No page has all of those words. Closest pages:' : f.fixed ? `Showing results for “${escH(f.fixed)}”` : `${n} ${n === 1 ? 'page' : 'pages'} about “${escH(q)}”`}</p>` + f.main.map(line).join('') + (f.more.length ? '<h3>Also mentioned in</h3>' + f.more.map(line).join('') : '')
+    h = n ? `<p class="note" role="status">${f.partial ? `No page has all of those words. ${n} closest ${pages}:` : f.fixed ? `Showing ${n} ${pages} for “${escH(f.fixed)}”` : `${n} ${pages} for “${escH(q)}”`}</p>` + f.main.map(line).join('') + (f.more.length ? '<h3>Also mentioned in</h3>' + f.more.map(line).join('') : '')
       : `<p role="status">Nothing in the Field Guide matches “${escH(q)}”${v.cat === 'All' ? '' : ' in ' + v.cat}.</p><p class="note">Try a word like copper, landing pad, battery or research.</p><div class="fgline">${v.cat === 'All' ? '' : '<button data-x="fg:cat:All">Search all pages</button>'}<button data-x="fg:clear">Clear search</button></div>`;
   } else {
     const l = mine.filter(listed), left = v.cat === 'All' || v.cat === 'Guides' ? mine.filter(e => e.cat === 'Guides' && !listed(e)).length : 0;
@@ -126,24 +156,32 @@ export function helpPanel() {
   $('helpback').hidden = !(reading || v.trail.length);
   $('helpq').placeholder = `Search ${v.cat === 'All' ? 'all pages' : v.cat.toLowerCase()}…`;
   setHTML($('helpcats'), CATS.map(c => `<button data-x="fg:cat:${c}" class="${c === v.cat ? 'on' : ''}" aria-pressed="${c === v.cat}">${c}</button>`).join(''));
-  setHTML(list, h);
+  setHTML(list, h); const changed = before !== list._h, now = size();
   const e = all.find(p => p.id === v.sel);
-  setHTML(page, e && (order.length || v.detail) && (!slim || v.detail) ? article(e, all) : '');
+  const up = e && (order.length || v.detail) && (!slim || v.detail);
+  setHTML(page, up ? article(e, all) : ''); readSoon(up && unread(e) ? e.id : null);
   if (shown !== v.sel) { shown = v.sel; page.scrollTop = 0; }
-  // the list comes back where it was, also after the window was closed or turned
-  if (!reading && (wasNarrow !== slim || el.dataset.back)) { list.scrollTop = v.pos; delete el.dataset.back; }
-  wasNarrow = slim;
+  // the list stays where it was: after its rows changed, and when it comes back from a page, a closed window or a turned phone
+  if (!reading && (changed || hidden || laid !== now)) takePlace();
+  laid = now;
 }
 
 // ---------- opening, choosing and going back ----------
 const focus = el => el?.focus({ preventScroll: true });
-const focusRow = () => { const r = [...$('helplist').querySelectorAll('.fgrow')]; focus(r.find(b => b.dataset.x === 'fg:open:' + v.sel) || r[0]); };
+const focusTitle = () => focus($('helppage').querySelector('h3'));
+// from another window: the page has to be in the list beside it, so a filter or search that leaves it out goes
+function jump(id) {
+  choose(id, false); const all = pages(), e = all.find(p => p.id === id), q = $('helpq').value.trim();
+  if (e && !inCat(e)) v.cat = 'All';
+  if (q) { const f = matches(q, all.filter(inCat), all); if (![...f.main, ...f.more].some(p => p.e === e)) $('helpq').value = v.q = ''; }
+  v.pos = { id, past: -60, top: 0 };
+}
 // panel() calls this just before the window opens. New pages come first, unless you were still searching
 export function openGuide() {
-  view(); wasNarrow = null; v.fresh = new Set();
-  if (want) { choose(want, false); want = null; return; }
+  view(); laid = null; v.fresh = new Set(); v.trail = []; // the way back belongs to one visit
+  if (want) { jump(want); want = null; return; }
   const fresh = $('helpq').value.trim() ? [] : pages().filter(unread);
-  if (fresh.length) { Object.assign(v, { cat: 'All', sel: fresh[0].id, detail: false, trail: [], pos: 0 }); v.fresh = new Set(fresh.map(e => e.id)); if (!narrow()) read(v.sel); }
+  if (fresh.length) { Object.assign(v, { cat: 'All', sel: fresh[0].id, detail: false, pos: null }); v.fresh = new Set(fresh.map(e => e.id)); if (!narrow()) read(v.sel); }
 }
 function choose(id, follow) {
   if (follow && v.sel !== id) v.trail.push([v.sel, $('helppage').scrollTop]); else if (!follow) v.trail = [];
@@ -152,29 +190,31 @@ function choose(id, follow) {
 // one step back: the page before this one, or the list. False when there is nothing to go back to
 export function guideBack() {
   if (!isOn('help')) return false;
-  if (v.trail.length) { const [id, top] = v.trail.pop(); v.sel = id; helpPanel(); $('helppage').scrollTop = top; focus($('helppage').querySelector('h3')); return true; }
+  if (v.trail.length) { const [id, top] = v.trail.pop(); v.sel = id; helpPanel(); $('helppage').scrollTop = top; focusTitle(); return true; }
   if (!narrow() || !v.detail) return false;
-  v.detail = false; $('help').dataset.back = 1; helpPanel(); focusRow(); return true;
+  v.detail = false; helpPanel(); focus(rowOf(v.sel) || $('helplist').querySelector('.fgrow')); return true;
 }
+// Escape goes back where list and page take turns. With both on the screen it closes the window, whatever links were followed
+export const guideEscape = () => narrow() && guideBack();
 // everything behind data-x="fg:..."
 export function guideCmd(cmd) {
   const i = cmd.indexOf(':'), a = i < 0 ? cmd : cmd.slice(0, i), k = cmd.slice(i + 1); view(); sfx('tap');
   if (a === 'missions') { panel('missions'); return; }
   if (a === 'guide') { panel('help'); return; }
-  if (a === 'go' && !isOn('help')) { want = k; panel('help'); return; }
+  if (a === 'go' && !isOn('help')) { want = k; panel('help'); focusTitle(); return; }
   if (a === 'back') { guideBack(); return; }
   if (a === 'read') { readLessons(); save(); }
-  if (a === 'cat') { Object.assign(v, { cat: k, pos: 0, detail: false, trail: [] }); $('helplist').scrollTop = 0; }
+  if (a === 'cat') { Object.assign(v, { cat: k, pos: null, detail: false, trail: [] }); $('helplist').scrollTop = 0; }
   if (a === 'clear') { $('helpq').value = ''; focus($('helpq')); }
   if (a === 'open' || a === 'go') choose(k, a === 'go');
-  helpPanel(); if (a === 'go' || a === 'open' && narrow()) focus($('helppage').querySelector('h3'));
+  helpPanel(); if (a === 'go' || a === 'open' && narrow()) focusTitle();
 }
 
 export function wireGuide() {
   const q = $('helpq'), list = $('helplist');
   $('helptitle').innerHTML = ic('book') + 'Field Guide'; $('mistitle').innerHTML = ic('flag') + 'Missions';
   q.oninput = helpPanel;
-  list.addEventListener('scroll', () => { if (v && list.clientHeight && isOn('help') && !$('help').dataset.back) v.pos = list.scrollTop; });
+  list.addEventListener('scroll', () => { if (v && isOn('help')) keepPlace(); });
   // the arrow keys walk through the list, from the search field too; Enter in the search field opens the first page
   $('help').addEventListener('keydown', e => {
     const rows = [...list.querySelectorAll('.fgrow')], at = rows.indexOf(document.activeElement), inQ = e.target === q;

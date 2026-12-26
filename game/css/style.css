@@ -172,11 +172,11 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 .fg h2{position:static;flex:1;min-width:0;margin:0;padding:8px 0;display:flex;align-items:center;gap:12px;font-size:26px;line-height:1.1;color:#ffe08a;background:none}.fg h2 img.i{width:26px;height:26px;flex:none}
 .fg .close{position:static;float:none;flex:none;width:44px;height:44px;background:none;border-color:transparent}.fg #helpback{flex:none;white-space:nowrap}.fg [hidden]{display:none}
 .fgtools{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-bottom:2px solid #3d3356}
-#helpq{flex:1 1 200px;min-width:0;min-height:44px;font:inherit;color:inherit;background:#151127;border:2px solid #50446f;border-radius:6px;padding:6px 12px;user-select:text;-webkit-user-select:text}#helpq::placeholder{color:#b8abc9}
+#helpq{flex:1 1 200px;min-width:0;min-height:44px;font:inherit;color:inherit;background:#151127;border:2px solid #50446f;border-radius:6px;padding:6px 12px;user-select:text;-webkit-user-select:text}#helpq::placeholder{color:#b8abc9}#helpq:placeholder-shown::-webkit-search-cancel-button{display:none}
 #helpcats{display:flex;flex-wrap:wrap;gap:8px}#helpcats button{min-width:46px;padding:4px 12px}#helpcats .on,#helpcats .on:hover{color:#ffe08a;border-color:#ffd27a;background:#493949}
 #helpinfo{flex:1;min-height:0;display:flex}
 #helplist,#helppage,#missioninfo{overflow:auto;overscroll-behavior:contain;min-width:0;line-height:1.3}
-#helplist{width:35%;flex:none;padding:12px;background:#1b162d;border-right:2px solid #493c62}#helppage{flex:1}
+#helplist{position:relative;overflow-anchor:none;width:35%;flex:none;padding:12px;background:#1b162d;border-right:2px solid #493c62}#helppage{flex:1}
 #helppage article{max-width:700px;margin:auto;padding:20px 26px 28px}#missioninfo{flex:1;padding:20px 26px 28px}
 .fgcount{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px;color:#bfb3d4}.fg .fgcount button{white-space:nowrap;padding:4px 10px;font-size:16px}.fg small{font-size:16px}
 #helplist h3{margin:16px 0 4px;font-size:20px}#helplist h4{margin:10px 0 2px 4px;font-weight:400;font-size:16px;color:#bfb3d4}#helplist .fgcount+h3,#helplist .fgcount+h4{margin-top:4px}#helplist p{margin:8px 4px}.fg .note{font-size:16px}
@@ -199,7 +199,7 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 .fg.narrow #helplist{width:100%;border:0;padding:9px}.fg.narrow #helppage{display:none}.fg.narrow #helppage article,.fg.narrow #missioninfo{padding:13px 13px 24px}.fg.narrow .fgrow{background:#352c4d;border-color:#50446f}
 .fg.reading .fgtools,.fg.reading #helplist{display:none}.fg.reading #helppage{display:block}
 /* low screens: one row with the search field and the filters */
-.fg.flat .fghead{padding-block:0}.fg.flat h2{padding:4px 0;font-size:22px}.fg.flat .fgtools{flex-wrap:nowrap;overflow-x:auto;padding:3px 8px;scrollbar-width:none}.fg.flat .fgtools::-webkit-scrollbar{display:none}.fg.flat #helpq{flex:1 0 135px}.fg.flat #helpcats{flex:none;flex-wrap:nowrap;gap:5px}.fg.flat #helpcats button{white-space:nowrap}
+.fg.flat .fghead{padding-block:0}.fg.flat h2{padding:4px 0;font-size:22px}.fg.flat .fgtools{flex-wrap:nowrap;overflow-x:auto;padding:3px 8px;scrollbar-width:none}.fg.flat .fgtools::-webkit-scrollbar{display:none}.fg.flat #helpq{flex:1 0 160px;padding-inline:8px}.fg.flat #helpcats{flex:none;flex-wrap:nowrap;gap:5px}.fg.flat #helpcats button{white-space:nowrap}
 #bmis{position:relative}#bhelp.on,#bmis.on{border-color:#ffd27a;background:#493949;color:#ffe08a}#bmis span{display:none}
 @media(min-width:1200px){#bmis{width:auto;display:flex;align-items:center;gap:8px;padding:0 12px}#bmis span{display:inline}}
 

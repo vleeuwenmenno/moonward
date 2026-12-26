@@ -169,14 +169,17 @@ function indexed(e,sec){const key=sec+'\n'+e.t+'\n'+e.h;let x=cache.get(key);if(
 function fit(w,x){if(x.title.includes(w))return 100;const pre=w.length>1,p=l=>pre&&l.some(t=>t.startsWith(w));if(p(x.title))return 60;if(x.key.includes(w))return 45;if(p(x.key))return 25;const n=x.body.filter(t=>t===w).length;if(n)return 6+Math.min(n,4);if(p(x.body))return 4;return x.kind.includes(w)?2:0;}
 const best=(w,x)=>{const a=fit(w,x),s=SYN[w]&&fit(SYN[w],x)*.7;return s&&s>=17&&s>a?s:a;};
 
-// pages: [[section, entry]]. Gives the pages about the words, the pages that only mention them, and what was read instead of a typo
-export function search(q,pages){const all=toks(q);let words=all.filter(w=>!STOP.has(w));if(!words.length)words=all;const px=pages.map(([sec,e])=>({sec,e,x:indexed(e,sec)}));if(!words.length)return{main:[],more:[],words,fixed:null,partial:false};
-let fixed=null;words=words.map(w=>{if(w.length<4||px.some(p=>best(w,p.x)>0))return w;let b=null,bd=w.length>6?3:2;for(const p of px)for(const t of [...p.x.title,...p.x.key])if(t.length>3){const d=dist(w,t,bd-1);if(d<bd){bd=d;b=t;}}if(b)fixed=true;return b||w;});
+// pages: [[section, entry]]. Gives every page about the words, every page that only mentions them, and what was read instead of a typo.
+// known: the pages that say which words exist. With a filter that is still the whole Field Guide, so a typo is read the same way everywhere
+export function search(q,pages,known=pages){const all=toks(q);let words=all.filter(w=>!STOP.has(w));if(!words.length)words=all;const px=pages.map(([sec,e])=>({sec,e,x:indexed(e,sec)}));if(!words.length)return{main:[],more:[],words,fixed:null,partial:false};
+const kx=known===pages?px.map(p=>p.x):known.map(([sec,e])=>indexed(e,sec)),here=w=>px.some(p=>best(w,p.x)>0);
+// the closest word wins, and of two that are equally close the one that is on these pages
+let fixed=null;words=words.map(w=>{if(w.length<4||here(w)||kx.some(x=>best(w,x)>0))return w;let b=null,bd=w.length>6?3:2,bh=true;for(const t of new Set(kx.flatMap(x=>[...x.title,...x.key])))if(t.length>3){const d=dist(w,t,bh?bd-1:bd);if(d<bd||d===bd&&!bh&&here(t)){bd=d;b=t;bh=here(t);}}if(b)fixed=true;return b||w;});
 if(fixed)fixed=words.join(' ');
 const phrase=words.join(' ');let hits=[];for(const p of px){const f=words.map(w=>best(w,p.x)),n=f.filter(v=>v>0).length;if(!n)continue;const top=Math.max(...f),title=p.x.title.join(' ');
 let s=f.reduce((a,b)=>a+b,0)/words.length;if(title===phrase)s+=120;else if(title.startsWith(phrase))s+=25;else if(words.length>1&&title.includes(phrase))s+=20;if(top>=60)s+=20/p.x.title.length;if(top>=25)s+=p.e.boost||0;hits.push({...p,s,n,top});}
 const full=hits.filter(h=>h.n===words.length&&h.top>2),partial=!full.length;hits=partial?hits.filter(h=>h.top>=25&&h.n===Math.max(...hits.map(a=>a.n))):full;hits.sort((a,b)=>b.s-a.s);
-const cut=Math.max(12,(hits[0]?.s||0)*.2);let main=hits.filter(h=>h.s>=cut).slice(0,12);if(!main.length)main=hits.slice(0,8);return{main,more:hits.filter(h=>!main.includes(h)).slice(0,20),words,fixed,partial};}
+const cut=Math.max(12,(hits[0]?.s||0)*.2);const main=hits.filter(h=>h.s>=cut),more=hits.filter(h=>h.s<cut);return main.length?{main,more,words,fixed,partial}:{main:more,more:main,words,fixed,partial};}
 
 // one line from the page around the first word found, with the words marked
 export function snippet(hit,words,esc){const t=hit.x.text;if(!t)return'';const re=new RegExp('\\b('+words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')[a-z]*','gi'),m=re.exec(t);let a=m?Math.max(0,m.index-30):0;if(a){const sp=t.indexOf(' ',a);a=sp<0||sp>m.index?m.index:sp+1;}
