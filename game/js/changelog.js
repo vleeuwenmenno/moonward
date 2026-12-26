@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 170, notes: [
+    ['new', 'The project Growing shelf adds a planter that holds two plants of the same crop on the floor of one slim planter.'],
+    ['new', 'One press plants, waters or harvests both plants on a growing shelf.'],
+  ] },
   { v: 169, notes: [
     ['better', 'The artwork for a growing shelf with two matching plants is ready for a future update.'],
   ] },
