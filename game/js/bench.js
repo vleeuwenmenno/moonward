@@ -63,8 +63,9 @@ export function labLeft() {
   const s = gm.FC?.lab;
   return s === null || s === undefined ? 'Waiting for power' : s < 120 ? Math.ceil(s) + 's' : span(s);
 }
-// what a project needs from the power network before you start it
+// what a project needs from the power network: the running one from what it really uses, as an old study can be on less, any other as if you start it now
 export function powerNote(id) {
+  if (gm.S.res?.id === id) return `Uses ${labKW()} kW while studying, ${kwhText(labKWh())} to go.`;
   const kw = projectKW(id), t = studyTime(id), p = `Uses ${kw} kW while studying, ${kwhText(kw * t / 60)} in total.`;
   if (gm.S.res || !benchOK(id)) return p;
   const s = forecast({ t, kw }).lab;
