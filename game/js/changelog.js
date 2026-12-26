@@ -4,6 +4,15 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 180, notes: [
+    ['fix', 'Water tanks show parts of a unit, so you can see whether 0.75 is left for the Water saver.'],
+  ] },
+  { v: 179, notes: [
+    ['fix', 'Searching the Field Guide for save power shows Batteries first again.'],
+  ] },
+  { v: 178, notes: [
+    ['fix', 'Extra printers only offer and print a Water saver or Bigger hopper once the part it needs is installed.'],
+  ] },
   { v: 177, notes: [
     ['fix', 'Drip irrigation no longer gives a full refill to a plant that ripens just as its water runs out.'],
   ] },

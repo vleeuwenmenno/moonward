@@ -75,9 +75,10 @@ try {
     ['copper', 'Copper ore'], ['iron plate', 'Iron plate'], ['iron', 'Iron ore'], ['ice', 'Ice'], ['wafers', 'Silicon wafer'], ['fuel pellet', 'Fuel pellet'],
     ['battery', 'Batteries'], ['batteries', 'Batteries'], ['solar', 'Solar panel'], ['furnace', 'Furnace'], ['printer', '3D printer'], ['chest', 'Small chest'], ['storage', 'Storage'],
     ['salvage', 'Salvage crates'], ['landing pad', 'Landing pad'], ['oxygen', 'Oxygen generator'], ['suit air', 'Suit air'], ['drag and drop', 'Building and moving'],
-    ['money', 'Earning coins'], ['offline', 'While you are away'], ['shortcuts', 'Controls'], ['save', 'Saving your farm'], ['potato', 'Potato'],
+    ['money', 'Earning coins'], ['offline', 'While you are away'], ['shortcuts', 'Controls'], ['save', 'Saving your farm'], ['save game', 'Saving your farm'], ['save slot', 'Saving your farm'], ['export save', 'Saving your farm'], ['save power', 'Batteries'], ['how do i save power', 'Batteries'], ['water saver', 'Water saver'], ['save water', 'Water and ice'], ['potato', 'Potato'],
     ['coper', 'Copper ore'], ['batery', 'Batteries'], ['titanum aloy', 'Titanium alloy'], ['how do i get glass', 'Glass'],
   ]) await first(q, want);
+  for (const q of ['save', 'save power', 'save water']) { const r = await find(q); ok(`"${q}" also finds the Water saver`, [...r.main, ...r.more].includes('Water saver')); }
   const ice = await find('ice'); ok('"ice" does not match words like price or device', [...ice.main, ...ice.more].some(t => /Earning coins|Saving/.test(t)), false);
   const pr = await find('printer'); ok('"printer" does not list every recipe', pr.main.length <= 12 && !pr.main.includes('Window'));
   const typo = await find('coper'); ok('typos say what is shown', typo.note, `Showing ${typo.main.length + typo.more.length} pages for “copper”`);
