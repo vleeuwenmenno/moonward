@@ -64,12 +64,18 @@ if(v===0){for(const [x,h] of [[-2,2],[0,3],[2,2]]){Q(x,1-h,1,h,D);Q(x,-h,1,1,'#e
 const H=[0,3,5,6][v];for(const [x,h] of [[-2,H-1],[0,H+1],[2,H-1]]){Q(x,1-h,1,h,D);for(let i=1;i<h;i+=2)Q(x+(x<0||!x&&i%4===1?1:-1),1-i-1,1,1,M);Q(x,-h,1,2,v===1?L:M);}
 if(v>1){Q(-2,-2,5,2,M);Q(-1,-3,1,1,L);Q(2,-3,1,1,L);Q(-2,-1,1,1,L);}
 if(v===3)for(const [x,y] of [[-2,-6],[0,-8],[2,-6]]){Q(x,y+b,1,2,'#d8ccff');Q(x,y+2+b,1,1,'#8f7ad6');}}
+// feathery leaves that fan out, 5 wide. 1 young, 2 full, 3 ripe: the orange top of the root shows above the soil
+function drawCarrot(Q,s,b){const D='#2f7a3a',M='#6cc04a',L='#c6ee7a',h=[0,3,5,7][s];
+Q(0,1-h,1,h,D);for(let i=2;i<=h;i+=2){const u=i>3?2:1;Q(-1,-i,1,1,M);Q(1,-i,1,1,M);if(u>1){Q(-2,-i-1,1,2,M);Q(2,-i-1,1,2,M);}}
+Q(0,-h,1,1,L);if(s>1){Q(-2,-h+b,1,1,L);Q(2,-h+b,1,1,L);}
+if(s===3){Q(-1,-1,3,3,'#ff9a3d');Q(-1,-1,1,1,'#ffd27a');Q(1,1,1,1,'#d97b2d');}}
 // the plants in a bed or planter, at these places; n sets them apart from their neighbours
-function drawCrop(r,p,at,n){const thin=r.w===8&&p.c!=='lettuce'&&p.c!=='herbs'?1:0; // keeps plants that lean right between the rims of a planter 8 wide
+function drawCrop(r,p,at,n){const thin=r.w===8&&!['lettuce','herbs','carrot'].includes(p.c)?1:0; // keeps plants that lean right between the rims of a planter 8 wide
 if(p.x){for(const [ox,oy] of at){const x=r.x+ox-thin,y=r.y+oy;R(x,y-3,1,4,'#6e5230');R(x+1,y-4,2,1,'#6e5230');R(x+3,y-3,1,2,'#8a6a3f');R(x-2,y,3,1,'#8a6a3f');R(x+1,y+1,3,1,'#5a4229');}return;}
 if(!p.c)return;const s=p.g>=1?3:p.g>.6?2:p.g>.25?1:0,t=Math.ceil((1-(p.h??1))*5)/5,b=p.g>=1&&!t?Math.round(Math.sin(gm.clock*3+n)*.6):0,Q=(x,y,w,h,c)=>R(x,y,w,h,wilt(c,t));
 for(const [ox,oy] of at){const x=0,y=0;g.save();g.translate(r.x+ox-thin,r.y+oy);if(t){g.transform(1,0,-.35*t,1,0,0);g.scale(1+.15*t,1-.4*t);}
 if(p.c==='herbs'&&(s||grownUp(p)))drawHerbs(Q,grownUp(p)?fruitStage(p):s,b);
+else if(p.c==='carrot'&&s)drawCarrot(Q,s,b);
 // a grown up strawberry plant keeps its full leaves, and shows flowers and pale fruit before the red ones
 else if(grownUp(p)){const f=fruitStage(p);Q(x-3,y-4,7,5,'#3f8a45');Q(x-2,y-5,5,2,'#6ab957');Q(x-3,y-3,1,1,'#6ab957');Q(x+3,y-2,1,1,'#357a3d');
 if(f===1)for(const [u,v] of [[-2,-2],[2,-3]]){Q(x+u-1,y+v,3,1,'#ffffff');Q(x+u,y+v-1,1,3,'#ffffff');Q(x+u,y+v,1,1,'#ffd34d');}
