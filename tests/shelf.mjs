@@ -219,7 +219,7 @@ try {
 
   // ---- words ----
   const hint = k => ev(`return (await import('/js/plots.js')).fitHint('${k}')`), about = k => ev(`U.hud();return document.querySelector('#seeds [data-seed="${k}"]').title`);
-  await garden(); ok('the seeds say what a shelf does with them', [await hint('potato'), await hint('carrot'), await hint('grapes'), await hint('lettuce'), (await about('lettuce')).includes('A growing shelf takes 2 seeds'), (await about('potato')).includes('shelf takes')], ['Deep soil only', 'Deep soil only', 'Needs support', '', true, false]);
+  await garden(); ok('the seeds say what a shelf does with them', [await hint('potato'), await hint('carrot'), await hint('grapes'), await hint('lettuce'), (await about('lettuce')).includes('A growing shelf takes 2 seeds'), (await about('potato')).includes('shelf takes')], ['No pot or shelf', 'No pot or shelf', 'Needs support', '', true, false]);
   await garden({}, `S.objs=[];S.tech.gshelf=0;W.relayout()`); ok('and nothing about it before the project', [await hint('potato'), (await about('lettuce')).includes('shelf')], ['Not in pots', false]);
   for (const [w, h] of [[320, 568], [390, 844], [844, 390], [568, 320], [667, 375]]) {
     await screen(w, h, true); await garden({}, `gm.touchy=true`); await sleep(60); const tray = await ev(`return !!document.querySelector('#seeds [data-seeds]')`); if (tray) await tap('[data-seeds]'); await shot(`tray-${w}`);
@@ -239,6 +239,7 @@ try {
     ok(`${size}: the bar shows the price of two only with a shelf, and gets no taller`, [none, high, inside, await bad('#bar button'), await text('#seeds .on .forshelf')], [0, plain, true, [], '2 for 4']);
     if (compact) { await press1('[data-seeds]'); await shot(`price-tray-${w}-${n}`); }
     ok(`${size}: every crop that fits shows it, the others do not`, [await seen(compact ? '#tray' : '#seeds'), compact ? await bad('#tray button') : []], [want, []]);
+    if (compact && n === 7) ok(`${size}: the hint of potatoes and carrots stays on one line`, await ev(`return ['potato','carrot'].map(k=>{const e=document.querySelector('#tray [data-seed="'+k+'"] em');return [e.innerText,e.offsetHeight<16]})`), [['No pot or shelf', true], ['No pot or shelf', true]]);
     if (compact) await ev(`(await import('/js/seed-bar.js')).closeSeeds()`); else await shot(`price-row-${w}-${n}`);
   }
   // what is shown is what is paid: with enough, with too little for two lettuces, with nothing, and with too little for the crop

@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 175, notes: [
+    ['fix', 'Potatoes and carrots now say "No pot or shelf", because ordinary beds and slim planters suit them too.'],
+  ] },
   { v: 174, notes: [
     ['better', 'With a growing shelf in your base, the seeds also show what two of them cost, before you plant.'],
     ['better', 'The menu of an empty growing shelf names the chosen seed and the total price, also when lettuce is free.'],

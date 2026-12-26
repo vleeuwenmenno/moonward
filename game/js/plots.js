@@ -99,7 +99,7 @@ export function fitHint(k) {
   if (CROPS[k].vine) return 'Needs support';
   if (CROPS[k].held) return 'Support helps';
   const all = Object.values(SOIL).filter(t => !t.many || knowsShelf()), no = all.filter(t => cropWhy(t, k)), yes = all.filter(t => !no.includes(t)), names = l => l.map(t => t.name + 's').join(' or ');
-  if (no.some(t => t.many)) return 'Deep soil only'; // pots and shelves: naming both takes a second line on a phone
+  if (no.some(t => t.many)) return 'No pot or shelf'; // garden beds, deep beds and slim planters are all fine. Longer words take a second line on a phone
   return !no.length ? CROPS[k].small ? 'Good in pots' : '' : !yes.length ? 'Fits nowhere yet' : no.length > yes.length ? 'Only in ' + names(yes) : 'Not in ' + names(no);
 }
 // why crop k cannot be planted here now, or ''
