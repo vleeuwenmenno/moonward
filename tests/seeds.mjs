@@ -64,8 +64,8 @@ const press = async (id, finger) => {
 const garden = (more = '') => farm([[6, 4], [7, 4]], [6, 4, 'W'], `for(let i=0;i<4;i++){delete S.off['p'+i];S.pos['p'+i]=[${X0}+[8,36,64,88][i],${Y0 + 8}];}S.up.beds=3;W.applyPos();
   S.objs.push({id:8,k:'pot',big:0,x:${X0 + 40},y:${Y0 + 40},w:8,h:8,e:0,dust:0,plot:{c:null,g:0,m:0}},{id:9,k:'slim',big:0,x:${X0 + 64},y:${Y0 + 40},w:24,h:8,e:0,dust:0,plot:{c:null,g:0,m:0}});S.nid=20;W.relayout();
   Object.assign(S.up,{potato:1,strawberry:1});Object.assign(M.P,{x:${X0 + 48},y:${Y0 + 34}});document.querySelector('#guide').classList.remove('on');${more}`);
-// crops that do not exist yet, only for this test: tomato, grapes and a few more
-const NEW = [['tomato', 'Tomato'], ['grapes', 'Grapes', 1], ['bean', 'Climbing bean'], ['pepper', 'Pepper'], ['radish', 'Radish'], ['pumpkin', 'Pumpkin', 1], ['mint', 'Mint']];
+// crops that do not exist yet, only for this test
+const NEW = [['bean', 'Climbing bean'], ['pepper', 'Pepper'], ['radish', 'Radish'], ['pumpkin', 'Pumpkin', 1], ['mint', 'Mint']];
 const synthetic = () => ev(`for(const [k,n,deep] of ${JSON.stringify(NEW)}){D.CROPS[k]={n,cost:20,sell:60,time:300,...(deep?{deep}:{})};D.KEYS.push(k);D.SPR[k]=D.SPR[D.KEYS.indexOf(k)%2?'strawberry':'lettuce'];}`);
 const own = n => ev(`D.KEYS.forEach((k,i)=>{S.up[k]=i<${n}?1:0;});S.seed='lettuce';U.hud();`);
 const screen = (width, height, mobile) => Promise.all([cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }), cdp('Emulation.setTouchEmulationEnabled', { enabled: mobile })]).then(() => sleep(120));
