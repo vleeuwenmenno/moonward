@@ -55,8 +55,11 @@ const zoom = z => ev(`gm.S.zm=gm.zT=${z};(await import('/js/render.js')).size()`
 const spot = (x, y) => ev(`const r=document.querySelector('#c').getBoundingClientRect();return {x:r.left+(${x}-gm.camX)/gm.VW*r.width,y:r.top+(${y}-gm.camY)/gm.VH*r.height}`);
 const key = async k => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, text: k.length > 1 ? undefined : k }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k }); await sleep(30); };
 const touch = (type, p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+// the ground ignores presses for a moment after an answer about clearing, and the tests let the game run faster than that
+const settle = () => ev(`while(U.justAnswered(performance.now()))await new Promise(f=>setTimeout(f,20))`);
 // press the middle of a thing on the ground, as a player does, and wait until the astronaut is done
 const press = async (id, finger) => {
+  await settle();
   await ev(`const r=W.item('${id}');gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y+r.h/2-gm.VH/2;`);
   const [x, y] = await ev(`const r=W.item('${id}');return [r.x+r.w/2,r.y+r.h/2]`), p = await spot(x, y);
   if (finger) { await touch('touchStart', p); await touch('touchEnd'); } else { await mouse('mousePressed', p); await mouse('mouseReleased', p); }
@@ -75,9 +78,10 @@ const change = (i, o) => ev(`Object.assign((await import('/js/plots.js')).spot($
 const done = () => ev(`run(12,()=>!M.P.cur&&!M.P.queue.length)`);
 const floats = () => ev(`const l=[...document.querySelectorAll('.float')].map(e=>e.textContent);document.querySelectorAll('.float').forEach(e=>e.remove());return l`);
 const ctxText = () => ev(`const c=document.querySelector('#ctx');return c.style.display==='none'?'':c.querySelector('.ask')?.textContent||'menu'`);
-// the menu of a plant, opened the way a player does
+// the menu of a plant, opened the way a player does. The horizon only moves along with the next picture, and a press on the sky opens nothing
 const menu = async (id, finger, low) => {
-  const [x, y] = await ev(`const r=W.item('${id}');gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y+r.h/2-gm.VH/2-${low ? 1 : 0}*(gm.VH/2-r.h/2-34);return [r.x+r.w/2,r.y+r.h/2]`), p = await spot(x, y);
+  await settle();
+  const [x, y] = await ev(`const r=W.item('${id}');gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y+r.h/2-gm.VH/2-${low ? 1 : 0}*(gm.VH/2-r.h/2-34);await new Promise(f=>requestAnimationFrame(()=>requestAnimationFrame(f)));return [r.x+r.w/2,r.y+r.h/2]`), p = await spot(x, y);
   if (finger) { await touch('touchStart', p); await sleep(560); await touch('touchEnd'); } else { await mouse('mousePressed', p, { button: 'right', buttons: 2 }); await mouse('mouseReleased', p, { button: 'right' }); }
   await sleep(120);
 };
@@ -133,8 +137,50 @@ const pressing = async (finger, who) => {
   await ev(`M.addTask({k:'plot',i:0})`); await twice(p, 120, finger); await sleep(PAUSE); await one(p, finger); await sleep(60); const now = await jobs(); await done();
   ok('a real yes afterwards drops it, walks there and plants nothing', [now, (await plot(0)).c, await ev(`return S.cr`)], [['use p0'], null, 200]);
 };
+// ---- pressing on after the answer ----
+// the menu goes away with the answer, so an extra press reaches the ground. p1 and p2 are empty beds, one under each button of the question about p0. low: the menu stands above the plant, because on a phone on its side it would lie over the bar with the seeds
+const behind = async (finger, who, low) => {
+  const hit = finger ? tap : click, FAR = `Object.assign(M.P,{x:${X0 + 14},y:${Y0 + 14}});`;
+  const jobs = () => ev(`return [M.P.cur,...M.P.queue].filter(Boolean).map(t=>t.k+' '+(t.id??t.i??''))`);
+  const beds = () => ev(`return [S.plots.slice(0,3).map(p=>p.c),S.cr,S.st.plant]`);
+  const idle = () => ev(`return [!!gm.press,!!gm.drag,!!gm.pan,!!gm.pinch,I.pts.size]`), IDLE = [false, false, false, false, 0];
+  // opens the question and gives the middle of a button, and which empty bed is really behind it
+  const asking = async (ripe, cmd, more = '') => {
+    await farm([6, 7, 8].flatMap(x => [4, 5, 6].map(y => [x, y])), WALL, `for(const i of [0,1,2])delete S.off['p'+i];S.pos.p0=[${X0 + 72},${Y0 + 40}];S.pos.p1=[${X0 + 68},${Y0 + (low ? 12 : 76)},1];S.pos.p2=[${X0 + 88},${Y0 + (low ? 12 : 76)},1];S.up.beds=2;W.applyPos();W.relayout();Object.assign(S.plots[0],{c:'strawberry',g:${ripe ? 1 : .4},m:.5});S.up.strawberry=1;S.seed='strawberry';S.st.plant=0;gm.touchy=${!!finger};Object.assign(M.P,{x:${X0 + 62},y:${Y0 + 50}});${more}`);
+    await menu('p0', finger, low); await hit('#ctx [data-cmd="cropAsk"]'); await sleep(PAUSE);
+    const p = middle(await box(`#ctx [data-cmd="${cmd}"]`)), under = await ev(`const m=document.querySelector('#ctx'),c=document.querySelector('#c');m.style.visibility='hidden';const top=document.elementFromPoint(${p.x},${p.y});m.style.visibility='';if(top!==c)return top?.outerHTML.slice(0,80);const r=c.getBoundingClientRect(),t=I.pick((${p.x}-r.left)/r.width*gm.VW+gm.camX,(${p.y}-r.top)/r.height*gm.VH+gm.camY);return t?.k==='plot'?[t.i,S.plots[t.i].c]:t`);
+    return { p, under };
+  };
+  for (const ripe of [false, true]) for (const [cmd, bed] of [[ripe ? 'cropRipe' : 'cropYes', 1], ['cropNo', 2]]) for (const ms of [110, 200, 300]) {
+    const { p, under } = await asking(ripe, cmd), left = cmd === 'cropNo' ? 'strawberry' : null;
+    const seen = await twice(p, ms, finger), planned = await jobs(), state = await idle(); await done();
+    ok(`${who}, ${ripe ? 'ripe' : 'growing'}: an extra press ${ms} ms after ${cmd} does nothing to the empty bed behind it`, [under, seen, planned, state, await beds()], [[bed, null], [cmd, '', true], [], IDLE, [[left, null, null], 200, 0]]);
+    await sleep(PAUSE); await one(p, finger); await sleep(40); await done();
+    ok('a later press there plants as always', await beds(), [[left, bed === 1 ? 'strawberry' : null, bed === 2 ? 'strawberry' : null], 188, 1]);
+  }
+  for (const ripe of [false, true]) {
+    const cmd = ripe ? 'cropRipe' : 'cropYes', { p, under } = await asking(ripe, cmd, FAR);
+    const seen = await twice(p, 110, finger), planned = await jobs(); await done();
+    ok(`${who}, ${ripe ? 'ripe' : 'growing'}: from further away the walk to clear it goes on, and nothing is paid`, [under, seen, planned, await beds()], [[1, null], [cmd, '', true], ['use p0'], [[null, null, null], 200, 0]]);
+  }
+  { const { p } = await asking(false, 'cropNo', FAR); await ev(`M.addTask({k:'go',x:${X0 + 14},y:${Y0 + 150}})`);
+    const seen = await twice(p, 110, finger), planned = await jobs(); await done();
+    ok(`${who}: after Cancel a walk that was going on goes on`, [seen, planned.length, planned[0]?.split(' ')[0], await ev(`return M.P.y>${Y0 + 130}`), await beds()], [['cropNo', '', true], 1, 'go', true, [['strawberry', null, null], 200, 0]]); }
+  // the extra press is held and dragged over both beds until long after the wait: still nothing, and the next stroke is an ordinary one
+  { const { p } = await asking(false, 'cropYes'), cam = () => ev('return [gm.camX,gm.camY]');
+    const stroke = async () => { if (finger) await touch('touchStart', p); else await mouse('mousePressed', p); let q; for (const x of [80, 92, 96]) { await sleep(170); q = await spot(X0 + x, Y0 + (low ? 24 : 88)); if (finger) await touch('touchMove', q); else await mouse('mouseMoved', q); } if (finger) { await sleep(150); await touch('touchEnd'); } else await mouse('mouseReleased', q); };
+    // the view follows the astronaut to work, so every step looks where the beds are now
+    const was = await cam(); await one(p, finger); await sleep(100); await stroke(); await done();
+    ok(`${who}: an extra press that is held and dragged neither plants nor moves the view`, [await beds(), await idle(), await cam()], [[[null, null, null], 200, 0], IDLE, was]);
+    await stroke(); await done(); ok('and the next stroke plants both beds', await beds(), [[null, 'strawberry', 'strawberry'], 176, 2]); }
+  // a slow phone: the press is made quickly but only handled much later
+  { const { p } = await asking(false, 'cropYes'); await ev(`document.addEventListener('click',()=>{const t=performance.now();while(performance.now()-t<700);},{once:true});document.querySelector('#c').addEventListener('pointerdown',e=>window.__late=performance.now()-e.timeStamp,{once:true,capture:true})`);
+    const first = one(p, finger); await sleep(150); const next = finger ? [touch('touchStart', p), touch('touchEnd')] : [mouse('mousePressed', p), mouse('mouseReleased', p)]; await Promise.all([first, ...next]); await done();
+    ok(`${who}: an extra press that is handled late still counts as quick`, [await ev('return window.__late>400'), await beds()], [true, [[null, null, null], 200, 0]]); }
+};
 // one stroke over a bed, a slim planter and a pot, each with a ripe strawberry
 const stroke = async (finger, who) => {
+  await settle();
   await garden({ c: 'strawberry', g: 1, m: .75, n: 1 }, `gm.touchy=${!!finger};S.seed='strawberry';gm.panned=true;gm.camX=${X0 + 80}-gm.VW/2;gm.camY=${Y0 + 30}-gm.VH/2`);
   const way = []; for (const [x, y] of [[70, 18], [76, 22], [76, 32], [74, 44], [84, 44], [96, 40]]) way.push(await spot(X0 + x, Y0 + y));
   if (finger) { await touch('touchStart', way[0]); for (const p of way.slice(1)) { await touch('touchMove', p); await sleep(20); } await sleep(150); await touch('touchMove', way.at(-1)); await sleep(50); await touch('touchEnd'); } // the finger rests before it lifts: after a quick swipe Chromium drops the next tap
@@ -183,6 +229,7 @@ try {
   };
   await clearing(false, 'mouse');
   await pressing(false, 'mouse');
+  await behind(false, 'mouse');
   await stroke(false, 'mouse');
 
   // ---- clearing and what was still planned ----
@@ -277,6 +324,10 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(200); await zoom(1.6);
   await clearing(true, 'phone');
   await pressing(true, 'phone');
+  await behind(true, 'phone');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true }); await sleep(200); await zoom(1.6);
+  await behind(true, 'phone on its side', true);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await sleep(200); await zoom(1.6);
   await stroke(true, 'phone');
   await guide(true, 'phone'); await shot('guide-strawberry-phone'); await ev(`U.panel(null)`);
   await garden({ c: 'strawberry', g: .5, m: 0, n: 2 }, 'gm.touchy=true'); await menu('g4', true); await shot('menu-phone');
