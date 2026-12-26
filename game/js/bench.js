@@ -11,7 +11,8 @@ import { pageLink } from './handbook.js';
 
 // what is saved: gm.S.up.aicomp is 1 while the computer is installed and missing otherwise, gm.S.aiSide is the slot it uses ('left' or 'right'),
 // gm.S.res.ai is 1 for a Tier 3 or 4 project, which runs on the advanced bench, and gm.S.res.old is 1 for a study from before the AI computer, which stays at OLD_KW.
-// gm.S.labWide is 1 for a bench of 30 by 14, 0 for one of 20 by 14 that had no room to grow, and 2 for one of 20 by 14 in an older farm that still has to be checked (growBench)
+// gm.S.labWide is 1 for a bench of 30 by 14, 0 for one of 20 by 14 that had no room to grow, and 2 for one of 20 by 14 in an older farm that still has to be checked (growBench).
+// It stays 0 while a compact bench is in the backpack: placeFurn in input.js then sets it up wide when there is room and compact when there is not
 export const TIER_KW = [0, 3, 9, 30, 45], OLD_KW = 3, BOOST = 1.25, SIDES = ['left', 'right'];
 
 export const packTier = id => TECH[id][1], needsAI = id => packTier(id) > 2;

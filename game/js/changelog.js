@@ -4,6 +4,13 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 157, notes: [
+    ['new', 'Press the name of a tier in the research tree to read which packs it needs.'],
+    ['fix', 'A press on the names above the research tree no longer opens a project behind them.'],
+  ] },
+  { v: 156, notes: [
+    ['fix', 'A compact research bench you picked up can go back where it stood, also in a full base.'],
+  ] },
   { v: 155, notes: [
     ['fix', 'The Field Guide gives the power of a study in each tier, and of drip irrigation in every kind of soil.'],
   ] },
