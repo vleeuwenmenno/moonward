@@ -1,7 +1,7 @@
 // js/ui.js - Little Moon Farm: windows, HUD, inventory, context menus and panels
 import { fillOf, hasRoom, pipeline, supplies, supplyOf, waterIn, waterText } from './water.js';
 import { gm } from './state.js';
-import { $, clamp, hit, mini, over, rectDist, setHTML } from './core.js';
+import { $, clamp, hit, mini, over, rectDist, setHTML, versionText } from './core.js';
 import { ALL, BELTS, isRig, podOff, podPace, wired, BOX, CROPS, CYCLE, DAY, FROM, FULL, FURNI, GEAR, GSLOT, INFO, INST, ITEMN, KEYS, LEAK, MACH, O2KW, PACKS, PART, PRE, PW, RANGES, RECIPES, RGRP, SHOP, STEPS, STK, TAG, WHERE, WHY, airMax, bagCap, bagCells, bagN, beds, busyWith, canDoff, canPay, canPlace, capOf, cellOf, cellsOf, crateItems, daylight, dim, fitN, genOf, hasPrinter, have, hopCap, hopN, ic, keeps, kindOf, known, leftIn, live, lvl, maxN, o2Can, overlaps, owns, powerCap, recIcon, recState, recipeName, rtgNow, seedCost, spr, up, usedCells, wornIn, jobP, jobLeft, atPod, station, boxAt, setStation, single, elsewhere } from './data.js';
 import { audio, sfx, vol } from './audio.js';
 import { floorButton, roomHint, roomTitle } from './rooms-ui.js';
@@ -481,7 +481,7 @@ export function panel(id){if(id==='dev'&&pinned()){$('dev').classList.toggle('on
 
 export function mute(k='ma'){gm.S[k]=gm.S[k]?0:1;if(k==='mm'&&!gm.S.mm)gm.S.ma=0;vol();save();quickMenu();}
 
-export function quickMenu(){const st=on=>`<b class="${on?'':'no'}">${on?'On':'Off'}</b>`;setHTML($('quick'),`<button data-q="mm">${ic('note')}Music${st(!gm.S.ma&&!gm.S.mm)}</button><button data-q="ma">${ic('snd')}All sound${st(!gm.S.ma)}</button>${hasBelts()?`<button data-q="flow">${ic('belt')}Belt overview${st(gm.flow)}</button>`:''}<button data-q="pause">${ic('pause')}Pause</button><button data-q="more">${ic('gear')}More settings</button>`);}
+export function quickMenu(){const st=on=>`<b class="${on?'':'no'}">${on?'On':'Off'}</b>`;setHTML($('quick'),`<button data-q="mm">${ic('note')}Music${st(!gm.S.ma&&!gm.S.mm)}</button><button data-q="ma">${ic('snd')}All sound${st(!gm.S.ma)}</button>${hasBelts()?`<button data-q="flow">${ic('belt')}Belt overview${st(gm.flow)}</button>`:''}<button data-q="pause">${ic('pause')}Pause</button><button data-q="more">${ic('gear')}More settings</button><p class="ver">${versionText}</p>`);}
 
 export function quick(on){if(on&&anyPanel())panel(null);$('quick').classList.toggle('on',on);$('bset').setAttribute('aria-expanded',on);if(on)quickMenu();}
 

@@ -1,4 +1,8 @@
 // js/core.js - Little Moon Farm: DOM handles and small shared helpers
+import { GAME_VERSION } from './changelog.js';
+// stamp.mjs writes the build into the page; it tells two copies with the same version apart
+const build=document.querySelector('meta[name="build"]')?.content;
+export const versionText=`Version ${GAME_VERSION}${build?` · build ${build}`:''}`;
 
 
 export const $=id=>document.getElementById(id),W=384,D=48,cv=$('c');

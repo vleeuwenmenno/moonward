@@ -2,7 +2,7 @@ import {labFrame} from "./lab-audio.js";
 // js/main.js - Little Moon Farm: entry point: wires controls, runs the game loop and starts the game
 import { supplyOf, waterText } from './water.js';
 import { gm } from './state.js';
-import { $, clamp, cv, hit, rectDist, setHTML } from './core.js';
+import { $, clamp, cv, hit, rectDist, setHTML, versionText } from './core.js';
 import { wired, CROPS, ITEMN, KEYS, MACH, PART, WHY, WKIND, boxAt, canPlace, capOf, cellOf, daylight, genOf, hopCap, hopN, ic, kindOf, owns, seedCost } from './data.js';
 import { audio, melterSound, printerSound, sfx, vol } from './audio.js';
 import { cropWhy, spot } from './plots.js';
@@ -105,6 +105,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 
 $('bbuild').innerHTML=ic('hammer')+'<span>Build</span>';
 $('bset').innerHTML=ic('gear');
+$('gamever').textContent=versionText;
 
 wireGuide();
 wireSorter();
