@@ -103,6 +103,48 @@ const onBoth = async (id, finger) => {
   await click('#ctx [data-cmd="cropAsk"]'); const b = await box('#ctx [data-cmd="cropYes"]'); await click('#ctx [data-cmd="cropNo"]'); await menu(id);
   return { x: Math.min(a.r, b.r) - 3, y: (Math.max(a.t, b.t) + Math.min(a.b, b.b)) / 2 };
 };
+// ---- tapping on over the question ----
+// real presses on one point at these moments (ms) after the first. Gives the buttons they reached
+const series = async (p, finger, times, hold = 0) => {
+  await ev(`window.__hits=[];window.__see??=(document.addEventListener('click',e=>window.__hits.push([e.target.closest('button')?.dataset.cmd||'',e.timeStamp]),true),1)`);
+  const t0 = performance.now();
+  for (const [i, ms] of times.entries()) {
+    await sleep(Math.max(0, ms - (performance.now() - t0)));
+    if (hold && i === times.length - 1) { if (finger) await touch('touchStart', p); else await mouse('mousePressed', p); await sleep(hold); if (finger) await touch('touchEnd'); else await mouse('mouseReleased', p); }
+    else await one(p, finger, i + 1);
+  }
+  await sleep(40); return ev(`return window.__hits.map(e=>e[0])`);
+};
+const bursting = async (finger, who) => {
+  const hit = finger ? tap : click, TIMES = [0, 185, 373, 557], LONG = [0, 185, 373, 557, 740, 925, 1110], start = grow => garden(grow, `gm.touchy=${!!finger};S.bag={iron:32}`);
+  const pale = () => ev(`const b=document.querySelector('#ctx .nope');return !!b&&+getComputedStyle(b).opacity<.9`), RIPE = 'ripe potato will be lost';
+  for (const [i, id, name] of PLACES) for (const times of [TIMES, LONG]) {
+    // from Clear on, for a plant that grows and for one that is ripe
+    for (const g of [.4, 1]) {
+      await start({ c: 'potato', g, m: .5 }); let p;
+      if (g < 1) p = await onBoth(id, finger); else { await menu(id, finger, true); const a = await box('#ctx [data-cmd="cropAsk"]'); if (finger) p = middle(a); else { await click('#ctx [data-cmd="cropAsk"]'); const b = await box('#ctx [data-cmd="cropRipe"]'); await click('#ctx [data-cmd="cropNo"]'); await menu(id, finger, true); p = { x: Math.min(a.r, b.r) - 3, y: (Math.max(a.t, b.t) + Math.min(a.b, b.b)) / 2 }; } }
+      const yes = g < 1 ? 'cropYes' : 'cropRipe', seen = await series(p, finger, times), wait = await pale(); await done();
+      ok(`${who}, ${name}, ${g < 1 ? 'growing' : 'ripe'}: tapping on for ${times.at(-1)} ms from Clear only asks`, [seen, (await plot(i)).c, (await ctxText()).startsWith('Clear this potato'), wait], [['cropAsk', ...times.slice(1).map(() => yes)], 'potato', true, true]);
+      await sleep(PAUSE); const over = !await pale(); await one(p, finger); await sleep(60); await done();
+      ok('and once left alone the button is bright and a press there clears it', [over, await ctxText(), (await plot(i)).c], [true, '', null]);
+    }
+    // from the yes that finds the fruit ripe meanwhile
+    await start({ c: 'potato', g: .99, m: 0 }); await menu(id, finger, true); await hit('#ctx [data-cmd="cropAsk"]'); await change(i, { g: 1 }); await sleep(PAUSE);
+    const p = middle(await box('#ctx [data-cmd="cropYes"]')), seen = await series(p, finger, times); await done();
+    ok(`${who}, ${name}: tapping on for ${times.at(-1)} ms while it ripens only brings the warning`, [seen, (await plot(i)).c, (await ctxText()).includes(RIPE)], [['cropYes', ...times.slice(1).map(() => 'cropRipe')], 'potato', true]);
+    await sleep(PAUSE); await one(p, finger); await sleep(60); await done();
+    ok('and a later press there clears it', [await ctxText(), (await plot(i)).c, await ev(`return S.bag`)], ['', null, { iron: 32 }]);
+  }
+  // a press that belongs to the series does not count either when it is held until the wait is over; one made after the wait does
+  await start({ c: 'potato', g: .4, m: .5 }); let p = await onBoth('p0', finger), seen = await series(p, finger, [0, 185, 373], 430); await done();
+  ok(`${who}: holding the last press of a series clears nothing`, [seen, (await plot(0)).c, (await ctxText()).startsWith('Clear this')], [['cropAsk', 'cropYes', 'cropYes'], 'potato', true]);
+  await sleep(PAUSE); await series(p, finger, [0], 430); await done(); ok('and a later press may be held', [await ctxText(), (await plot(0)).c], ['', null]);
+  // Cancel does not wait for the series to end, and neither does the keyboard for more than the wait
+  await start({ c: 'potato', g: .4, m: .5 }); p = await onBoth('p0', finger); await series(p, finger, TIMES); const no = middle(await box('#ctx [data-cmd="cropNo"]')), t = await ev('return performance.now()'); await one(no, finger); await sleep(40);
+  ok(`${who}: Cancel works at once in the middle of a series`, [await ev(`return window.__hits.at(-1)[1]-${t}<300`), await ctxText(), (await plot(0)).c], [true, '', 'potato']);
+  await start({ c: 'potato', g: .4, m: .5 }); p = await onBoth('p0', finger); await series(p, finger, TIMES); await sleep(PAUSE); await ev(`document.querySelector('#ctx .nope')?.click()`); await done();
+  ok(`${who}: after a series the keyboard can answer too`, [await ctxText(), (await plot(0)).c], ['', null]);
+};
 const pressing = async (finger, who) => {
   const hit = finger ? tap : click;
   for (const [i, id, name] of PLACES) for (const ms of [120, 250]) {
@@ -313,6 +355,7 @@ try {
   };
   await clearing(false, 'mouse');
   await pressing(false, 'mouse');
+  await bursting(false, 'mouse');
   await behind(false, 'mouse');
   await zoom(1); await overSeeds(false, 'mouse'); await zoom(2);
   await stroke(false, 'mouse');
@@ -409,10 +452,12 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(200); await zoom(1.6);
   await clearing(true, 'phone');
   await pressing(true, 'phone');
+  await bursting(true, 'phone');
   await behind(true, 'phone');
   await zoom(1); await overSeeds(true, 'phone'); await zoom(1.6);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true }); await sleep(200); await zoom(1.6);
   await behind(true, 'phone on its side', true);
+  await bursting(true, 'phone on its side');
   await zoom(1); await overSeeds(true, 'phone on its side'); await zoom(1.6);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await sleep(200); await zoom(1.6);
   await stroke(true, 'phone');
