@@ -3,7 +3,7 @@ import { MOST } from './requests.js';
 import { MOSTK } from './keep.js';
 import { BATC, CORE, CROPS, CYCLE, DAY, FROM, ITEMN, KEYS, LEAK, MACH, O2KW, RECIPES, SHOP, STK, TECH, ic } from './data.js';
 import { rawOf } from './ui.js';
-import { SOIL } from './plots.js';
+import { SOIL, cropTime } from './plots.js';
 import { BRANCH } from './tree.js';
 import { DEV, TIERS } from './digital.js';
 
@@ -126,12 +126,12 @@ return [
  ps('Mine ice and put it in the ice melter. One ice becomes 2 water in 4 seconds. The melter needs power and a pipe to the water tank.')+
  rows([['One water tank','12, then 24 and 48 from the shop'],['Tanks joined by pipes','Act as one bigger tank, like batteries on a cable'],['Tanks without a pipe between them','Keep their own water'],['Watering a bed','1 water, lasts a minute, from the nearest tank that has some'],['Watering a planter',`1 water, lasts ${60*SOIL.slim.slow} s in a slim planter and ${60*SOIL.pot.slow} s in a pot`],['Oxygen generator','1 water per 20 s while filling']])+
  ps('An ice mining rig with belts brings ice to the melter without you.')},
-{t:'How crops grow',ic:'lettuce',k:'crop crops plant plants farm farming grow growing garden bed planter slim pot turn rotate move seed harvest water light wither withering lamp food',h:
- rows(KEYS.map(k=>[CROPS[k].n,`${CROPS[k].time} s, seed ${CROPS[k].cost}, sells for ${CROPS[k].sell}`]))+
+{t:'How crops grow',ic:'lettuce',k:'crop crops plant plants farm farming grow growing garden bed planter slim pot turn rotate move clear remove again repeat regrow fruit seed harvest water light wither withering lamp food',h:
+ rows(KEYS.map(k=>[CROPS[k].n,`${cropTime(k)}, seed ${CROPS[k].cost}, sells for ${CROPS[k].sell}`]))+
  ps('A plant grows only with water, light and at least 0.5 bar of air. One watering lasts a minute. At night the lamp over the bed uses power.',
- 'Without air a plant starts to wither at once and is lost after 3 minutes. Without water or light it first waits a minute. Fix the problem and it recovers.','A greenhouse, square or round, and a glass corridor grow 50% faster by day. The middle of the bed or planter has to stand in it.')+
+ 'Without air a plant starts to wither at once and is lost after 3 minutes. Without water or light it first waits a minute. Fix the problem and it recovers.','<b>Plants that bear again:</b> a strawberry plant stays after the harvest and grows the next fruit, one at a time, without a new seed. The water that is left stays too. From its first harvest on it only pauses without water or light, but without air it still withers. Ripe fruit waits until you pick it.','A greenhouse, square or round, and a glass corridor grow 50% faster by day. The middle of the bed or planter has to stand in it.')+
   rows([['Garden bed','Any crop, 24 by 16 steps'],['Slim planter',`Any crop, 24 by 8 steps, ${SOIL.slim.slow} times as long`],['Plant pot',`No potatoes, 8 by 8 steps, ${SOIL.pot.slow} times as long`]])+
-  ps('Slim planters and pots come with the Garden beds project. A crop needs as much water and lamp power in them as in a bed, only spread over more time, and gives the same harvest. You can place as many as you like.','<b>Turning a bed or slim planter:</b> {press R|press ↻} while you place it. To turn one that stands, {right-click|press and hold} it and choose Move first. Its plants, water and switches stay as they are.')},
+  ps('Slim planters and pots come with the Garden beds project. A crop needs as much water and lamp power in them as in a bed, only spread over more time, and gives the same harvest. You can place as many as you like.','<b>Turning a bed or slim planter:</b> {press R|press ↻} while you place it. To turn one that stands, {right-click|press and hold} it and choose Move first. Its plants, water and switches stay as they are.','<b>Clearing a plant:</b> {right-click|press and hold} it and choose Clear. You get nothing back, not even ripe fruit, so harvest first. A withered plant is cleared with one {click|tap}.')},
 {t:'Research and science packs',ic:'lab',k:'research science pack packs lab study technology tech tree unlock tier field advanced deep space',h:
  ps('Carry packs to the research station in your backpack and pick a project. Each pack takes 4 seconds of study, and the station needs power all that time.')+
  rows([['Tier 1','Field packs'],['Tier 2','Field and tech packs'],['Tier 3','Tech and advanced packs'],['Tier 4','Advanced and deep space packs']])+
