@@ -22,8 +22,9 @@ export const MOSTK = 24, TOP = 9999; // targets, and the highest amount
 const AHEAD = 8; // batches of one target that are given out at a time. The materials for the others are set apart
 const low = k => ITEMN[k].toLowerCase();
 // item -> [machine, material, how many of it]. When an item can be made in more ways, the first one counts: stations before
-// machines that are only loose, and then the order of make
-const FROMM = () => { const l = {}; for (const id of procs()) { const M = procOf(id); for (const m in M.make) l[M.make[m]] ??= [id, m, M.need || 1]; } return l; };
+// machines that are only loose, and then the order of make. A machine with a choice (pick in XDEF) has no material here: that is
+// only what the player chose in the linked ones, see chosen()
+const FROMM = () => { const l = {}; for (const id of procs()) { const M = procOf(id); for (const m in M.make) l[M.make[m]] ??= [id, M.pick ? null : m, M.need || 1]; } return l; };
 const called = id => XDEF['x' + id].name.toLowerCase();
 let froms = null;
 const machineFor = k => (froms ??= FROMM())[k];
@@ -35,7 +36,7 @@ const kindOf = on => procOf(on) ? on : XDEF[obj(on)?.k]?.base;
 const powered = o => !o.on.startsWith('g') || gm.LINK.has(o.on);
 
 // can this machine take the material now, or as soon as it has finished what is in it?
-const able = (o, m, mat) => powered(o) && !outFull(m.out, m.make[mat])
+const able = (o, m, mat) => !!m.make[mat] && powered(o) && !outFull(m.out, m.make[mat])
   && (fitN(mat, m.box) + (m.inv[mat] || 0) >= m.need || Object.keys(m.inv).every(k => !m.inv[k] || !!m.make[k] && !outFull(m.out, m.make[k])));
 
 // ---------- what is there and what is coming ----------
@@ -74,15 +75,23 @@ function plan(c) {
   const set = (l, k, v) => { log.push([l, k, l[k]]); l[k] = v; };
   let steps = [], why = '';
   const no = t => { why ||= t; return false; };
+  // the material for a machine with a choice: only one that the player chose in a machine that is free. With several, the first one there is enough of
+  function chosen(l, need) {
+    const free = l.filter(({ o, m }) => m.pick && !o.feed && able(o, m, m.pick)), some = k => (have[k] || 0) + (parts[k] || []).reduce((a, b) => a + b, 0);
+    if (!free.length && l.some(({ o, m }) => !m.pick && !o.feed)) return null;
+    return (free.find(({ m }) => some(m.pick) >= need) || free[0] || l.find(({ m }) => m.pick))?.m.pick;
+  }
   // how one batch of k is made: {cost, n} and the machine or recipe, or a reason why it is not
   function way(k) {
     const f = machineFor(k);
     if (f) {
       const l = kinds.get(f[0]);
       if (!l) return no(`No ${called(f[0])} with a data link for ${low(k)}`);
-      if (!l.some(({ o }) => !o.feed || o.feed === f[1])) return no(`Every ${called(f[0])} is set to keep making something else`);
-      if (!l.some(({ o, m }) => !o.feed && able(o, m, f[1]))) return l.some(({ o, m }) => !o.feed && powered(o)) ? no(`Every ${called(f[0])} is full. Take something out`) : no(`No ${called(f[0])} with power`);
-      return { cost: { [f[1]]: f[2] }, n: 1, kind: f[0], mat: f[1], need: f[2] };
+      const mat = f[1] ?? chosen(l, f[2]);
+      if (!mat) return no(`Choose a ${procOf(f[0]).pick} in the ${called(f[0])}`);
+      if (!l.some(({ o }) => !o.feed || o.feed === mat)) return no(`Every ${called(f[0])} is set to keep making something else`);
+      if (!l.some(({ o, m }) => !o.feed && able(o, m, mat))) return l.some(({ o, m }) => !o.feed && powered(o)) ? no(`Every ${called(f[0])} is full. Take something out`) : no(`No ${called(f[0])} with power`);
+      return { cost: { [mat]: f[2] }, n: 1, kind: f[0], mat, need: f[2] };
     }
     const id = recipeOf(k);
     if (!id) return no(`No ${low(k)} in storage`);

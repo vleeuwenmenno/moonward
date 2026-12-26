@@ -3,6 +3,7 @@ import { gm } from './state.js';
 import { $, clamp, setHTML } from './core.js';
 import { seedKey } from './seed-bar.js';
 import { unreleased, wired, CROPS, CYCLE, DAY, FURNI, PACKS, GATE, gatesOf, ITEMN, KEYS, MACH, ORES, RECIPES, RGRP, TECH, airMax, beds, costOf, daylight, have, ic, known, lvl, openTech, recIcon, recipeName, seedCost, up } from './data.js';
+import { procOf } from './machines.js';
 import { SOIL, spots } from './plots.js';
 import { benchOK, needsAI, packTier, projectKW, kwhText, labRate, studySecs } from './bench.js';
 import { sfx } from './audio.js';
@@ -143,6 +144,7 @@ export const LES=[
 ['herbs','Farming','herbs','Growing herbs','Herbs are for small places: they grow just as fast in a slim planter or a pot as in a garden bed. Plant them once, water them, and {click|tap} to cut the leaves when they sparkle. The stems stay and are full again after 120 seconds, without a new seed. Cut herbs wait for the rocket like any crop. To grow something else there, {right-click|press and hold} them and choose Clear.',['herbs']],
 ['roots','Farming','carrot','Root vegetables and deep beds','Carrots grow in a garden bed or a slim planter, and need a new seed after every harvest. A pot is too shallow. Print a Deep bed and place it inside your base with Build; {press R|press ↻} to turn it. Carrots and potatoes take a quarter less time in it. They use no more water or power for a harvest, but one watering lasts only 45 seconds. Other crops grow there as fast as in a garden bed. Your garden beds stay as they are, and you never need a deep bed.',['carrot','deepbed']],
 ['support','Farming','support','Tomatoes, grapes and plant supports','Tomatoes and grapes stay after a harvest and bear again. Print a Plant support and carry it in your backpack. Then {right-click|press and hold} a garden bed, deep bed or slim planter and choose Add support. It takes no floor, moves and turns with the bed, and stays when you clear the plant. Tomatoes grow anywhere, also in a pot, but a fifth faster with a support. Grapes only grow with one. Take support gives it back, but not while grapes grow on it.',['tomato','support'],0,['grapes']],
+['compost','Farming','xcompost','Making plant food','Print a Compost bin and place it inside your base with Build. {Click|Tap} it, choose the crop it may use, and put some in: 2 of them become 1 plant food. It never takes another crop. Carry the plant food in your backpack, {right-click|press and hold} a bed or planter where something grows and choose Plant food. The plant then takes a fifth less time until its harvest, for the same water and power. For the next harvest you can give some again.',['compost','xcompost','plantfood']],
 ['drip','Farming','drip','Drip irrigation','Print it and install it from Build. It waters every bed and planter from the tank, so keep the ice coming. {Right-click|Press and hold} one to switch it off there.',['drip']],
 ['green','Farming','green','Greenhouse','Snaps on like a room. Beds and planters inside it grow 50% faster by day.',['green']],
 ['glass','Farming','gtube','Glass corridors and round greenhouses','Beds and planters in these grow 50% faster by day too, as long as the middle of the bed or planter stands inside. Glass corridors need Greenhouse and Tubes. For a round greenhouse, research Round rooms, place a Greenhouse room and choose the round picture{ or press S|}. {R|↻} turns a corridor.',()=>gm.S.tech.green&&(gm.S.tech.tube||gm.S.tech.shapes),0,['gtube']],
@@ -164,7 +166,7 @@ export const LES=[
 ['dterm','Storage','dterm','Storage terminal','{Click|Tap} it to see everything on the drives. Type to search. {Drag items across, or Shift-click a stack|Tap an item and press Take, or drag it to your backpack. Tap a backpack item and press Store}. Everything you can carry goes in, also machines and gear. Only a drive with a number stays out. Without power you cannot reach any of it.',['dterm']],
 ['din','Storage','din','Import port','Place it inside, join it to your data network, and lead a belt to it. The belt ends in an input hatch that points into the port. It takes one item a second. {Click|Tap} the port to choose what it takes in. Anything else waits on the belt.',['din']],
 ['dout','Storage','dout','Export port','Place it inside, join it to your data network, and put an output hatch against it, pointing away. {Click|Tap} the port and choose what comes out: nothing leaves until you do. It gives one item a second at most.',['dout']],
-['dlink','Storage','dlink','Data link','Open the window of a printer, furnace, grinder, press or centrifuge and press Install. Then join it to your data network with a data cable. A printer fetches what it lacks after you press Print. For other machines, choose what to keep making. Finished items go to the storage, unless you switch Auto-store off.',['dlink']],
+['dlink','Storage','dlink','Data link','Open the window of a printer, furnace, grinder, press, centrifuge or compost bin and press Install. Then join it to your data network with a data cable. A printer fetches what it lacks after you press Print. For other machines, choose what to keep making. Finished items go to the storage, unless you switch Auto-store off.',['dlink']],
 ['asks','Storage','xprinter','Print requests','{Click|Tap} a storage terminal and open the Make tab. Choose what you want and press Make. A 3D printer with a data link on the same network takes the materials from the storage, prints it and sends it back.',['dterm','dlink']],
 ['stock','Storage','silo','Keep in stock','{Click|Tap} a storage terminal and open the Keep tab. Choose an item and press + until the amount is right. When the storage holds less, machines with a data link make more, and the plates and other parts too. Leave a furnace on Nothing, so it can make whatever is needed.',['dterm','dlink']],
 ['hatch','Automation','hout','Hatches','An output hatch takes items out of a machine or chest and puts them on a belt. An input hatch does the opposite. Place them against the edge, and turn them with {R|↻}. When a machine is full, the line waits. Nothing is lost.',['hin','hout']],
@@ -207,7 +209,7 @@ const d=X!==x?(x>X?0:2):Y!==y?(y>Y?1:3):1;for(let i=-1;i<12;i++)row(i,i<3?7:i<4?
 // ---------- the pages of the Field Guide: guides, recipes, research, materials, crops and missions. field-guide.js shows them ----------
 export const escH=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export const SEC={guide:'Step-by-step guides',rec:'Recipes',tech:'Research projects',mat:'Ores and parts',crop:'Crops',mis:'Missions'};
-const TIC=i=>ic(i==='autop'?'printer':i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i==='digital'?'dterm':i==='dataio'?'din':i==='asks'?'xprinter':i==='stock'?'silo':i.startsWith('density')?i.replace('density','disk')+'f':i);
+const TIC=i=>ic(i==='autop'?'printer':i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i==='digital'?'dterm':i==='dataio'?'din':i==='asks'?'xprinter':i==='stock'?'silo':i==='compost'?'xcompost':i.startsWith('density')?i.replace('density','disk')+'f':i);
 // materials as rows that open their own page; 'bed' and the like have no page under their own name
 const hPageId=k=>RECIPES.some(r=>r[0]===k)?'rec:'+k:KEYS.includes(k)?'crop:'+k:'mat:'+k;
 const hCost=c=>`<div class="fgmats">${Object.keys(c).map(k=>pageLink(hPageId(k),ic(k),ITEMN[k],'× '+c[k])).join('')}</div>`;
@@ -244,7 +246,8 @@ return [
 ['talloy',`1 titanium → ${Gh} → 1 titanium powder → ${Ph} → 1 titanium alloy.`],
 ['upow',`1 uranium → ${Gh} → 1 uranium powder. The centrifuge takes 2 at a time.`],
 ['uenr',`2 uranium powder → ${Ch}, 2 powder into 1 → 1 enriched uranium. Press it into a fuel pellet.`],
-['pellet',`2 uranium → 2 uranium powder (${Gh} each) → ${Ch}, 2 powder into 1 → 1 enriched uranium → ${Ph} → 1 fuel pellet. Fuel for RTGs.`]];}
+['pellet',`2 uranium → 2 uranium powder (${Gh} each) → ${Ch}, 2 powder into 1 → 1 enriched uranium → ${Ph} → 1 fuel pellet. Fuel for RTGs.`],
+['plantfood',`2 of one crop → Compost bin, ${procOf('compost').t} s, ${procOf('compost').kw} kW → 1 plant food. Choose Plant food in the menu of a bed or planter where something grows: the plant takes a fifth less time until its harvest.`]];}
 
 // which science packs a crop is for
 const packs=k=>{const l=PACKS.filter(p=>RECIPES.some(r=>r[0]===p&&r[3].some(c=>c[k]))).map(p=>ITEMN[p]);return l.length?`<p>Needed for research: ${l.join(' and ')}.</p>`:'';};

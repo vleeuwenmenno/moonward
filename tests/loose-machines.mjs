@@ -9,8 +9,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { extname, join, normalize } from 'node:path';
 
 const root = join(import.meta.dirname, '..', 'game'), shots = process.argv[2];
-// The game does not have such a machine yet, so this server adds one to the scripts it hands out. The files of the game stay as
-// they are. It turns 2 lettuce or 2 strawberries into 1 mulch in 6 seconds at 2 kW. A second one, xsmelt, makes glass from ice, only to see that
+// This server adds a made up one to the scripts it hands out, so the test does not depend on the machines of the game (tests/compost.mjs has the compost bin).
+// The files of the game stay as they are. It turns 2 lettuce or 2 strawberries into 1 mulch in 6 seconds at 2 kW. A second one, xsmelt, makes glass from ice, only to see that
 // it does not take the place of the furnace.
 const ADD = {
   '/js/data.js': `for(const [k,n] of [['mulch','Mulch'],['xfixture','Test bin'],['xsmelt','Test smelter']]){ITEMN[k]=n;ALL.push(k);STOCK.push(k);SPR[k]=SPR.chest;}
@@ -81,7 +81,7 @@ try {
   const farm = net + `S.objs.push({id:4,k:'dterm',x:500,y:344,w:16,h:12},{id:7,k:'xfixture',x:440,y:304,w:16,h:13});S.mlinks.push(K.newLink(13,'g7'));S.dataLinks.push(['g11','g13'],['g4','g13']);S.asks=[];S.keep=[];S.tech.stock=S.tech.asks=1;W.relayout();sim(.1);const t=S.objs[3],bin=S.objs[4],b=S.mlinks[2],Z=await import('/js/keep.js'),Bt=await import('/js/belts.js'),set=(k,n)=>Z.setKeep(t,k,n),say=()=>S.keep.map(q=>gm.keepSay.get(q.id).t);`;
 
   // ---------- definitions ----------
-  ok('processors: the four stations first, then what is only loose, no printer', await ev(net + `return [X.procs(),Object.keys(D.MACH),['furnace','grinder','press','centrifuge'].every(k=>X.procOf(k)===D.MACH[k]),X.procOf('fixture')===X.XDEF.xfixture,X.procOf('printer'),X.procOf('nonsense')]`), [['furnace', 'grinder', 'press', 'centrifuge', 'fixture', 'smelt'], ['furnace', 'grinder', 'press', 'centrifuge'], true, true, null, null]);
+  ok('processors: the four stations first, then what is only loose, no printer', await ev(net + `return [X.procs(),Object.keys(D.MACH),['furnace','grinder','press','centrifuge'].every(k=>X.procOf(k)===D.MACH[k]),X.procOf('fixture')===X.XDEF.xfixture,X.procOf('printer'),X.procOf('nonsense')]`), [['furnace', 'grinder', 'press', 'centrifuge', 'compost', 'fixture', 'smelt'], ['furnace', 'grinder', 'press', 'centrifuge'], true, true, null, null]);
   ok('it is no station', await ev(net + `return [!!D.MACH.fixture,!!W.ITEMS.fixture,!!W.ITEMS.xfixture,'fixture' in S.up]`), [false, false, false, false]);
   ok('every definition is complete', await ev(net + `return Object.entries(X.XDEF).filter(([k,d])=>k!=='x'+d.base||!d.name||!(d.kw>0)||!(d.t>0)||!(d.need>0)||!D.SIZE[k]||!D.PART[k]||!D.ITEMN[k]||!D.ONE.includes(k)||d.base!=='printer'&&(!X.procOf(d.base).takes||!Object.keys(d.make).length||Object.values(d.make).some(p=>!D.canStore(p))||D.ALL.some(i=>d.inOK(i)!==!!d.make[i]))).map(e=>e[0])`), []);
   ok('the loose ones follow their stations', await ev(net + `return Object.keys(D.MACH).every(k=>{const a=D.MACH[k],x=X.XDEF['x'+k];return a.kw===x.kw&&a.t===x.t&&(a.need||1)===x.need&&a.make===x.make;})`));

@@ -161,7 +161,7 @@ return on;}
 
 export function plantAt(i,k){const {p,t}=spot(i),c=seedCost(k);if(gm.S.cr<c||cropWhy(t,k))return false;gm.S.cr-=c;emptyPlot(p).c=k;gm.S.st.plant++;return true;}
 
-export function reap(i){const {p}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0)+1;p.g=0;}else emptyPlot(p);gm.S.st.harvest++;return k;}
+export function reap(i){const {p}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0)+1;p.g=0;delete p.f;}else emptyPlot(p);gm.S.st.harvest++;return k;}
 
 export function catchUp(sec){sec=Math.min(sec,28800);gm.away=true;const c0=gm.S.cr;let dark=0;for(let s=0;s<sec;s++){const on=sim(1);if(!on)dark++;}
 gm.away=false;let got='';if((gm.S.go&&gm.S.pad)||gm.S.flying||gm.S.buy){gm.S.cr+=gm.S.flying;if(gm.S.go){gm.S.cr+=gm.S.pad;gm.S.pad=0;if(gm.S.hold.lettuce)gm.S.ship++;gm.S.hold={};}gm.S.go=0;gm.S.flying=0;gm.RK={s:'idle',t:0};if(gm.S.buy)got=deliver();}

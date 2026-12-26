@@ -13,14 +13,21 @@ export const SOIL = {
 };
 // The same soils with a plant support on them. The support is no soil but p.s = 1 on the crop, so it stays when the plant goes and moves along with the bed. A pot cannot hold one
 const HELD = Object.fromEntries(Object.entries(SOIL).filter(([, t]) => !t.shallow).map(([k, t]) => [k, { ...t, held: 1 }]));
-const soilOf = (k, p) => p?.s && HELD[k] || SOIL[k];
+// and with plant food (p.f = 1 on the crop): any crop then takes FED of the time. It works while the plant grows, for one harvest
+export const FED = .8;
+const RICH = new Map(), rich = t => RICH.get(t) || RICH.set(t, { ...t, fed: FED }).get(t);
+const soilOf = (k, p) => { const t = p?.s && HELD[k] || SOIL[k]; return p?.f && p.g < 1 ? rich(t) : t; };
+// how much plant food one place takes: one for each plant. Always all of it or nothing
+export const foodFor = t => t.many || 1;
+// why the plant in place q can get no plant food now, or ''. have: how much there is
+export const foodWhy = (q, have) => !q.p.c ? 'Nothing grows here' : q.p.g >= 1 ? 'It is ripe. Harvest it first' : q.p.f ? 'It has plant food until the harvest' : have < foodFor(q.t) ? have > 0 ? `These plants need ${foodFor(q.t)} plant food` : 'No plant food in your backpack. A compost bin makes it' : '';
 export const canHold = t => !t.shallow;
 // does a plant hang on the support right now? Then it has to stay
 export const onVine = p => !!p.c && !!CROPS[p.c].vine;
 // how many supports stand on beds and planters. made() in data.js counts them too, so putting one up or taking it down never changes the total
 export const supports = () => gm.S.plots.filter(p => p.s).length + gm.S.objs.filter(o => o.plot?.s).length;
 // how many times as long crop k takes in this soil. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
-export const slowOf = (t, k) => (k && CROPS[k].small ? 1 : k && CROPS[k].deep && t.roots || t.slow) * (k && t.held && CROPS[k].held || 1);
+export const slowOf = (t, k) => (k && CROPS[k].small ? 1 : k && CROPS[k].deep && t.roots || t.slow) * (k && t.held && CROPS[k].held || 1) * (k && t.fed || 1);
 // does the player call it a bed? The others are planters
 export const bedLike = t => t.name.endsWith('bed');
 export const PLANTERS = ['slim', 'pot', 'deepbed'], isPlanter = o => !!o && PLANTERS.includes(o.k);
@@ -28,7 +35,7 @@ export const newPlot = () => ({ c: null, g: 0, m: 0 });
 // a damaged save can hold something else here. A list is no plot either: JSON leaves out what is written on it, so a crop in it is gone after the next save
 export const plotOf = p => p && typeof p === 'object' && !Array.isArray(p) ? p : newPlot();
 // takes the plant out, also a withered one. The switches for lamp and drip irrigation stay, and so does the plant support
-export const emptyPlot = p => { delete p.n; return Object.assign(p, { c: null, g: 0, m: 0, h: 1, w: 0, dry: 0, dark: 0, x: null }); };
+export const emptyPlot = p => { delete p.n; delete p.f; return Object.assign(p, { c: null, g: 0, m: 0, h: 1, w: 0, dry: 0, dark: 0, x: null }); };
 // p.n counts the harvests of a plant that stays (again in CROPS); missing means it still grows its first crop.
 // After the first harvest it is grown up: it rests without water or light instead of withering, and only a lack of air can kill it
 export const grownUp = p => !!p.c && p.n > 0 && !!CROPS[p.c].again;
@@ -68,8 +75,8 @@ export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way
 // '3 beds are', '1 planter is'
 export const count = l => { const n = l.length, w = l.every(s => bedLike(s.t)) ? 'bed' : l.some(s => bedLike(s.t)) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${bedLike(l[0].t) ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
 
-// a count of harvests only belongs to a plant that stays, and a support stands there or not
-export const cleanCount = p => { if (p && p.s !== undefined && p.s !== 1) delete p.s; if (p && p.n !== undefined && !(Object.hasOwn(CROPS, p.c) && CROPS[p.c].again && Number.isSafeInteger(p.n) && p.n > 0)) delete p.n; };
+// a count of harvests only belongs to a plant that stays, a support stands there or not, and plant food only works on a plant
+export const cleanCount = p => { if (p && p.f !== undefined && !(p.f === 1 && Object.hasOwn(CROPS, p.c))) delete p.f; if (p && p.s !== undefined && p.s !== 1) delete p.s; if (p && p.n !== undefined && !(Object.hasOwn(CROPS, p.c) && CROPS[p.c].again && Number.isSafeInteger(p.n) && p.n > 0)) delete p.n; };
 // what a save says about planters: a damaged crop is taken out, the planter stays
 export function cleanPlanters(things) {
   const num = (v, d, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, crop = k => typeof k === 'string' && Object.hasOwn(CROPS, k) ? k : null;

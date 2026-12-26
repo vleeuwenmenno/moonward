@@ -13,7 +13,7 @@ import { gm } from './state.js';
 import { BOX, ITEMN, MACH, RECIPES, STK, canStore, elsewhere, fitN } from './data.js';
 import { HOME, ITEMS, item, obj, owned } from './world.js';
 import { outFull } from './belts.js';
-import { XDEF, ensureX, isXMach, loopRecipe, printRecipe, procOf, xInputBox } from './machines.js';
+import { XDEF, ensureX, isXMach, loopRecipe, makes, printRecipe, procOf, xInputBox } from './machines.js';
 import { batch, madeOf, outstanding, repairAsks, requeue, stopAsk } from './requests.js';
 import { linksOf, netOf, offWhy, online, relinkData, store, take } from './datanet.js';
 
@@ -39,10 +39,10 @@ export function side(o) {
   if (!m) return null;
   ensureX(m);
   const d = XDEF[m.k];
-  return { s: m.k === 'xprinter' ? m : null, inv: m.inv, out: m.out, box: xInputBox(m), make: d.make, need: d.need };
+  return { s: m.k === 'xprinter' ? m : null, inv: m.inv, out: m.out, box: xInputBox(m), make: makes(m), need: d.need, pick: m.pick };
 }
 // what a link can keep a machine supplied with: [material, product], or nothing for a printer
-export const feeds = on => { const m = MACH[on] || XDEF[obj(on)?.k]; return m && m.base !== 'printer' ? Object.entries(m.make) : []; };
+export const feeds = on => { const o = obj(on), m = MACH[on] ? MACH[on].make : isXMach(o) ? makes(o) : {}; return Object.entries(m); };
 
 // ---------- printing from the storage ----------
 const lineFor = s => { const o = printLink(s), c = o && netOf(o); return online(c) ? { o, c } : null; };
@@ -159,7 +159,7 @@ function needs(o, m) {
     return q ? lacks(q, m.inv) : [];
   }
   const f = o.feed || o.auto?.n > 0 && o.auto.k;
-  return f && (m.inv[f] || 0) < 2 * m.need && !outFull(m.out, m.make[f]) ? [f] : [];
+  return f && m.make[f] && (m.inv[f] || 0) < 2 * m.need && !outFull(m.out, m.make[f]) ? [f] : [];
 }
 // How many of k there are to fetch. What runs by itself leaves alone what orders and requests still need, or neither gets finished
 function there(o, c, k) {
@@ -177,9 +177,9 @@ function fetchOne(o, m, c) {
 // fetched for something that is not wanted any more, for example by Keep printing before another order. It goes back first,
 // also with Auto-store off, because it can keep a slot occupied that the order needs
 function strayOne(o, m, c) {
-  // half a batch that keep.js does not need any more
+  // half a batch that keep.js does not need any more, or a crop that was chosen before
   if (!m.s) {
-    const k = Object.keys(o.got).find(i => o.feed !== i && o.auto?.k !== i && (m.inv[i] || 0) < m.need);
+    const k = Object.keys(o.got).find(i => o.feed !== i && o.auto?.k !== i && ((m.inv[i] || 0) < m.need || !m.make[i]));
     if (!k || store(c, k, 1) < 1) return false;
     if (!--m.inv[k]) delete m.inv[k];
     if (!--o.got[k]) delete o.got[k];
@@ -247,7 +247,7 @@ export function repairLinks(S) {
     if (kind === 'printer') {
       const w = o.want;
       if (plain(w) && typeof w.id === 'string' && count(w.n) && w.n < 1e6) l.want = { id: w.id, n: w.n, of: count(w.of) && w.of >= w.n ? w.of : w.n, ...(count(w.ask) ? { ask: w.ask } : {}) };
-    } else if (typeof o.feed === 'string' && Object.hasOwn(procOf(kind).make, o.feed)) l.feed = o.feed;
+    } else if (typeof o.feed === 'string' && Object.hasOwn(m ? makes(m) : procOf(kind).make, o.feed)) l.feed = o.feed;
     good.push(l);
   }
   // of something you can have only one of, only the first order stands
