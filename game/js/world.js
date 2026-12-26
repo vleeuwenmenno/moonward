@@ -86,8 +86,8 @@ export function setTurn(r,t){r.w=t?16:24;r.h=t?24:16;}
 // what gm.S.pos keeps of a thing in the base
 export const posOf=id=>{const r=ITEMS[id];return isBed(id)&&turned(r)?[r.x,r.y,1]:[r.x,r.y];};
 // what can be turned while it is placed or moved
-export const turns=id=>isBed(id)||item(id)?.k==='slim';
-// turns a bed or a slim planter around its middle, so a second turn puts it back
+export const turns=id=>isBed(id)||isPlanter(item(id))&&item(id).k!=='pot';
+// turns a bed, slim planter or deep bed around its middle, so a second turn puts it back
 export function turnBed(r){r.x+=(r.w-r.h)/2;r.y+=(r.h-r.w)/2;[r.w,r.h]=[r.h,r.w];}
 // what a save says about places: only a bed can have a turn
 export function cleanPos(pos){for(const k in pos){const p=pos[k];if(Array.isArray(p)&&p.length>2)p.length=isBed(k)&&p[2]===1?3:2;}}
