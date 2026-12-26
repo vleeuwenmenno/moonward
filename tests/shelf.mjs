@@ -185,6 +185,15 @@ try {
   ok('an empty shelf with drip irrigation uses 0.8 kW, and 0.6 in a bed', await ev(`const Q=await import('/js/plots.js'),f=i=>{for(const q of Q.spots())Object.assign(Q.emptyPlot(q.p),{d:q.i===i?1:0});S.up.drip=1;S.power=20;M.sim(.05);return Math.round(gm.wants.drip*600)/10;};return [f('g3'),f(0)]`), [.8, .6]);
   ok('glass makes it half as fast again by day only', await ev(`${RUN}S.rooms[1]=[7,4,'green'];W.relayout();const p=W.obj('g3').plot,one=t=>{Object.assign(p,{c:'tomato',g:0,m:1,h:1,l:1});go(36,{t});return Math.round(p.g*100);};return [one(60),one(540)]`), [15, 10]);
 
+  // ---- no refill for the last trace of rounding ----
+  await garden({}, `${plant(6, 'slim', X0 + 60, Y0 + 28, 0)}W.obj('g5').plot.d=0`);
+  const PACES = [1 / 60, 1 / 30, .05, .1, .125, .25, 1 / 3, .5, 1], EVEN = [[0, 'potato'], [0, 'tomato'], ['g6', 'tomato'], ['g3', 'tomato'], ['g3', 'herbs']];
+  // refills until ripe at a steady pressure, as while the game is closed, with any size of step
+  const drinks = (bar, l) => ev(`const Q=await import('/js/plots.js');gm.away=true;try{return ${JSON.stringify(l)}.map(([i,k])=>${JSON.stringify(PACES)}.map(dt=>{for(const q of Q.spots())Object.assign(Q.emptyPlot(q.p),{l:1,d:q.i===i?1:0});const q=Q.spot(i);q.p.c=k;S.up.drip=1;let used=0;for(let n=0;q.p.g<1&&n<60000;n++){S.t=60;S.power=S.core=20;gm.cut=false;S.air=1;S.bar=${bar};S.tankw={wtank:12};M.sim(dt);used+=12-S.tankw.wtank;}return used;}));}finally{gm.away=false;}`);
+  const all = n => PACES.map(() => n), some = await drinks(1, EVEN);
+  ok('at 1 bar: 2 water for a potato, 4 for a tomato in a bed or slim planter, 8 for two on a shelf and 4 for two herbs, at every step size', some, [2, 4, 4, 8, 4].map(all));
+  ok('at 0.9 bar they really grow for longer, and that still takes another refill', await drinks(.9, EVEN), [3, 5, 5, 10, 6].map(all));
+
   // ---- withering and clearing ----
   await garden({ c: 'lettuce', g: .4, m: 0, h: 1 }); await ev(`${RUN}go(260,{water:0})`); ok('without water both wither together', await ev(`const p=W.obj('g3').plot;return [p.c,p.x]`), [null, 'lettuce']); await shot('withered'); await press('g3'); ok('one press clears the withered plants and plants nothing', await ev(`const p=W.obj('g3').plot;return [p.c,p.x,S.cr]`), [null, null, 200]);
   await garden({ c: 'strawberry', g: .4, m: 0, h: 1, n: 1 }); ok('plants that have given fruit rest instead', await ev(`${RUN}go(260,{water:0});const p=W.obj('g3').plot;return [p.c,p.n,Math.round(p.g*10)]`), ['strawberry', 1, 4]);

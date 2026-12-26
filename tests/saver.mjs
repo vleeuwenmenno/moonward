@@ -148,7 +148,7 @@ try {
   ok('a farm from before loads unchanged and uses 1 water', await ev(`const f=V.fresh();delete f.up.drip2;f.up={drip:1};f.tech={beds:1,potato:1,drip:1};f.tankw={wtank:9};const t=JSON.stringify(f),g=V.merge(JSON.parse(t)),a=JSON.parse(t);S.up.drip2=g.up.drip2;const H=await import('/js/water.js');return [Object.keys({...a,...g}).filter(k=>JSON.stringify(a[k])!==JSON.stringify(g[k])),g.fixes.length,H.refillWater()]`), [[], 0, 1]);
   await garden({}, `S.res=null;S.bag={}`);
   const away = v => ev(`const H=await import('/js/water.js'),Q=await import('/js/plots.js');for(const q of Q.spots()){Object.assign(Q.emptyPlot(q.p),{d:1,l:1});}Object.assign(S.plots[0],{c:'potato',g:0,m:0,h:1});S.up.drip=1;S.up.drip2=${v};S.tankw={wtank:9};S.t=30;S.power=S.core=20;gm.cut=false;S.air=S.bar=S.setbar=1;gm.genOn=false;M.catchUp(130);return [9-H.waterIn(W.tanks()),S.plots[0].g]`);
-  const [plain, saved] = [await away(0), await away(1)]; ok('away: three quarters of the water for the same ripe potato', [plain[0] >= 2, saved[0] === plain[0] * .75, plain[1], saved[1]], [true, true, 1, 1]);
+  const [plain, saved] = [await away(0), await away(1)]; ok('away: three quarters of the water for the same ripe potato', [plain[0], saved[0] === plain[0] * .75, plain[1], saved[1]], [2, true, 1, 1]);
   ok('away with little water it stops at zero and picks up nothing', await ev(`const p=S.plots[0];Object.assign(p,{c:'potato',g:0,m:0});S.t=30;S.power=S.core=20;gm.cut=false;S.tankw={wtank:1};M.catchUp(130);return [S.tankw.wtank,p.m,Math.round(p.g*100)]`), [.25, 0, 50]);
 
   // ---- words ----
