@@ -36,7 +36,8 @@ const ev = async code => {
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ok = (name, got, want = true) => { const good = isDeepStrictEqual(got, want); if (!good) failed++; console.log(good ? 'ok  ' : 'FAIL', name, good ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
-const at = async sel => { const p = await ev(`U.hud();const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(q=>!q.closest('.panel')||q.closest('.panel.on'));if(!e)return null;e.scrollIntoView({block:'center'});for(let q=document.querySelector('#stage');q;q=q.parentElement)q.scrollTop=q.scrollLeft=0;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:!!h&&(e.contains(h)||h.contains(e)||(!!e.dataset.cell&&h.closest('[data-cell]')?.dataset.cell===e.dataset.cell)),top:h&&h.outerHTML.slice(0,120)}`); if (!p) throw Error('missing ' + sel); if (!p.hit) throw Error(`covered ${sel} by ${p.top}`); return p; };
+// where to press. Something hidden measures 0 by 0 in the corner of the page, where the page itself would count as a hit: that is an error, never a press beside it
+const at = async sel => { const p = await ev(`U.hud();const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(q=>!q.closest('.panel')||q.closest('.panel.on'));if(!e)return null;e.scrollIntoView({block:'center'});for(let q=document.querySelector('#stage');q;q=q.parentElement)q.scrollTop=q.scrollLeft=0;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);if(!(r.width>0&&r.height>0))return {flat:1};return {x,y,hit:!!h&&(e.contains(h)||h.contains(e)||(!!e.dataset.cell&&h.closest('[data-cell]')?.dataset.cell===e.dataset.cell)),top:h&&h.outerHTML.slice(0,120)}`); if (!p) throw Error('missing ' + sel); if (p.flat) throw Error('hidden ' + sel); if (!p.hit) throw Error(`covered ${sel} by ${p.top}`); return p; };
 const mouse = (type, p, o = {}) => cdp('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...o });
 // a yes to clearing a plant only counts when the question has been there for a moment (ASKED in ui.js)
 const PAUSE = 450, read = sel => /crop(Yes|Ripe)/.test(sel) && sleep(PAUSE);
@@ -106,6 +107,10 @@ try {
     ok(`${who}: before Garden beds the project is locked`, await ev(`return [gm.tsel,document.querySelector('#techinfo .go').disabled,D.known('herbs')]`), ['herbs', true, false]);
     await ev(`S.tech={beds:1};U.hud()`); await sleep(50); await shot(`tree-${who}`);
     ok('after it the popup asks for 2 field packs', [(await text('#techinfo')).includes('Field pack 4/2'), await ev(`return JSON.stringify(D.costOf('herbs'))`)], [true, '{"sci1":2}']);
+    // a frame that takes a minute, right before the press: the popup and its button have to be there still
+    await ev(`const real=performance.now;performance.now=()=>real.call(performance)+60000;try{U.hud();}finally{performance.now=real;}`);
+    ok('a slow frame leaves the popup open', await ev(`return [gm.tsel,document.querySelector('#techinfo').classList.contains('on')]`), ['herbs', true]);
+    await ev(`(await import('/js/tree.js')).closePop()`); ok('a button of a closed popup is no place to press', await at('#techinfo .go').then(() => 'pressed', e => e.message), 'hidden #techinfo .go'); await ev(`document.querySelector('.tn[data-t="herbs"]').click()`);
     await hit('#techinfo .go'); ok('Research takes 2 packs', await ev(`return [S.res.id,S.bag.sci1,D.owns('herbs')]`), ['herbs', 2, false]);
     ok('and 8 seconds later the seed is there, without changing the chosen one', await ev(`for(let i=0;i<9*20;i++){S.power=S.core=20;gm.cut=false;M.sim(.05);}U.hud();return [S.tech.herbs,S.up.herbs,S.seed,S.les.herbs]`), [1, 1, 'lettuce', 2]);
     await ev(`U.panel(null)`);
