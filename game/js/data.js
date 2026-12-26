@@ -109,6 +109,7 @@ sci2:['...ww...','...KK...','...KK...','..KccK..','.KccccK.','KccccccK','KCCCCCC
 sci3:['...ww...','...KK...','...KK...','..KSSK..','.KSSSSK.','KSSSSSSK','KssssssK','.KKKKKK.'],
 sci4:['...ww...','...KK...','...KK...','..KyyK..','.KyyyyK.','KyyyyyyK','KooooooK','.KKKKKK.'],
 pad:['........','...yy...','..KKKK..','.KooooK.','KoKKKKoK','KooooooK','.KKKKKK.','........'],
+drip2:['..yyyy..','...OO...','KKKwwKKK','kkkCCkkk','...c....','..clC.GG','..ccC.Gg','...C.g..'],
 drip:['KKKKKKKK','.k.k.k.k','.c...c..','...c...c','.c...c..','........','nnnnnnnn','nbnbnbnb'],
 
 dctrl:['.KKKKKK.','KjjjjjjK','KjSSSSjK','KjSttSjK','KjSttSjK','KjSSSSjK','KjyjjGjK','KKKKKKKK'],
@@ -169,6 +170,7 @@ store:['KKKKKKKK','KjjjjjjK','KjGGGGjK','KjjjjjjK','KBKeKsKK','KBKeKsKK','KKKKKK
 melt:['..KKKK..','.wwwwwwk','.wjjjjwk','.wjccjwk','.wjCCjwk','.wjCCjwk','.wwwwwwk','.kkkkkkk'],
 cot:['........','........','b.......','bww.....','bwwCCCCb','bbbbbbbb','n......n','n......n'],
 deepbed:['.G..G.G.','.gGGgGg.','KKKKKKKK','OtjjjjtO','OtnonotO','OtnonntO','OttttttO','.k....k.'],
+gshelf:['.G..G...','gGg.Ggg.','wwwwwwww','sSsjsSsf','.t.c..t.','.t.C..t.','KkkkkkkK','j......j'],
 slim:['........','........','.G.GG.G.','gGggGggG','wwwwwwww','eEEEEEEe','eeyeeyee','.k....k.'],
 pot:['..G..G..','.GGgGGg.','..gGGg..','.BBBBBB.','.OOOOOb.','..OOOb..','..OOOb..','..bbbb..'],
 shelf:['.gG.....','.nn.....','bbbbbbbb','brbybebb','bbbbbbbb','bebrbybb','bbbbbbbb','n......n'],

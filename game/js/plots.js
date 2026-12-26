@@ -87,10 +87,11 @@ export function cleanPlanters(things) {
 
 // ---------- pictures: a slender enamel trough, a clay pot on a saucer, and a deep steel bed with copper corners and a window onto the roots ----------
 // where the plants stand
-export const GROW = { slim: [[[7, 4], [17, 4]], [[4, 7], [4, 17]]], pot: [[[4, 3]]], deepbed: [[[6, 5], [17, 5], [12, 7]], [[5, 5], [11, 10], [5, 15]]] };
+export const GROW = { gshelf: [[[5, 4], [19, 4]], [[4, 6], [4, 21]]], slim: [[[7, 4], [17, 4]], [[4, 7], [4, 17]]], pot: [[[4, 3]]], deepbed: [[[6, 5], [17, 5], [12, 7]], [[5, 5], [11, 10], [5, 15]]] };
 export const growSpots = r => GROW[r.k][r.h > r.w ? 1 : 0];
 export function paintPlanter(o, R) {
   const { x, y, w, h } = o, wet = o.plot?.m > 0, soil = wet ? '#4c3330' : '#7b5644', crumb = wet ? '#3c2829' : '#684738';
+  if (o.k === 'gshelf') return paintShelf(o, R, soil, crumb);
   if (o.k === 'pot') {
     R(x, y + 7, 8, 2, '#4a354066');
     R(x + 1, y + 2, 6, 5, '#b9603f'); R(x + 1, y + 2, 1, 5, '#d98a5e'); R(x + 6, y + 2, 1, 5, '#8f4634'); R(x + 2, y + 4, 4, 1, '#efc078');
@@ -106,6 +107,36 @@ export function paintPlanter(o, R) {
   R(x, y + h - 4, w, 4, '#4c9c95'); R(x, y + h - 4, w, 1, '#aee0d2'); R(x, y + h - 1, w, 1, '#2f6b70');
   if (w > h) for (const i of [5, 17]) R(x + i, y + h - 3, 2, 2, '#efc078'); else R(x + 3, y + h - 3, 2, 2, '#efc078');
   R(x + 1, y + h, 2, 1, '#2f4a5a'); R(x + w - 3, y + h, 2, 1, '#2f4a5a');
+}
+// Two lilac trays on a steel rail. Leave the middle free for the small trouble sign.
+function paintShelf(o, R, soil, crumb) {
+  const { x, y, w, h } = o, turned = h > w;
+  const steel = '#9aa3c4', edge = '#444261', light = '#f3ecff';
+  R(x, y + h, w, 1, '#4a354066');
+  for (const side of [1, 5]) {
+    if (turned) {
+      R(x + side, y, 2, h, edge);
+      R(x + side, y, 1, h, steel);
+    } else {
+      R(x, y + side, w, 2, edge);
+      R(x, y + side, w, 1, steel);
+    }
+  }
+  for (const [u, v] of growSpots(o)) {
+    const a = x + u - 4, b = y + v;
+    R(a, b - 5, 8, 8, edge);
+    R(a, b - 5, 8, 5, light);
+    R(a + 1, b - 4, 6, 4, soil);
+    R(a + 2, b - 3, 2, 1, crumb);
+    R(a, b, 8, 2, '#8f7ad6');
+    R(a, b, 7, 1, '#d8ccff');
+    for (const foot of [0, 6]) R(a + foot, b + 2, 2, 1, '#322f4c');
+  }
+  // A sight glass in the connecting rail shows the moisture of the shared plot.
+  const cx = x + w / 2, cy = y + h / 2;
+  R(cx - 2, cy - 3, 4, 6, edge);
+  R(cx - 1, cy - 2, 2, 4, o.plot?.m > 0 ? '#4aa3d8' : '#746788');
+  R(cx - 1, cy - 2, 1, 2, o.plot?.m > 0 ? '#d9f7ff' : steel);
 }
 // a plant support behind one plant: two steel posts with copper wires between them, 7 wide and 12 high
 export function paintSupport(R, x, y) {
