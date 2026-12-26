@@ -184,7 +184,7 @@ if(k==='wbeacon'){const lit=gm.S.power>0&&Math.sin(gm.clock*4+x)>0,cx=x+(w>>1),c
 else if(k==='wterm'){const cx=x+(w>>1)-2,cy=y+(h>>1)-2;R(cx,cy+1,4,2,'#ffb347');R(cx+1,cy,2,4,'#ffb347');R(cx+1,cy+1,2,2,'#ffe08a');R(x+3,y+3,2,1,'#7ff0b0');if(Math.sin(gm.clock*5)>0)R(x+w-5,y+h-4,2,1,'#4fb88a');}
 else{const c=['#e8ab92','#a8f0d4','#d8ccff','#fff0f8'];for(let j=3,n=0;j<h-4;j+=4)for(let i=3;i<w-4;i+=4){R(x+i,y+j,3,3,'#46507a');R(x+i+1,y+j+1,1,1,c[n++%4]);}}}
 
-export function labDraw(){if(!up("lab"))return;const v=benchView();paintLab(R,v.r,!gm.lampsOff,v.ai,v.side==="left",v.run?gm.labWork||0:0,gm.clock);}
+export function labDraw(){if(!up("lab"))return;const v=benchView();paintLab(R,v,!gm.lampsOff,v.run?gm.labWork||0:0,gm.clock);}
 
 export function button({x,y}=BTN){const lit=gm.S.pad&&gm.RK.s==='idle'&&!gm.S.go;R(x-1,y+7,11,2,'#4b456366');R(x,y-3,8,11,'#cbd3df');R(x+7,y-3,1,11,'#99a4b9');R(x,y+4,8,2,'#ffc46b');R(x+2,y+4,2,2,'#2d2a3d');R(x+6,y+4,2,2,'#2d2a3d');R(x+1,y-5,6,3,'#7a2530');R(x+1,y-7,6,3,lit&&Math.sin(gm.clock*6)>0?'#ff8a80':'#d8434e');R(x+2,y-7,2,1,'#ffc2b8');}
 

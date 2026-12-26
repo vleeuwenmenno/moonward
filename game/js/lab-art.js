@@ -1,71 +1,87 @@
-// The same 20 x 14 floor and five pixels of headroom as the original bench.
-export function paintLab(R,{x,y},powered,installed,left,work,clock){
-  const box=(i,j,w,h,c)=>R(x+i,y+j-5,w,h,c);
+// Both benches have five pixels of headroom. Keep details on the world pixel grid.
+export function paintLab(R,{r:{x,y,w},bays,side,ai,boost},powered,work,clock){
+  const slot=bays[side],bay=slot.w,left=side==="left";
+  const box=(i,j,width,h,c)=>R(x+i,y+j-5,width,h,c);
   const ink='#302d49',shadow='#514967',steel='#8590ac',rim='#bbc8dc',white='#edf6ff',
     glass='#193349',ice='#83ebff',mint='#9ffff0',lilac='#d7afff',gold='#ffbf64';
-  const busy=powered&&work>0,fast=busy&&installed&&work===2;
-  const phase=Math.floor(clock*5),signal=fast?lilac:mint;
+  const wide=w===30,mid=w/2,busy=powered&&work>0;
+  const phase=Math.floor(clock*5),advanced=busy&&work===2,signal=advanced?lilac:mint;
 
-  // Recessed bays and central drawers
-  box(0,11,20,8,ink);
-  for(const a of [0,14]){
-    box(a,13,6,5,shadow);box(a,13,1,5,steel);
-    box(a+2,14,3,1,ink);box(a+2,16,3,1,ink);
-    box(a+2,14,1,1,rim);
-  }
+  // Worktop, keyboard and drawers between the mounting rails.
+  box(0,9,w,10,ink);
+  box(0,9,w,3,rim);box(0,10,w,1,white);box(0,12,w,1,steel);
+  box(bay,10,w-2*bay,2,shadow);
+  for(let i=bay+1;i<w-bay;i+=2)box(i,10,1,1,white);
+  box(mid-2,11,4,1,steel);
   for(const b of [13,16]){
-    box(7,b,6,2,steel);box(7,b,6,1,rim);box(9,b,2,1,shadow);
+    box(bay+1,b,w-2*bay-2,2,steel);box(bay+1,b,w-2*bay-2,1,rim);
+    box(mid-1,b,2,1,shadow);
   }
-  box(0,9,20,3,rim);box(0,10,20,1,white);box(0,12,20,1,steel);
-  box(6,10,8,2,shadow);
-  for(let i=7;i<14;i+=2)box(i,10,1,1,white);
-  box(8,11,4,1,steel);
+  for(const a of [0,w-bay]){
+    box(a,12,bay,7,ink);box(a+1,13,bay-2,4,'#171b32');
+    box(a,13,1,5,steel);box(a+bay-1,13,1,5,shadow);
+    box(a+1,17,bay-2,1,rim);
+    for(let i=1;i<bay-1;i+=2)box(a+i,13,1,2,gold);
+    box(a+1,16,1,1,steel);box(a+bay-2,16,1,1,steel);
+  }
 
-  // Microscope, stage and brass focus wheel
-  box(0,8,6,2,shadow);box(1,8,4,1,rim);
-  box(1,3,2,5,shadow);box(1,3,1,4,rim);box(0,5,2,1,gold);
-  box(2,1,2,2,ink);box(1,1,2,1,steel);
-  box(2,3,3,2,white);box(4,5,1,2,ink);box(3,5,2,1,steel);
-  box(3,7,3,1,busy?signal:'#538eb6');
+  // Microscope, stage and brass focus wheel.
+  const a=wide?2:0;
+  box(a,8,6,2,shadow);box(a+1,8,4,1,rim);
+  box(a+1,3,2,5,shadow);box(a+1,3,1,4,rim);box(a,5,2,1,gold);
+  box(a+2,1,2,2,ink);box(a+1,1,2,1,steel);
+  box(a+2,3,3,2,white);box(a+4,5,1,2,ink);box(a+3,5,2,1,steel);
+  box(a+3,7,3,1,busy?signal:'#538eb6');
 
-  // Monitor on a short pedestal, moving traces only as research advances
-  box(9,8,3,2,shadow);box(8,9,5,1,steel);
-  box(6,0,9,8,ink);box(7,0,7,1,rim);box(6,1,1,6,steel);
-  box(7,1,7,6,powered?glass:'#383951');
+  // Trace display and standby prompt.
+  const l=bay+1,n=w-2*bay-2;
+  box(mid-1,8,2,2,shadow);box(mid-2,9,4,1,steel);
+  box(bay,0,n+2,8,ink);box(l,0,n,1,rim);box(bay,1,1,6,steel);
+  box(l,1,n,6,powered?glass:'#383951');
   if(powered){
-    box(7,1,7,1,fast?'#8564cc':'#3487ae');
+    box(l,1,n,1,advanced?'#8564cc':'#3487ae');
     if(busy){
-      for(let i=0;i<5;i++){
+      for(let i=0;i<n;i++){
         const h=1+(i*3+phase)%4;
-        box(8+i,6-h,1,h,i===phase%5?white:signal);
+        box(l+i,6-h,1,h,i===phase%n?white:signal);
       }
     }else{
-      box(8,3,2,1,ice);box(9,4,2,1,ice);box(8,5,2,1,ice);
-      box(11,5,2,1,phase%8<5?mint:'#42748e');
+      box(mid-2,3,2,1,ice);box(mid-1,4,2,1,ice);box(mid-2,5,2,1,ice);
+      box(mid+1,5,2,1,phase%8<5?mint:'#42748e');
     }
-    box(13,7,1,1,signal);
+    box(l+n-1,7,1,1,signal);
   }
 
-  // Task light and two reagent bottles
-  box(19,2,1,7,shadow);box(17,1,3,1,steel);
-  box(16,2,3,1,gold);box(16,3,3,1,powered?'#fff9bd':shadow);
-  for(const [i,j,c] of [[15,5,'#56c8ba'],[18,6,'#ed839f']]){
-    box(i,j,1,2,white);box(i,j,1,1,shadow);
-    box(i,j+2,2,2,white);box(i,j+3,2,7-j,c);
+  // Lamp and sample rack.
+  box(w-1,2,1,7,shadow);box(w-4,1,4,1,steel);
+  box(w-5,2,4,1,gold);box(w-5,3,4,1,powered?'#fff9bd':shadow);
+  const samples=['#ed839f','#56c8ba','#ab83eb'];
+  for(let i=0;i<(wide?3:2);i++){
+    const p=w-2-i*3,j=i===1?4:5;
+    box(p,j,1,2,white);box(p,j,1,1,shadow);
+    box(p,j+2,2,2,white);box(p,j+3,2,7-j,samples[i]);
   }
 
-  if(!installed)return;
-  const a=left?0:14,port=left?6:13;
-  box(a,11,6,8,ink);box(a,11,6,1,lilac);box(a,12,1,6,steel);
-  box(a+1,12,4,1,shadow);box(a+1,13,4,4,'#25283f');
-  const blade=fast&&phase%2?1:0;
-  for(let i=0;i<4;i++){
-    const u=1+blade,v=0;
-    const [dx,dy]=[[u,v],[3-v,u],[3-u,3-v],[v,3-u]][i];
-    box(a+1+dx,13+dy,1,1,fast?lilac:steel);
+  if(!ai)return;
+  // Full-height violet chassis, twin intake fans and a plug into the console.
+  const start=slot.x-x,port=left?bay:w-bay-1;
+  box(start,1,bay,18,ink);box(start+1,1,bay-2,1,lilac);
+  box(start,2,1,16,'#9575cb');box(start+1,2,bay-2,1,'#68529e');
+  box(start+1,3,bay-2,14,'#191933');
+  const size=bay-2,fan=advanced||(busy&&boost),blade=fan?Math.floor(clock*(advanced?9:5))%2:0;
+  for(const top of [4,11]){
+    const f=start+1;
+    box(f,top,size,size,shadow);
+    box(f+1,top,size-2,size,ink);box(f,top+1,size,size-2,ink);
+    for(let i=0;i<size/2;i++){
+      const u=size/2-1+blade,v=size-1-i;
+      for(const [dx,dy] of [[u,i],[v,u],[size-1-u,v],[i,size-1-u]])
+        box(f+dx,top+dy,1,1,fan?signal:steel);
+    }
+    box(f+size/2-1,top+size/2-1,2,2,fan?white:rim);
   }
-  box(a+2,14,2,2,fast?white:rim);
-  box(a+1,17,2,1,powered?lilac:shadow);
-  box(a+4,17,1,1,fast&&phase%3?mint:shadow);
-  box(port,13,1,3,'#8f73cc');box(left?5:13,15,2,1,'#8f73cc');box(port,13,1,1,gold);
+  box(start+1,17,bay-2,1,'#68529e');
+  box(start+1,17,2,1,powered?lilac:shadow);
+  box(start+bay-2,17,1,1,fan&&phase%3?mint:ink);
+  box(left?port-1:port,13,2,3,'#9575cb');box(port,14,1,1,gold);
 }
