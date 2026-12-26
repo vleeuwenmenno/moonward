@@ -24,8 +24,8 @@ export const kwhText = v => (v > 0 && v < .1 ? 'less than 0.1' : Math.round(v * 
 
 // what the bench looks like now, for the drawing in render.js and for effects. The footprint (LAB) is the same with and without the computer
 export const benchView = () => ({ r: LAB, ai: hasAI(), side: aiSide(), busy: !!gm.S.res, run: !!gm.S.res && !gm.lampsOff, hard: gm.S.res?.ai === 1, pace: gm.pace ?? 1 });
-// every sound of the bench goes through here
-const SOUND = { install: 'buy', swap: 'switch', start: 'switch', done: 'buy' };
+// Live progress and completion cues belong to labFrame, never offline simulation.
+const SOUND = { install: 'buy', swap: 'switch' };
 export const benchEvent = k => sfx(SOUND[k]);
 
 // the only way a project starts. The bench is checked before any pack is paid
@@ -37,7 +37,6 @@ export function startProject(id) {
   for (const k in c) gm.S.bag[k] -= c[k];
   gm.S.res = { id, t: studyTime(id) };
   if (needsAI(id)) gm.S.res.ai = 1;
-  benchEvent('start');
   return true;
 }
 
@@ -92,7 +91,7 @@ export function benchBox() {
 ${ai ? '<p class="tok">✓ All four tiers can be studied here.</p>' : `<p><b>Next:</b> ${benchStep()}</p>`}
 <div class="need"><div>Tier 1<small>Basic bench</small></div><b>${BASIC_KW} kW</b></div><div class="need"><div>Tiers 2 to 4<small>Needs the AI computer</small></div><b>${AI_KW} kW</b></div>
 <p class="note">Only uses power while studying. Tier 1 stays at ${BASIC_KW} kW with the computer installed.</p>
-<div class="tls">${gm.S.tech.computing ? '' : '<button class="tl" data-t="computing">' + ic('aicomp') + 'Computing</button>'}${pageLink('rec:aicomp', ic('aicomp'), 'AI computer in the Field Guide')}</div>`;
+<div class="tls">${gm.S.tech.computing ? '' : '<button class="tl" data-t="computing">' + ic('computing') + 'Computing</button>'}${pageLink('rec:aicomp', ic('aicomp'), 'AI computer in the Field Guide')}</div>`;
 }
 
 // ---------- saves ----------

@@ -242,6 +242,7 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 #tree{position:absolute;left:0;top:0;transform-origin:0 0}#tree svg{display:block}
 .tband{position:absolute;left:14px;font-size:14px;pointer-events:none}
 #treesep{position:absolute;top:0;bottom:0;width:4px;background:repeating-linear-gradient(#ffe08a 0 10px,transparent 10px 16px);opacity:.75;pointer-events:none}
+#treesep .i{position:absolute;top:50%;left:-6px;width:16px;height:16px}
 .half{position:absolute;top:0;height:42px;box-sizing:border-box;padding:4px 10px;overflow:hidden;white-space:nowrap;pointer-events:none;background:#211b35e6;border-bottom:2px solid #5b4d7c;line-height:1.1}.half b{display:block;font-weight:400;font-size:17px;color:#ffe08a;overflow:hidden;text-overflow:ellipsis}.half small{display:block;font-size:14px;color:#d8ccff;overflow:hidden;text-overflow:ellipsis}#treebasic{text-align:right}
 .half i{font-style:normal}.half.tight{padding:4px 6px}.half.tight i{display:none}
 #benchbtn{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px}#benchbtn[aria-expanded=true]{border-color:#ffc46b}

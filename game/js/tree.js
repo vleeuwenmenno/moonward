@@ -8,7 +8,7 @@ import { benchBox, benchOK, benchStep, hasAI, installAI, labLeft, needsAI, packT
 
 const CW=156,CH=92,TILE=50,PADL=34,PADT=30,GAP=26,SEP=48,HEAD=46;
 export const BRANCH={Farming:'#86cf62',Industry:'#ff9a5a',Power:'#ffd36e',Logistics:'#74c0f0',Base:'#c59af0',Digital:'#7d8bff'};
-export const techIcon=i=>ic({computing:'aicomp',autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',brush:'gear',screens:'wterm',digital:'dterm',dataio:'din',asks:'xprinter',stock:'silo',density4:'disk4f',density16:'disk16f',density64:'disk64f'}[i]||i);
+export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',brush:'gear',screens:'wterm',digital:'dterm',dataio:'din',asks:'xprinter',stock:'silo',density4:'disk4f',density16:'disk16f',density64:'disk64f'}[i]||i);
 
 // where every project stands: the column follows what it needs, each branch gets rows of its own. Everything above Tier 1 stands to the right of
 // one line (sep), however long the chains of Tier 1 are: that is the work of the advanced bench
@@ -68,6 +68,7 @@ const order=Object.keys(l.at).sort((a,b)=>l.at[a].y-l.at[b].y||l.at[a].x-l.at[b]
 if(!TECH[gm.tsel]||opened)gm.tsel=res?res.id:TECH[gm.tsel]&&!gm.S.tech[gm.tsel]?gm.tsel:order.find(i=>stateOf(i)==='ready')||order.find(i=>stateOf(i)==='open')||'beds';
 const sel=gm.tsel,need=missing(sel);
 setHTML($('techtop'),PACKS.map(k=>known(k)||stock(k)?`<span title="${ITEMN[k]}">${ic(k)}<b>${stock(k)}</b><em>${ITEMN[k]}</em></span>`:'').join('')+`<small>in your backpack</small><button id="benchbtn" data-x="bench:open" aria-expanded="${M.bench}" aria-label="Bench: ${hasAI()?'advanced':'basic'}" title="${hasAI()?'Advanced bench, all tiers':'Basic bench, Tier 1'}">${ic('lab')}<span>${hasAI()?'Advanced':'Basic'}<em> bench</em></span></button>`);
+setHTML($('treesep'),ic('techdivider'));
 setHTML($('treebasic'),`<b>Basic<i> bench</i></b><small>Tier 1<i> · field packs</i></small>`);setHTML($('treeadv'),`<b>Advanced<i> bench</i></b><small>${hasAI()?'✓ ':''}Tiers 2 to 4${hasAI()?'':' · needs an AI computer'}</small>`);
 const lines=[],hot=[];for(const id in TECH)for(const n of TECH[id][3]){const a=l.at[n],b=l.at[id],x0=a.x+TILE,y0=a.y+TILE/2,x1=b.x,y1=b.y+TILE/2,cross=TECH[n][0]!==TECH[id][0],late=x1-(cross?62:46),m=blocked(x0,late,y0)&&!blocked(x0,x1,y1)?x0+CW-TILE-(cross?62:46):late,on=gm.S.tech[n],h=(id===sel||need.has(id))&&!on;
 (h?hot:lines).push(`<path d="M${x0} ${y0}H${m}V${y1}H${x1}" stroke="${h?'#fff3c0':on?BRANCH[TECH[id][0]]:'#5d5378'}" ${on||h?'':'stroke-dasharray="5 5"'}/>`);}

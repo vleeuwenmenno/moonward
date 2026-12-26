@@ -202,7 +202,7 @@ const d=X!==x?(x>X?0:2):Y!==y?(y>Y?1:3):1;for(let i=-1;i<12;i++)row(i,i<3?7:i<4?
 // ---------- the pages of the Field Guide: guides, recipes, research, materials, crops and missions. field-guide.js shows them ----------
 export const escH=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export const SEC={guide:'Step-by-step guides',rec:'Recipes',tech:'Research projects',mat:'Ores and parts',crop:'Crops',mis:'Missions'};
-const TIC=i=>ic(i==='computing'?'aicomp':i==='autop'?'printer':i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i==='digital'?'dterm':i==='dataio'?'din':i==='asks'?'xprinter':i==='stock'?'silo':i.startsWith('density')?i.replace('density','disk')+'f':i);
+const TIC=i=>ic(i==='autop'?'printer':i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i==='digital'?'dterm':i==='dataio'?'din':i==='asks'?'xprinter':i==='stock'?'silo':i.startsWith('density')?i.replace('density','disk')+'f':i);
 // materials as rows that open their own page; 'bed' and the like have no page under their own name
 const hPageId=k=>RECIPES.some(r=>r[0]===k)?'rec:'+k:KEYS.includes(k)?'crop:'+k:'mat:'+k;
 const hCost=c=>`<div class="fgmats">${Object.keys(c).map(k=>pageLink(hPageId(k),ic(k),ITEMN[k],'× '+c[k])).join('')}</div>`;

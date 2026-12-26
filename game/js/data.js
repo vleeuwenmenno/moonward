@@ -199,6 +199,9 @@ garage:['..KKKK..','.KwwwwK.','KTTTTTTK','KjjjjjjK','KjjOOjjK','KjOOOOjK','Kjkjj
 buggy:['K.......','k..ww...','k..wcc..','bb.TT.k.','bbOTTOOy','OOOOOOOO','jkj..jkj','jjj..jjj'],
 
 lab:['..wwww..','...ww...','...ww...','..wccw..','.wccccw.','wcclcccw','wccccccw','.wwwwww.'],
+aicomp:['.SSSSSS.','.stjjts.','.sjSsjS.','.jsTTsj.','.jSTTsj.','.sjssjS.','.SccccS.','.jj..jj.'],
+computing:['..s..s..','.SSSSSS.','sSjjjjSs','.SjccjS.','.SjccjS.','sSjjjjSs','.SSSSSS.','..s..s..'],
+techdivider:['...SS...','..SssS..','.SsjjsS.','ScjccjcS','ScjccjcS','.SsjjsS.','..SssS..','...SS...'],
 cargo:['KKKKKKKK','KjjjjjjK','.KbbBbK.','.KbBbbK.','..KbbK..','..KkkK..','...KK...','...KK...'],
 hop2:['KKKKKKKK','KBbBbBbK','KbBbBbBK','KBbBbBbK','.KbBbBK.','..KkkK..','...KK...','...KK...'],
 bulb:['..kkkk..','.kjjjjk.','.kjjjjk.','.kjjjjk.','..kjjk..','..kkkk..','..KKKK..','...KK...'],
@@ -230,8 +233,7 @@ iron:['........','..kkk...','.kKKkk..','.kKOkkk.','kkkkKKk.','kOkkkOkk','.kkkkkk
 ice:['...ll...','..lccl..','.lcccCl.','lcclcCCl','.cccCCC.','.ccCCCC.','..cCCC..','...CC...']};
 
 export const cache={};
-// pictures that stand in until SPR has one of its own
-const STANDIN={aicomp:'dctrl'},art=k=>(k=artOf(k),!SPR[k]&&STANDIN[k]||k);
+const art=artOf;
 
 export function spr(k){k=art(k);if(cache[k])return cache[k];const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');SPR[k].forEach((r,j)=>[...r].forEach((q,i)=>{if(PAL[q]){x.fillStyle=PAL[q];x.fillRect(i,j,1,1);}}));return cache[k]=c;}
 

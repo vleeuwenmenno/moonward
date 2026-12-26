@@ -18,7 +18,7 @@ import { openSorter } from './sorter.js';
 import { isPort, newRule } from './ports.js';
 import { runAsks } from './requests.js';
 import { runKeeps } from './keep.js';
-import { benchEvent, labKW } from './bench.js';
+import { labKW } from './bench.js';
 import { lookAt, turnTo } from './astro.js';
 import { buggyRect, buggyStep, cabinAir, charge, chargeNeed, climbIn, drive, driveSpeed, driving, garage, rolling, sunCharge } from './buggy.js';
 import { checkGot, machineDone, printDone, readyOrders, runLinks, wanted } from './mach-link.js';
@@ -155,7 +155,7 @@ beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.
 for(const q of grow){const {p,t}=q;if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on){const s=supplyAt(q);if(s){addWater(s,-1);p.m=1;}}if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=Math.min(1,p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(q)?1.5:1)/CROPS[p.c].time/t.slow);p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/t.slow);}}}
 if(!gm.away)for(const q of grow)tend(q,dt);
 regrow(dt);if(gm.away)meteorsAway(dt);
-if(gm.S.res&&on){gm.S.res.t-=wt;if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id]){gm.S.up[id]=1;gm.S.seed=id;}if(gm.started){benchEvent('done');float('Discovered: '+recipeName(id),LAB.x+10,LAB.y-10,'#ffe08a');}}}
+if(gm.S.res&&on){gm.S.res.t-=wt;if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id]){gm.S.up[id]=1;gm.S.seed=id;}if(gm.started){float('Discovered: '+recipeName(id),LAB.x+10,LAB.y-10,'#ffe08a');}}}
 if(on)runPrint(gm.S,PRINT,wt);if(st>0)runPrint(gm.S.sh,pod(),st);
 return on;}
 
