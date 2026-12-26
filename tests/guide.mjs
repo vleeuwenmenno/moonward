@@ -62,7 +62,16 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await load(); await click('[data-m="view:new"]'); await click('[data-m="new:1"]');
   await ev(farm + `S.mi=0;S.stepped=0;S.did={};U.hud()`);
+  // the missions must be possible without any research, up to the first project
+  const early = ['cable', 'solar', 'bat', 'room', 'door', 'wtank', 'o2gen', 'pipe', 'melt', 'beds', 'furnace', 'lab', 'sci1'];
+  ok('everything the missions ask for before research can be printed', await ev(`S.tech={};return ${JSON.stringify(early)}.filter(id=>!D.known(id))`), []);
+  ok('one garden bed without research, more with it, and a lost one can be made again', await ev(`const K=()=>D.known('beds'),off={...S.off},bag=S.bag,r=[];
+    S.bag={bed:1};r.push(K());S.bag={};delete S.off.p0;r.push(K());S.tech={beds:1};r.push(K());S.tech={};S.off.p0=1;r.push(K());S.off=off;S.bag=bag;return r`), [false, false, true, true]);
   ok('a new player sees what to do', (await text('#guide')).includes('to open the hatch'));
+  await ev(farm + `S.tech={};S.up.printer=1;delete S.off.print;for(let i=0;i<4;i++)S.off['p'+i]=1;S.up.beds=0;S.pos.print=[392,316];Object.assign(M.P,{x:408,y:339,in:null,queue:[],cur:null,path:[]});S.mat={ironbar:4};S.out={};S.bag={};S.job=null;S.mi=(await import('/js/guide.js')).MI.findIndex(m=>m[1]==='Plant lettuce');W.applyPos();W.relayout();gm.st='base';gm.selR='beds';S.gx=1;U.panel('craft');U.hud()`);
+  ok('the lettuce mission points at the garden bed in the printer', await ev(`return document.querySelector('.hint')?.dataset.craft`), 'beds'); await shot('first-bed');
+  await click('#craft [data-craft="beds"]');
+  ok('and the bed can be printed, placed and planted', await ev(`for(let i=0;i<9;i++){S.power=20;M.sim(1);}const a=[S.out.bed,S.mat.ironbar];S.out={};S.bag={bed:1};U.panel(null);I.placeFurn('bed');a.push(!!gm.arr,S.off.p0||0,M.plantAt(0,'lettuce'),S.plots[0].c);U.hud();a.push(S.mi>0&&document.querySelector('#guide').textContent.includes('Water it'));gm.arr=false;return a`), [1, 2, true, 0, true, 'lettuce', true]);
   await ev(farm); await shot('guide-line');
   ok('later a mission is one line', [await text('#guide'), (await box('#guide'))[1] < 50], ['Smelt themPower 2/7▾', true]);
   await ev(things); ok('dusty panels get no message', await text('#goal'), '');

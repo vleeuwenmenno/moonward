@@ -258,7 +258,7 @@ export const STK={garage:1,dlink:1,dctrl:1,dcable:4,drack:1,dterm:1,din:1,dout:1
 export const TECH={
 locker:['Logistics',1,2,[],'16 slots per chest','Storage chest'],vault:['Logistics',2,3,['locker'],'32 slots per chest','Large chest'],silo:['Logistics',3,4,['vault'],'64 slots per chest','Industrial chest'],
 
-beds:['Farming',1,2,[],'Print more garden beds','Garden beds'],potato:['Farming',1,4,['beds'],'A second crop, and Tech packs','Potatoes'],
+beds:['Farming',1,2,[],'Print more garden beds. Your first one needs no research','Garden beds'],potato:['Farming',1,4,['beds'],'A second crop, and Tech packs','Potatoes'],
 drip:['Farming',2,3,['potato'],'Waters the beds for you','Drip irrigation'],strawberry:['Farming',2,5,['potato'],'A third crop, and Advanced packs','Strawberries'],
 green:['Farming',2,6,['strawberry'],'Beds grow 50% faster by day','Greenhouse'],autop:['Industry',2,6,['factory'],'Keep making the same item on any 3D printer','Nonstop printing'],
 factory:['Industry',2,8,['grinder'],'Build more furnaces, grinders, presses, centrifuges and printers','Production lines'],grinder:['Industry',1,3,[],'Sand and ore powder','Grinder'],press:['Industry',1,8,['grinder'],'Titanium alloy','Press'],
@@ -278,7 +278,9 @@ export const GATE={shelter:'never',dlink:'dlink',dctrl:'digital',dcable:'digital
 
 // made for a project that is not in the tree yet: only the dev window hands these out
 export const unreleased=k=>!!GATE[k]&&GATE[k]!=='never'&&!TECH[GATE[k]];
-export const known=id=>{const t=GATE[id]||(TECH[id]?id:null);return !t||!!gm.S.tech[t];},recipeName=id=>TECH[id]?TECH[id][5]:RECIPES.find(r=>r[0]===id)[1];
+// The first garden bed needs no research: Garden beds costs field packs, and those need lettuce from a bed
+const noBed=()=>!made('bed')&&Array.from({length:beds()},(_,i)=>'p'+i).every(k=>gm.S.off[k]);
+export const known=id=>{if(id==='beds'&&!gm.S.tech.beds)return noBed();const t=GATE[id]||(TECH[id]?id:null);return !t||!!gm.S.tech[t];},recipeName=id=>TECH[id]?TECH[id][5]:RECIPES.find(r=>r[0]===id)[1];
 
 export const inGreen=i=>{const r=PLOT(i);return gm.KM.get(gxOf(r.x+12)+','+gyOf(r.y+8))==='green';};
 
