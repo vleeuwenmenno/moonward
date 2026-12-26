@@ -5,9 +5,8 @@
 // gm.S.bits[tile] = {k,p}: the one item on that tile and how far along it is.
 import { gm } from './state.js';
 import { over } from './core.js';
-import { BELTS, RIG, isRig, ITEMN, MACH, RECIPES, cellsOf, maxN, spr, usedCells } from './data.js';
-import { DX, DY, ITEMS, TL, ahead, inRoom, inLock, dig, rigNode, onFloor, owned, tileKey, tileRect, wallAhead, wallRect } from './world.js';
-import { R } from './render.js';
+import { BELTS, RIG, isRig, ITEMN, MACH, RECIPES, cellsOf, maxN, usedCells } from './data.js';
+import { ITEMS, TL, ahead, inRoom, inLock, dig, rigNode, onFloor, owned, tileKey, tileRect, wallAhead, wallRect } from './world.js';
 import { capacities, isChest } from './chests.js';
 import { isDrive } from './digital.js';
 import { XDEF, ensureX, isXMach } from './machines.js';
@@ -146,15 +145,10 @@ if(h==='split'||h==='sort'){const l=h==='sort'?waysFor(gm.S.hat[k],b.k).flat():[
 const sends=(n,q)=>{const d=gm.S.belts[n],h=gm.S.hat[n];return d!==undefined&&(h?.t==='split'||h?.t==='sort'?q!==(d+2)%4:h?.t==='hin'||h?.t==='under'&&!h.e?false:d===q);};
 // how to draw a belt: bend is the direction items come from when it is a corner, sides are the lines that join a straight piece
 export function shape(k){const d=gm.S.belts[k],s=[(d+1)%4,(d+3)%4].filter(q=>sends(step1(k,(q+2)%4),q));return s.length===1&&!sends(step1(k,(d+2)%4),d)?{bend:s[0],sides:[]}:{bend:null,sides:s};}
-const TONE={hin:['#2f6b3d','#86cf62'],hout:['#a8571f','#ffb347'],fout:['#a8571f','#ffe08a'],under:['#5d6b9a','#ffb347'],wpass:['#5d6b9a','#c5cddb'],split:['#2f5d86','#8fdcf2'],merge:['#66458a','#d8b8ff'],pmerge:['#66458a','#ffe08a'],sort:['#86641f','#ffe08a']};
-// where each side of a tile is, for the lights on it: right, down, left, up
-const EDGE=[[6,3,2,2],[3,6,2,2],[0,3,2,2],[3,0,2,2]],ARM=[[4,3,2,2],[3,4,2,2],[2,3,2,2],[3,2,2,2]];
-export function drawPiece(t,x,y,d,h){const [a,b]=TONE[t];
-if(t==='under'){const e=h?.e,q=e?(d+2)%4:d,box=(q,n,c)=>R(x+(q===0?8-n:0),y+(q===1?8-n:0),q%2?8:n,q%2?n:8,c);R(x,y,8,8,'#4a4461');if(d%2){R(x,y,1,8,'#8993aa');R(x+7,y,1,8,'#8993aa');}else{R(x,y,8,1,'#8993aa');R(x,y+7,8,1,'#8993aa');}box(q,5,a);box(q,4,'#120e1c');box(q,1,b);const i=e?5:1,u=d<2?i:7-i,w=d<2?-1:1;if(d%2){R(x+3,y+u,2,1,'#ffd27a');R(x+2,y+u+w,1,1,'#ffd27a');R(x+5,y+u+w,1,1,'#ffd27a');}else{R(x+u,y+3,1,2,'#ffd27a');R(x+u+w,y+2,1,1,'#ffd27a');R(x+u+w,y+5,1,1,'#ffd27a');}return;}
-if(isRoute(t)){R(x,y,8,8,a);R(x+1,y+1,6,6,'#2d2a3d');const rule=t==='sort'?rulesOf(h||{}):null,line=(q,c)=>{R(x+ARM[q][0],y+ARM[q][1],2,2,'#8993aa');R(x+EDGE[q][0],y+EDGE[q][1],2,2,c);};
-if(t==='merge'||t==='pmerge'){for(let i=0;i<3;i++)line((d+1+i)%4,'#8993aa');if(t==='pmerge')line((inDir(d,h?.p??1)+2)%4,'#9df08a');line(d,b);}else{line((d+2)%4,'#8993aa');for(let i=0;i<3;i++)if(!rule||rule[i].m!=='off')line(sideDir(d,i),rule&&rule[i].m==='over'?'#ff9a70':b);}
-R(x+3,y+3,2,2,b);return;}
-if(t==='wpass'){R(x-1,y-1,10,10,'#cbd3df');R(x,y,8,8,'#2d2a3d');}else{R(x,y,8,8,a);R(x+1,y+1,6,6,'#2d2a3d');const e=t==='hin'?d:(d+2)%4;if(t==='fout'){R(x+(d===0?6:0),y+(d===1?6:0),d%2?8:2,d%2?2:8,'#8fdcf2');}R(x+(e===0?6:0),y+(e===1?6:0),e%2?8:2,e%2?2:8,b);}
-const cx=x+4,cy=y+4;for(let i=0;i<3;i++){const u=1-i,w=1+i*2;if(d%2)R(cx-w/2,cy+(d===1?u:-u-1),w,1,b);else R(cx+(d===0?u:-u-1),cy-w/2,1,w,b);}}
-export function drawBit(k,g){const b=gm.S.bits[k],r=tileRect(k),d=gm.S.belts[k],h=gm.S.hat[k],t=h?.t,q=(['hin','split','sort'].includes(t)?Math.min(b.p,.5):t==='under'?h.e?Math.max(b.p,.6):Math.min(b.p,.3):b.p)-.5,e=!h&&q<0?shape(k).bend??d:d; // round a corner it first comes in, then turns
-g.drawImage(spr(b.k),r.x+1+Math.round(DX[e]*q*8),r.y+Math.round(DY[e]*q*8),6,6);}
+
+// The first bit marks an exposed tail, the second an exposed nose.
+export function beltEnds(k,d,bend) {
+  const tail = bend==null && !sends(step1(k,(d+2)%4),d);
+  const next = step1(k,d);
+  return (tail ? 1 : 0) | (enter(k,next,d) ? 0 : 2);
+}

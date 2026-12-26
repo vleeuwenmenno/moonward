@@ -15,7 +15,8 @@ import { doorLamps, ghostRoom } from './base-art.js';
 import { rangeBoxes } from './rooms.js';
 import { paintRelief } from './heightmap.js';
 import { drawOre, oreGlints } from './ore-art.js';
-import { SPEED, drawBit, drawPiece, isPiece, joins, mate, shape, tierOf } from './belts.js';
+import { drawBit, drawPiece, drawBelt } from './belt-art.js';
+import { isPiece, joins, mate, shape, tierOf } from './belts.js';
 
 let g=cv.getContext('2d');
 
@@ -181,7 +182,7 @@ import {isPort} from './ports.js';
 import {hasLink,linksOf,moving,netOf,online} from './datanet.js';
 import {paintCrate} from './salvage.js';
 import {isXMach,paintXMachine} from './machines.js';
-export function drawObj(o){if(o.k==='garage'){paintGarage(o,g,R);return;}if(isChest(o)){paintChest(o,R);return;}if(isData(o)){paintData(o,R,!!o.id&&online(netOf(o)),gm.clock);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
+export function drawObj(o){if(o.k==='garage'){paintGarage(o,g,R);return;}if(isChest(o)){paintChest(o,g);return;}if(isData(o)){paintData(o,R,!!o.id&&online(netOf(o)),gm.clock);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
 if(o.k==='rtg'){const w=o.w,h=o.h+6,t=y-6;R(x+1,y+o.h-1,w,2,'#4b456366');for(let i=0;i<w;i+=4)R(x+i,t+1,2,h-3,'#6d6886');R(x+3,t-2,w-6,h,'#3a344f');R(x+3,t-2,w-6,2,'#c5bfd2');const p=Math.sin(gm.clock*2+x)>0;for(let j=t+2;j<t+h-4;j+=3)R(x+5,j,w-10,2,p?'#ffb347':'#e08a3a');R(x+w/2-1,t-4,2,2,on?'#8bd66f':'#ef6f5b');R(x+4,y+o.h-3,w-8,2,'#ffe08a');for(let i=x+5;i<x+w-5;i+=4)R(i,y+o.h-3,2,2,'#2d2a3d');return;}
 if(o.big&&o.k==='solar'){R(x+8,y+20,3,5,'#6d6886');R(x+29,y+20,3,5,'#6d6886');R(x,y,40,21,'#d5d8e5');R(x+1,y+1,38,19,'#28497f');for(let k=5;k<38;k+=6)R(x+k,y+1,1,19,'#6d9fcb');R(x+1,y+7,38,1,'#6d9fcb');R(x+1,y+13,38,1,'#6d9fcb');if(daylight()>.5&&(o.dust||0)<.5)R(x+3+(gm.clock*4+x|0)%33,y+2,2,4,'#cfeeff');for(let k=0;k<(o.dust||0)*170;k++)R(x+1+(k*37)%38,y+1+(k*53+(k/38|0)*5)%19,k%3?1:2,1,k%2?'#a9a1b8':'#c3bacd');R(x+19,y+21,2,2,on?'#8bd66f':'#ef6f5b');return;}
 if(o.k==='bat'){drawBat(o,on);return;}if(o.k==='shelter'){shelterDraw(o);return;}
@@ -217,7 +218,7 @@ export function arrange(){layGhost();if(gm.wire&&/^g\d/.test(gm.wire.a)&&!obj(gm
 for(const o of ds){const i='g'+o.id;outline(o,a===i?'#fff':!a?'#d8ccff':cableLen(a,i)<=CABLE&&!hasLink(a,i)?'#9df08a':'#8a4a56');}if(a&&obj(a)&&gm.ptr){const p=socket(obj(a));drawWire(p,gm.ptr,Math.hypot(mid(obj(a))[0]-gm.ptr[0],mid(obj(a))[1]-gm.ptr[1])>CABLE?'#ff7468':'#b48cff');}}
 else if(gm.wire){const a=gm.wire.a,at=a||gm.ptr&&nodeAt(...gm.ptr);if(at)drawRange(at);const near=a&&a!=='base'?new Set(reach(obj(a),a).map(n=>n[0])):null,can=o=>near?near.has('g'+o.id):a!=='base'||cableLen('base','g'+o.id)<=CABLE;for(const o of gm.S.objs)if(plugs(o))outline(o,a==='g'+o.id?'#fff':!a?'#ffe3ab':can(o)?'#9df08a':'#8a4a56');if(near&&near.has('base')){const q=wallPoint(...mid(obj(a)));R(q[0]-2,q[1]-2,4,4,'#9df08a');}if(gm.wire.a&&gm.ptr){const p=gm.wire.a==='base'?wallPoint(...gm.ptr):anchor(gm.wire.a,'base');drawWire(p,gm.ptr,Math.hypot(p[0]-gm.ptr[0],p[1]-gm.ptr[1])>CABLE?'#ff7468':'#9df08a');}}
 if(!gm.arr)return;const r=item(gm.arrD.id),c=gm.arrD.ok?'#9df08a':'#ff7468';if(ITEMS[gm.arrD.id])for(let y=BY;y<gm.BQ.y+gm.BQ.h;y+=8)for(let x=gm.BQ.x;x<gm.BQ.x+gm.BQ.w;x+=8)if(onFloor(x,y))R(x,y,1,1,'#ffe3ab66');
-if(gm.arrD.id==='new'){g.globalAlpha=.65;if(isPiece(gm.NEW.k)){const k=tileKey(r.x,r.y),d=gm.NEW.dir,j=gm.NEW.k==='under'&&gm.arrD.ok?joins(k,d):null;drawPiece(gm.NEW.k,r.x,r.y,d,j&&{e:j.e});if(j&&j.n)tunnel(j.n,k);}else if(isRoom(gm.NEW.k)){g.globalAlpha=.8;ghostRoom(g,gm.NEW);}else if(gm.NEW.k==='pad'){shifted(deck,r)();shifted(tower,r)();button({x:r.x+22,y:r.y+34});}else drawObj(asObj(gm.NEW));g.globalAlpha=1;}
+if(gm.arrD.id==='new'){g.globalAlpha=.65;if(isPiece(gm.NEW.k)){const k=tileKey(r.x,r.y),d=gm.NEW.dir,j=gm.NEW.k==='under'&&gm.arrD.ok?joins(k,d):null;drawPiece(g,gm.NEW.k,r.x,r.y,d,j&&{e:j.e});if(j&&j.n)tunnel(j.n,k,d,j.e);}else if(isRoom(gm.NEW.k)){g.globalAlpha=.8;ghostRoom(g,gm.NEW);}else if(gm.NEW.k==='pad'){shifted(deck,r)();shifted(tower,r)();button({x:r.x+22,y:r.y+34});}else drawObj(asObj(gm.NEW));g.globalAlpha=1;}
 {const l=linkOf(gm.arrD.id);if(l){drawRange(l,'#b48cff');for(const w of linksOf('g'+l.id)){const q=obj(w.find(i=>i!=='g'+l.id));if(q)outline(q,cableLen(...w)<=CABLE?'#b48cff':'#ff7468');}}}
 const o=gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id);if(isData(o)){drawRange(o,'#b48cff');const [x,y]=mid(o),id=gm.arrD.id;for(const q of dataObjs())if(q!==o&&Math.hypot(mid(q)[0]-x,mid(q)[1]-y)<=CABLE&&(id==='new'||linksOf(id).length<1||hasLink(id,'g'+q.id)))outline(q,'#b48cff');}
 if(o&&plugs(o)&&!isData(o)){const l=reach(o,gm.arrD.id),from=o.k==='pole'?[o.x+3,o.y-12]:[o.x+(o.w>>1),o.y+5];drawRange(o);for(const [id] of l)if(id!=='base')outline(obj(id),'#9df08a');if(l.length&&gm.arrD.id==='new')drawWire(from,l[0][0]==='base'?wallPoint(...mid(o)):anchor(l[0][0],'base'),'#9df08a');}
@@ -413,20 +414,57 @@ plotSigns();if(!gm.mapOn){drawSky(ni);drawTall(ni);shipSky(ni);}g.restore();if(g
 export function drawFade(){const f=clamp(gm.fade/GRACE,0,1);if(!f)return;const w=gm.VW,h=gm.VH,d=Math.hypot(w,h),x=clamp(P.x-gm.camX,0,w),y=clamp(P.y-8-gm.camY,0,h),r=d*(.75-.63*f),v=g.createRadialGradient(x,y,r*.25,x,y,r);
 v.addColorStop(0,'rgba(5,4,12,0)');v.addColorStop(1,`rgba(5,4,12,${Math.min(1,f*1.7)})`);g.save();g.fillStyle=v;g.fillRect(0,0,w+1,h+1);g.fillStyle=`rgba(5,4,12,${f**3})`;g.fillRect(0,0,w+1,h+1);g.restore();}
 
-const RAIL=['#8993aa','#8fdcf2','#86cf62','#b79cff'];
-// a corner, drawn as if it came in from the left and went out below, then turned: u runs along the way in (q), v along the way out (d)
-function beltBend(k,d,c,t,q){const {x,y}=tileRect(k),l=RAIL[t],box=(u,v,w,h,c)=>{const [i,m,j,n]=q%2?[v,h,u,w]:[u,w,v,h],a=q%2?d:q,b=q%2?q:d;R(a===0?x+i:x+8-i-m,b===1?y+j:y+8-j-n,m,n,c);};
-box(0,0,6,8,c);box(6,2,2,6,c);box(0,0,6,1,l);box(6,1,1,1,l);box(7,2,1,6,l);box(0,7,1,1,l);
-const f=(gm.clock*8*SPEED[t]|0)%8;for(let i=0;i<2;i++){const s=(f+i*4)%8;if(s<4){box(s,3,1,2,'#ffd27a');box(s+1,2,1,1,'#b98d55');box(s+1,5,1,1,'#b98d55');}else{box(3,s,2,1,'#ffd27a');if(s<7){box(2,s+1,1,1,'#b98d55');box(5,s+1,1,1,'#b98d55');}}}}
-export function beltPiece(k,d,c,t=0,look){if(look&&look.bend!==null){beltBend(k,d,c||'#4a4461',t,look.bend);return;}const l=RAIL[t];const r=tileRect(k),{x,y}=r,v=d%2;R(x,y,8,8,c||'#4a4461');if(v){R(x,y,1,8,l);R(x+7,y,1,8,l);}else{R(x,y,8,1,l);R(x,y+7,8,1,l);}
-if(look)for(const q of look.sides)R(q===0?x:q===2?x+7:x+2,q===1?y:q===3?y+7:y+2,v?1:4,v?4:1,c||'#4a4461'); // where a side line joins, the rail is open
-const f=(gm.clock*8*SPEED[t]|0)%8;for(let i=0;i<2;i++){const t=(f+i*4)%8,u=d<2?t:7-t,w=d<2?-1:1;if(v){R(x+3,y+u,2,1,'#ffd27a');const q=u+w;if(q>=0&&q<8){R(x+2,y+q,1,1,'#b98d55');R(x+5,y+q,1,1,'#b98d55');}}else{R(x+u,y+3,1,2,'#ffd27a');const q=u+w;if(q>=0&&q<8){R(x+q,y+2,1,1,'#b98d55');R(x+q,y+5,1,1,'#b98d55');}}}}
+export function beltPiece(k,d,c,t=0,look) {
+  drawBelt(g,k,d,t,look,c);
+}
 
-// show which two pieces belong together: dots along the tunnel and a frame around the other end
-function tunnel(a,b){const p=tileRect(a),q=tileRect(b),n=Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y))/4;for(let i=2;i<n-1;i++)R(p.x+3+(q.x-p.x)*i/n,p.y+3+(q.y-p.y)*i/n,2,2,'#ffb347');outline(p,'#9df08a');}
-export function drawBelts(){const seen=k=>{const r=tileRect(k);return r.x+8>gm.camX-8&&r.x<gm.camX+gm.VW+8&&r.y+8>gm.camY-8&&r.y<gm.camY+gm.VH+8;};for(const k in gm.S.belts){if(!seen(k))continue;const d=gm.S.belts[k];if(gm.S.hat[k]){const r=tileRect(k);drawPiece(gm.S.hat[k].t,r.x,r.y,d,gm.S.hat[k]);continue;}beltPiece(k,d,null,tierOf(k),shape(k));const n=ahead(k,d);if(wallAhead(n)&&gm.S.belts[n]===undefined&&!inRoom(tileRect(k).x+4,tileRect(k).y+4)){const r=tileRect(k),hx=r.x+4+DX[d]*5,hy=r.y+4+DY[d]*5;R(hx-5,hy-5,10,10,'#cbd3df');R(hx-4,hy-4,8,8,'#2d2a3d');R(hx-4,hy-4,8,2,'#e6b05f');}}
-for(const k in gm.S.bits)if(gm.S.belts[k]!==undefined&&seen(k)&&gm.S.hat[k]?.t!=='wpass')drawBit(k,g);
-const m=String(gm.menuId).startsWith('belt:')&&gm.menuId.slice(5);if(m&&gm.S.hat[m]?.t==='under'){const o=mate(m);if(o)tunnel(o,m);}}
+// Point from the entrance to the exit even if the exit was placed first.
+function tunnel(a,b,d,exit) {
+  const p=tileRect(a), q=tileRect(b);
+  const start=exit?p:q, end=exit?q:p;
+  const n=Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y))/8;
+  for(let i=1;i<n;i++) {
+    const x=start.x+3+(end.x-start.x)*i/n, y=start.y+3+(end.y-start.y)*i/n;
+    R(x-1,y-1,4,4,'#231f35');
+    const c=i*2<=n?'#ffe08a':'#8fdcf2';
+    R(x+DX[d],y+DY[d],2,2,c);
+    R(x-DX[d]-Math.abs(DY[d]),y-DY[d]-Math.abs(DX[d]),2+2*Math.abs(DY[d]),2+2*Math.abs(DX[d]),c);
+  }
+  outline(p,exit?'#ffe08a':'#8fdcf2');
+}
+export function drawBelts() {
+  const {belts,hat,bits}=gm.S;
+  const seen=r=>r.x+8>gm.camX-8 && r.x<gm.camX+gm.VW+8 &&
+    r.y+8>gm.camY-8 && r.y<gm.camY+gm.VH+8;
+  for(const k in belts) {
+    const r=tileRect(k);
+    if(!seen(r)) continue;
+    const d=belts[k];
+    if(hat[k]) {
+      drawPiece(g,hat[k].t,r.x,r.y,d,hat[k]);
+      continue;
+    }
+    drawBelt(g,k,d,tierOf(k),shape(k),null,r);
+    // The automatic ice intake only appears where a line ends at a bare wall.
+    const n=ahead(k,d);
+    if(belts[n]===undefined && wallAhead(n) && !inRoom(r.x+4,r.y+4)) {
+      const hx=r.x+4+DX[d]*5, hy=r.y+4+DY[d]*5;
+      R(hx-5,hy-5,10,10,'#cbd3df');
+      R(hx-4,hy-4,8,8,'#2d2a3d');
+      R(hx-4,hy-4,8,2,'#e6b05f');
+    }
+  }
+  for(const k in bits) {
+    if(belts[k]===undefined || hat[k]?.t==='wpass') continue;
+    const r=tileRect(k);
+    if(seen(r)) drawBit(k,g,r);
+  }
+  const m=String(gm.menuId).startsWith('belt:') && gm.menuId.slice(5);
+  if(m && hat[m]?.t==='under') {
+    const o=mate(m);
+    if(o) tunnel(o,m,belts[m],hat[m].e);
+  }
+}
 
 export function layGhost(){const l=gm.lay;if(!l)return;const p=layPlan(),t=BELTS.indexOf(l.k);
 if(p){for(const [i,{k,d,s,short}] of p.tiles.entries()){const r=tileRect(k),from=p.tiles[i-1]?.d,no=s==='bad'||short;if(s==='new'||s==='up'||s==='turn'){g.globalAlpha=.75;beltPiece(k,d,no?'#8a3f45':'#3f6b4a',s==='turn'?tierOf(k):t,gm.S.belts[k]!==undefined?null:{bend:i&&from!==d&&from!==(d+2)%4?from:null,sides:[]});}else if(s!=='keep'){g.globalAlpha=.6;R(r.x,r.y,8,8,s==='wall'?'#ffc46b':'#ff7468');}}
