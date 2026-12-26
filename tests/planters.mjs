@@ -126,9 +126,67 @@ try {
     const rooms = turn ? [[6, 3], [6, 4, kind, turn], [6, 5]] : [[5, 4], [6, 4, kind, turn], [7, 4]];
     await farm(rooms, turn ? [6, 3, 'N'] : [5, 4, 'W'], `Object.assign(M.P,{x:${X0 + 28},y:${Y0 + 28}});S.bag={slim:2,bed:1};`);
     ok(`a slim planter leaves a way through a tube ${name}, on either side`, await ev(`const w=${size[0]},h=${size[1]},l=[];for(let x=${X0};x<=${X0 + 56 - size[0]};x+=4)for(let y=${Y0};y<=${Y0 + 56 - size[1]};y+=4)if(W.fitsOut({k:'slim',x,y,w,h}))l.push(${turn ? 'x' : 'y'});return new Set(l).size>1`), true);
-    ok('one across it is refused when it would shut off something behind it', await ev(`const w=${size[1]},h=${size[0]},any=()=>{for(let x=${X0};x<=${X0 + 56 - size[1]};x+=4)for(let y=${Y0};y<=${Y0 + 56 - size[0]};y+=4)if(W.fitsOut({k:'slim',x,y,w,h}))return true;return false;};const empty=any();${plant(9, 'pot', ...(turn ? [X0 + 24, Y0 + 80] : [X0 + 80, Y0 + 24]))}const r=[empty,any()];S.objs=[];W.relayout();return r`), [true, false]);
+    await ev(`Object.assign(M.P,{x:${turn ? X0 + 28 : X0 - 28},y:${turn ? Y0 - 28 : Y0 + 28}})`);
+    ok('from the airlock side one may go across it, but not when it would shut off something behind it', await ev(`const w=${size[1]},h=${size[0]},any=()=>{for(let x=${X0};x<=${X0 + 56 - size[1]};x+=4)for(let y=${Y0};y<=${Y0 + 56 - size[0]};y+=4)if(W.fitsOut({k:'slim',x,y,w,h}))return true;return false;};const empty=any();${plant(9, 'pot', ...(turn ? [X0 + 24, Y0 + 80] : [X0 + 80, Y0 + 24]))}const r=[empty,any()];S.objs=[];W.relayout();return r`), [true, false]);
     ok('Build finds a place there by itself', await ev(`I.startPlace('slim');const a=gm.arrD.ok;I.endMove(false);return a`));
   }
+  // ---- never locked in ----
+  // walks out through the airlock from where the astronaut stands, and puts them back
+  const leave = () => ev(`const P=M.P,s=[P.x,P.y];M.addTask({k:'go',x:gm.LK.ex+gm.LK.dx*50,y:gm.LK.ey+gm.LK.dy*50});for(let i=0;i<2400&&(P.cur||P.queue.length||P.lock);i++){S.power=20;S.air=S.bar=1;gm.oxy=90;M.update(1/30);}const out=!W.indoors(P.x,P.y);Object.assign(P,{x:s[0],y:s[1],suit:0,lock:null,path:[],queue:[],cur:null});return out`);
+  const said = async sel => { await ev(`document.querySelectorAll('.float').forEach(e=>e.remove())`); await click(sel); return ev(`return [...document.querySelectorAll('.float')].map(e=>e.textContent)`); };
+  const done = () => ev(`run(12,()=>!M.P.cur&&!M.P.queue.length)`), LOCKED = 'This would lock you in';
+  // presses Build and ✓ until there is no free place left, and says how many were put down and whether the way out stayed open
+  const fill = async (k, n, free) => { for (let i = 0; i < n; i++) { await click('#bbuild'); await click(`[data-place="${k}"]`); if (!await ev('return gm.arrD.ok')) { await click('[data-mv="0"]'); return [i, true]; } await click('[data-mv="1"]'); await done(); if (await ev(`return S.objs.length`) !== i + 1 || !await free()) return [i + 1, false]; } return [n, true]; };
+  for (const [name, rooms, atLeast] of [['two rooms', ROOMS, 6], ['one room', [[6, 4]], 3], ['a round greenhouse', [[6, 4], [7, 4, 'gdome']], 6], ['a room behind a glass corridor', [[5, 4], [6, 4, 'gtube'], [7, 4]], 6]]) for (const k of ['pot', 'slim']) {
+    await farm(rooms, [...rooms[0], 'W'], `S.bag={${k}:8}`); const [n, open] = await fill(k, 8, leave);
+    ok(`${name}: Build and ✓ again and again with a ${k} never locks you in`, [n >= atLeast, open], [true, true]);
+  }
+  await farm(ROOMS, WALL, `S.lockOff=1;W.relayout();S.bag={pot:8}`);
+  ok('nor in a base without an airlock', await fill('pot', 8, () => ev(`const P=M.P,s=[P.x,P.y],[x,y]=W.inCell();M.addTask({k:'go',x,y});for(let i=0;i<900&&(P.cur||P.queue.length);i++){S.power=20;M.update(1/30);}const d=Math.hypot(P.x-x,P.y-y);Object.assign(P,{x:s[0],y:s[1],path:[],queue:[],cur:null});return d<12`)), [8, true]);
+
+  for (const glass of ['', 'g']) for (const turn of [0, 1]) for (const lockOff of [0, 1]) {
+    const rooms = turn ? [[6, 3], [6, 4, glass + 'tube', 1], [6, 5]] : [[5, 4], [6, 4, glass + 'tube'], [7, 4]], name = `${glass ? 'glass' : 'plain'} tube ${turn ? 'north to south' : 'west to east'}${lockOff ? ', no airlock' : ''}`;
+    const put = (along, across, w, h) => turn ? [X0 + across, Y0 + along, h, w] : [X0 + along, Y0 + across, w, h];
+    await farm(rooms, turn ? [6, 3, 'N'] : [5, 4, 'W'], `S.lockOff=${lockOff};delete S.off.p0;W.relayout();`);
+    const see = side => ev(`Object.assign(M.P,{x:${turn ? X0 + 28 : X0 + 28 + side * 56},y:${turn ? Y0 + 28 + side * 56 : Y0 + 28}});S.objs=[];const why=[],b=W.ITEMS.p0,bed=(x,y,w,h)=>{Object.assign(b,{x,y,w,h});why.push(W.lockWhy(()=>W.fits('p0')));const f=W.fits('p0');S.off.p0=1;W.rebuild();return f;},fit=(k,x,y,w,h)=>{const t=()=>W.fitsOut({k,x,y,w,h});why.push(W.lockWhy(t));return t();};
+      const r=[bed(...${JSON.stringify(put(20, 16, 16, 24))})];delete S.off.p0;Object.assign(b,{x:${X0 + (turn ? 0 : -44)},y:${Y0 + (turn ? -44 : 0)}});S.off.p0=1;W.relayout();r.push(fit('slim',...${JSON.stringify(put(24, 16, 8, 24))}),fit('slim',...${JSON.stringify(put(16, 16, 24, 8))}));
+      ${plant(3, 'pot', ...put(24, 16, 8, 8))}${plant(4, 'pot', ...put(24, 24, 8, 8))}r.push(fit('pot',...${JSON.stringify(put(24, 32, 8, 8))}));S.objs=[];delete S.off.p0;W.relayout();return [r,why]`);
+    ok(`${name}: a turned bed, a slim planter or a third pot across it is fine from the near side`, await see(-1), [[true, true, true, true], ['', '', '', '']]);
+    ok('and refused from the far side, where one along the wall is fine', await see(1), [[false, false, true, false], [LOCKED, LOCKED, '', LOCKED]]);
+  }
+
+  const TUBE = [[5, 4], [6, 4, 'gtube'], [7, 4]], TW = [5, 4, 'W'], far = `Object.assign(M.P,{x:${X0 + 84},y:${Y0 + 28}});`;
+  await farm(TUBE, TW, `${far}S.bag={slim:1,bed:1}`);
+  await ev(`I.startPlace('slim');gm.arrD.ox=gm.NEW.w/2;gm.arrD.oy=gm.NEW.h/2;I.dragItem(${X0 + 28},${Y0 + 28});U.placeCtx('new')`); if (await ev(`return gm.NEW.w`) !== 8) await key('r');
+  ok('✓ says why, keeps the ghost and costs nothing', [await box('new'), await said('[data-mv="1"]'), await ev(`return [gm.arr,S.bag.slim,S.objs.length]`)], [[X0 + 24, Y0 + 16, 8, 24], [LOCKED], [true, 1, 0]]);
+  await shot('planters-locked'); await key('r'); await click('[data-mv="1"]'); await done(); ok('turned along the corridor it is built, and you still get out', [await ev(`return [S.bag.slim,S.objs.length]`), await leave()], [[0, 1], true]);
+  await ev(`S.objs=[];W.relayout();${far}I.startPlace('bed');const r=W.ITEMS.p0;W.setTurn(r,1);r.x=r.y=0;gm.arrD.ox=8;gm.arrD.oy=12;I.dragItem(${X0 + 28},${Y0 + 28});U.placeCtx('p0')`);
+  ok('a turned bed across it gets the same answer', [await box('p0'), await said('[data-mv="1"]'), await ev(`return gm.arr`)], [[X0 + 20, Y0 + 16, 16, 24], [LOCKED], true]);
+  await click('[data-mv="0"]'); ok('and ✕ gives it back', await ev(`return [S.bag.bed,!!S.off.p0]`), [1, true]);
+  await farm(TUBE, TW, `S.bag={slim:1};Object.assign(M.P,{x:${X0 + 44},y:${Y0 + 28}});document.querySelectorAll('.float').forEach(e=>e.remove());M.addTask({k:'build',kind:'slim',x:${X0 + 24},y:${Y0 + 16},w:8,h:24,i:'q'})`); await done();
+  ok('a waiting build is checked again on arrival, and the planter stays in the backpack', await ev(`return [S.bag.slim,S.objs.length,[...document.querySelectorAll('.float')].map(e=>e.textContent)]`), [1, 0, [LOCKED]]);
+  ok('outside, in the airlock or in a vehicle there is nothing to lock in', await ev(`const P=M.P,t=()=>W.fitsOut({k:'slim',x:${X0 + 24},y:${Y0 + 16},w:8,h:24}),r=[t()];P.in='buggy';r.push(t());P.in=null;P.x=gm.LK.ex-50;r.push(t());P.x=gm.LK.ex-10;r.push(W.inLock(P.x,P.y),t());return r`), [false, true, true, true, true]);
+  const onto = x => ev(`S.objs=[];W.relayout();S.bag={slim:1};Object.assign(M.P,{x:${X0} + ${x},y:${Y0 + 28}});const ok=W.fitsOut({k:'slim',x:${X0 + 24},y:${Y0 + 16},w:8,h:24});M.addTask({k:'build',kind:'slim',x:${X0 + 24},y:${Y0 + 16},w:8,h:24,i:'q'});run(12,()=>!M.P.cur&&!M.P.queue.length);return [ok,S.objs.length,M.P.x<${X0 + 24}]`);
+  ok('someone standing right there is pushed to the airlock side, or it is refused', [await onto(25), await onto(31)], [[true, 1, true], [false, 0, false]]);
+  await farm(TUBE, TW, `${far}${plant(3, 'slim', X0 + 16, Y0 + 24, 0, { c: 'potato', g: .4, m: 1 })}I.startMove('g3')`);
+  ok('turning or moving one across it is refused too', [await ev(`I.turnNew();return [W.item('g3').w,gm.arrD.ok]`), await said('[data-mv="1"]')], [[8, false], [LOCKED]]); await click('[data-mv="0"]');
+  await farm(TUBE, TW, `S.wall=[{id:50,k:'window',at:[5,4,'N']},{id:51,k:'window',at:[5,4,'S']}];S.nid=60;W.relayout();I.startMove('w50');I.dragItem(${X0 - 28},${Y0 + 56});gm.arrD.ok=false;U.placeCtx('w50')`);
+  ok('a window without room still says so', await said('[data-mv="1"]'), ['No room there']); await click('[data-mv="0"]');
+
+  // farms from before this check can have someone locked in, with things growing in what is in the way
+  const grown = { c: 'potato', g: .4, m: 1, h: .9 }, trapped = async objs => { await farm(TUBE, TW, `S.up.potato=1;${objs}${far}V.save()`); await load(); await ev(`document.querySelector('[data-m="play:1"]').click()`); await sleep(100); await zoom(2); await ev(`document.querySelector('#modal').style.display='none'`); return [await ev(`return M.P.x>${X0 + 56}`), await leave()]; };
+  const menu = async (id, cmd) => { await ev(`U.openMenu('${id}')`); const t = await said(cmd); await done(); return [...t, ...await ev(`return [...document.querySelectorAll('.float')].map(e=>e.textContent)`)]; };
+  ok('locked in by a slim planter, after a reload', await trapped(plant(3, 'slim', X0 + 24, Y0 + 16, 1, grown)), [true, false]);
+  ok('it cannot be picked up while something grows, but that names Move', (await menu('g3', '#ctx [data-cmd="take"]')).includes('Harvest or clear this planter first, or use Move'));
+  await ev(`S.bag={pot:1};I.startPlace('pot')`); ok('something new waits until the way is open, and says so', [await said('[data-mv="1"]'), await ev(`return S.bag.pot`)], [['You are locked in. Use Move on something in the way'], 1]); await click('[data-mv="0"]');
+  await menu('g3', '[data-move="g3"]'); await click('[data-mv="turn"]'); await click('[data-mv="1"]');
+  ok('Move and ↻ open the way and keep the crop', [await box('g3'), await ev(`const p=W.obj('g3').plot;return [p.c,p.g>=.4]`), await leave()], [[X0 + 16, Y0 + 24, 24, 8], ['potato', true], true]);
+  ok('locked in by a row of pots, after a reload', await trapped([16, 24, 32].map((y, i) => plant(3 + i, 'pot', X0 + 24, Y0 + y, 0, { ...grown, c: 'lettuce' })).join('') + plant(6, 'pot', X0 + 16, Y0 + 16)), [true, false]);
+  await menu('g3', '[data-move="g3"]'); await look(X0 + 28, Y0 + 28); await ev(`gm.arrD.ox=gm.arrD.oy=4;I.dragItem(${X0 - 20},${Y0 + 16});U.placeCtx('g3')`); await click('[data-mv="1"]');
+  ok('a first move that does not open the way yet is allowed', [await box('g3'), await ev(`return gm.arr`), await leave()], [[X0 - 24, Y0 + 12, 8, 8], false, false]);
+  await menu('g4', '[data-move="g4"]'); await ev(`gm.arrD.ox=gm.arrD.oy=4;I.dragItem(${X0 - 20},${Y0 + 40});U.placeCtx('g4')`); await click('[data-mv="1"]');
+  ok('the second one does, and the crops are all there', [await leave(), await ev(`return S.objs.map(o=>o.plot.c)`)], [true, ['lettuce', 'lettuce', 'lettuce', null]]);
+
   await farm(ROOMS, WALL, `S.bag={slim:1,pot:1}`);
   ok('never outside, in a wall, on a belt or on something else', await ev(`const at=(k,x,y)=>W.fitsOut({k,x,y,w:k==='pot'?8:24,h:8}),r=[at('pot',${X0 + 68},${Y0 + 20}),at('pot',${X0 - 60},${Y0 + 20}),at('pot',${X0},${Y0 + 20}),at('slim',${X0 + 28},${Y0 - 4})];S.belts={[W.tileKey(${X0 + 69},${Y0 + 21})]:0};r.push(at('pot',${X0 + 68},${Y0 + 20}));S.belts={};${plant(3, 'pot', X0 + 68, Y0 + 20)}r.push(at('slim',${X0 + 60},${Y0 + 20}));return r`), [true, false, false, false, false, false]);
   ok('from outside it says to go in', await ev(`M.P.x=${X0 - 90};document.querySelectorAll('.float').forEach(e=>e.remove());I.startPlace('pot');return [gm.arr,[...document.querySelectorAll('.float')].some(e=>/inside/.test(e.textContent))||/inside/.test(gm.sayTx)]`), [false, true]);

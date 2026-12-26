@@ -137,10 +137,26 @@ const want=[...(gm.S.lockOff?[]:[...(up('pad')?[PADR]:[]),...gm.S.objs]),...Obje
 return want.every(r=>{const by=[];for(let y=r.y-12;y<r.y+r.h+16;y+=8)for(let x=r.x-12;x<r.x+r.w+16;x+=8){const i=Math.floor(x/8),j=Math.floor(y/8);if(blk(i,j)||rectDist(r,i*8+4,j*8+4)>=9)continue;if(seen.has(key(i,j)))return true;by.push([i,j]);}
 if(!far||inRoom(r.x+r.w/2,r.y+r.h/2))return false;const tried=new Set();return by.some(([i,j])=>{if(tried.has(key(i,j)))return false;const own=new Set(),ok=flood(i,j,2500,own);for(const k of own)(ok?seen:tried).add(k);return ok;});});}
 
-export function fits(id){const r=ITEMS[id];if(!boxOnFloor(r))return false;if(id==='rug')return true;if(beltsIn(r)||over(r,slab(gm.LK,-28,0,12))||crowded(id)||gm.S.objs.some(o=>over(r,o))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at))))return false;rebuild();return reachOK();}
+// would the astronaut, standing in the base, still get to the airlock? Without an airlock: to the free spot of inCell(). Someone standing
+// where the new thing comes is pushed aside first, as unstick() does. Call after rebuild()
+export function meOK(){if(P.in||P.lock||!inRoom(P.x,P.y)||inLock(P.x,P.y))return true;
+const me=solidAt(P.x,P.y)?freeNear(P.x,P.y,indoors):[P.x,P.y];if(!me)return false;
+const [sx,sy]=gm.S.lockOff?inCell():[gm.LK.ex-gm.LK.dx*12,gm.LK.ey-gm.LK.dy*12],q=[[Math.floor(sx/8),Math.floor(sy/8)]],seen=new Set([q[0].join()]),mi=Math.floor(me[0]/8),mj=Math.floor(me[1]/8);
+for(const [i,j] of q){if(i===mi&&j===mj)return true;for(let d=0;d<4;d++){const u=i+DX[d],v=j+DY[d],k=u+','+v;if(!seen.has(k)&&!blk(u,v)&&indoors(u*8+4,v*8+4)){seen.add(k);q.push([u,v]);}}}return false;}
+
+// meOK() for r, which is being placed or moved. Someone who was locked in before the move may put it anywhere, or a way out that takes
+// several moves could never be cleared
+function leavesOut(r,id){if(meOK())return true;const d=gm.arr&&gm.arrD;
+if(d&&d.id===id&&id!=='new'&&!d.unpack){const {x,y,w,h}=r;Object.assign(r,{x:d.x,y:d.y,w:d.w,h:d.h});rebuild();const was=meOK();Object.assign(r,{x,y,w,h});rebuild();if(!was)return true;}
+gm.lockIn=true;return false;}
+
+// what to say when test(), a check whether something fits, fails because of the astronaut; '' for any other reason. fresh: not a move
+export function lockWhy(test,fresh){gm.lockIn=false;if(test()||!gm.lockIn)return '';return fresh&&!meOK()?'You are locked in. Use Move on something in the way':'This would lock you in';}
+
+export function fits(id){const r=ITEMS[id];if(!boxOnFloor(r))return false;if(id==='rug')return true;if(beltsIn(r)||over(r,slab(gm.LK,-28,0,12))||crowded(id)||gm.S.objs.some(o=>over(r,o))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at))))return false;rebuild();return leavesOut(r,id)&&reachOK();}
 
 export function fitsIn(r,skip){if(beltsIn(r)||!boxOnFloor(r))return false;
-if(over(r,slab(gm.LK,-28,0,12))||Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],r))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at)))||gm.S.objs.some(o=>'g'+o.id!==skip&&over(r,o)))return false;rebuild(skip?null:r);const ok=reachOK(r);rebuild();return ok;}
+if(over(r,slab(gm.LK,-28,0,12))||Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],r))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at)))||gm.S.objs.some(o=>'g'+o.id!==skip&&over(r,o)))return false;rebuild(skip?null:r);const ok=leavesOut(r,skip)&&reachOK(r);rebuild();return ok;}
 
 import { isChest } from './chests.js';
 import { isData, passive, riseOf } from './digital.js';

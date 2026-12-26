@@ -3,7 +3,7 @@ import { gm } from './state.js';
 import { $, cv, hit, over, rectDist } from './core.js';
 import { BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PNODE, SIZE, beds, fitN, isRoom, up } from './data.js';
 import { sfx } from './audio.js';
-import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, posOf, rebuild, regrid, relayout, rmAt, rmRect, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, rocketDown, tanks, stretch, rigPatch, topOf, turnBed, turns } from './world.js';
+import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, posOf, rebuild, regrid, relayout, rmAt, rmRect, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, lockWhy, rocketDown, tanks, stretch, rigPatch, topOf, turnBed, turns } from './world.js';
 import { save } from './save.js';
 import { isPlanter, spots } from './plots.js';
 import { roomItem, roomOf } from './rooms.js';
@@ -35,7 +35,7 @@ export const look2=(r,id)=>{gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y
 // some things are set up from inside the base; what comes out of the dev window can be placed from anywhere
 const inBase=()=>gm.anyplace||inRoom(P.x,P.y);
 export function placeFurn(k){if(!inBase()){no('Go inside the base to set it up');return;}let id=k==='bed'?Object.keys(gm.S.off).find(i=>/^p\d/.test(i)):FURNI[k];if(!id&&k==='bed'&&up('beds')<8){id='p'+beds();gm.S.up.beds=up('beds')+1;}if(!id){no('No room for another garden bed');return;}
-if(k!=='bed'&&owned(id)){no('One is already set up');return;}flags(id,1);if(!findSpot(id)){flags(id,0);rebuild();no('Make some room in the base first');return;}
+if(k!=='bed'&&owned(id)){no('One is already set up');return;}flags(id,1);let found=false;const why=lockWhy(()=>found=findSpot(id));if(!found){flags(id,0);rebuild();no(why?'The free places left would lock you in':'Make some room in the base first');return;}
 const r=ITEMS[id];gm.S.pos[id]=posOf(id);gm.S.bag[k]--;relayout();startMove(id);if(!gm.arr)return;gm.arrD.unpack=k;look2(r,id);}
 
 export function placeDoor(){if(!gm.S.lockOff){no('The base already has an airlock');return;}const all=[];for(const [x,y] of gm.S.rooms)for(const z in DIRS)all.push([x,y,z]);const far=l=>Math.hypot(geo(l).ex-P.x,geo(l).ey-P.y),spot=all.sort((a,b)=>far(a)-far(b)).find(fitsLock);if(!spot){no('No free outer wall for the airlock');return;}
@@ -89,7 +89,7 @@ export function startMove(id){const r=item(id);if(!r)return;if(gm.arr&&id!=='new
 $('ctx').innerHTML='<button class="nope" data-mv="0" aria-label="Cancel move">✕</button>'+(turns(id)||id==='new'&&isPiece(gm.NEW.k)?'<button data-mv="turn" aria-label="Turn it">↻</button>':'')+'<button class="yes" data-mv="1" aria-label="Confirm move">✓</button>';shapeBar();placeCtx(id);sfx('tap');hud();}
 
 export function endMove(keep){const d=gm.arrD,at=d&&d.dev&&{...item(d.id)};finishMove(keep);if(at&&gm.arrD!==d)devPlaced(d,keep,at);}
-function finishMove(keep){if(!gm.arr)return;const d=gm.arrD,r=item(d.id),back=()=>{r.x=d.x;r.y=d.y;if(turns(d.id)){r.w=d.w;r.h=d.h;}};if(keep&&!d.ok){sfx('no');float('No room there',r.x+r.w/2,r.y);return;}
+function finishMove(keep){if(!gm.arr)return;const d=gm.arrD,r=item(d.id),back=()=>{r.x=d.x;r.y=d.y;if(turns(d.id)){r.w=d.w;r.h=d.h;}};if(keep&&!d.ok){sfx('no');float(!mountOf(d.id)&&lockWhy(()=>valid(d.id),d.id==='new')||'No room there',r.x+r.w/2,r.y);return;}
 // the data cables that do not reach the new spot come along in the backpack; without room for them the ghost stays
 const data=isData(obj(d.id))?d.id:linkOf(d.id)?'g'+linkOf(d.id).id:null,tight=keep&&data?linksOf(data).filter(w=>cableLen(w[0],w[1])>CABLE):[];
 if(keep&&data&&!bagFits({dcable:tight.length,cable:gm.S.wires.filter(w=>w.includes(d.id)&&cableLen(w[0],w[1])>CABLE).length})){no('Make room in your backpack for the cables first');return;}
