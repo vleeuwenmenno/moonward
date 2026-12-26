@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 171, notes: [
+    ['better', 'Added checks that the Shared grow light and the Water saver work well together; the game is the same.'],
+  ] },
   { v: 170, notes: [
     ['new', 'Water saver: an optional Tier 2 project and part that lets drip irrigation use a quarter less water.'],
   ] },
