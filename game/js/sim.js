@@ -6,7 +6,7 @@ import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEA
 import { sfx } from './audio.js';
 import {newRoom, spotIn} from './rooms.js';
 import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, blk, cableLen, clearNode, cross, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
-import { bedLike, count, cropWhy, emptyPlot, grownUp, growTime, isPlanter, lampOn, lampUse, lights, manyOf, newPlot, plantWhy, slowOf, spot, spots, useOf } from './plots.js';
+import { bedLike, count, cropWhy, emptyPlot, grownUp, growTime, isPlanter, lampOn, lampUse, lights, manyOf, newPlot, plantWhy, pumpOn, slowOf, spot, spots, useOf } from './plots.js';
 import { node } from './terrain.js';
 import { restorePlace, save } from './save.js';
 import {currentXM,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
@@ -128,7 +128,7 @@ const use=(pending||sh.job&&sh.job.t>0?1.2:0)+(busyWith('furnace',sh)&&!(sh.prog
 B.pace=paceFor(f.e,f.gen,use,dt,B.cut);B.cut=B.pace<=0;B.use=use*B.pace;B.gen=f.gen;const e=clamp(f.e+(f.gen-B.use)*dt,0,f.cap);for(const o of n.map(obj))if(o&&stores(o))o.e=e*capOf(o)/f.cap;B.off=B.cut||e<=0;return B.off?0:dt*B.pace;}
 
 export function sim(dt){gm.S.t+=dt;const dl=daylight();const grow=spots(),shared=lights(),d={lamps:0,melt:0,drip:0,print:0};let lit=0;
-for(const q of grow){const {p,t}=q;if(dl<1&&lampOn(p)){d.lamps+=lampUse(q,shared)*(1-dl);lit++;}if(up('drip')&&mode(p.d??1))d.drip+=.01*useOf(t,p.c);}
+for(const q of grow){const {p,t}=q;if(dl<1&&lampOn(p)){d.lamps+=lampUse(q,shared)*(1-dl);lit++;}if(pumpOn(q))d.drip+=.01*useOf(t,p.c);}
 // Include ready printers in demand before deciding speed. Only pay once their network can run.
 const pending=[],shLoop=gm.S.sh.loop&&pod()&&readyLoop(gm.S.sh);
 checkGot();runKeeps(dt);runAsks();const orders=readyOrders();pending.push(...orders); // an order goes before what a printer keeps printing
@@ -153,7 +153,7 @@ if(st>0)runMachine('furnace',gm.S.sh,st);
 if(melting&&on){gm.S.melt+=wt/4;if(gm.S.melt>=1){gm.S.melt=0;gm.S.ice--;addWater(supplyOf('melt'),2);}}
 beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.id)?wt:st)/dt);
 // 1e-9: many small steps can add up to a hair under 1, and a plant that is ripe must not take another refill for that
-for(const q of grow){const {p,t}=q;if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on)refill(q);if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(q)?1.5:1)/growTime(p)/slowOf(t,p.c);if(p.g>1-1e-9)p.g=1;p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/slowOf(t,p.c));}}}
+for(const q of grow){const {p,t}=q;if(p.c&&p.g<1){if(p.m<=0&&on&&pumpOn(q))refill(q);if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(q)?1.5:1)/growTime(p)/slowOf(t,p.c);if(p.g>1-1e-9)p.g=1;p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/slowOf(t,p.c));}}}
 if(!gm.away)for(const q of grow)tend(q,dt);
 regrow(dt);if(gm.away)meteorsAway(dt);
 if(gm.S.res&&on){gm.S.res.t-=wt*labRate(gm.S.res.id);if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id])gm.S.up[id]=1;if(gm.started){float('Discovered: '+recipeName(id),LAB.x+LAB.w/2,LAB.y-10,'#ffe08a');}}}

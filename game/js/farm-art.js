@@ -1,4 +1,5 @@
-// Add ...farmSprites to SPR when the four items ship. No registration here.
+// js/farm-art.js - Little Moon Farm: pictures for the water tray, and for the compost bin and water recycler that are not in the game yet.
+// data.js adds the icon of the water tray to SPR. Add the other three there when their items ship.
 export const farmSprites = {
   watertray: ['.....G..','..GGgg..','...gd...','lttttttl','tCclccCt','tCCCCCCt','ttlllltt','.j....j.'],
   xcompost: ['..jjjj..','eEEEEEEe','deeeeeed','.Bbnnbn.','.BbuGbn.','.Bbdgbn.','.bbnnnn.','.j....j.'],
@@ -10,8 +11,8 @@ const edge='#39364e', shade='#636681', steel='#9aa3c4', light='#d9f7ff';
 const sea='#28689a', blue='#4aa3d8', foam='#8fdcf2', mint='#a8f0d4';
 const local = (r,R) => (x,y,w,h,c) => R(r.x+x,r.y+y,w,h,c);
 
-// In drawPlanter pass paintWaterTray(o,R,wet) as the "at" argument to
-// drawCrop(o,o.plot,at,o.id). Use the actual rotated footprint. One collar.
+// Called by paintPlanter in plots.js with the ground of the tray as it stands, flat or turned.
+// One collar, so one plant: it returns the place, the same as GROW.watertray.
 export function paintWaterTray(r,R,wet=true) {
   const q=local(r,R), {w,h}=r, x=w/2, y=h/2-1;
   q(1,1,w-2,h-1,edge);

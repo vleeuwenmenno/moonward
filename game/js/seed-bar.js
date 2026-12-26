@@ -2,7 +2,7 @@
 import { gm } from './state.js';
 import { $, setHTML } from './core.js';
 import { CROPS, KEYS, ic, owns, seedCost } from './data.js';
-import { SOIL, cropTime, cropWhy, fitHint, knowsShelf, spots } from './plots.js';
+import { SOIL, cropTime, cropWhy, fitHint, knowsShelf, knowsTray, spots } from './plots.js';
 import { sfx } from './audio.js';
 import { anyPanel, behindAnswer, hideCtx, hud, panel, phone } from './ui.js';
 
@@ -38,7 +38,7 @@ export function toggleSeeds(keys) {
 }
 
 const price = k => seedCost(k) ? ic('coin') + seedCost(k) : 'Free';
-const about = k => [`${CROPS[k].n}: costs ${seedCost(k)} per bed, sells for ${CROPS[k].sell}, grows in ${cropTime(k)}`, fitHint(k), knowsShelf() && !cropWhy(SOIL.gshelf, k) && 'A growing shelf takes 2 seeds', seedKey(k) && 'key ' + seedKey(k)].filter(Boolean).join('. ');
+const about = k => [`${CROPS[k].n}: costs ${seedCost(k)} per bed, sells for ${CROPS[k].sell}, grows in ${cropTime(k)}`, fitHint(k), knowsShelf() && !cropWhy(SOIL.gshelf, k) && 'A growing shelf takes 2 seeds', knowsTray() && !cropWhy(SOIL.watertray, k) && 'A fifth faster in a water tray', seedKey(k) && 'key ' + seedKey(k)].filter(Boolean).join('. ');
 const body = k => `${ic(k)}<span>${CROPS[k].n}</span><small class="${gm.S.cr < seedCost(k) ? 'poor' : ''}">${price(k)}</small>`;
 const button = (k, hint = '') => `<button class="seed${gm.S.seed === k ? ' on' : ''}" data-seed="${k}" aria-pressed="${gm.S.seed === k}" title="${about(k)}">${seedKey(k) && `<kbd>${seedKey(k)}</kbd>`}${body(k)}${hint}</button>`;
 const chip = () => { const k = gm.S.seed; return `<button class="seed on" data-seeds aria-expanded="${open}" aria-controls="tray" aria-label="Seed: ${CROPS[k].n}, ${seedCost(k) ? seedCost(k) + ' coins' : 'free'}. Choose another" title="Choose a seed">${body(k)}<i></i></button>`; };
