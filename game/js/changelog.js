@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 178, notes: [
+    ['fix', 'With the base set to 1 bar, a plant that is as good as ripe when its soil dries out no longer needs one more refill.'],
+  ] },
   { v: 177, notes: [
     ['fix', 'Drip irrigation no longer gives a full refill to a plant that ripens just as its water runs out.'],
   ] },

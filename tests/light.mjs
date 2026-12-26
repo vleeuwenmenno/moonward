@@ -145,7 +145,7 @@ try {
   // a flat shelf (g3) and a turned one (g5), with none, one or two lights that reach both
   const shelves = (lit, crop = {}, more = '') => farm(ROOMS, WALL, `delete S.off.wtank;S.pos.wtank=[${X0 + 32},${Y0 + 8}];W.applyPos();S.tankw={wtank:12};for(const k of D.KEYS)S.up[k]=1;S.tech={beds:1,potato:1,glight:1,gshelf:1};${plant(3, 'gshelf', X0 + 60, Y0 + 40, 0, crop)}${plant(5, 'gshelf', X0 + 92, Y0 + 8, 1, crop)}${lit > 0 ? light(9, X0 + 76, Y0 + 24) : ''}${lit > 1 ? light(10, X0 + 76, Y0 + 12) : ''}Object.assign(M.P,{x:${X0 + 68},y:${Y0 + 32}});${more}`);
   // starting dry, a shelf takes 2 water every 90 s (60 s for herbs); for the tomato a fifth refill falls in the last moment before it is ripe
-  for (const [k, secs, full, less, water, pipe] of [['tomato', 360, 5.6, 3.36, 10, 4.8], ['herbs', 120, 8.4, 5.04, 4, 2.4]]) for (const lit of [0, 1, 2]) {
+  for (const [k, secs, full, less, water, pipe] of [['tomato', 360, 5.6, 3.36, 8, 4.8], ['herbs', 120, 8.4, 5.04, 4, 2.4]]) for (const lit of [0, 1, 2]) {
     const kw = lit ? less : full, name = `${k} on a shelf with ${lit} light${lit === 1 ? '' : 's'}`;
     await shelves(lit); ok(`${name}: ${kw} kW for both plants together, flat and turned`, await ev(`const Q=await import('/js/plots.js');return ['g3','g5'].map(i=>{for(const s of Q.spots())Q.emptyPlot(s.p);Object.assign(Q.spot(i).p,{c:'${k}',g:.1,m:1,l:1});S.t=540;S.power=S.core=20;gm.cut=false;M.sim(.01);return Math.round(gm.wants.lamps*6000)/100;})`), [kw, kw]);
     await ev(`S.up.drip=0`); ok('the forecast counts the same', await ev(`${F}for(const s of Q.spots())Q.emptyPlot(s.p);Object.assign(Q.spot('g3').p,{c:'${k}',g:0,m:1,l:1});const a=off();bare();return [a>0,a===off(${kw})]`), [true, true]);
