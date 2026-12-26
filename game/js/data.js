@@ -170,6 +170,7 @@ melt:['..KKKK..','.wwwwwwk','.wjjjjwk','.wjccjwk','.wjCCjwk','.wjCCjwk','.wwwwww
 cot:['........','........','b.......','bww.....','bwwCCCCb','bbbbbbbb','n......n','n......n'],
 deepbed:['.G..G.G.','.gGGgGg.','KKKKKKKK','OtjjjjtO','OtnonotO','OtnonntO','OttttttO','.k....k.'],
 slim:['........','........','.G.GG.G.','gGggGggG','wwwwwwww','eEEEEEEe','eeyeeyee','.k....k.'],
+glight:['..SSSS..','.StsttS.','sQQqqQQs','.q.KK.q.','q..Kt..q','...Kt...','..Stts..','.fssssf.'],
 pot:['..G..G..','.GGgGGg.','..gGGg..','.BBBBBB.','.OOOOOb.','..OOOb..','..OOOb..','..bbbb..'],
 shelf:['.gG.....','.nn.....','bbbbbbbb','brbybebb','bbbbbbbb','bebrbybb','bbbbbbbb','n......n'],
 bike:['.....KK.','.kk...r.','..r...r.','..rrrrr.','..r..kkk','.kk..kKk','.....kkk','nnnnnnnn'],
