@@ -117,7 +117,7 @@ try {
 
   // a bed with a crop
   const planted = `Object.assign(S.plots[0],{c:'potato',g:.4,m:.7,h:.8,l:0,d:0,dry:3,dark:2,w:0});const was=JSON.stringify(S.plots);`;
-  await ev(`${planted}window.__was=was;gm.paused=true;U.openMenu('p0');`); await ev(`gm.paused=false;I.startMove('p0')`); await ev(`gm.paused=true`);
+  await ev(`${planted}window.__was=was;gm.paused=true;U.openMenu('p0');I.startMove('p0');`); // paused before the first frame: a running game waters and wears the crop between two calls
   const old = await bed(0); await click('[data-mv="turn"]'); await click('[data-mv="1"]');
   ok('a planted bed turns with its crop, water, health and switches', await ev(`return [S.pos.p0.length,W.ITEMS.p0.w,JSON.stringify(S.plots)===window.__was]`), [2, 24, true]);
   await ev(`I.startMove('p0')`); await click('[data-mv="turn"]'); await ev(`I.dragItem(${X0 + 140},${Y0 + 30})`); await click('[data-mv="0"]');

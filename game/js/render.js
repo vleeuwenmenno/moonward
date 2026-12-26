@@ -1,7 +1,7 @@
 // js/render.js - Little Moon Farm: canvas drawing: world, base, buildings, rocket, sky and effects
 import { fillOf, hasRoom, supplyOf, tankCap } from './water.js';
 import { gm } from './state.js';
-import { $, D, W, clamp, cv, hit, rnd } from './core.js';
+import { $, D, W, clamp, cv, hit, over, rnd } from './core.js';
 import { BELTS, podOff, wired, ALL, MCOL, PAL, PNODE, SPR, asObj, busyWith, cache, capOf, daylight, hopCap, hopN, isRoom, live, mode, o2Can, spr, up, jobP } from './data.js';
 import { BIKE, BTN, BX, BY, CABLE, CENT, COT, CRATE, DIRS, DX, DY, FURNACE, GRINDER, ITEMS, LAB, MELT, NIGHT, O2GEN, PAD0, PADZ, PLOT, PRESS, padX, padY, PRINT, RUG, SHELF, T, TANK, TERM, WRECK, ahead, anchor, baseC, darkC, earthC, gxOf, gyOf, hill, inRoom, indoors, item, nightC, nodeUnder, rigNode, rigPatch, onFloor, owned, slab, tileKey, tileRect, wallAhead, wallPoint, wallRect, landerHere, rocketDown, tanks, cableLen, mid, nodeAt, obj, plugs, reach, topOf } from './world.js';
 import { CAT, FLY, GRACE, P, beacons, burning, lift, leftOf, lowAir, nodeLeft, rectOf, riding, rocketBack, trouble, wilt } from './sim.js';
@@ -75,9 +75,21 @@ export function sprWilt(k,t){if(!t)return spr(k);const id=k+'~'+t;if(cache[id])r
 
 export function homeSign(){if(indoors(P.x,P.y))return;for(const b of beacons()){const x=b.x-gm.camX,y=b.y-gm.camY;if(x>-20&&x<gm.VW+20&&y>skyH()&&y<gm.VH+20)continue;const u=clamp(x,14,gm.VW-14),v=clamp(y,Math.min(skyH()+14,gm.VH-52),gm.VH-52),low=b.icon==='air'&&lowAir()&&Math.sin(gm.clock*7)>0;R(u-8,v-8,16,16,low?'#ff6a55':'#5b4d7c');R(u-7,v-7,14,14,'#17132a');g.drawImage(spr(b.icon),Math.round(u)-4,Math.round(v)-4);const a=Math.atan2(y-v,x-u);R(u+Math.cos(a)*11-1,v+Math.sin(a)*11-1,3,3,'#ffe08a');}}
 
-export function plotSigns(){for(const {p,r,t} of spots()){if(!p.c)continue;const w=trouble(p),h=p.h??1,n=w.length;
+// what is wrong with a plant, above it. A planter whose sign would lie over another growing place gets a small mark on its own front instead
+export function plotSigns(){for(const s of signs())if(s.small)smallSign(s);else fullSign(s);}
+// every place with a sign: w its troubles, box the ground that sign and health bar cover. The large ones come first
+export function signs(){const all=spots().map(q=>{const w=q.p.c?trouble(q.p):[],W0=Math.max(1,w.length)*10+4,y=q.r.y-15-(q.t.rise>>1);return{...q,w,on:w.length>0||!!q.p.c&&(q.p.h??1)<.99,box:{x:q.r.x+q.r.w/2-W0/2,y,w:W0,h:q.r.y+q.r.h+7-y}};}),on=all.filter(s=>s.on);
+for(const s of on)s.small=s.t.rise?all.some(o=>o!==s&&(over(s.box,o.r)||over(s.box,o.box))):on.some(o=>o.t.rise&&over(s.box,o.r));
+return on.map(s=>s.small?{...s,box:{x:s.r.x+(s.r.w>>1)-4,y:s.r.y+(s.r.h>>1)-4,w:7,h:8}}:s).sort((a,b)=>!!a.small-!!b.small);}
+function fullSign({p,r,t,w}){const h=p.h??1,n=w.length;
 if(n){const W0=n*10+2,x=r.x+r.w/2-W0/2,y=r.y-13-(t.rise>>1)+Math.round(Math.sin(gm.clock*4)*.8),hot=p.w&&Math.sin(gm.clock*7)>-.3;R(x-1,y-1,W0+2,12,hot?'#ff6a55':'#5b4d7c');R(x,y,W0,10,'#17132a');w.forEach((k,j)=>{g.drawImage(spr(k),x+2+j*10,y+1);if(k!=='water')for(let q=0;q<8;q++)R(x+2+j*10+q,y+1+q,1,1,'#ff6a55');});}
-if(h<.99){R(r.x+1,r.y+r.h+3,r.w-2,4,'#17132a');R(r.x+2,r.y+r.h+4,Math.max(1,Math.round((r.w-4)*h)),2,h>.6?'#ffe08a':h>.3?'#ffb347':'#ff6a55');}}}
+if(h<.99){R(r.x+1,r.y+r.h+3,r.w-2,4,'#17132a');R(r.x+2,r.y+r.h+4,Math.max(1,Math.round((r.w-4)*h)),2,healthCol(h));}}
+const healthCol=h=>h>.6?'#ffe08a':h>.3?'#ffb347':'#ff6a55';
+// 7 by 8: one trouble at a time, two seconds each, and the health in the bottom line. It stands still, so a full corridor stays calm
+const MARK={water:[['  b  ',' bb  ',' bbb ','bwbbb',' bbb '],{b:'#69c4e8',w:'#e9fbff'}],bulb:[['ryyy ','yryyy','yyryy',' yyr ',' kk r'],{y:'#ffe08a',r:'#ff6a55',k:'#a9a1b8'}],air:[['r w  ',' rww ','wwrww','wwwrw','ww wr'],{w:'#cfeeff',r:'#ff6a55'}]};
+function smallSign({p,w,box:{x,y}}){const h=p.h??1,hot=p.w&&Math.sin(gm.clock*7)>-.3,k=w[(gm.clock/2|0)%w.length];
+if(k){const [l,c]=MARK[k],each=f=>l.forEach((s,j)=>[...s].forEach((q,i)=>{if(c[q])f(x+1+i,y+1+j,c[q]);}));each((a,b)=>R(a-1,b-1,3,3,hot?'#ff6a55':'#17132a'));if(hot)R(x+1,y+1,5,5,'#17132a');each((a,b,q)=>R(a,b,1,1,q));}
+if(h<.99){R(x,y+7,7,1,'#17132a');R(x,y+7,Math.max(1,Math.round(7*h)),1,healthCol(h));}}
 
 
 export function astro(){const ride=riding(),x=Math.round(ride?BIKE.x+7:P.x),y=Math.round(ride?BIKE.y+7:P.y),mv=(P.path.length>0&&!P.lock)||ride,busy=!ride&&(P.lock||(P.need>0&&P.cur));

@@ -1,4 +1,4 @@
-// Glass corridors and round greenhouses in headless Chromium: research, printing, placing, walking, airlock, growth, removing, saving, pictures, help, phone.
+// Glass corridors and round greenhouses in headless Chromium: research, printing, placing, walking, airlock, growth, planters, removing, saving, pictures, help, phone.
 // node tests/glass.mjs [screenshot folder]
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -121,6 +121,40 @@ try {
   ok('a bed fits in a glass corridor with a path beside it, and in a round greenhouse', await ev(`S.off.p0=0;delete S.off.p0;W.relayout();const r=W.ITEMS.p0,at=(x,y,t)=>{W.setTurn(r,t);r.x=x;r.y=y;return W.fits('p0');},X=24+56*7,Y=80+56*4;return [at(X+16,Y+16,0),at(X+16,Y+16,1)]`), [true, false]);
   ok('in a round one too', await ev(`S.off.cot=1;W.relayout();const r=W.ITEMS.p0,X=24+56*8,Y=80+56*4;const out=[0,1].map(t=>{W.setTurn(r,t);r.x=X+28-r.w/2;r.y=Y+12;return W.fits('p0');});W.applyPos();return out`), [true, true]);
 
+  // ---- planters: the same rules as for a bed, each at its own pace ----
+  const PL = [['slim', 24, 8], ['slim', 8, 24], ['pot', 8, 8]], planter = (id, k, x, y, w, h, crop = {}) => `S.objs.push({id:${id},k:'${k}',big:0,x:${x},y:${y},w:${w},h:${h},e:0,dust:0,plot:{c:null,g:0,m:0,...${JSON.stringify(crop)}}});S.nid=Math.max(S.nid,${id + 1});W.relayout();`;
+  // growth in one second of a crop whose middle is at x, y, against a bed in a plain room: 100 is the same
+  const pace = `const p=S.plots[0],r=W.ITEMS.p0,crop={c:'lettuce',g:0,m:1,h:1,l:1},tick=(q,t)=>{S.air=S.bar=1;S.power=20;S.t=t;S.objs.forEach(o=>o.plot&&(o.plot.c=null));Object.assign(q,crop);M.sim(1);return q.g;},m=(a,b)=>[24+56*a+28,80+56*b+28],bed={};delete S.off.p0;W.relayout();[r.x,r.y]=[m(6,4)[0]-12,m(6,4)[1]-8];for(const t of [60,540])bed[t]=tick(p,t);p.c=null;S.off.p0=1;
+    const o={id:77,k:'pot',big:0,e:0,dust:0,plot:{c:null,g:0,m:0}};S.objs.push(o);const grow=(k,w,h,x,y,t)=>{Object.assign(o,{k,w,h,x:x-w/2,y:y-h/2});return Math.round(tick(o.plot,t)/bed[t]*100);};`;
+  await farm([...all, [7, 3], [6, 3, 'soft']]);
+  ok('planters and pots grow 50% faster by day in every glass part and the square greenhouse, and only there', await ev(`${pace}return S.rooms.map(([x,y,k])=>[k||'room',...${JSON.stringify(PL)}.map(([k,w,h])=>grow(k,w,h,...m(x,y),60))])`),
+    [['room', 0], ['gtube', 1], ['garc', 1], ['gtee', 1], ['gdome', 1], ['tube', 0], ['gbend', 1], ['gcross', 1], ['green', 1], ['dome', 0], ['room', 0], ['soft', 0]].map(([k, g]) => [k, ...(g ? [100, 100, 75] : [67, 67, 50])]));
+  ok('at night glass gives them nothing extra', await ev(`${pace}return [...new Set(S.rooms.flatMap(([x,y])=>${JSON.stringify(PL)}.map(([k,w,h])=>k+' '+grow(k,w,h,...m(x,y),540))))]`), ['slim 67', 'pot 50']);
+  ok('on a seam the middle of the planter counts, from the side and from above', await ev(`${pace}const X=24+56*7,Y=80+56*4+28,E=80+56*6,H=24+56*8+28;return ${JSON.stringify(PL)}.map(([k,w,h])=>[grow(k,w,h,X,Y,60),grow(k,w,h,X-1,Y,60),grow(k,w,h,H,E-1,60),grow(k,w,h,H,E,60),grow(k,w,h,X,Y,540),grow(k,w,h,X-1,Y,540)])`), [[100, 67, 100, 67, 67, 67], [100, 67, 100, 67, 67, 67], [75, 50, 75, 50, 50, 50]]);
+
+  // a corridor and a round greenhouse with planters, built, used and walked through as a player does
+  const press = async id => { const [x, y] = await ev(`const r=W.item('${id}');return [r.x+r.w/2,r.y+r.h/2]`); await look(x, y); const p = await spot(x, y); await mouse('mousePressed', p); await mouse('mouseReleased', p); await sleep(40); await ev(`S.power=20;run(12,()=>!M.P.cur&&!M.P.queue.length)`); };
+  const GX = 24 + 56 * 7, GY = 80 + 56 * 4, two = [[6, 4], [7, 4, 'gtube'], [8, 4, 'gdome'], [9, 4]];
+  await farm(two, `delete S.off.wtank;S.pos.wtank=[${GX - 40},${GY + 12}];W.applyPos();S.tankw={wtank:12};S.seed='lettuce';S.bag={slim:1,pot:1};W.relayout();`);
+  for (const [k, x, y] of [['slim', GX + 28, GY + 20], ['pot', GX + 84, GY + 20]]) { await ev(`Object.assign(M.P,{x:${x},y:${GY + 28},path:[],queue:[],cur:null})`); await ev(`I.startPlace('${k}')`); await look(x, y); await ev(`I.dragItem(${x},${y});U.placeCtx('new')`); await click('[data-mv="1"]'); await ev(`run(20,()=>!M.P.cur&&!M.P.queue.length)`); }
+  ok('Build puts a slim planter in a glass corridor and a pot in a round greenhouse', await ev(`return S.objs.filter(o=>o.plot).map(o=>[o.k,gm.KM.get(Math.floor((o.x+o.w/2-24)/56)+','+Math.floor((o.y+o.h/2-80)/56)),D.inGreen('g'+o.id)])`), [['slim', 'gtube', true], ['pot', 'gdome', true]]);
+  for (const [k, slow] of [['slim', 1.5], ['pot', 2]]) {
+    const id = await ev(`return 'g'+S.objs.find(o=>o.k==='${k}').id`), see = () => ev(`const p=W.obj('${id}').plot;return [p.c,p.m>0]`), r = []; await ev(`S.bag={};W.obj('${id}').plot.c=null`);
+    await press(id); r.push(await see()); await press(id); r.push(await see());
+    const t = await ev(`const p=W.obj('${id}').plot;p.g=0;let n=0;for(;p.g<1&&n<4000;n++){S.power=20;S.air=S.bar=1;S.t=60;p.m=1;M.sim(.25);}return n/4/D.CROPS.lettuce.time`); await press(id); r.push([...await see(), await ev(`return S.bag.lettuce`)]);
+    ok(`mouse: plant, water and harvest in the ${k}, ready ${slow} / 1.5 times as fast as a bed in a plain room`, [r, Math.abs(t - slow / 1.5) < .02], [[['lettuce', false], ['lettuce', true], [null, false, 1]], true]);
+  }
+  const full = Array.from({ length: 14 }, (_, i) => planter(100 + i, 'pot', GX + i % 7 * 8, GY + 16 + (i > 6 ? 16 : 0), 8, 8, { c: 'lettuce', g: .2, m: 1 })).join('');
+  await farm(two, `S.off.p0=1;const bad=[];for(let i=0;i<14;i++)if(!W.fitsOut({k:'pot',x:${GX}+i%7*8,y:${GY + 16}+(i>6?16:0),w:8,h:8}))bad.push(i);window.__bad=bad;${full}`);
+  ok('fourteen pots line a glass corridor', await ev(`return [window.__bad,S.objs.filter(o=>o.plot).every(o=>D.inGreen('g'+o.id))]`), [[], true]);
+  ok('and you still walk through it, both ways', [await go(...mid(9, 4)), await go(...mid(6, 4))], [[true, 0, 0], [true, 0, 0]]);
+  ok('a planter that would shut off another one is refused, beside the wall it is fine', await ev(`S.objs=S.objs.filter(o=>!o.plot);${planter(90, 'pot', GX + 80, GY + 24, 8, 8)}const at=(x,y,w,h)=>W.fitsOut({k:'slim',x:${GX}+x,y:${GY}+y,w,h});return [at(24,16,8,24),at(16,16,24,8),at(16,32,24,8)]`), [false, true, true]);
+  ok('without glass or planters getting in the way of cables: neither takes one', await ev(`return [W.plugs({k:'gtube',x:0,y:0,w:56,h:56}),W.plugs(W.obj('g90')),W.plugs({k:'solar',x:0,y:0,w:25,h:16})]`), [false, false, true]);
+
+  await farm(two, `S.off.p0=1;${planter(90, 'slim', GX + 16, GY + 16, 24, 8, { c: 'potato', g: .4, m: .7, h: .9, l: 0 })}${planter(91, 'slim', GX - 4, GY + 16, 8, 24, { c: 'lettuce', g: .3, m: 1 })}${planter(92, 'pot', GX + 80, GY + 20, 8, 8, { c: 'strawberry', g: .2, m: 1 })}${planter(93, 'pot', GX - 8, GY + 8, 8, 8)}`);
+  ok('a save keeps glass, planters, crops and which of them grow faster, twice over', await ev(`const see=()=>JSON.stringify([gm.S.rooms,gm.S.objs.filter(o=>o.plot),[90,91,92,93].map(i=>D.inGreen('g'+i))]),a=see(),n=V.merge(JSON.parse(JSON.stringify(V.merge(JSON.parse(JSON.stringify(S))))));gm.S=n;M.resetActors();return [see()===a,[90,91,92,93].map(i=>D.inGreen('g'+i)),n.fixes.length]`), [true, [true, true, true, false], 0]);
+  ok('away by day the greenhouse bonus counts too, at night it does not', await ev(`const o=W.obj('g92').plot,go=(k,t,s)=>{gm.S.rooms[2][2]=k;W.relayout();Object.assign(o,{c:'strawberry',g:0,m:1,h:1});gm.S.t=t;gm.S.power=20;gm.S.air=gm.S.bar=1;M.catchUp(s);return o.g;};const r=[60,540].map(t=>Math.round(go('gdome',t,20)/go('dome',t,20)*100));gm.S.rooms[2][2]='gdome';W.relayout();return r`), [150, 100]);
+
   // ---- picking up ----
   await farm([[6, 4], [7, 4, 'gtube'], [8, 4, 'gdome']]);
   ok('names, and a piece that holds the base together stays', await ev(`${R}return [S.rooms.map(R.roomName),U.nameOf('room:7,4'),U.deconWhy('room:7,4')]`), [['Base room', 'Straight glass corridor', 'Round greenhouse'], 'glass corridor', 'That would split the base']);
@@ -144,6 +178,11 @@ try {
   ok('without power daylight still comes in through glass', await ev(`const a=(c,x,y)=>c.getContext('2d').getImageData(24+56*x+28-gm.BQ.x,80+56*y+28-gm.BQ.y,1,1).data[3];return [[6,10],[5,10],[9,10],[8,11]].map(([x,y])=>[a(gm.darkLit,x,y)>0,a(gm.darkWin,x,y)>0])`), [[true, false], [true, false], [false, true], [false, true]]);
   await ev(`gm.paused=false;gm.lampsOff=false;S.power=20`);
 
+  const mix = [[5, 10], [6, 10, 'gtube'], [7, 10, 'gdome'], [8, 10, 'gtube'], [9, 10, 'green']], MX = 24 + 56 * 5, MY = 80 + 56 * 10, C = ['lettuce', 'strawberry', 'potato'];
+  const row = [...Array.from({ length: 14 }, (_, i) => planter(200 + i, 'pot', MX + 56 + i % 7 * 8, MY + 16 + (i > 6 ? 16 : 0), 8, 8, { c: C[i % 2], g: i % 4 / 3, m: i % 3 ? 1 : 0, h: i === 9 ? .5 : 1 })), planter(220, 'slim', MX + 128, MY + 12, 24, 8, { c: 'potato', g: 1, m: 1 }), planter(221, 'pot', MX + 136, MY + 36, 8, 8, { c: 'lettuce', g: .8, m: 0 }), planter(222, 'slim', MX + 176, MY + 16, 24, 8, { c: 'strawberry', g: .8, m: 0 }), planter(223, 'slim', MX + 240, MY + 12, 8, 24, { c: 'strawberry', g: 1, m: 1 }), planter(224, 'pot', MX + 256, MY + 36, 8, 8, { c: 'lettuce', g: .5, m: 0 })].join('');
+  const scene = `S.lock=[5,10,'W'];S.lockOff=0;S.t=100;${row}W.relayout();P.x=${MX + 40};P.y=${MY + 30};`;
+  await farm(mix, scene); await zoom(3); await look(MX + 140, MY + 20); await sleep(300); await shot('glass-planters-day'); await ev(`S.t=600;S.power=S.core=20`); await sleep(300); await shot('glass-planters-night'); await zoom(2);
+
   // ---- help ----
   ok('the lesson appears when it can be used, for a mouse and a finger', await ev(`const G=await import('/js/guide.js'),l=G.LES.find(l=>l[0]==='glass'),r=[];S.tech={};r.push(!!l[5]());S.tech={green:1};r.push(!!l[5]());S.tech={green:1,tube:1};r.push(!!l[5]());for(const v of [false,true]){gm.touchy=v;const t=G.how(l[4]);r.push(t.includes(v?'↻ turns':'press S')&&!/[{}|]/.test(t));}gm.touchy=false;return r`), [false, false, true, true, true]);
   await ev(`U.panel('help');const q=document.querySelector('#helpq');q.value='round greenhouse';q.dispatchEvent(new Event('input'));U.hud()`); await sleep(100);
@@ -159,6 +198,7 @@ try {
   if (await ev(`return gm.arrD.ok`)) { await tap('[data-mv="1"]'); await ev(`run(20,()=>S.rooms.length>3)`); }
   ok('a round greenhouse with a finger', await ev(`return S.rooms.at(-1)[2]`), 'gdome');
   await ev(`U.panel('build');U.hud()`); await sleep(150); await shot('glass-phone-build'); await ev(`U.panel(null)`);
+  await farm(mix, `gm.touchy=true;${scene}`); await zoom(1.8); await look(MX + 84, MY + 10); await sleep(300); await shot('glass-phone-planters');
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

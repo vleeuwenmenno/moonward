@@ -1,4 +1,4 @@
-// Slim planters and plant pots, in headless Chromium: research, printing, placing, turning, crops, water, light, saving, being away, phone.
+// Slim planters and plant pots, in headless Chromium: research, printing, placing, turning, crops, water, light, signs, saving, being away, phone.
 // node tests/planters.mjs [screenshot folder]
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -157,6 +157,20 @@ try {
   await press('g4'); ok('a click clears it', await ev(`const p=W.obj('g4').plot;return [p.c,p.x]`), [null, null]);
   ok('no air hurts at once, and the planter recovers when it is back', await ev(`const p=W.obj('g3').plot;Object.assign(p,{c:'lettuce',g:.1,m:1,h:1,dry:0,dark:0});S.bar=S.air=.2;S.setbar=0;for(let i=0;i<40;i++)M.tend('g3',.25);const low=p.h;S.bar=S.air=1;S.setbar=1;for(let i=0;i<200;i++)M.tend('g3',.25);return [low<1,p.h]`), [true, 1]);
 
+  // ---- signs: every one readable, and clear about which plant it means ----
+  const dry = { c: 'lettuce', g: .8, m: 0 }, signs = `const Q=await import('/js/render.js'),H=await import('/js/core.js');S.power=20;S.air=S.bar=1;S.t=60;const l=Q.signs(),hits=l.flatMap((a,i)=>l.slice(i+1).filter(b=>H.over(a.box,b.box)).map(b=>[a.i,b.i])),own=l.filter(s=>s.small).every(s=>s.box.x>=s.r.x&&s.box.y>=s.r.y&&s.box.x+s.box.w<=s.r.x+s.r.w&&s.box.y+s.box.h<=s.r.y+s.r.h);`;
+  const pots = (n, x, y, from, step = 8) => Array.from({ length: n }, (_, i) => plant(from + i, 'pot', x + i % 4 * step, y + (i >> 2) * 8, 0, dry)).join('');
+  await farm(ROOMS, WALL, plant(3, 'pot', X0 + 28, Y0 + 28, 0, dry) + plant(4, 'slim', X0 + 72, Y0 + 28, 0, dry));
+  ok('a planter on its own has the same sign as a bed', await ev(`${signs}return [l.map(s=>s.small),l.map(s=>s.box.w),hits]`), [[false, false], [14, 14], []]);
+  await farm(ROOMS, WALL, pots(8, X0 + 12, Y0 + 20, 3) + plant(20, 'slim', X0 + 64, Y0 + 12, 1, dry) + plant(21, 'slim', X0 + 72, Y0 + 12, 1, dry) + plant(22, 'slim', X0 + 84, Y0 + 32, 0, dry) + plant(23, 'slim', X0 + 84, Y0 + 40, 0, dry));
+  ok('side by side each has a small mark on its own front, and none overlap', await ev(`${signs}return [l.length,l.every(s=>s.small),own,hits]`), [12, true, true, []]);
+  await farm(ROOMS, WALL, `delete S.off.p0;S.pos.p0=[${X0 + 24},${Y0 + 32}];W.applyPos();Object.assign(S.plots[0],${JSON.stringify(dry)});` + plant(3, 'pot', X0 + 60, Y0 + 32, 0, dry));
+  ok('a bed keeps its large sign', await ev(`${signs}return l.map(s=>[s.i,s.small])`), [[0, false], ['g3', false]]);
+  await ev(plant(4, 'pot', X0 + 32, Y0 + 20, 0, dry)); ok('unless that would cover a pot that needs help', await ev(`${signs}return [l.map(s=>[s.i,s.small]),own,hits]`), [[['g3', false], [0, true], ['g4', true]], true, []]);
+  ok('a healthy neighbour has no mark, and nothing is said about an empty one', await ev(`W.obj('g4').plot.m=1;W.obj('g3').plot.c=null;${signs}return l.map(s=>s.i)`), [0]);
+  await farm(ROOMS, WALL, pots(4, X0 + 12, Y0 + 24, 3) + `for(const o of S.objs)Object.assign(o.plot,{h:.5,l:0});`);
+  ok('a small mark stays inside its own pot, and shows each trouble in turn', await ev(`const Q=await import('/js/render.js'),H=await import('/js/core.js'),c=H.cv.getContext('2d'),f=c.fillRect,seen=new Set(),K=['water','bulb'];S.t=540;S.air=S.bar=1;S.objs=S.objs.slice(0,2);let out=0;const l=Q.signs();for(const t of [.5,2.5]){gm.clock=t;const px=new Map();c.fillRect=function(x,y,w,h){if(!S.objs.some(o=>x>=o.x&&y>=o.y&&x+w<=o.x+8&&y+h<=o.y+8))out++;for(let i=0;i<w;i++)for(let j=0;j<h;j++)px.set((x+i)+','+(y+j),c.fillStyle);};try{Q.plotSigns();}finally{delete c.fillRect;}seen.add([...px].sort().join());}return [l.map(s=>s.w),out,seen.size]`), [[['water', 'bulb'], ['water', 'bulb']], 0, 2]);
+
   // ---- moving, picking up, menu ----
   await farm(ROOMS, WALL, `${plant(3, 'slim', X0 + 60, Y0 + 20, 0, { c: 'potato', g: .4, m: .7, h: .8, l: 0, d: 2 })}${plant(4, 'pot', X0 + 60, Y0 + 40)}Object.assign(M.P,{x:${X0 + 72},y:${Y0 + 28}})`);
   await ev(`window.__was=JSON.stringify(W.obj('g3').plot);U.openMenu('g3')`); await click('[data-move="g3"]'); await ev(`run(5,()=>gm.arr)`); await key('r'); await click('[data-mv="turn"]'); await click('[data-mv="turn"]'); await click('[data-mv="1"]');
@@ -198,6 +212,10 @@ try {
   await farm([[5, 6], [6, 6, 'tube', 0], [7, 6]], [5, 6, 'W'], `S.bag={slim:1};${plant(3, 'slim', X0 + 16, Y1 + 16, 0, { c: 'strawberry', g: 1, m: 1 })}${plant(4, 'pot', X0 + 64, Y1 + 12, 0, { c: 'lettuce', g: 1, m: 1 })}Object.assign(M.P,{x:${X0 + 28},y:${Y1 + 36}});I.startPlace('slim')`); await zoom(3); await look(X0 + 28, Y1 + 28); await ev(`U.placeCtx('new')`); await sleep(150); await shot('planters-tube'); await ev(`I.endMove(false)`);
   await ev(`S.bag={slim:1,pot:1};U.panel('build')`); await sleep(80); await shot('build'); await ev(`U.panel(null)`);
 
+  const S1 = Y0 + 56 * 6, thirsty = { c: 'strawberry', g: .8, m: 0, h: .8 }, crowd = pots(8, X0 + 12, S1 + 24, 3) + plant(20, 'slim', X0 + 64, S1 + 16, 1, thirsty) + plant(21, 'slim', X0 + 72, S1 + 16, 1, dry) + plant(22, 'pot', X0 + 96, S1 + 28, 0, dry) + plant(23, 'slim', X0 + 124, S1 + 28, 0, dry);
+  await farm([[6, 10], [7, 10], [8, 10]], [6, 10, 'W'], crowd + `Object.assign(M.P,{x:${X0 + 50},y:${S1 + 44}})`); await zoom(3.4); await look(X0 + 84, S1); await sleep(250); await shot('planters-signs');
+  await ev(`S.t=600;S.power=S.core=0;gm.cut=true;gm.paused=false`); await sleep(200); await shot('planters-signs-dark'); await ev(`S.power=S.core=20;gm.cut=false`);
+
   // ---- phone ----
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(200);
   await farm([[6, 6]], [6, 6, 'E'], `gm.touchy=true;S.bag={slim:1,pot:1,wtank:1};I.startPlace('wtank');I.endMove(true);S.tankw={wtank:12}`); await zoom(1.6);
@@ -209,6 +227,7 @@ try {
   for (const id of ids) { await ev(`S.bag={}`); ok(`phone: plant, water and harvest in ${id === ids[0] ? 'a slim planter' : 'a pot'} with a finger`, await life(id, true), LIFE); }
   await ev(`for(const o of S.objs)Object.assign(o.plot,{c:'lettuce',g:.8,m:0,h:.7})`); await look(X0 + 28, Y0 + 140); await sleep(150); await shot('phone-planters');
   await ev(`U.openMenu('${ids[1]}')`); await sleep(80); await shot('phone-menu');
+  await farm([[6, 10], [7, 10], [8, 10]], [6, 10, 'W'], `gm.touchy=true;` + crowd + `Object.assign(M.P,{x:${X0 + 50},y:${S1 + 44}})`); await zoom(1.6); await look(X0 + 40, S1); await sleep(200); await shot('phone-signs');
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
