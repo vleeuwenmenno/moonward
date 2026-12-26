@@ -18,7 +18,7 @@ import { openSorter } from './sorter.js';
 import { isPort, newRule } from './ports.js';
 import { runAsks } from './requests.js';
 import { runKeeps } from './keep.js';
-import { labKW } from './bench.js';
+import { growBench, labKW, labRate, labSecs } from './bench.js';
 import { lookAt, turnTo } from './astro.js';
 import { buggyRect, buggyStep, cabinAir, charge, chargeNeed, climbIn, drive, driveSpeed, driving, garage, rolling, sunCharge } from './buggy.js';
 import { checkGot, machineDone, printDone, readyOrders, runLinks, wanted } from './mach-link.js';
@@ -155,7 +155,7 @@ beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.
 for(const q of grow){const {p,t}=q;if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on){const s=supplyAt(q);if(s){addWater(s,-1);p.m=1;}}if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=Math.min(1,p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(q)?1.5:1)/CROPS[p.c].time/t.slow);p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/t.slow);}}}
 if(!gm.away)for(const q of grow)tend(q,dt);
 regrow(dt);if(gm.away)meteorsAway(dt);
-if(gm.S.res&&on){gm.S.res.t-=wt;if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id]){gm.S.up[id]=1;gm.S.seed=id;}if(gm.started){float('Discovered: '+recipeName(id),LAB.x+10,LAB.y-10,'#ffe08a');}}}
+if(gm.S.res&&on){gm.S.res.t-=wt*labRate(gm.S.res.id);if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id]){gm.S.up[id]=1;gm.S.seed=id;}if(gm.started){float('Discovered: '+recipeName(id),LAB.x+LAB.w/2,LAB.y-10,'#ffe08a');}}}
 if(on)runPrint(gm.S,PRINT,wt);if(st>0)runPrint(gm.S.sh,pod(),st);
 return on;}
 
@@ -326,7 +326,7 @@ if(gm.intro>=6){gm.S.landed=1;gm.S.blasted=1;P.x=108;P.y=155;relayout();float('T
 export const PEDAL=.2,pedalling=()=>riding()?PEDAL:0;
 
 // job: a research project {t, kw} that has not started, to see how it would go. lab in the answer is the seconds until the running project or this one is done; null when the power does not allow it within a day
-export function forecast(job){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,beds0=spots().filter(({p})=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).reduce((a,q)=>a+1/q.t.slow,0),fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.drip||0)+(d.data||0),step=2;let melt=gm.S.ice*4,left=gm.S.res?gm.S.res.t:job?job.t:0,lab=null;const labUse=(gm.S.res?labKW():job?job.kw:0)/60,prints=printJobs().map(j=>jobLeft(j));
+export function forecast(job){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,beds0=spots().filter(({p})=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).reduce((a,q)=>a+1/q.t.slow,0),fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.drip||0)+(d.data||0),step=2;let melt=gm.S.ice*4,left=gm.S.res?labSecs():job?job.t:0,lab=null;const labUse=(gm.S.res?labKW():job?job.kw:0)/60,prints=printJobs().map(j=>jobLeft(j));
 let e=gm.S.power,off=null,stopped=gm.cut;
 for(let t=0;t<CYCLE;t+=step){const dl=daylight(gm.S.t+t),gen=suns*sunOn(dl)+rt,use=fixed+beds0*.07*(1-dl)+(melt>0?d.melt||0:0)+1.2*prints.filter(s=>s>0).length+(left>0?labUse*Math.min(1,left/step):0);
 const air=lifeUse()+o2avg(),f=paceFor(e,gen-air,use,step,stopped);stopped=f<=0;if(f<.99&&off===null)off=t;melt-=step*f;if(left>0){if(left<=step*f)lab=t+left/f;left-=step*f;}prints.forEach((s,i)=>{prints[i]=s-step*f;});
@@ -369,7 +369,7 @@ if(gm.RK.s!=='idle'||gm.S.buy){sfx('no');return;}
 gm.S.cr-=i[3][l];gm.S.buy=id;gm.S.go=1;gm.RK.t=0;spend(i[3][l],padX(),padY(140));float('Coins to the rocket!',P.x,P.y-26,'#ffe08a');save();hud();}
 
 export function resetActors(){if(!pod()&&!gm.S.rooms.length&&landerHere()&&!made('shelter'))gm.S.cargo.shelter=1; // it could be lost for good by running out of air: a farm without one gets it back in the lander
-gm.DG={of:new Map(),comps:[]};genWorld();remap();gm.LK=geo(gm.S.lock);gm.HELD=null;gm.B={pace:1,cut:false,off:false,use:0,gen:0};relink();gm.NEW=null;gm.wire=null;gm.warned=0;gm.cut=false;P.x=108;P.y=198;P.in=null;gm.intro=0;gm.stepT=0;P.path=[];P.queue=[];P.cur=null;CAT.x=148;CAT.y=180;CAT.path=[];gm.RK={s:'idle',t:0};gm.xmId=null;gm.st='base';gm.hand=null;gm.parts=[];gm.smoke=[];gm.rocks=[];gm.shake=0;gm.panned=false;gm.camX=camT();gm.zT=gm.S.zm||1;size();gm.camX=camT();gm.camY=camTY();gm.oxy=airMax();gm.fade=0;gm.arr=false;relinkData();hideCtx();cv.style.cursor='pointer';P.suit=0;P.lock=null;gm.air=1;gm.arrD=null;applyPos();placeNew();[P,CAT].forEach(unstick);restorePlace();gm.crateId=null;gm.chestId=null;gm.devId=null;gm.bayPick=null;gm.bayD=null;gm.blankAsk=null;settle();}
+gm.DG={of:new Map(),comps:[]};genWorld();remap();gm.LK=geo(gm.S.lock);gm.HELD=null;gm.B={pace:1,cut:false,off:false,use:0,gen:0};relink();gm.NEW=null;gm.wire=null;gm.warned=0;gm.cut=false;P.x=108;P.y=198;P.in=null;gm.intro=0;gm.stepT=0;P.path=[];P.queue=[];P.cur=null;CAT.x=148;CAT.y=180;CAT.path=[];gm.RK={s:'idle',t:0};gm.xmId=null;gm.st='base';gm.hand=null;gm.parts=[];gm.smoke=[];gm.rocks=[];gm.shake=0;gm.panned=false;gm.camX=camT();gm.zT=gm.S.zm||1;size();gm.camX=camT();gm.camY=camTY();gm.oxy=airMax();gm.fade=0;gm.arr=false;relinkData();hideCtx();cv.style.cursor='pointer';P.suit=0;P.lock=null;gm.air=1;gm.arrD=null;applyPos();placeNew();[P,CAT].forEach(unstick);restorePlace();growBench();gm.crateId=null;gm.chestId=null;gm.devId=null;gm.bayPick=null;gm.bayD=null;gm.blankAsk=null;settle();}
 
 // ---------- ice rigs and belts ----------
 // the belt piece a rig drops its ice on: any piece touching it that does not point back into it

@@ -94,17 +94,17 @@ try {
   `);
   if(shots)writeFileSync(join(shots,'sheet.png'),Buffer.from(sheet,'base64'));
   ok('basic project in the live frame loop',await art(`
-    S.t=90;S.bag={sci1:4};S.power=S.core=20;
+    S.t=90;S.bag={sci1:4,sci2:4};S.power=S.core=20;
     R.size();gm.camX=390-gm.VW/2;gm.camY=330-gm.VH*.65;
     gm.paused=false;return B.startProject('computing');
   `));
   await sleep(350);
-  ok('basic monitor advances',await art('return [gm.labWork,S.res.t<16]'),[1,true]);
+  ok('basic monitor advances',await art('return [gm.labWork,S.res.t<32]'),[1,true]);
   await shot('basic');
-  ok('Computing unlocks the print',await art('gm.paused=true;M.catchUp(20);return S.tech.computing'),1);
+  ok('Computing unlocks the print',await art('gm.paused=true;M.catchUp(40);return S.tech.computing'),1);
   const printAI = `
-    S.tech.beds=S.tech.potato=1;
-    S.mat={ironbar:4,copperbar:4,wafer:6};S.bag={sci1:3,sci2:3};
+    S.tech.grinder=S.tech.press=1;delete S.tech.centrifuge;
+    S.mat={ironbar:4,copperbar:4,wafer:6};S.bag={sci2:5,sci3:5};
     gm.st='base';S.core=S.power=20;S.setbar=1;S.air=S.bar=1;
     M.craft('aicomp');
     for(let i=0;i<300&&S.job;i++)M.sim(.05);
@@ -120,10 +120,10 @@ try {
       const installed=B.installAI('${side}');
       R.size();gm.camX=390-gm.VW/2;gm.camY=330-gm.VH*.65;U.hud();
       gm.paused=false;
-      return [installed,B.aiSide(),B.startProject('drip')];
+      return [installed,B.aiSide(),B.startProject('centrifuge')];
     `),[true,side,true]);
     await sleep(1600);
-    ok(name+' live advanced work',await art('return [gm.labWork,S.res.t<24]'),[2,true]);
+    ok(name+' live advanced work',await art('return [gm.labWork,S.res.t<40]'),[2,true]);
     await shot(name);
     await art('S.core=S.power=0');
     await sleep(250);
@@ -153,7 +153,7 @@ try {
     const gains=[],makeGain=ac.createGain.bind(ac);
     ac.createGain=()=>{const g=makeGain();gains.push(g);return g};
     const tick=()=>{const r=S.res,t=r?.t;if(!gm.paused)M.sim(.05);labFrame(r,t);return count()};
-    tick();const start=nodes.length;B.startProject('drip');
+    tick();const start=nodes.length;B.startProject('centrifuge');
     const list=[tick(),gm.labWork,nodes.length-start];
     S.core=S.power=0;tick();const left=S.res.t;
     list.push(tick(),gm.labWork,S.res.t===left);
@@ -165,17 +165,17 @@ try {
     list.push(tick());delete document.hidden;
     // All three points are on the same room floor network, 11, 55 and 115 from the bench.
     M.P.y=334;
-    for(const x of [411,455,515]){
+    for(const x of [421,465,525]){
       resetLabSound();M.P.x=x;const i=gains.length;
       list.push(W.indoors(x,M.P.y),tick(),gains[i]?.gain.value.toFixed(2)??null);
     }
-    M.P.x=411;tick();
-    for(let i=0;i<500&&S.res.t>.05;i++){S.setbar=1;S.air=S.bar=1;if(S.power<10)S.power=S.core=20;tick()}
+    M.P.x=421;tick();
+    for(let i=0;i<900&&S.res.t>.05;i++){S.setbar=1;S.air=S.bar=1;if(S.power<10)S.power=S.core=20;tick()}
     const before=nodes.length;
-    tick();tick();list.push(S.tech.drip,count(),nodes.length-before);
-    resetLabSound();S.bag={sci1:3};if(!B.startProject('grinder'))throw Error('offline start');
+    tick();tick();list.push(S.tech.centrifuge,count(),nodes.length-before);
+    resetLabSound();S.bag={sci1:3};if(!B.startProject('bike'))throw Error('offline start');
     const offline=nodes.length;
-    M.catchUp(60);labFrame();list.push(S.tech.grinder,S.res,nodes.length-offline);
+    M.catchUp(60);labFrame();list.push(S.tech.bike,S.res,nodes.length-offline);
     resetLabSound();gm.paused=true;return list;
   `),[2,2,3,0,0,true,2,2,0,0,0,0,0,true,2,'0.90',true,2,'0.50',true,0,null,1,0,1,1,null,0]);
   ok('no script errors', errors, []);
