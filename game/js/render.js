@@ -8,7 +8,7 @@ import { BELTS, podOff, wired, ALL, MCOL, PAL, PNODE, SPR, asObj, busyWith, cach
 import { BIKE, BTN, BX, BY, CABLE, CENT, COT, CRATE, DIRS, DX, DY, FURNACE, GRINDER, ITEMS, LAB, MELT, NIGHT, O2GEN, PAD0, PADZ, PLOT, PRESS, padX, padY, PRINT, RUG, SHELF, T, TANK, TERM, WRECK, ahead, anchor, baseC, darkC, earthC, gxOf, gyOf, hill, inRoom, indoors, item, nightC, nodeUnder, rigNode, rigPatch, onFloor, owned, slab, tileKey, tileRect, wallAhead, wallPoint, wallRect, landerHere, rocketDown, tanks, cableLen, mid, nodeAt, obj, plugs, reach, topOf } from './world.js';
 import { CAT, FLY, GRACE, P, beacons, burning, lift, leftOf, lowAir, nodeLeft, rectOf, riding, rocketBack, trouble, wilt } from './sim.js';
 import { CH, area, chunkAt, node, nodesIn, obsIn, stone } from './terrain.js';
-import { fruitStage, growSpots, grownUp, isPlanter, paintPlanter, spots } from './plots.js';
+import { fruitStage, growSpots, grownUp, isPlanter, paintPlanter, paintSupport, spots } from './plots.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade, layPlan } from './input.js';
@@ -71,13 +71,33 @@ function drawCarrot(Q,s,b){const D='#2f7a3a',M='#6cc04a',L='#c6ee7a',h=[0,3,5,7]
 Q(0,1-h,1,h,D);for(let i=2;i<=h;i+=2){const u=i>3?2:1;Q(-1,-i,1,1,M);Q(1,-i,1,1,M);if(u>1){Q(-2,-i-1,1,2,M);Q(2,-i-1,1,2,M);}}
 Q(0,-h,1,1,L);if(s>1){Q(-2,-h+b,1,1,L);Q(2,-h+b,1,1,L);}
 if(s===3){Q(-1,-1,3,3,'#ff9a3d');Q(-1,-1,1,1,'#ffd27a');Q(1,1,1,1,'#d97b2d');}}
+// a tomato plant: v 0 seedling, 1 young, 2 full; f 0 no fruit yet, 1 yellow flowers, 2 green fruit, 3 ripe. Without a support it stays a low bush, with one (up) it climbs
+function drawTomato(Q,v,f,b,up){const D='#3f7a35',M='#5f9a3a',L='#a4cc5a';
+if(!v){Q(0,-2,1,3,'#8a6a5a');Q(-2,-3,2,1,L);Q(1,-3,2,1,L);Q(-1,-2,1,1,M);Q(1,-2,1,1,M);return;}
+const at=up?[[-3,-3],[1,-5],[-2,-8]]:[[-3,-2],[1,-3],[-1,-5]];
+if(v===1){const h=up?6:4;Q(0,1-h,1,h,D);for(const [x,y] of up?[[-2,-3],[1,-4],[-1,-6]]:[[-2,-2],[1,-3]]){Q(x,y,2,2,M);Q(x,y,1,1,L);}Q(0,-h,1,1,L);return;}
+if(up){Q(0,-10,1,11,D);for(const [x,y] of [[-3,-4],[1,-6],[-3,-9],[1,-10]]){Q(x,y,3,3,M);Q(x,y,2,1,L);Q(x+1,y+2,1,1,D);}Q(-1,-12,2,2,L);}
+else{Q(-3,-3,7,4,D);Q(-3,-4,3,3,M);Q(1,-4,3,3,M);Q(-1,-6,3,3,M);Q(-3,-4,2,1,L);Q(2,-4,2,1,L);Q(-1,-6,2,1,L);}
+if(f===1)for(const [x,y] of at){Q(x,y+1,3,1,'#ffd34d');Q(x+1,y,1,3,'#ffd34d');Q(x+1,y+1,1,1,'#fff3b0');}
+if(f>1)for(const [x,y] of at){const w=f>2?3:2;Q(x,y+b,w,w,f>2?'#e03b2e':'#b9cf6a');Q(x,y+b,1,1,f>2?'#ff9a7a':'#e6f0a8');Q(x+w-1,y+w-1+b,1,1,f>2?'#a32a2c':'#8aa648');Q(x+1,y-1+b,1,1,D);}}
+// a grape vine on its support, with the same stages: a brown stem, broad leaves along the wires, pale blossom, green and then purple bunches
+function drawGrapes(Q,v,f,b){const W='#7a5030',D='#3d6b35',M='#6f9a45',L='#b9d678';
+if(!v){Q(0,-3,1,4,W);Q(1,-4,2,2,M);Q(1,-4,1,1,L);Q(-1,-2,1,1,L);return;}
+if(v===1){Q(0,-6,1,7,W);Q(-2,-5,2,2,M);Q(-2,-5,1,1,L);Q(1,-7,2,2,M);Q(1,-7,1,1,L);Q(1,-3,1,1,M);return;}
+Q(0,-9,1,10,W);Q(-1,-1,1,2,W);Q(-3,-11,7,4,D);Q(-3,-11,3,3,M);Q(1,-11,3,3,M);Q(-1,-12,3,2,M);Q(-3,-11,2,1,L);Q(1,-12,1,1,L);Q(2,-11,2,1,L);Q(-3,-7,2,1,M);Q(2,-7,2,1,M);
+if(f===1)for(const x of [-3,1]){Q(x,-6,3,1,'#e9f3b4');Q(x+1,-5,1,2,'#e9f3b4');}
+if(f>1)for(const [x,y] of [[-3,-6],[1,-5]]){const [a,c,d]=f>2?['#7d4bc2','#d3b0ff','#4c2c86']:['#a3c95a','#e2f2a0','#6f9a45'];Q(x,y+b,3,3,a);Q(x+1,y+3+b,1,2,a);Q(x,y+b,1,1,c);Q(x+1,y+2+b,1,1,c);Q(x+2,y+1+b,1,1,d);Q(x+1,y+4+b,1,1,d);}}
+// what a first crop shows for its growth: leaves, then flowers, green fruit and ripe fruit
+const firstFruit=g=>g>=1?3:g>.8?2:g>.6?1:0;
 // the plants in a bed or planter, at these places; n sets them apart from their neighbours
-function drawCrop(r,p,at,n){const thin=r.w===8&&!['lettuce','herbs','carrot'].includes(p.c)?1:0; // keeps plants that lean right between the rims of a planter 8 wide
+function drawCrop(r,p,at,n){const thin=r.w===8&&!['lettuce','herbs','carrot','tomato','grapes'].includes(p.c)?1:0; // keeps plants that lean right between the rims of a planter 8 wide
+if(p.s)for(const [ox,oy] of at)paintSupport(R,r.x+ox,r.y+oy);
 if(p.x){for(const [ox,oy] of at){const x=r.x+ox-thin,y=r.y+oy;R(x,y-3,1,4,'#6e5230');R(x+1,y-4,2,1,'#6e5230');R(x+3,y-3,1,2,'#8a6a3f');R(x-2,y,3,1,'#8a6a3f');R(x+1,y+1,3,1,'#5a4229');}return;}
 if(!p.c)return;const s=p.g>=1?3:p.g>.6?2:p.g>.25?1:0,t=Math.ceil((1-(p.h??1))*5)/5,b=p.g>=1&&!t?Math.round(Math.sin(gm.clock*3+n)*.6):0,Q=(x,y,w,h,c)=>R(x,y,w,h,wilt(c,t));
 for(const [ox,oy] of at){const x=0,y=0;g.save();g.translate(r.x+ox-thin,r.y+oy);if(t){g.transform(1,0,-.35*t,1,0,0);g.scale(1+.15*t,1-.4*t);}
 if(p.c==='herbs'&&(s||grownUp(p)))drawHerbs(Q,grownUp(p)?fruitStage(p):s,b);
 else if(p.c==='carrot'&&s)drawCarrot(Q,s,b);
+else if(p.c==='tomato'||p.c==='grapes'){const v=grownUp(p)?2:Math.min(s,2),f=grownUp(p)?fruitStage(p):firstFruit(p.g);p.c==='tomato'?drawTomato(Q,v,f,b,p.s):drawGrapes(Q,v,f,b);}
 // a grown up strawberry plant keeps its full leaves, and shows flowers and pale fruit before the red ones
 else if(grownUp(p)){const f=fruitStage(p);Q(x-3,y-4,7,5,'#3f8a45');Q(x-2,y-5,5,2,'#6ab957');Q(x-3,y-3,1,1,'#6ab957');Q(x+3,y-2,1,1,'#357a3d');
 if(f===1)for(const [u,v] of [[-2,-2],[2,-3]]){Q(x+u-1,y+v,3,1,'#ffffff');Q(x+u,y+v-1,1,3,'#ffffff');Q(x+u,y+v,1,1,'#ffd34d');}

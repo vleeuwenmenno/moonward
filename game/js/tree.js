@@ -48,7 +48,7 @@ const stock=k=>gm.S.bag[k]||0,affords=id=>{const c=costOf(id);return Object.keys
 const stateOf=id=>gm.S.tech[id]?'done':gm.S.res&&gm.S.res.id===id?'busy':!openTech(id)?'lock':!benchOK(id)?'bench':affords(id)?'ready':'open';
 const STATE={done:'Known',busy:'Being studied',lock:'Locked',bench:'Needs the advanced bench',ready:'Ready to study',open:'Available'};
 
-const M={x:0,y:0,z:1,seen:0,open:false,side:'',bench:false,tier:0}; // tier: whose packs are named below the header, 0 for none
+const M={x:0,y:0,z:1,fresh:true,open:false,side:'',bench:false,tier:0}; // fresh: the next draw is the first one since the window opened. tier: whose packs are named below the header, 0 for none
 function place(){const b=$('treebox'),w=b.clientWidth,h=b.clientHeight,l=layout();if(!w)return;const p=popSize(),fit=(v,s,full,more)=>{const mid=(full-s)/2,a=full<=s?mid:-20,b=full<=s?mid:full-s+20;return clamp(v,a-more,b+more);}; // an open popup may push the tree past its edge
 M.x=fit(M.x,w/M.z,l.w,M.open?p.w/M.z:0);const top=HEAD/M.z;M.y=fit(M.y+top,h/M.z-top,l.h,M.open?p.h/M.z:0)-top;$('tree').style.transform=`scale(${M.z}) translate(${-M.x}px,${-M.y}px)`;halves(w);putPop();}
 
@@ -84,7 +84,7 @@ if(wide){if(!fits(M.side,n,p,w,h)){M.side='right';dx=w-EDGE-p.w-GAPP-n.r;}else i
 // below the project there is only room when it fits with the project clear of the names of the benches; above it always fits (maxHeight in putPop)
 else{const clear=Math.max(0,EDGE+HEAD-n.t),room=EDGE+HEAD+n.b-n.t+GAPP+p.h+EDGE<=h;dx=n.cx<60?60-n.cx:n.cx>w-60?w-60-n.cx:0;if(!fits(M.side,M.side==='below'?{...n,b:n.b+clear}:n,p,w,h)){const up=n.cy>h/2||!room;M.side=up?'above':'below';dy=up?EDGE+p.h+GAPP-n.t:h-EDGE-p.h-GAPP-n.b;}else if(n.t<EDGE+HEAD)dy=EDGE+HEAD-n.t;else if(n.b>h-EDGE)dy=h-EDGE-n.b;}
 M.x-=dx/M.z;M.y-=dy/M.z;place();}
-export const openTree=()=>{M.seen=-1e9;}; // the next draw starts afresh, however soon after the last one
+export const openTree=()=>{M.fresh=true;}; // panel() calls this when the window opens. Never tell an opening from the time between two draws: a slow frame would close the popup
 export function closePop(){if(M.bench){M.bench=false;benchShow();return true;}if(!M.open&&!M.tier)return false;M.open=false;M.tier=0;place();return true;}
 const least=()=>{const b=$('treebox'),l=layout();return Math.min(1,b.clientWidth/l.w,(b.clientHeight-HEAD)/l.h);};
 export function treeZoom(f,sx,sy){const b=$('treebox'),z=clamp(M.z*f,least(),1.6);sx??=b.clientWidth/2;sy??=b.clientHeight/2;M.x+=sx/M.z-sx/z;M.y+=sy/M.z-sy/z;M.z=z;place();}
@@ -94,7 +94,7 @@ function show(id){const b=$('treebox'),p=layout().at[id];M.x=p.x+TILE/2-b.client
 function benchShow(){const e=$('benchbox');e.classList.toggle('on',M.bench);if(M.bench)setHTML(e,benchBox());}
 export function benchCmd(k){if(k==='left'||k==='right')installAI(k);else{sfx('tap');M.bench=k==='open'&&!M.bench;if(M.bench&&(M.open||M.tier)){M.open=false;M.tier=0;place();}}hud();}
 
-export function techPanel(){const l=layout(),now=performance.now(),opened=M.fresh||now-M.seen>1500;if(opened){M.open=false;M.tier=0;M.bench=stock('aicomp')>0&&!hasAI();}M.seen=now;M.fresh=opened&&!$('treebox').clientWidth;const res=gm.S.res;
+export function techPanel(){const l=layout(),opened=M.fresh;if(opened){M.open=false;M.tier=0;M.bench=stock('aicomp')>0&&!hasAI();}M.fresh=opened&&!$('treebox').clientWidth;const res=gm.S.res;
 const order=Object.keys(l.at).sort((a,b)=>l.at[a].y-l.at[b].y||l.at[a].x-l.at[b].x);
 if(!TECH[gm.tsel]||opened)gm.tsel=res?res.id:TECH[gm.tsel]&&!gm.S.tech[gm.tsel]?gm.tsel:order.find(i=>stateOf(i)==='ready')||order.find(i=>stateOf(i)==='open')||'beds';
 const sel=gm.tsel,need=missing(sel);

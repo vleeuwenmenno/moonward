@@ -67,7 +67,7 @@ function related(e, all) {
   if (kind === 'tech') { add('Needs first', TECH[id][3].map(t => by('tech:' + t))); add('Unlocks', [...RECIPES.filter(r => gatesOf(r[0]).includes(id)).map(r => by('rec:' + r[0])), KEYS.includes(id) && by('crop:' + id)]); add('Leads to', Object.keys(TECH).filter(t => TECH[t][3].includes(id)).map(t => by('tech:' + t))); }
   if (kind === 'mat') { const m = Object.entries(MACH), from = m.flatMap(([, d]) => Object.keys(d.make).filter(a => d.make[a] === id)), to = m.map(([, d]) => d.make[id]).filter(Boolean); add('Made from', from.map(k => by('mat:' + k))); add('Becomes', to.map(k => by('mat:' + k))); add('See also', [...m.filter(([, d]) => d.make[id] || Object.values(d.make).includes(id)).map(([k]) => by('rec:' + k)), ...(id === 'ice' ? [by('rec:melt'), by('how:Water and ice')] : []), by('how:Refining and materials')]); }
   if (kind === 'crop') add('See also', [...gatesOf(id).map(t => by('tech:' + t)), ...about, ...told, by('how:How crops grow'), by('rec:beds')]);
-  if (['les', 'how', 'gd'].includes(kind)) add('See also', [...(e.items || []).map(k => pageOf(all, k)), ...mentions(e.h).map(m => by(m.id))].slice(0, 8));
+  if (['les', 'how', 'gd'].includes(kind)) add('See also', [...(e.items || []).map(k => pageOf(all, k)), ...mentions(e.h).map(m => by(m.id))].slice(0, 9)); // three chosen ones and the six that a text can bring
   return out.join('');
 }
 

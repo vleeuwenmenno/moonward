@@ -4,6 +4,29 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 164, notes: [
+    ['fix', 'The checks of herbs and of the research tree are stricter; the game is the same.'],
+  ] },
+  { v: 163, notes: [
+    ['better', 'The Field Guide page about how crops grow links to grapes and the plant support.'],
+  ] },
+  { v: 162, notes: [
+    ['fix', 'The popup of a research project stays open when the game stands still for a moment.'],
+  ] },
+  { v: 161, notes: [
+    ['better', 'The Field Guide counts the extra lamp and drip power of a tomato with a plant support.'],
+  ] },
+  { v: 160, notes: [
+    ['fix', 'The Field Guide page about how crops grow links to the garden bed again.'],
+  ] },
+  { v: 159, notes: [
+    ['better', 'Added tomatoes, grapes and plant supports to the project notes; the game is the same.'],
+  ] },
+  { v: 158, notes: [
+    ['new', 'Tomatoes: an optional Tier 2 project with a crop that keeps bearing fruit, also in pots.'],
+    ['new', 'Grapes: an optional Tier 3 project with a valuable crop that only grows on a plant support.'],
+    ['new', 'Print a plant support for a bed or slim planter. Tomatoes grow faster on it, and it stays when you clear the plant.'],
+  ] },
   { v: 157, notes: [
     ['new', 'Press the name of a tier in the research tree to read which packs it needs.'],
     ['fix', 'A press on the names above the research tree no longer opens a project behind them.'],
