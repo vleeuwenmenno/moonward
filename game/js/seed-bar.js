@@ -4,7 +4,7 @@ import { $, setHTML } from './core.js';
 import { CROPS, KEYS, ic, owns, seedCost } from './data.js';
 import { cropTime, cropWhy, fitHint, spots } from './plots.js';
 import { sfx } from './audio.js';
-import { anyPanel, hideCtx, hud, panel, phone } from './ui.js';
+import { anyPanel, behindAnswer, hideCtx, hud, panel, phone } from './ui.js';
 
 let open = false, row = true, measured = '';
 const ours = () => KEYS.filter(owns);
@@ -87,3 +87,9 @@ document.addEventListener('pointerdown', e => {
 }, true);
 for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, e => down.delete(e.pointerId), true);
 document.addEventListener('contextmenu', e => { if (quiet && ground(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+// ---------- a quick extra press after the answer about clearing ----------
+// The question can lie over the seeds. Such a press neither chooses a seed nor opens the tray; it counts from the moment it is made, also when it is held. Everything else works at once
+let extra = false;
+document.addEventListener('pointerdown', e => { if (e.isPrimary) extra = behindAnswer(e); }, true);
+document.addEventListener('click', e => { if (extra && e.detail && e.target.closest?.('#seeds')) e.stopPropagation(); }, true);
