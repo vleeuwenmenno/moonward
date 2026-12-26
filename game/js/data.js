@@ -12,6 +12,7 @@ import { extra, linkState, printLink, wanted } from './mach-link.js';
 
 
 // ---------- data ----------
+// The place of a crop in this list is also its number key, so add new ones at the end
 export const CROPS={lettuce:{n:'Lettuce',cost:2,sell:6,time:45},potato:{n:'Potato',cost:5,sell:16,time:120,deep:1},strawberry:{n:'Strawberry',cost:12,sell:42,time:280}};
 
 export const KEYS=Object.keys(CROPS),DAY=360,CYCLE=720;
