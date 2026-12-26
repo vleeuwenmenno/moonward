@@ -1,0 +1,70 @@
+// js/plots.js - Little Moon Farm: every place a crop grows. Garden beds p0 to p11 keep their crops in gm.S.plots; a planter carries its own crop, in o.plot
+import { gm } from './state.js';
+import { CROPS, SIZE, beds } from './data.js';
+import { PLOT, isBed, obj, owned } from './world.js';
+
+// slow: how many times as long a crop takes. Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
+// shallow: crops marked deep in CROPS do not fit. rise: how far the plants stick out above the footprint
+export const SOIL = {
+  bed: { slow: 1, rise: 0, name: 'bed' },
+  slim: { slow: 1.5, rise: 6, name: 'slim planter' },
+  pot: { slow: 2, rise: 6, name: 'pot', shallow: 1 },
+};
+export const PLANTERS = ['slim', 'pot'], isPlanter = o => !!o && PLANTERS.includes(o.k);
+export const newPlot = () => ({ c: null, g: 0, m: 0 });
+
+// one growing place: i is the number of a bed or the id of a planter ('g12'), r its ground, p its crop, t its soil. Null when it is not there (any more)
+export function spot(i) {
+  if (i && typeof i === 'object') return i;
+  if (isBed(i)) i = +i.slice(1);
+  if (typeof i === 'number') return gm.S.plots[i] ? { i, r: PLOT(i), p: gm.S.plots[i], t: SOIL.bed } : null;
+  const o = obj(i);
+  return isPlanter(o) ? { i, r: o, p: o.plot, t: SOIL[o.k] } : null;
+}
+export function spots() {
+  const l = [];
+  for (let i = 0; i < beds(); i++) if (owned('p' + i)) l.push(spot(i));
+  for (const o of gm.S.objs) if (isPlanter(o)) l.push({ i: 'g' + o.id, r: o, p: o.plot, t: SOIL[o.k] });
+  return l;
+}
+
+// why crop k cannot grow in this soil, or ''
+export const cropWhy = (t, k) => t.shallow && CROPS[k].deep ? `${CROPS[k].n} needs deeper soil than a ${t.name}` : '';
+// '3 beds are', '1 planter is'
+export const count = l => { const n = l.length, w = l.every(s => s.t === SOIL.bed) ? 'bed' : l.some(s => s.t === SOIL.bed) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${l[0].t === SOIL.bed ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
+
+// what a save says about planters: a damaged crop is taken out, the planter stays
+export function cleanPlanters(things) {
+  const num = (v, d, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, crop = k => typeof k === 'string' && Object.hasOwn(CROPS, k) ? k : null;
+  for (const o of things) if (isPlanter(o)) {
+    const [w, h] = SIZE[o.k], turned = o.h > o.w && w !== h, p = o.plot && typeof o.plot === 'object' ? o.plot : o.plot = newPlot();
+    o.w = turned ? h : w; o.h = turned ? w : h;
+    p.c = crop(p.c); p.g = p.c ? num(p.g, 0, 0, 1) : 0; p.m = num(p.m, 0, 0, 1);
+    if (p.h !== undefined) p.h = num(p.h, 1, 0, 1);
+    if (p.x !== undefined) p.x = p.c ? null : crop(p.x);
+    for (const f of ['dry', 'dark']) if (p[f] !== undefined) p[f] = num(p[f], 0, 0, 1e6);
+    for (const f of ['l', 'd']) if (![0, 1, 2].includes(p[f])) delete p[f];
+  }
+}
+
+// ---------- pictures: a slender enamel trough, and a clay pot on a saucer ----------
+// where the plants stand
+export const GROW = { slim: [[[7, 4], [17, 4]], [[4, 7], [4, 17]]], pot: [[[4, 3]]] };
+export const growSpots = r => GROW[r.k][r.h > r.w ? 1 : 0];
+export function paintPlanter(o, R) {
+  const { x, y, w, h } = o, wet = o.plot?.m > 0, soil = wet ? '#4c3330' : '#7b5644', crumb = wet ? '#3c2829' : '#684738';
+  if (o.k === 'pot') {
+    R(x, y + 7, 8, 2, '#4a354066');
+    R(x + 1, y + 2, 6, 5, '#b9603f'); R(x + 1, y + 2, 1, 5, '#d98a5e'); R(x + 6, y + 2, 1, 5, '#8f4634'); R(x + 2, y + 4, 4, 1, '#efc078');
+    R(x, y + 6, 8, 1, '#d98a5e'); R(x + 1, y + 7, 6, 1, '#8f4634');
+    R(x + 1, y - 1, 6, 1, '#f0aa7c'); R(x, y, 8, 3, '#d98a5e'); R(x + 7, y, 1, 3, '#b9603f'); R(x + 1, y, 6, 2, soil); R(x + 3, y + 1, 2, 1, crumb);
+    return;
+  }
+  R(x, y + h, w, 1, '#4a354066');
+  R(x, y - 1, w, h + 1, '#e6f3ee'); R(x + 1, y, w - 2, h - 4, soil);
+  if (w > h) for (let i = 3; i < w - 3; i += 4) R(x + i, y + 2, 2, 1, crumb); else for (let i = 3; i < h - 5; i += 4) R(x + 3, y + i, 2, 1, crumb);
+  // the front, with a brass band and two feet
+  R(x, y + h - 4, w, 4, '#4c9c95'); R(x, y + h - 4, w, 1, '#aee0d2'); R(x, y + h - 1, w, 1, '#2f6b70');
+  if (w > h) for (const i of [5, 17]) R(x + i, y + h - 3, 2, 2, '#efc078'); else R(x + 3, y + h - 3, 2, 2, '#efc078');
+  R(x + 1, y + h, 2, 1, '#2f4a5a'); R(x + w - 3, y + h, 2, 1, '#2f4a5a');
+}

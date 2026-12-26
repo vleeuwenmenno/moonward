@@ -5,6 +5,7 @@ import { LIM, clamp, hit, over, rectDist, rnd } from './core.js';
 import { ITEMN, MCOL, RIGORE, RIGR, beds, capOf, coreCap, stores, daylight, dim, genOf, overlaps, powerCap, up } from './data.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
+import { SOIL, isPlanter } from './plots.js';
 import { CAT, P, links, path, pod, rectOf } from './sim.js';
 import { paintBase, paintDark } from './render.js';
 import { float, give } from './ui.js';
@@ -84,8 +85,10 @@ export const isBed=id=>/^p\d/.test(id),turned=r=>r.h>r.w;
 export function setTurn(r,t){r.w=t?16:24;r.h=t?24:16;}
 // what gm.S.pos keeps of a thing in the base
 export const posOf=id=>{const r=ITEMS[id];return isBed(id)&&turned(r)?[r.x,r.y,1]:[r.x,r.y];};
-// turns a bed around its middle, so a second turn puts it back
-export function turnBed(r){r.x+=(r.w-r.h)/2;r.y+=(r.h-r.w)/2;setTurn(r,!turned(r));}
+// what can be turned while it is placed or moved
+export const turns=id=>isBed(id)||item(id)?.k==='slim';
+// turns a bed or a slim planter around its middle, so a second turn puts it back
+export function turnBed(r){r.x+=(r.w-r.h)/2;r.y+=(r.h-r.w)/2;[r.w,r.h]=[r.h,r.w];}
 // what a save says about places: only a bed can have a turn
 export function cleanPos(pos){for(const k in pos){const p=pos[k];if(Array.isArray(p)&&p.length>2)p.length=isBed(k)&&p[2]===1?3:2;}}
 
@@ -143,7 +146,7 @@ import { isChest } from './chests.js';
 import { isData, passive, riseOf } from './digital.js';
 import { relinkData } from './datanet.js';
 import { isXKey, isXMach } from './machines.js';
-export function fitsOut(r,skip){if(isXKey(r.k)||r.k==='wtank'||isData(r))return inRoom(r.x+r.w/2,r.y+r.h/2)&&fitsIn(r,skip);if(isChest(r))return !beltsIn(r)&&fitsIn(r,skip);if(r.k==='orerig'&&!rigPatch(r))return false;if(r.k==='miner'){const i=nodeUnder(r);if(i===null||gm.S.objs.some(o=>'g'+o.id!==skip&&over(r,o)))return false;return!beltsIn(r);}
+export function fitsOut(r,skip){if(isXKey(r.k)||r.k==='wtank'||isData(r)||isPlanter(r))return inRoom(r.x+r.w/2,r.y+r.h/2)&&fitsIn(r,skip);if(isChest(r))return !beltsIn(r)&&fitsIn(r,skip);if(r.k==='orerig'&&!rigPatch(r))return false;if(r.k==='miner'){const i=nodeUnder(r);if(i===null||gm.S.objs.some(o=>'g'+o.id!==skip&&over(r,o)))return false;return!beltsIn(r);}
 if(beltsIn(r))return false;if(r.k==='beacon'&&inRoom(r.x+r.w/2,r.y+r.h/2))return fitsIn(r,skip);if(!inWorld(r))return false;for(const x of [r.x-3,r.x+r.w/2,r.x+r.w+3])for(const y of [r.y-3,r.y+r.h/2,r.y+r.h+3])if(inRoom(x,y))return false;
 if([...(gm.S.lockOff?[]:[slab(gm.LK,0,48,26)]),...padBox(skip),...(landerHere()?[HULL]:[]),...solids(r,skip)].some(b=>over(r,b)))return false;rebuild(skip?null:r);const ok=reachOK(r);rebuild();return ok;}
 
@@ -192,10 +195,10 @@ export function tooLong(){return new Set(gm.S.wires.filter(w=>w.every(i=>i==='ba
 export function stretch(){const l=tooLong(),old=gm.loose;if(l.size!==old.size||[...l].some(w=>!old.has(w)))regrid(()=>{});}
 
 // what takes a cable, and what a cable from this spot could reach: [id, distance], nearest first
-export const plugs=o=>!isChest(o)&&!passive(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!['pad','room','green','tube','hin','hout','wpass','split','merge','sort','fout','pmerge','under'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
+export const plugs=o=>!isChest(o)&&!isPlanter(o)&&!passive(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!['pad','room','green','tube','hin','hout','wpass','split','merge','sort','fout','pmerge','under'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
 export function reach(r,skip){const [x,y]=mid(r),l=gm.S.objs.filter(o=>'g'+o.id!==skip&&plugs(o)).map(o=>['g'+o.id,Math.hypot(mid(o)[0]-x,mid(o)[1]-y)]);if(gm.S.rooms.length){const q=wallPoint(x,y);l.push(['base',Math.hypot(q[0]-x,q[1]-y)]);}return l.filter(a=>a[1]<=CABLE).sort((a,b)=>a[1]-b[1]);}
 
-export function relink(){gm.loose=tooLong();gm.LINK=flood('base');for(const o of gm.S.objs)if(indoorB(o))gm.LINK.add('g'+o.id);gm.NETS=[];const seen=new Set(gm.LINK);for(const o of gm.S.objs){const i='g'+o.id;if(isChest(o)||passive(o)||seen.has(i))continue;const f=flood(i);f.forEach(x=>seen.add(x));gm.NETS.push([...f]);}const p=pod();gm.podNet=p&&gm.NETS.find(n=>n.includes('g'+p.id))||null;const h=held();if(gm.HELD!==h){gm.HELD=h;count();}settleWater();relinkData();}
+export function relink(){gm.loose=tooLong();gm.LINK=flood('base');for(const o of gm.S.objs)if(indoorB(o))gm.LINK.add('g'+o.id);gm.NETS=[];const seen=new Set(gm.LINK);for(const o of gm.S.objs){const i='g'+o.id;if(isChest(o)||isPlanter(o)||passive(o)||seen.has(i))continue;const f=flood(i);f.forEach(x=>seen.add(x));gm.NETS.push([...f]);}const p=pod();gm.podNet=p&&gm.NETS.find(n=>n.includes('g'+p.id))||null;const h=held();if(gm.HELD!==h){gm.HELD=h;count();}settleWater();relinkData();}
 
 export function netInfo(n){const o=n.map(obj).filter(Boolean),bats=o.filter(b=>b.k==='bat'),box=o.filter(stores),home=n===gm.podNet,suns=o.filter(b=>b.k==='solar');return{home,name:home?'Shelter':'Grid '+(gm.NETS.indexOf(n)+2),e:box.reduce((a,b)=>a+(b.e||0),0),cap:box.reduce((a,b)=>a+capOf(b),0),gen:o.reduce((a,b)=>a+genOf(b,daylight()),0),bats:bats.length,suns:suns.length};}
 
@@ -205,9 +208,9 @@ export function hereNet(){if(P.in==='pod')return gm.podNet;if(indoors(P.x,P.y))r
 export function regrid(change){sync();change();gm.S.wires=gm.S.wires.filter(w=>w.every(i=>i==='base'||obj(i)));relink();count();}
 
 
-export const topOf=o=>isChest(o)?3:isData(o)?riseOf(o):o.k==='shelter'?14:o.k==='garage'?20:o.k==='solar'?0:o.k==='bat'||o.k==='wtank'?6:o.k==='rtg'?8:13,objAt=(x,y,p=2)=>gm.S.objs.find(o=>hit({x:o.x,y:o.y-topOf(o),w:o.w,h:o.h+topOf(o)},x,y,p));
+export const topOf=o=>isChest(o)?3:isPlanter(o)?SOIL[o.k].rise:isData(o)?riseOf(o):o.k==='shelter'?14:o.k==='garage'?20:o.k==='solar'?0:o.k==='bat'||o.k==='wtank'?6:o.k==='rtg'?8:13,objAt=(x,y,p=2)=>gm.S.objs.find(o=>hit(o,x,y))||gm.S.objs.find(o=>hit({x:o.x,y:o.y-topOf(o),w:o.w,h:o.h+topOf(o)},x,y,p));
 
-export const nodeAt=(x,y)=>{const o=objAt(x,y,4);return passive(o)?null:o&&!isChest(o)&&!indoorB(o)?'g'+o.id:inRoom(x,y)?'base':null;};
+export const nodeAt=(x,y)=>{const o=objAt(x,y,4);return passive(o)?null:o&&!isChest(o)&&!isPlanter(o)&&!indoorB(o)?'g'+o.id:inRoom(x,y)?'base':null;};
 
 export const hill=x=>50+Math.sin(x*.021)*5+Math.sin(x*.057+2)*3+Math.sin(x*.13)*1.3;
 

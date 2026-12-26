@@ -7,6 +7,7 @@ import {cleanPos, inLock, inRoom, unstick, rocketDown} from './world.js';
 import { GRACE, P, pod } from './sim.js';
 import { camT, camTY } from './render.js';
 import { repairDigital } from './digital.js';
+import { cleanPlanters } from './plots.js';
 import { cleanBuggy } from './buggy.js';
 
 
@@ -26,7 +27,7 @@ if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,
 // the old ice drill did nothing and was only in the dev window; it becomes an ice mining rig
 if(s.up?.drill){s.bag.drill=(s.bag.drill||0)+1;delete s.up.drill;}
 for(const o of [s.bag,s.mat,s.hop,s.sh.mat,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...things.map(o=>o.items)])if(o?.drill!==undefined){if(o.drill>0)o.miner=(o.miner||0)+o.drill;delete o.drill;}
-s.buggy=cleanBuggy(s.buggy);s.rooms=cleanRooms(s.rooms);cleanPos(s.pos);noRover(s,things);
+s.buggy=cleanBuggy(s.buggy);s.rooms=cleanRooms(s.rooms);cleanPos(s.pos);cleanPlanters(things);noRover(s,things);
 // what had to be repaired; not part of the save
 Object.defineProperty(s,'fixes',{value:repairDigital(s)});return s;}
 // the untouched text of a farm that had to be repaired is kept next to its slot, as a way back
@@ -41,7 +42,7 @@ export function slotInfo(raw){try{const d=JSON.parse(raw);if(d&&d.v<VERSION)retu
 export function storeSlot(i,raw){if(!gm.slots)gm.slots={};gm.slots[i]=raw||null;if(gm.host){for(const k of i===1?[hostKey(1),'save']:[hostKey(i)])parent.postMessage({mvl:'storage',op:'set',key:k,value:raw||''},'*');return;}if(!gm.canSave)return;try{if(raw)localStorage.setItem(slotKey(i),raw);else{localStorage.removeItem(slotKey(i));if(i===1)localStorage.removeItem('moonfarm');}}catch(e){gm.canSave=false;}}
 export function clearSlot(i){storeSlot(i,null);}
 // something that is still being dragged is saved where it stood
-function settled(){const o=gm.arr&&gm.S.objs.find(o=>'g'+o.id===gm.arrD.id);if(!o)return JSON.stringify(gm.S);const {x,y}=o;o.x=gm.arrD.x;o.y=gm.arrD.y;const t=JSON.stringify(gm.S);o.x=x;o.y=y;return t;}
+function settled(){const o=gm.arr&&gm.S.objs.find(o=>'g'+o.id===gm.arrD.id);if(!o)return JSON.stringify(gm.S);const {x,y,w,h}=o,d=gm.arrD;Object.assign(o,{x:d.x,y:d.y,w:d.w,h:d.h});const t=JSON.stringify(gm.S);Object.assign(o,{x,y,w,h});return t;}
 
 export function save(){if(!gm.slot)return;gm.S.last=Date.now();markPlace();storeSlot(gm.slot,settled());}
 
