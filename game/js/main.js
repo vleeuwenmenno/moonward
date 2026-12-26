@@ -19,7 +19,7 @@ import { wireSorter } from './sorter.js';
 import { pieceState } from './belts.js';
 import { toggleFlow } from './flow.js';
 import { camT, camTY, draw, leash, shipC, size, starC, zoom, zoomStep } from './render.js';
-import { anyPanel, clickCell, doX, fitWin, float, goBack, hideCtx, hud, itemTip, machineInputBox, modal, mute, need, openMenu, panel, placeCtx, putBack, quick, quickMenu, sendCell, showDrop, slotAt, toSink, tapGauge, watts, winAt, winHome } from './ui.js';
+import { anyPanel, clickCell, doX, fitWin, float, goBack, hideCtx, hud, itemTip, justAnswered, machineInputBox, modal, mute, need, openMenu, panel, placeCtx, putBack, quick, quickMenu, sendCell, showDrop, slotAt, toSink, tapGauge, watts, winAt, winHome } from './ui.js';
 import { closeSeeds, pickSeed, seedOfKey, toggleSeeds } from './seed-bar.js';
 import { nextShape } from './rooms-ui.js';
 import { act, dragItem, dropPress, endMove, inSky, itemAt, layCmd, layDown, layGrab, layMove, layTap, layUp, linkAt, pick, pos, pts, spread, startLay, startPlace, sweep, placeAt, holdGhost, noGhost, putAway, turnNew } from './input.js';
@@ -146,6 +146,7 @@ cv.addEventListener('pointerdown',e=>{if(!gm.started||gm.paused)return;if(gm.lay
 if(gm.lay&&e.button===1){e.preventDefault();gm.pan={x:e.clientX,y:e.clientY,cam:gm.camX,camY: gm.camY};return;}
 if(e.button>0)return;audio();try{cv.setPointerCapture(e.pointerId);}catch(x){}const [x,y]=pos(e);
 if(e.pointerType==='touch'){pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1){dropPress();gm.drag=false;gm.pan=null;if(pts.size===2)gm.pinch=spread();if(gm.arr&&gm.arrD.drag){gm.arrD.drag=false;placeCtx(gm.arrD.id);}return;}}
+if(justAnswered(e.timeStamp))return; // after the fingers are counted, so letting go and zooming work as always
 if(gm.arr){const r=item(gm.arrD.id),on=hit(r,x,y,8);gm.arrD.drag=true;gm.arrD.sx=(x-gm.camX)/gm.VW;gm.arrD.sy=(y-gm.camY)/gm.VH;gm.arrD.ox=on?x-r.x:r.w/2;gm.arrD.oy=on?y-r.y:r.h/2;dragItem(x,y);$('ctx').style.display='none';return;}
 if(gm.menuId){hideCtx();return;}
 if(e.pointerType==='mouse'&&!inSky(x,y)&&(gm.wire?linkAt(x,y):pick(x,y))){gm.drag=!gm.wire;gm.swept=new Set();act(x,y);return;}

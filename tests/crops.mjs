@@ -55,8 +55,11 @@ const zoom = z => ev(`gm.S.zm=gm.zT=${z};(await import('/js/render.js')).size()`
 const spot = (x, y) => ev(`const r=document.querySelector('#c').getBoundingClientRect();return {x:r.left+(${x}-gm.camX)/gm.VW*r.width,y:r.top+(${y}-gm.camY)/gm.VH*r.height}`);
 const key = async k => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, text: k.length > 1 ? undefined : k }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k }); await sleep(30); };
 const touch = (type, p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+// the ground ignores presses for a moment after an answer about clearing, and the tests let the game run faster than that
+const settle = () => ev(`while(U.justAnswered(performance.now()))await new Promise(f=>setTimeout(f,20))`);
 // press the middle of a thing on the ground, as a player does, and wait until the astronaut is done
 const press = async (id, finger) => {
+  await settle();
   await ev(`const r=W.item('${id}');gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y+r.h/2-gm.VH/2;`);
   const [x, y] = await ev(`const r=W.item('${id}');return [r.x+r.w/2,r.y+r.h/2]`), p = await spot(x, y);
   if (finger) { await touch('touchStart', p); await touch('touchEnd'); } else { await mouse('mousePressed', p); await mouse('mouseReleased', p); }
@@ -75,9 +78,10 @@ const change = (i, o) => ev(`Object.assign((await import('/js/plots.js')).spot($
 const done = () => ev(`run(12,()=>!M.P.cur&&!M.P.queue.length)`);
 const floats = () => ev(`const l=[...document.querySelectorAll('.float')].map(e=>e.textContent);document.querySelectorAll('.float').forEach(e=>e.remove());return l`);
 const ctxText = () => ev(`const c=document.querySelector('#ctx');return c.style.display==='none'?'':c.querySelector('.ask')?.textContent||'menu'`);
-// the menu of a plant, opened the way a player does
+// the menu of a plant, opened the way a player does. The horizon only moves along with the next picture, and a press on the sky opens nothing
 const menu = async (id, finger, low) => {
-  const [x, y] = await ev(`const r=W.item('${id}');gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y+r.h/2-gm.VH/2-${low ? 1 : 0}*(gm.VH/2-r.h/2-34);return [r.x+r.w/2,r.y+r.h/2]`), p = await spot(x, y);
+  await settle();
+  const [x, y] = await ev(`const r=W.item('${id}');gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y+r.h/2-gm.VH/2-${low ? 1 : 0}*(gm.VH/2-r.h/2-34);await new Promise(f=>requestAnimationFrame(()=>requestAnimationFrame(f)));return [r.x+r.w/2,r.y+r.h/2]`), p = await spot(x, y);
   if (finger) { await touch('touchStart', p); await sleep(560); await touch('touchEnd'); } else { await mouse('mousePressed', p, { button: 'right', buttons: 2 }); await mouse('mouseReleased', p, { button: 'right' }); }
   await sleep(120);
 };
@@ -133,8 +137,95 @@ const pressing = async (finger, who) => {
   await ev(`M.addTask({k:'plot',i:0})`); await twice(p, 120, finger); await sleep(PAUSE); await one(p, finger); await sleep(60); const now = await jobs(); await done();
   ok('a real yes afterwards drops it, walks there and plants nothing', [now, (await plot(0)).c, await ev(`return S.cr`)], [['use p0'], null, 200]);
 };
+// ---- pressing on after the answer ----
+// the menu goes away with the answer, so an extra press reaches the ground. p1 and p2 are empty beds, one under each button of the question about p0. low: the menu stands above the plant, because on a phone on its side it would lie over the bar with the seeds
+const behind = async (finger, who, low) => {
+  const hit = finger ? tap : click, FAR = `Object.assign(M.P,{x:${X0 + 14},y:${Y0 + 14}});`;
+  const jobs = () => ev(`return [M.P.cur,...M.P.queue].filter(Boolean).map(t=>t.k+' '+(t.id??t.i??''))`);
+  const beds = () => ev(`return [S.plots.slice(0,3).map(p=>p.c),S.cr,S.st.plant]`);
+  const idle = () => ev(`return [!!gm.press,!!gm.drag,!!gm.pan,!!gm.pinch,I.pts.size]`), IDLE = [false, false, false, false, 0];
+  // opens the question and gives the middle of a button, and which empty bed is really behind it
+  const asking = async (ripe, cmd, more = '') => {
+    await farm([6, 7, 8].flatMap(x => [4, 5, 6].map(y => [x, y])), WALL, `for(const i of [0,1,2])delete S.off['p'+i];S.pos.p0=[${X0 + 72},${Y0 + 40}];S.pos.p1=[${X0 + 68},${Y0 + (low ? 12 : 76)},1];S.pos.p2=[${X0 + 88},${Y0 + (low ? 12 : 76)},1];S.up.beds=2;W.applyPos();W.relayout();Object.assign(S.plots[0],{c:'strawberry',g:${ripe ? 1 : .4},m:.5});S.up.strawberry=1;S.seed='strawberry';S.st.plant=0;gm.touchy=${!!finger};Object.assign(M.P,{x:${X0 + 62},y:${Y0 + 50}});${more}`);
+    await menu('p0', finger, low); await hit('#ctx [data-cmd="cropAsk"]'); await sleep(PAUSE);
+    const p = middle(await box(`#ctx [data-cmd="${cmd}"]`)), under = await ev(`const m=document.querySelector('#ctx'),c=document.querySelector('#c');m.style.visibility='hidden';const top=document.elementFromPoint(${p.x},${p.y});m.style.visibility='';if(top!==c)return top?.outerHTML.slice(0,80);const r=c.getBoundingClientRect(),t=I.pick((${p.x}-r.left)/r.width*gm.VW+gm.camX,(${p.y}-r.top)/r.height*gm.VH+gm.camY);return t?.k==='plot'?[t.i,S.plots[t.i].c]:t`);
+    return { p, under };
+  };
+  for (const ripe of [false, true]) for (const [cmd, bed] of [[ripe ? 'cropRipe' : 'cropYes', 1], ['cropNo', 2]]) for (const ms of [110, 200, 300]) {
+    const { p, under } = await asking(ripe, cmd), left = cmd === 'cropNo' ? 'strawberry' : null;
+    const seen = await twice(p, ms, finger), planned = await jobs(), state = await idle(); await done();
+    ok(`${who}, ${ripe ? 'ripe' : 'growing'}: an extra press ${ms} ms after ${cmd} does nothing to the empty bed behind it`, [under, seen, planned, state, await beds()], [[bed, null], [cmd, '', true], [], IDLE, [[left, null, null], 200, 0]]);
+    await sleep(PAUSE); await one(p, finger); await sleep(40); await done();
+    ok('a later press there plants as always', await beds(), [[left, bed === 1 ? 'strawberry' : null, bed === 2 ? 'strawberry' : null], 188, 1]);
+  }
+  for (const ripe of [false, true]) {
+    const cmd = ripe ? 'cropRipe' : 'cropYes', { p, under } = await asking(ripe, cmd, FAR);
+    const seen = await twice(p, 110, finger), planned = await jobs(); await done();
+    ok(`${who}, ${ripe ? 'ripe' : 'growing'}: from further away the walk to clear it goes on, and nothing is paid`, [under, seen, planned, await beds()], [[1, null], [cmd, '', true], ['use p0'], [[null, null, null], 200, 0]]);
+  }
+  { const { p } = await asking(false, 'cropNo', FAR); await ev(`M.addTask({k:'go',x:${X0 + 14},y:${Y0 + 150}})`);
+    const seen = await twice(p, 110, finger), planned = await jobs(); await done();
+    ok(`${who}: after Cancel a walk that was going on goes on`, [seen, planned.length, planned[0]?.split(' ')[0], await ev(`return M.P.y>${Y0 + 130}`), await beds()], [['cropNo', '', true], 1, 'go', true, [['strawberry', null, null], 200, 0]]); }
+  // two fingers right after the answer still zoom, although the ground ignores the first of them
+  if (finger) { const { p } = await asking(false, 'cropNo'), two = (type, d) => cdp('Input.dispatchTouchEvent', { type, touchPoints: [{ x: 200 - d, y: 200, id: 1 }, { x: 200 + d, y: 200, id: 2 }] }), was = await ev('return gm.zT');
+    await one(p, finger); await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 170, y: 200, id: 1 }] }); const soon = await ev('return U.justAnswered(performance.now())'); await two('touchStart', 30);
+    for (const d of [34, 38, 42]) { await two('touchMove', d); await sleep(20); } const now = await ev('return gm.zT'); await touch('touchEnd'); await sleep(40);
+    ok(`${who}: two fingers right after the answer zoom as always`, [soon, now > was * 1.1, await idle(), await beds()], [true, true, IDLE, [['strawberry', null, null], 200, 0]]); await zoom(1.6); }
+  // the extra press is held and dragged over both beds until long after the wait: still nothing, and the next stroke is an ordinary one
+  { const { p } = await asking(false, 'cropYes'), cam = () => ev('return [gm.camX,gm.camY]');
+    const stroke = async () => { if (finger) await touch('touchStart', p); else await mouse('mousePressed', p); let q; for (const x of [80, 92, 96]) { await sleep(170); q = await spot(X0 + x, Y0 + (low ? 24 : 88)); if (finger) await touch('touchMove', q); else await mouse('mouseMoved', q); } if (finger) { await sleep(150); await touch('touchEnd'); } else await mouse('mouseReleased', q); };
+    // the view follows the astronaut to work, so every step looks where the beds are now
+    const was = await cam(); await one(p, finger); await sleep(100); await stroke(); await done();
+    ok(`${who}: an extra press that is held and dragged neither plants nor moves the view`, [await beds(), await idle(), await cam()], [[[null, null, null], 200, 0], IDLE, was]);
+    await stroke(); await done(); ok('and the next stroke plants both beds', await beds(), [[null, 'strawberry', 'strawberry'], 176, 2]); }
+  // a slow phone: the press is made quickly but only handled much later
+  { const { p } = await asking(false, 'cropYes'); await ev(`document.addEventListener('click',()=>{const t=performance.now();while(performance.now()-t<700);},{once:true});document.querySelector('#c').addEventListener('pointerdown',e=>window.__late=performance.now()-e.timeStamp,{once:true,capture:true})`);
+    const first = one(p, finger); await sleep(150); const next = finger ? [touch('touchStart', p), touch('touchEnd')] : [mouse('mousePressed', p), mouse('mouseReleased', p)]; await Promise.all([first, ...next]); await done();
+    ok(`${who}: an extra press that is handled late still counts as quick`, [await ev('return window.__late>400'), await beds()], [true, [[null, null, null], 200, 0]]); }
+};
+// ---- the question over the seeds ----
+// a plant low in the picture puts the question over the bar, so an extra press reaches a seed, or the button that opens the tray where the seeds do not fit in a row
+const overSeeds = async (finger, who) => {
+  const hit = finger ? tap : click;
+  const seeds = () => ev(`return [S.seed,document.querySelector('#tray').classList.contains('on')]`);
+  // opens the question with one of its buttons over this button of the bar, and gives a point on both and whether that is really what lies behind it
+  const asking = async (cmd, target, ripe) => {
+    await settle(); await garden({ c: 'strawberry', g: ripe ? 1 : .4, m: .5 }, `gm.touchy=${!!finger};S.seed='strawberry'`);
+    let shift = 0, p, under;
+    for (let i = 0; i < 6; i++) {
+      const [x, y] = await ev(`const r=W.item('p0'),c=document.querySelector('#c').getBoundingClientRect();gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2-(${shift})/c.width*gm.VW;gm.camY=r.y+r.h-gm.VH+Math.max(37,(c.bottom-document.querySelector('#dock').getBoundingClientRect().top)/c.height*gm.VH+2);await new Promise(f=>requestAnimationFrame(()=>requestAnimationFrame(f)));U.hud();return [r.x+r.w/2,r.y+r.h/2]`), q = await spot(x, y);
+      if (finger) { await touch('touchStart', q); await sleep(560); await touch('touchEnd'); } else { await mouse('mousePressed', q, { button: 'right', buttons: 2 }); await mouse('mouseReleased', q, { button: 'right' }); }
+      await sleep(120); await hit('#ctx [data-cmd="cropAsk"]'); await sleep(PAUSE);
+      const a = await box(`#ctx [data-cmd="${cmd}"]`), b = await box(`#bar ${target}`); p = middle({ l: Math.max(a.l, b.l), r: Math.min(a.r, b.r), t: Math.max(a.t, b.t), b: Math.min(a.b, b.b) });
+      under = Math.min(a.r, b.r) - Math.max(a.l, b.l) > 8 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 8 && await ev(`const m=document.querySelector('#ctx');m.style.visibility='hidden';const b=document.elementFromPoint(${p.x},${p.y})?.closest('button');m.style.visibility='';return !!b&&b===document.querySelector('#bar ${target}')`);
+      if (under) break;
+      shift += middle(b).x - middle(a).x; await ev(`U.hideCtx()`);
+    }
+    return { p, under };
+  };
+  const row = await ev(`U.hud();return !document.querySelector('#bar [data-seeds]')`);
+  for (const target of row ? ['[data-seed="lettuce"]', '[data-seed="potato"]'] : ['[data-seeds]']) for (const [cmd, ripe] of [['cropYes', false], ['cropRipe', true], ['cropNo', false]].slice(0, row ? 3 : 2)) { // where the seeds take one button, it stands too far to the left for Cancel
+    const { p, under } = await asking(cmd, target, ripe), left = cmd === 'cropNo' ? 'strawberry' : null;
+    const quick = (await twice(p, 120, finger)).at(-1), seen = await seeds(); if (target.includes('lettuce') && !ripe) await shot(`over-seeds-${who.replaceAll(' ', '-')}-${cmd}`); await done();
+    ok(`${who}: a quick extra press after ${cmd} leaves ${target} behind the question alone`, [under, quick, seen, (await plot(0)).c, await ev(`return S.cr`)], [true, true, ['strawberry', false], left, 200]);
+    await sleep(PAUSE); await one(p, finger); await sleep(60);
+    ok('and a later press there works', await seeds(), row ? [target.match(/"(.*)"/)[1], false] : ['strawberry', true]); await ev(`document.querySelector('#tray').classList.contains('on')&&document.querySelector('[data-seeds]').click()`);
+  }
+  if (!row) return;
+  // held until the wait is over: the moment of pressing counts, not that of letting go
+  { const { p, under } = await asking('cropNo', '[data-seed="lettuce"]'); await one(p, finger); await sleep(60);
+    if (finger) await touch('touchStart', p); else await mouse('mousePressed', p); await sleep(PAUSE); if (finger) await touch('touchEnd'); else await mouse('mouseReleased', p); await sleep(60);
+    ok(`${who}: nor does an extra press that is held`, [under, await seeds()], [true, ['strawberry', false]]); }
+  // everything else goes on at once: seeds beside the question, the number keys, and other buttons, also behind it
+  const answered = () => ev(`return U.justAnswered(performance.now())`);
+  { const { p, under } = await asking('cropYes', '#binv'), free = (await box('#bar [data-seed="lettuce"]')).r <= (await box('#ctx')).l, q = middle(await box('#bar [data-seed="lettuce"]'));
+    await one(p, finger); await one(q, finger); const soon = await answered(); await sleep(60); ok(`${who}: a seed beside the question can be chosen at once`, [under, free, soon, (await seeds())[0]], [true, true, true, 'lettuce']); }
+  { const { p } = await asking('cropNo', '[data-seed="lettuce"]'); await one(p, finger); await key('2'); ok(`${who}: a number key chooses at once`, [await answered(), (await seeds())[0]], [true, 'potato']); }
+  { const { p, under } = await asking('cropNo', '#binv'); await one(p, finger); await one(p, finger, 2); const soon = await answered(); await sleep(60); ok(`${who}: another button behind the question works at once`, [under, soon, await ev(`return U.isOn('inv')`)], [true, true, true]); await ev(`U.panel(null)`); }
+};
 // one stroke over a bed, a slim planter and a pot, each with a ripe strawberry
 const stroke = async (finger, who) => {
+  await settle();
   await garden({ c: 'strawberry', g: 1, m: .75, n: 1 }, `gm.touchy=${!!finger};S.seed='strawberry';gm.panned=true;gm.camX=${X0 + 80}-gm.VW/2;gm.camY=${Y0 + 30}-gm.VH/2`);
   const way = []; for (const [x, y] of [[70, 18], [76, 22], [76, 32], [74, 44], [84, 44], [96, 40]]) way.push(await spot(X0 + x, Y0 + y));
   if (finger) { await touch('touchStart', way[0]); for (const p of way.slice(1)) { await touch('touchMove', p); await sleep(20); } await sleep(150); await touch('touchMove', way.at(-1)); await sleep(50); await touch('touchEnd'); } // the finger rests before it lifts: after a quick swipe Chromium drops the next tap
@@ -183,6 +274,8 @@ try {
   };
   await clearing(false, 'mouse');
   await pressing(false, 'mouse');
+  await behind(false, 'mouse');
+  await zoom(1); await overSeeds(false, 'mouse'); await zoom(2);
   await stroke(false, 'mouse');
 
   // ---- clearing and what was still planned ----
@@ -248,6 +341,14 @@ try {
   await ev(`V.copySave();window.__code=document.querySelector('#code').value;S.plots[0].n=99;S.objs[0].plot.n=99;document.querySelector('#code').value=window.__code;document.querySelector('#imp').click();`); await sleep(100);
   ok('and so does a save code', await ev(`document.querySelector('#modal').style.display='none';return [S.plots[0].n,S.objs[0].plot.n]`), [3, 7]);
   ok('a farm from before loads unchanged, and its strawberry finishes its first crop', await ev(`const f=V.fresh();f.plots[2]={c:'strawberry',g:.5,m:.2,h:.9,l:2};const t=JSON.stringify(f),g=V.merge(JSON.parse(t)),Q=await import('/js/plots.js');return [JSON.stringify({...g})===t,Q.growTime(g.plots[2]),Q.grownUp(g.plots[2])]`), [true, 280, false]);
+  // a farm of the version before this one: a ripe strawberry without a count beside the advanced bench, opened from the menu
+  await garden({ c: 'strawberry', g: 1, m: .6 }, `S.up.lab=1;S.up.aicomp=1;S.aiSide='left';delete S.off.lab;S.pos.lab=[${X0 + 34},${Y0 + 12}];S.seed='strawberry';W.applyPos();W.relayout()`);
+  const reopen = async () => { await ev(`V.save()`); await load(); await ev(`document.querySelector('[data-m="play:1"]').click()`); await sleep(100); await zoom(2); if (await ev(`return document.querySelector('#modal').style.display!=='none'`)) await click('#modal button'); };
+  const farmNow = () => ev(`const p=S.plots[0];return [p.c,p.g>=1,p.n??null,Math.round(p.m*10)/10,S.bag.strawberry||0,S.cr,Math.round(S.tankw.wtank),S.st.plant,S.up.lab,S.up.aicomp,S.aiSide]`), BENCH = [1, 1, 'left'];
+  await reopen(); ok('an older farm with a ripe strawberry and a bench opens as it was', await farmNow(), ['strawberry', true, null, .6, 0, 200, 12, 0, ...BENCH]);
+  await press('p0'); ok('its first harvest keeps the plant and its water and costs nothing', await farmNow(), ['strawberry', false, 1, .6, 1, 200, 12, 0, ...BENCH]);
+  await change(0, { g: 1 }); await press('p0'); ok('and so does the second', await farmNow(), ['strawberry', false, 2, .6, 2, 200, 12, 0, ...BENCH]);
+  await reopen(); ok('which a reload keeps', await farmNow(), ['strawberry', false, 2, .6, 2, 200, 12, 0, ...BENCH]);
   ok('a wrong count is dropped, in beds and planters', await ev(`const f=V.fresh();[['strawberry',-1],['strawberry','x'],['strawberry',1.5],['lettuce',2],[null,4],['strawberry',2]].forEach(([c,n],i)=>{f.plots[i]={c,g:0,m:0,n};f.objs.push({id:i+1,k:'pot',x:0,y:0,w:8,h:8,plot:{c,g:0,m:0,n}});});const g=V.merge(JSON.parse(JSON.stringify(f)));return [g.plots.slice(0,6).map(p=>p.n??0),g.objs.map(o=>o.plot.n??0)]`), [[0, 0, 0, 0, 0, 2], [0, 0, 0, 0, 0, 2]]);
   await garden({ c: 'strawberry', g: .99, m: 1, n: 2 });
   ok('away: fruit ripens once and waits, nothing is picked or withers', await ev(`S.t=10;const l=M.catchUp(3600);return [S.plots[0].g,S.plots[0].n,S.plots[0].c,S.bag.strawberry||0,S.st.harvest,l.includes('3 beds and planters are ready to harvest.')]`), [1, 2, 'strawberry', 0, 0, true]);
@@ -277,6 +378,12 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(200); await zoom(1.6);
   await clearing(true, 'phone');
   await pressing(true, 'phone');
+  await behind(true, 'phone');
+  await zoom(1); await overSeeds(true, 'phone'); await zoom(1.6);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true }); await sleep(200); await zoom(1.6);
+  await behind(true, 'phone on its side', true);
+  await zoom(1); await overSeeds(true, 'phone on its side'); await zoom(1.6);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await sleep(200); await zoom(1.6);
   await stroke(true, 'phone');
   await guide(true, 'phone'); await shot('guide-strawberry-phone'); await ev(`U.panel(null)`);
   await garden({ c: 'strawberry', g: .5, m: 0, n: 2 }, 'gm.touchy=true'); await menu('g4', true); await shot('menu-phone');

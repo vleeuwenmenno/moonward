@@ -413,7 +413,11 @@ if(isRm(id))h+=floorButton();if(item(id))h+=btn(`data-move="${id}"`,'move','Move
 
 // taking out a plant that still lives always asks first. 'cropRipe' is a yes that knew about the ripe fruit, 'cropYes' one that did not
 // The yes stands where Clear was, so for ASKED ms after each new question it does nothing: a second quick press never answers it. Cancel works at once
-const ASKED=400;let askedAt=-ASKED;
+const ASKED=400;let askedAt=-ASKED,answeredAt=-ASKED,answeredBox=null;
+// The menu goes away with the answer, so a quick extra press lands on the ground behind it. The ground ignores new presses for just as long; when is the time of the press itself
+export const justAnswered=when=>when-answeredAt<ASKED;
+// the same for a press on what else lay behind the question, such as the seeds: only where the question stood
+export const behindAnswer=e=>{const b=answeredBox;return !!b&&justAnswered(e.timeStamp)&&e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom;};
 export function askClear(id){const q=spot(id);if(!q||!q.p.c){hideCtx();return;}const n=(CROPS[q.p.c].one||CROPS[q.p.c].n).toLowerCase(),ripe=q.p.g>=1;
 $('ctx').innerHTML=`<div id="cstat"></div><p class="ask">Clear this ${n} plant? You get nothing back.${ripe?`<b>The ripe ${n} will be lost too. Harvest it first to keep it.</b>`:''}</p><button class="nope" data-cmd="${ripe?'cropRipe':'cropYes'}">Clear plant</button><button data-cmd="cropNo">Cancel</button>`;askedAt=performance.now();ctxStats();}
 function clearPlant(id,cmd){const q=spot(id);if(!q)return;const {p,r}=q;if(!p.c&&!p.x)return;if(p.c&&p.g>=1&&cmd!=='cropRipe'){no('It is ripe now. Harvest it, or clear it again');return;}
@@ -439,7 +443,7 @@ if(id.startsWith('ore:')){
  if(cmd==='clearAsk'){$('ctx').innerHTML=`<div id="cstat"></div><button style="background:#942f44;border-color:#ff8590" data-cmd="clearYes">Confirm · no respawn</button><button data-cmd="clearCancel">Cancel</button>`;ctxStats();return;}
  hideCtx();if(cmd==='clearYes')addTask({k:'ore',i,clear:true,ox:n.x,oy:n.y});return;
 }if((cmd==='cropYes'||cmd==='cropRipe')&&when-askedAt<ASKED)return;
-if(cmd==='cropAsk'||cmd==='cropYes'&&spot(id)?.p.g>=1){askClear(id);return;}hideCtx();if(cmd==='cropNo')return;if(!P.cur&&!P.lock&&!P.path.length&&near(id))use(id,cmd);else{P.queue=[];P.cur=null;P.path=[];addTask({k:'use',id,cmd,i:id+cmd});}}
+if(cmd==='cropAsk'||cmd==='cropYes'&&spot(id)?.p.g>=1){askClear(id);return;}if(cmd==='cropYes'||cmd==='cropRipe'||cmd==='cropNo'){answeredBox=$('ctx').getBoundingClientRect();answeredAt=performance.now();}hideCtx();if(cmd==='cropNo')return;if(!P.cur&&!P.lock&&!P.path.length&&near(id))use(id,cmd);else{P.queue=[];P.cur=null;P.path=[];addTask({k:'use',id,cmd,i:id+cmd});}}
 
 export function flip(k){const [a,i]=k.split(':');if(i===undefined)gm.S.sw[a]=(gm.S.sw[a]+1)%3;else{const q=spot(/^g/.test(i)?i:+i);if(!q)return;const p=q.p,f=a==='lamp'?'l':'d';p[f]=((p[f]??1)+1)%3;}sfx('switch');save();hud();}
 
