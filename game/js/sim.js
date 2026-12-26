@@ -65,7 +65,7 @@ export function trouble(p){const l=[];if(!p.c)return l;if(gm.S.air<.5)l.push('ai
 export function tend(i,dt){const p=gm.S.plots[i];if(!p.c)return;const w=trouble(p),h=p.h??1;p.dry=w.includes('water')?(p.dry||0)+dt:0;p.dark=w.includes('bulb')?(p.dark||0)+dt:0;
 const rate=Math.max(w.includes('air')?1/180:0,p.dry>60?1/180:0,p.dark>60?1/300:0);p.w=rate>0?1:0;
 if(rate){p.h=h-rate*dt;const r=PLOT(i);if(h>=1&&gm.clock-gm.wiltMsg>8){gm.wiltMsg=gm.clock;float('Plants are withering: '+w.map(k=>WHY[k]).join(', '),r.x+r.w/2,r.y-14,'#ff9a90');sfx('no');}
-if(Math.random()<dt*.5)gm.parts.push({x:r.x+rnd(4,20),y:r.y+4,vx:rnd(-5,5),vy:-6,l:.9,c:'#a87b3e'});
+if(Math.random()<dt*.5)gm.parts.push({x:r.x+rnd(4,r.w-4),y:r.y+4,vx:rnd(-5,5),vy:-6,l:.9,c:'#a87b3e'});
 if(p.h<=0){p.x=p.c;p.c=null;p.g=0;p.m=0;p.h=1;p.w=0;puff(r.x+r.w/2,r.y+r.h/2-2,'#8a6a3f',10);float(CROPS[p.x].n+' withered',r.x+r.w/2,r.y-6,'#ff9a90');}}
 else if(!w.length)p.h=Math.min(1,h+dt/60);}
 
