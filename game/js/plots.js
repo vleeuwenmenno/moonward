@@ -11,15 +11,23 @@ export const SOIL = {
   pot: { slow: 2, rise: 6, name: 'pot', shallow: 1 },
   deepbed: { slow: 1, roots: .75, rise: 3, name: 'deep bed' },
 };
+// The same soils with a plant support on them. The support is no soil but p.s = 1 on the crop, so it stays when the plant goes and moves along with the bed. A pot cannot hold one
+const HELD = Object.fromEntries(Object.entries(SOIL).filter(([, t]) => !t.shallow).map(([k, t]) => [k, { ...t, held: 1 }]));
+const soilOf = (k, p) => p?.s && HELD[k] || SOIL[k];
+export const canHold = t => !t.shallow;
+// does a plant hang on the support right now? Then it has to stay
+export const onVine = p => !!p.c && !!CROPS[p.c].vine;
+// how many supports stand on beds and planters. made() in data.js counts them too, so putting one up or taking it down never changes the total
+export const supports = () => gm.S.plots.filter(p => p.s).length + gm.S.objs.filter(o => o.plot?.s).length;
 // how many times as long crop k takes in this soil. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
-export const slowOf = (t, k) => k && CROPS[k].small ? 1 : k && CROPS[k].deep && t.roots || t.slow;
+export const slowOf = (t, k) => (k && CROPS[k].small ? 1 : k && CROPS[k].deep && t.roots || t.slow) * (k && t.held && CROPS[k].held || 1);
 // does the player call it a bed? The others are planters
 export const bedLike = t => t.name.endsWith('bed');
 export const PLANTERS = ['slim', 'pot', 'deepbed'], isPlanter = o => !!o && PLANTERS.includes(o.k);
 export const newPlot = () => ({ c: null, g: 0, m: 0 });
 // a damaged save can hold something else here. A list is no plot either: JSON leaves out what is written on it, so a crop in it is gone after the next save
 export const plotOf = p => p && typeof p === 'object' && !Array.isArray(p) ? p : newPlot();
-// takes the plant out, also a withered one. The switches for lamp and drip irrigation stay
+// takes the plant out, also a withered one. The switches for lamp and drip irrigation stay, and so does the plant support
 export const emptyPlot = p => { delete p.n; return Object.assign(p, { c: null, g: 0, m: 0, h: 1, w: 0, dry: 0, dark: 0, x: null }); };
 // p.n counts the harvests of a plant that stays (again in CROPS); missing means it still grows its first crop.
 // After the first harvest it is grown up: it rests without water or light instead of withering, and only a lack of air can kill it
@@ -35,21 +43,23 @@ export const cropTime = k => `${CROPS[k].time} s${CROPS[k].again ? `, then every
 export function spot(i) {
   if (i && typeof i === 'object') return i;
   if (isBed(i)) i = +i.slice(1);
-  if (typeof i === 'number') return gm.S.plots[i] ? { i, r: PLOT(i), p: gm.S.plots[i], t: SOIL.bed } : null;
+  if (typeof i === 'number') return gm.S.plots[i] ? { i, r: PLOT(i), p: gm.S.plots[i], t: soilOf('bed', gm.S.plots[i]) } : null;
   const o = obj(i);
-  return isPlanter(o) ? { i, r: o, p: o.plot, t: SOIL[o.k] } : null;
+  return isPlanter(o) ? { i, r: o, p: o.plot, t: soilOf(o.k, o.plot) } : null;
 }
 export function spots() {
   const l = [];
   for (let i = 0; i < beds(); i++) if (owned('p' + i)) l.push(spot(i));
-  for (const o of gm.S.objs) if (isPlanter(o)) l.push({ i: 'g' + o.id, r: o, p: o.plot, t: SOIL[o.k] });
+  for (const o of gm.S.objs) if (isPlanter(o)) l.push({ i: 'g' + o.id, r: o, p: o.plot, t: soilOf(o.k, o.plot) });
   return l;
 }
 
 // why crop k cannot grow in this soil, or ''
-export const cropWhy = (t, k) => t.shallow && CROPS[k].deep ? `${CROPS[k].n} needs deeper soil than a ${t.name}` : '';
+export const cropWhy = (t, k) => t.shallow && CROPS[k].deep ? `${CROPS[k].n} needs deeper soil than a ${t.name}` : !CROPS[k].vine || t.held ? '' : canHold(t) ? `${CROPS[k].n} need a plant support first` : `${CROPS[k].n} do not fit in a ${t.name}`;
 // where crop k does or does not grow, or grows better than others, in a few words; '' when there is nothing to say
 export function fitHint(k) {
+  if (CROPS[k].vine) return 'Needs support';
+  if (CROPS[k].held) return 'Support helps';
   const all = Object.values(SOIL), no = all.filter(t => cropWhy(t, k)), yes = all.filter(t => !no.includes(t)), names = l => l.map(t => t.name + 's').join(' or ');
   return !no.length ? CROPS[k].small ? 'Good in pots' : '' : !yes.length ? 'Fits nowhere yet' : no.length > yes.length ? 'Only in ' + names(yes) : 'Not in ' + names(no);
 }
@@ -58,8 +68,8 @@ export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way
 // '3 beds are', '1 planter is'
 export const count = l => { const n = l.length, w = l.every(s => bedLike(s.t)) ? 'bed' : l.some(s => bedLike(s.t)) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${bedLike(l[0].t) ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
 
-// a count of harvests only belongs to a plant that stays
-export const cleanCount = p => { if (p && p.n !== undefined && !(Object.hasOwn(CROPS, p.c) && CROPS[p.c].again && Number.isSafeInteger(p.n) && p.n > 0)) delete p.n; };
+// a count of harvests only belongs to a plant that stays, and a support stands there or not
+export const cleanCount = p => { if (p && p.s !== undefined && p.s !== 1) delete p.s; if (p && p.n !== undefined && !(Object.hasOwn(CROPS, p.c) && CROPS[p.c].again && Number.isSafeInteger(p.n) && p.n > 0)) delete p.n; };
 // what a save says about planters: a damaged crop is taken out, the planter stays
 export function cleanPlanters(things) {
   const num = (v, d, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, crop = k => typeof k === 'string' && Object.hasOwn(CROPS, k) ? k : null;
@@ -67,7 +77,7 @@ export function cleanPlanters(things) {
     const [w, h] = SIZE[o.k], turned = o.h > o.w && w !== h, p = o.plot = plotOf(o.plot);
     o.w = turned ? h : w; o.h = turned ? w : h;
     p.c = crop(p.c); p.g = p.c ? num(p.g, 0, 0, 1) : 0; p.m = num(p.m, 0, 0, 1);
-    cleanCount(p);
+    cleanCount(p); if (!canHold(SOIL[o.k])) delete p.s;
     if (p.h !== undefined) p.h = num(p.h, 1, 0, 1);
     if (p.x !== undefined) p.x = p.c ? null : crop(p.x);
     for (const f of ['dry', 'dark']) if (p[f] !== undefined) p[f] = num(p[f], 0, 0, 1e6);
@@ -96,6 +106,11 @@ export function paintPlanter(o, R) {
   R(x, y + h - 4, w, 4, '#4c9c95'); R(x, y + h - 4, w, 1, '#aee0d2'); R(x, y + h - 1, w, 1, '#2f6b70');
   if (w > h) for (const i of [5, 17]) R(x + i, y + h - 3, 2, 2, '#efc078'); else R(x + 3, y + h - 3, 2, 2, '#efc078');
   R(x + 1, y + h, 2, 1, '#2f4a5a'); R(x + w - 3, y + h, 2, 1, '#2f4a5a');
+}
+// a plant support behind one plant: two steel posts with copper wires between them, 7 wide and 12 high
+export function paintSupport(R, x, y) {
+  R(x - 2, y - 10, 5, 1, '#ffb98a'); R(x - 2, y - 7, 5, 1, '#d9774f'); R(x - 2, y - 4, 5, 1, '#d9774f');
+  for (const i of [-3, 3]) { R(x + i, y - 11, 1, 13, '#a9b5d8'); R(x + i, y - 11, 1, 1, '#eef2fa'); R(x + i, y + 1, 1, 1, '#56628a'); }
 }
 function paintDeep({ x, y, w, h, plot: p }, R, soil, crumb) {
   const f = y + h - 7; // the top of the front

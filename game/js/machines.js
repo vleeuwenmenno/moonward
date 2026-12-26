@@ -31,6 +31,7 @@ export function startPrint(s,q,n=1,auto=false){if(s.job||!q||elsewhere(q.id,s))r
  const m=s.mat||s.inv,c=q.cost,max=Math.min(...Object.keys(c).map(k=>Math.floor((m[k]||0)/c[k])));if(max<1)return false;
  n=STK[q.id]?Math.max(1,Math.min(n,max)):1;
  for(const k in c){m[k]-=c[k]*n;if(!m[k]&&!s.mat)delete m[k];}
+ if(q.id==='lab')gm.S.labWide=1; // only possible when there is no research station left, so this one is new and wide
  s.job={id:q.id,t:XDEF.xprinter.t,done:0,n};if(auto)s.job.auto=true;printStarted(s,q,n);return true;}
 // pressing Print: with a data link, what the printer lacks may come from the storage
 export const pressPrint=(s,q,n=1)=>!wanted(s)&&(orderPrint(s,q,n)||startPrint(s,q,n));
