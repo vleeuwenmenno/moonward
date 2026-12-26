@@ -1,5 +1,6 @@
 // js/audio.js - Little Moon Farm: generated music and sound effects
 import { hasRoom, supplyOf } from './water.js';
+import { miningSound } from './mining-audio.js';
 import { gm } from './state.js';
 import { clamp, rectDist, rnd } from './core.js';
 import { daylight, live, up } from './data.js';
@@ -88,14 +89,14 @@ gm.melG.gain.setTargetAtTime(v,t,.35);
 if(v>0){gm.bubT-=dt;if(gm.bubT<=0){gm.bubT=rnd(.35,1.3);const f=rnd(260,520);tone(f,t,.09,.04,'sine',gm.melG,f*1.7);}if(gm.S.melt<gm.lastMelt){tone(880,t,.12,.045,'sine',gm.melG,1250);tone(1175,t+.09,.16,.03,'sine',gm.melG,1500);}}
 gm.lastMelt=gm.S.melt;}
 
-export function sfx(k){if(!gm.AC||gm.S.ma)return;const t=gm.AC.currentTime,o=gm.sfxG,p=rnd(.94,1.07);
+export function sfx(k,ore){if(!gm.AC||gm.S.ma)return;const t=gm.AC.currentTime,o=gm.sfxG,p=rnd(.94,1.07);
 if(k==='tap')tone(520*p,t,.05,.05,'triangle',o);
 if(k==='step')hiss(t,.045,.035,indoors(P.x,P.y)?700:320,'lowpass',o);
 if(k==='motor'){const v=Math.min(1,(gm.buggyV||0)/165);tone((62+46*v)*p,t,.14,.045,'triangle',o,(58+44*v)*p);hiss(t,.12,.012+.014*v,420,'lowpass',o);}
 if(k==='plant'){tone(210*p,t,.1,.17,'sine',o,120);tone(500*p,t+.07,.1,.09,'triangle',o,680);}
 if(k==='water')for(let i=0;i<5;i++)tone(rnd(650,1250),t+i*.055,.07,.06,'sine',o,rnd(1200,1700));
 if(k==='pick'){[523,659,784].forEach((f,i)=>tone(f*p,t+i*.055,.16,.1,'triangle',o));hiss(t,.07,.07,2400,'bandpass',o);}
-if(k==='mine'){hiss(t,.09,.16,1900,'bandpass',o);tone(1450*p,t,.17,.06,'sine',o,1150);}
+if(k==='mine'||k==='breakOre')miningSound(gm.AC,o,ore,k==='breakOre');
 if(k==='ice')[1050,1400,1760].forEach((f,i)=>tone(f*p,t+i*.05,.24,.055,'sine',o));
 if(k==='drop')tone(170,t,.13,.18,'sine',o,85);
 if(k==='coin')[784,988,1318].forEach((f,i)=>tone(f,t+i*.08,.24,.075,'triangle',o));
