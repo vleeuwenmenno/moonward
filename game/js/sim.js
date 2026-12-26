@@ -9,7 +9,7 @@ import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PRIN
 import { bedLike, count, cropWhy, emptyPlot, grownUp, growTime, isPlanter, lampOn, lampUse, lights, manyOf, newPlot, plantWhy, pumpOn, slowOf, spot, spots, useOf } from './plots.js';
 import { node } from './terrain.js';
 import { restorePlace, save } from './save.js';
-import {currentXM,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
+import {currentXM,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,procs,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
 import { camT, camTY, leash, rocketSmoke, size, skyH, wiltC } from './render.js';
 import { float, give, hideCtx, hud, isOn, modal, near, no, panel, settle, shopItem, sideOf, span, spotRect, use } from './ui.js';
 import { ctxRect, dragItem, endMove, layMove } from './input.js';
@@ -163,7 +163,7 @@ return on;}
 export function plantAt(i,k){const {p,t}=spot(i),n=manyOf(t),c=seedCost(k,n);if(gm.S.cr<c||cropWhy(t,k))return false;gm.S.cr-=c;emptyPlot(p).c=k;gm.S.st.plant+=n;return true;}
 
 // a harvest gives manyOf(t) of crop k: check the room for all of them first
-export function reap(i){const {p,t}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0)+1;p.g=0;}else emptyPlot(p);gm.S.st.harvest+=manyOf(t);return k;}
+export function reap(i){const {p,t}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0)+1;p.g=0;delete p.f;}else emptyPlot(p);gm.S.st.harvest+=manyOf(t);return k;}
 
 export function catchUp(sec){sec=Math.min(sec,28800);gm.away=true;const c0=gm.S.cr;let dark=0;for(let s=0;s<sec;s++){const on=sim(1);if(!on)dark++;}
 gm.away=false;let got='';if((gm.S.go&&gm.S.pad)||gm.S.flying||gm.S.buy){gm.S.cr+=gm.S.flying;if(gm.S.go){gm.S.cr+=gm.S.pad;gm.S.pad=0;if(gm.S.hold.lettuce)gm.S.ship++;gm.S.hold={};}gm.S.go=0;gm.S.flying=0;gm.RK={s:'idle',t:0};if(gm.S.buy)got=deliver();}
@@ -332,7 +332,7 @@ if(gm.intro>=6){gm.S.landed=1;gm.S.blasted=1;P.x=108;P.y=155;relayout();float('T
 export const PEDAL=.2,pedalling=()=>riding()?PEDAL:0;
 
 // job: a research project {t, kw} that has not started, to see how it would go. lab in the answer is the seconds until the running project or this one is done; null when the power does not allow it within a day
-export function forecast(job){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,shared=lights(),lamps=spots().filter(({p})=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).reduce((a,q)=>a+lampUse(q,shared),0),fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.drip||0)+(d.data||0),step=2;let melt=gm.S.ice*4,left=gm.S.res?labSecs():job?job.t:0,lab=null;const labUse=(gm.S.res?labKW():job?job.kw:0)/60,prints=printJobs().map(j=>jobLeft(j));
+export function forecast(job){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,shared=lights(),lamps=spots().filter(({p})=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).reduce((a,q)=>a+lampUse(q,shared),0),fixed=procs().reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.drip||0)+(d.data||0),step=2;let melt=gm.S.ice*4,left=gm.S.res?labSecs():job?job.t:0,lab=null;const labUse=(gm.S.res?labKW():job?job.kw:0)/60,prints=printJobs().map(j=>jobLeft(j));
 let e=gm.S.power,off=null,stopped=gm.cut;
 for(let t=0;t<CYCLE;t+=step){const dl=daylight(gm.S.t+t),gen=suns*sunOn(dl)+rt,use=fixed+lamps*(1-dl)+(melt>0?d.melt||0:0)+1.2*prints.filter(s=>s>0).length+(left>0?labUse*Math.min(1,left/step):0);
 const air=lifeUse()+o2avg(),f=paceFor(e,gen-air,use,step,stopped);stopped=f<=0;if(f<.99&&off===null)off=t;melt-=step*f;if(left>0){if(left<=step*f)lab=t+left/f;left-=step*f;}prints.forEach((s,i)=>{prints[i]=s-step*f;});

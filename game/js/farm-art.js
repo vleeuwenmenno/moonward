@@ -1,5 +1,5 @@
-// js/farm-art.js - Little Moon Farm: pictures for the water tray, and for the compost bin and water recycler that are not in the game yet.
-// data.js adds the icon of the water tray to SPR. Add the other three there when their items ship.
+// js/farm-art.js - Little Moon Farm: pictures for the water tray and the compost bin, and for the water recycler that is not in the game yet.
+// data.js adds the icons of the water tray, the compost bin and plant food to SPR. Add the last one there when its item ships.
 export const farmSprites = {
   watertray: ['.....G..','..GGgg..','...gd...','lttttttl','tCclccCt','tCCCCCCt','ttlllltt','.j....j.'],
   xcompost: ['..jjjj..','eEEEEEEe','deeeeeed','.Bbnnbn.','.BbuGbn.','.Bbdgbn.','.bbnnnn.','.j....j.'],

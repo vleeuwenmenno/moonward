@@ -4,6 +4,16 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 182, notes: [
+    ['new', 'Plant food works on a growing shelf and a water tray too; a shelf takes 2, one for each plant.'],
+  ] },
+  { v: 181, notes: [
+    ['new', 'Study Composting after Potatoes and print a compost bin: it turns 2 of the crop you choose into 1 plant food.'],
+    ['new', 'Give plant food to a growing plant from its menu and it takes a fifth less time until the harvest, for the same water and power.'],
+  ] },
+  { v: 180, notes: [
+    ['better', 'Prepared the machines for new kinds that come later; nothing plays differently.'],
+  ] },
   { v: 179, notes: [
     ['new', 'Water tray: an optional Tier 2 project for a planter that waters itself and grows crops a fifth faster.'],
   ] },

@@ -93,7 +93,10 @@ const firstFruit=g=>g>=1?3:g>.8?2:g>.6?1:0;
 export function drawCrop(r,p,at,n){const thin=r.w===8&&!['lettuce','herbs','carrot','tomato','grapes'].includes(p.c)?1:0; // keeps plants that lean right between the rims of a planter 8 wide
 if(p.s)for(const [ox,oy] of at)paintSupport(R,r.x+ox,r.y+oy);
 if(p.x){for(const [ox,oy] of at){const x=r.x+ox-thin,y=r.y+oy;R(x,y-3,1,4,'#6e5230');R(x+1,y-4,2,1,'#6e5230');R(x+3,y-3,1,2,'#8a6a3f');R(x-2,y,3,1,'#8a6a3f');R(x+1,y+1,3,1,'#5a4229');}return;}
-if(!p.c)return;const s=p.g>=1?3:p.g>.6?2:p.g>.25?1:0,t=Math.ceil((1-(p.h??1))*5)/5,b=p.g>=1&&!t?Math.round(Math.sin(gm.clock*3+n)*.6):0,Q=(x,y,w,h,c)=>R(x,y,w,h,wilt(c,t));
+if(!p.c)return;
+// plant food: a few pale grains around the stem, until the harvest
+if(p.f)for(const [ox,oy] of at)for(const [x,y,c] of [[-3,1,'#ffe08a'],[3,1,'#fff6e0'],[-2,2,'#fff6e0'],[2,2,'#ffe08a']])R(r.x+ox+x,r.y+oy+y,1,1,c);
+const s=p.g>=1?3:p.g>.6?2:p.g>.25?1:0,t=Math.ceil((1-(p.h??1))*5)/5,b=p.g>=1&&!t?Math.round(Math.sin(gm.clock*3+n)*.6):0,Q=(x,y,w,h,c)=>R(x,y,w,h,wilt(c,t));
 for(const [ox,oy] of at){const x=0,y=0;g.save();g.translate(r.x+ox-thin,r.y+oy);if(t){g.transform(1,0,-.35*t,1,0,0);g.scale(1+.15*t,1-.4*t);}
 if(p.c==='herbs'&&(s||grownUp(p)))drawHerbs(Q,grownUp(p)?fruitStage(p):s,b);
 else if(p.c==='carrot'&&s)drawCarrot(Q,s,b);
