@@ -4,6 +4,10 @@
 ## Read this first
 Menno paused implementation to switch tools. At that point no Phase 1C changes had been applied; **Phase 1C is now finished, see the update below.** Do not treat this document as permission to edit, reset, deploy or complete the roadmap. When asked to continue, do one reviewable step, verify it, report the version/diff and test gaps, then stop. Read LOGISTICS-PLAN.md sections 1–3 before coding.
 
+## Hand mining audio (26 December 2026)
+- `js/mining-audio.js` generates one short buffer per strike or fracture. `sim.js` passes the material to `mine` and `breakOre`. Quartz and silicon use rock, ice has its own sound, and the remaining ores use metal. The cable chime (`ice`) is separate. Rigs remain silent. The owner chose the heavy, dull version over a brighter one with more ring.
+- `node tests/mining-audio.mjs` checks the effects offline in muted Chromium. Testing on iPhone remains open.
+
 ## Update after v137 (25 December 2026)
 - **Old saves are dropped.** Menno decided legacy support is not needed. Ignore every instruction below and in LOGISTICS-PLAN.md about legacy containers, migration and preserving v:5 farms. Saves are now v:7 (the endless world changed them again); older ones are refused with a message and stay in their slot until the player replaces them.
 - **Phase 1C, starter loop: done.** `gm.S.cargo` is the lander kit; only the shelter and the printer can go back in, because the first backpack holds just one of them (taking the printer first used to lock the player out). The shelter also survives running out of air (`keeps()`), and `resetActors()` puts a new one in the lander for a farm that has none left. `gm.S.sh` holds the shelter's own 8-slot `mat`, plus `out`, `job`, `fin`, `fout` and `prog`. `gm.st` ('pod', 'ship', 'salv' or 'base') says which one the open window uses; go through `station()` and `boxAt()` in data.js.

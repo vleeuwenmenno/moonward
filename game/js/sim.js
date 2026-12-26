@@ -211,7 +211,7 @@ if(t.k==='ore'){const n=node(t.i),k=n&&n.k,l=leftOf(n);
 if(!n||n.dead)return;
 if(t.clear){if(n.x!==t.ox||n.y!==t.oy||rectDist(n,P.x,P.y)>18||gm.rocks.some(q=>q.n===n.a)||gm.S.objs.some(o=>o.k==='miner'&&nodeUnder(o)===t.i)){no('Cannot clear this site right now');return;}
 if(l&&fitN(k)<1){no('Backpack full');return;}}
-if(l>0){dig(n);gm.S.bag[k]=(gm.S.bag[k]||0)+1;if(k==='ice')gm.S.st.mine++;sfx(k==='ice'?'ice':'drop');puff(x,y+5,MCOL[k][1],10,-23);float('+1 '+ITEMN[k].toLowerCase(),x,y-4,MCOL[k][1]);if(l>1&&fitN(k)>0)P.queue.unshift(t);}
+if(l>0){dig(n);gm.S.bag[k]=(gm.S.bag[k]||0)+1;if(k==='ice')gm.S.st.mine++;sfx('breakOre',k);puff(x,y+5,MCOL[k][1],10,-23);float('+1 '+ITEMN[k].toLowerCase(),x,y-4,MCOL[k][1]);if(l>1&&fitN(k)>0)P.queue.unshift(t);}
 if(t.clear&&l<=1){clearNode(n);hideCtx();puff(x,y+5,'#cfc8dc',12,-18);float('Site cleared',x,y-16,'#9df08a');save();hud();}}
 if(t.k==='atmo'){sfx('switch');if(!$('atmo').classList.contains('on'))panel('atmo');}
 if(t.k==='tank'){sfx('water');float(`Water ${waterText(supplyOf(t.i))}`,x,y-10,'#8fdcf2');}
@@ -275,7 +275,7 @@ if(gm.mapOn);else if(gm.arr||gm.menuId||gm.panned||gm.lay)leash();else{const k=1
 buggyStep(dt);if(P.in&&P.in!=='buggy'&&((P.cur&&P.cur.k!=='ent')||(P.queue.length&&P.queue[0].k!=='ent'))){P.in=null;sfx('door');}
 if(!P.cur&&P.queue.length){P.cur=P.queue.shift();P.path=path(P.x,P.y,rectOf(P.cur));P.legD=1e9;P.act=0;P.need=-1;}
 if(P.cur&&driving())drive();if(P.lock)lockStep(dt);else if(P.cur){if(P.path.length&&driving()){walk(P,dt,driveSpeed(dt));rolling(dt);}else if(P.path.length){if(!needLock())walk(P,dt,worn('boots')?72:47);P.anim+=dt*9;P.step+=dt;if(P.step>.27){P.step=0;sfx('step');if(!indoors(P.x,P.y))puff(P.x,P.y,'#c8c1d5',2,-5);}}
-else if(P.need>=0||arrived(rectOf(P.cur))){if(P.need<0){P.need=begin(P.cur);const r=rectOf(P.cur);if(Math.abs(r.x+r.w/2-P.x)>3)P.dir=r.x+r.w/2>P.x?1:-1;lookAt(P,r);}if(P.need===0)P.cur=null;else{const a=P.act;P.act+=dt;if(P.cur.k==='ore'&&(P.act/.4|0)>(a/.4|0)){sfx('mine');{const o=node(P.cur.i);if(o)puff(o.x+8,o.y+4,MCOL[o.k][1],4);}}
+else if(P.need>=0||arrived(rectOf(P.cur))){if(P.need<0){P.need=begin(P.cur);const r=rectOf(P.cur);if(Math.abs(r.x+r.w/2-P.x)>3)P.dir=r.x+r.w/2>P.x?1:-1;lookAt(P,r);}if(P.need===0)P.cur=null;else{const a=P.act;P.act+=dt;if(P.cur.k==='ore'&&(P.act/.4|0)>(a/.4|0)){const o=node(P.cur.i);sfx('mine',o?.k);if(o)puff(o.x+8,o.y+4,MCOL[o.k][1],4);}
 if(P.cur.k==='bike'){gm.S.power=Math.min(powerCap(),gm.S.power+PEDAL*dt);if((P.act/.3|0)>(a/.3|0))sfx('pedal');}
 if(P.cur.k==='solar'&&(P.act/.3|0)>(a/.3|0)){sfx('brush');const r=rectOf(P.cur);puff(r.x+rnd(3,22),r.y+7,'#cfc8dc',4);}
 if(P.act>=P.need){const t=P.cur;P.cur=null;finish(t);}}}}
