@@ -226,6 +226,34 @@ try {
     if (tray) ok(`${w}x${h}: nothing in the tray is cut off or too small`, await ev(`return [...document.querySelectorAll('#tray button')].filter(b=>{const r=b.getBoundingClientRect(),e=b.querySelector('em');return r.width<44||r.height<44||r.left<0||r.right>innerWidth||b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1||e&&e.offsetHeight>parseFloat(getComputedStyle(e).fontSize)*1.9;}).map(b=>b.dataset.seed)`), []);
     await ev(`(await import('/js/seed-bar.js')).closeSeeds()`); await zoom(1.6); await menu('g3', true); await shot(`menu-${w}`); ok('the menu of an empty one fits on the screen and says two of one crop', [await ev(`const r=document.querySelector('#ctx').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight`), (await text('#cstat')).includes('2 of one crop')], [true, true]); await ev(`U.hideCtx()`);
   }
+  // ---- what two seeds cost, before planting ----
+  // the prices as they stand in the bar or the tray, and what is cut off, too small or outside the screen there
+  const seen = sel => ev(`return Object.fromEntries([...document.querySelectorAll('${sel} [data-seed]')].map(b=>[b.dataset.seed,b.querySelector('.forshelf')?.innerText??null]))`);
+  const bad = sel => ev(`return [...document.querySelectorAll('${sel}')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect(),t=b.querySelector('.forshelf')?.getBoundingClientRect();return r.width<44||r.height<44||r.left<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5||b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1||t&&(t.left<r.left+2||t.right>r.right-2||t.height>16);}).map(b=>b.textContent)`);
+  const bar = () => ev(`U.hud();const r=document.querySelector('#bar').getBoundingClientRect();return [r.height,r.left>=0&&r.right<=innerWidth]`);
+  const PRICES = { lettuce: '2 for 4', potato: null, strawberry: '2 for 24', herbs: '2 for 12', carrot: null, tomato: '2 for 30', grapes: null };
+  for (const [w, h, finger] of [[320, 568, true], [390, 844, true], [568, 320, true], [667, 375, true], [844, 390, true], [1440, 900, false]]) for (const n of [1, 3, 7]) {
+    const size = `${w}x${h}, ${n} crop${n > 1 ? 's' : ''}`, press1 = finger ? tap : click, only = `gm.touchy=${finger};for(const k of D.KEYS.slice(${n}))S.up[k]=0;`;
+    await two(w, h, finger); await garden({}, only + `S.objs=[];W.relayout()`); const [plain] = await bar(), none = await ev(`return document.querySelectorAll('#seeds .forshelf').length`);
+    await garden({}, only); const [high, inside] = await bar(), compact = await ev(`return !!document.querySelector('[data-seeds]')`), want = Object.fromEntries(Object.entries(PRICES).slice(0, n));
+    ok(`${size}: the bar shows the price of two only with a shelf, and gets no taller`, [none, high, inside, await bad('#bar button'), await text('#seeds .on .forshelf')], [0, plain, true, [], '2 for 4']);
+    if (compact) { await press1('[data-seeds]'); await shot(`price-tray-${w}-${n}`); }
+    ok(`${size}: every crop that fits shows it, the others do not`, [await seen(compact ? '#tray' : '#seeds'), compact ? await bad('#tray button') : []], [want, []]);
+    if (compact) await ev(`(await import('/js/seed-bar.js')).closeSeeds()`); else await shot(`price-row-${w}-${n}`);
+  }
+  // what is shown is what is paid: with enough, with too little for two lettuces, with nothing, and with too little for the crop
+  for (const [w, h, finger] of [[320, 568, true], [390, 844, true], [568, 320, true], [1440, 900, false]]) for (const [k, cr, near, says, left, c] of [
+    ['lettuce', 200, '2 for 4', '2 × Lettuce, 4 coins', 196, 'lettuce'], ['lettuce', 4, '2 for 4', '2 × Lettuce, 4 coins', 0, 'lettuce'], ['lettuce', 3, '2 free', '2 × Lettuce, free', 3, 'lettuce'], ['lettuce', 0, '2 free', '2 × Lettuce, free', 0, 'lettuce'],
+    ['tomato', 200, '2 for 30', '2 × Tomato, 30 coins', 170, 'tomato'], ['tomato', 20, '2 for 30', '2 × Tomato, needs 30 coins', 20, null], ['potato', 200, null, 'Potato, does not fit', 200, null], ['carrot', 200, null, 'Carrot, does not fit', 200, null], ['grapes', 200, null, 'Grapes, does not fit', 200, null]]) {
+    await two(w, h, finger); await garden({}, `gm.touchy=${finger};S.cr=${cr}`); const press1 = finger ? tap : click;
+    if (await ev(`return !!document.querySelector('[data-seeds]')`)) await press1('[data-seeds]'); await press1(`#tray.on [data-seed="${k}"],#seeds [data-seed="${k}"]`);
+    const chosen = await ev(`const e=document.querySelector('#seeds .on'),t=e.querySelector('.forshelf');return [t?.innerText??null,!!t?.classList.contains('poor')]`), cut = await bad('#bar button');
+    await menu('g3', finger); const info = await text('#cstat'), fit = await ev(`const r=document.querySelector('#ctx').getBoundingClientRect(),q=document.querySelector('#cstat');return [r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,q.scrollWidth<=q.clientWidth+1]`); await shot(`price-menu-${w}-${k}-${cr}`); await ev(`U.hideCtx()`);
+    await press('g3', finger); const after = [await ev(`return S.cr`), (await plot('g3')).c];
+    ok(`${w}x${h}, ${k} with ${cr} coins: bar and menu tell the total, and one press pays just that`, [chosen, cut, info.includes('Seeds ' + says) || info, fit, after], [[near, near !== null && left === cr && c === null], [], true, [true, true], [left, c]]);
+  }
+  await two(390, 844, true); await garden({}, `gm.touchy=true`); await menu('g3', true); await ev(`(await import('/js/seed-bar.js')).pickSeed('herbs')`); ok('the menu follows another choice of seed', (await text('#cstat')).includes('2 × Herbs, 12 coins')); await ev(`U.hideCtx()`);
+  await garden({}, `gm.touchy=true;S.cr=3`); ok('a screen reader hears both prices', await ev(`return document.querySelector('[data-seeds]').getAttribute('aria-label')`), 'Seed: Lettuce, 2 coins, 2 on a growing shelf free. Choose another');
   for (const [who, w, h, finger] of [['desktop', 1440, 900, false], ['phone', 390, 844, true]]) {
     await screen(w, h, finger); await garden(); await ev(`U.panel('help')`); const read = async id => { await ev(`(await import('/js/field-guide.js')).guideCmd('open:${id}');U.hud()`); await sleep(40); return text('#helppage'); };
     const pages = {}; for (const id of ['rec:gshelf', 'les:gshelf', 'tech:gshelf', 'crop:potato', 'crop:grapes', 'crop:lettuce', 'crop:herbs', 'how:What uses power', 'how:Water and ice', 'how:How crops grow']) { pages[id] = await read(id); if (id.endsWith('gshelf')) await shot(`guide-${id.replace(':', '-')}-${who}`); }

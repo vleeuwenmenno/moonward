@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 174, notes: [
+    ['better', 'With a growing shelf in your base, the seeds also show what two of them cost, before you plant.'],
+    ['better', 'The menu of an empty growing shelf names the chosen seed and the total price, also when lettuce is free.'],
+  ] },
   { v: 173, notes: [
     ['better', 'The project Growing shelf now comes after the Shared grow light.'],
     ['new', 'A shared grow light works on both plants of a growing shelf, and its menu counts them both.'],
