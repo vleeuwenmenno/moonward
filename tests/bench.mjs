@@ -49,7 +49,7 @@ const inBox = (b, name) => `[data-box="${b}"] .it[aria-label^="${name}"]`;
 const some = o => `Object.fromEntries(Object.entries(${o}).filter(e=>e[1]))`;
 
 // what every project needed before the benches came; none of that may change
-const NEEDS = { locker: [], vault: ['locker'], silo: ['vault'], beds: [], potato: ['beds'], drip: ['potato'], strawberry: ['potato'], green: ['strawberry'], autop: ['factory'], factory: ['grinder'], grinder: [], press: ['grinder'], centrifuge: ['press'], airtank: [], ipick: [], bike: [], bat2: [], solar2: [], brush: ['solar2'], rtg: ['centrifuge', 'bat2'], rtg2: ['rtg'], miner: [], hatch: ['miner'], routes: ['hatch'], sorting: ['routes'], orerig: ['hatch'], under: ['routes'], belt2: ['hatch'], belt3: ['belt2'], belt4: ['belt3'], pad: [], cargo: ['pad'], hop2: ['cargo'], window: [], tube: [], shapes: ['tube'], floors: [], beacon: [], screens: ['pad'], garage: ['beacon', 'bat2'], digital: ['silo', 'sorting', 'press'], dataio: ['digital'], dlink: ['dataio'], asks: ['dlink'], stock: ['asks'], density4: ['digital'], density16: ['density4', 'centrifuge'], density64: ['density16'] };
+const NEEDS = { locker: [], vault: ['locker'], silo: ['vault'], beds: [], herbs: ['beds'], potato: ['beds'], drip: ['potato'], strawberry: ['potato'], green: ['strawberry'], autop: ['factory'], factory: ['grinder'], grinder: [], press: ['grinder'], centrifuge: ['press'], airtank: [], ipick: [], bike: [], bat2: [], solar2: [], brush: ['solar2'], rtg: ['centrifuge', 'bat2'], rtg2: ['rtg'], miner: [], hatch: ['miner'], routes: ['hatch'], sorting: ['routes'], orerig: ['hatch'], under: ['routes'], belt2: ['hatch'], belt3: ['belt2'], belt4: ['belt3'], pad: [], cargo: ['pad'], hop2: ['cargo'], window: [], tube: [], shapes: ['tube'], floors: [], beacon: [], screens: ['pad'], garage: ['beacon', 'bat2'], digital: ['silo', 'sorting', 'press'], dataio: ['digital'], dlink: ['dataio'], asks: ['dlink'], stock: ['asks'], density4: ['digital'], density16: ['density4', 'centrifuge'], density64: ['density16'] };
 const N = `const B=await import('/js/bench.js'),R=await import('/js/tree.js'),W=await import('/js/world.js');`;
 // one powered room with a bench and a printer, the astronaut at the bench
 const farm = more => ev(N + `U.panel(null);gm.arr=false;gm.wire=null;for(const k in W.ITEMS)S.off[k]=1;Object.assign(S,{up:{lab:1,printer:1},aiSide:'right',tech:{},res:null,bag:{},mat:{},out:{},inv:[],matInv:[],outInv:[],objs:[],wires:[],pipes:[],salv:[],job:null,loop:null,rooms:[[6,4],[7,4]],bar:1,air:1,setbar:.5,lockOff:1,t:400,ice:0,water:0,heat:0});S.off.lab=S.off.print=0;S.pos.lab=[440,316];S.pos.print=[384,316];W.applyPos();W.remap();W.relayout();S.core=S.power=20;gm.cut=false;gm.genOn=false;gm.S.setbar=.5;
@@ -147,6 +147,28 @@ try {
   ok('popup of a Tier 1 study: 3 kW', await popup(`{id:'grinder',t:10}`), [true, await ev(`return D.TECH.grinder[5]`), 'Uses 3 kW while studying, 0.5 kWh to go.', 3]);
   ok('other projects still show what a new study uses', await farm(`S.up.aicomp=1;bat();S.res={id:'centrifuge',t:20};return B.powerNote('drip')`), 'Uses 45 kW while studying, 18 kWh in total.');
 
+  // ---- Herbs, a Tier 1 project, on every grade of bench: basic, and advanced with the computer on either side
+  const grades = [['basic bench', ''], ['computer left', `S.up.aicomp=1;S.aiSide='left';`], ['computer right', `S.up.aicomp=1;S.aiSide='right';`]];
+  const phone = async on => { await cdp('Emulation.setDeviceMetricsOverride', on ? { width: 390, height: 844, deviceScaleFactor: 2, mobile: true } : { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: on }); await sleep(200); };
+  for (const finger of [false, true]) {
+    await phone(finger);
+    for (const [name, setup] of grades) {
+      const who = `${finger ? 'phone' : 'desktop'}, ${name}`, file = `herbs-${finger ? 'phone' : 'desktop'}-${name.replaceAll(' ', '-')}`;
+      await farm(setup + `S.up.herbs=0;S.seed='potato';S.up.potato=1;bat();S.bag={sci1:5};U.panel('tech')`); await ev(`const R=await import('/js/tree.js');R.treeZoom(.01);R.treeZoom(${finger ? 2 : 1});R.closePop();U.hud()`); await sleep(60);
+      await ev(`document.querySelector('.tn[data-t="herbs"]').click()`); await sleep(60);
+      ok(who + ': Herbs wait for Garden beds, not for a computer', await ev(`const e=document.querySelector('#techinfo');return [gm.tsel,e.querySelector('.go').disabled,/advanced bench/i.test(e.textContent)]`), ['herbs', true, false]);
+      await ev(`S.tech.beds=1;U.hud()`); await sleep(60); await ev(`document.querySelector('#techinfo .go').scrollIntoView({block:'nearest'})`);
+      ok('the popup says 2 packs, 8 s and 3 kW', await ev(`const e=document.querySelector('#techinfo');return [e.querySelector('.go').disabled,D.costOf('herbs'),B.studyTime?.('herbs'),/Uses 3 kW while studying/.test(e.textContent)]`.replace(/^/, `const B=await import('/js/bench.js');`)), [false, { sci1: 2 }, 8, true]);
+      await shot(file); await (finger ? tap : click)('#techinfo .go');
+      ok('it runs at 3 kW and the forecast sees its end', await ev(`M.sim(.05);U.hud();const f=M.forecast().lab;return [S.res.id,S.res.ai??0,S.bag.sci1,Math.round(gm.draws.lab*6000)/100,f>4&&f<=9]`), ['herbs', 0, 3, 3, true]);
+      ok('then the seed is there, the chosen one stays, and the bench rests', await ev(`for(let i=0;i<9*20;i++)M.sim(.05);U.hud();return [S.res,S.tech.herbs,S.up.herbs,S.seed,gm.draws.lab??0]`), [null, 1, 1, 'potato', 0]);
+    }
+  }
+  await phone(false);
+  ok('a farm that studied Herbs before the benches changed gets no computer; its running study and plants go on', await ev(old + `const f=old({up:{lab:1,herbs:1},tech:{beds:1,herbs:1},seed:'herbs',res:{id:'grinder',t:7}});f.plots[0]={c:'herbs',g:.5,m:.5,n:3};const s=load(f);return [see(s),s.seed,s.up.herbs,s.plots[0].n,s.v]`), [[undefined, 'right', { id: 'grinder', t: 7 }], 'herbs', 1, 3, 7]);
+  ok('with a Tier 2 project beside Herbs it does get one', await ev(old + `return see(load(old({up:{lab:1,herbs:1},tech:{beds:1,herbs:1,potato:1,drip:1}})))`), [1, 'right', null]);
+  ok('the forecast counts research and the full lamp of herbs in a pot together', await farm(`bat(30);S.t=540;S.objs.push({id:60,k:'pot',big:0,x:400,y:340,w:8,h:8,e:0,dust:0,plot:{c:null,g:.1,m:1,l:1}});W.relayout();const p=W.obj('g60').plot,at=(c,r)=>{p.c=c;p.g=.1;p.m=1;S.res=r;S.objs[0].e=0;S.power=0;S.core=12;gm.HELD=null;gm.cut=false;W.relayout();M.sim(.01);return M.forecast().off??9999;},r={id:'grinder',t:3600},a=at('lettuce',null),b=at('herbs',null),c=at('herbs',r);return [b<a,c<b,a<9999]`), [true, true, true]);
+
   // ---- away
   ok('away: a Tier 2 study ends, for its energy', await farm(`S.up.aicomp=1;bat();S.res={id:'drip',t:24,ai:1};const a=S.power;M.catchUp(60);return [S.tech.drip,S.res,Math.abs(a-S.power-18)<.8]`), [1, null, true]);
   ok('away without power: it waits and nothing is lost', await farm(`S.up.aicomp=1;S.power=S.core=8;S.res={id:'rtg',t:48,ai:1};M.catchUp(300);return [S.res.id,S.res.ai,S.res.t>30&&S.res.t<48,S.power>=2.9,S.up.aicomp]`), ['rtg', 1, true, true, 1]);
@@ -175,8 +197,8 @@ try {
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(200);
   ok('Field Guide: pages, links and words', await farm(`const G=await import('/js/guide.js'),H=await import('/js/handbook.js'),b=Object.entries(G.helpBook()).flatMap(([s,l])=>l.map(e=>[s,e])),q=t=>H.search(t,b).main.slice(0,6).map(h=>h.e.id),p=i=>b.find(x=>x[1].id===i)[1];return [q('ai computer')[0],q('advanced bench').includes('les:aicomp'),q('computing')[0],p('tech:drip').sub,/45 kW/.test(p('tech:drip').h),/3 kW/.test(p('tech:grinder').h),/45 kW/.test(p('rec:lab').h),/Tiers 2 to 4/.test(p('how:Research and science packs').h)]`), ['rec:aicomp', true, 'tech:computing', 'Locked', true, true, true, true]);
 
-  // ---- the crops that come later: Herbs in Tier 1, Carrot and Tomato in Tier 2, Grapes in Tier 3
-  await load(); ok('coming crops find their side by themselves', await ev(`Object.assign(D.TECH,{herbs:['Farming',1,3,['potato'],'x','Herbs'],carrot:['Farming',2,3,['herbs'],'x','Carrots'],tomato:['Farming',2,4,['herbs'],'x','Tomatoes'],grapes:['Farming',3,4,['tomato'],'x','Grapes']});${lay}return [ids.filter(i=>D.TECH[i][1]<2?l.at[i].x+70>l.sep:l.at[i].x-20<l.sep),ids.filter(i=>D.TECH[i][3].some(n=>l.at[n].x>=l.at[i].x)),new Set(ids.map(i=>l.at[i].x+','+l.at[i].y)).size===ids.length]`), [[], [], true]);
+  // ---- the crops that come later: Carrot and Tomato in Tier 2, Grapes in Tier 3
+  await load(); ok('coming crops find their side by themselves', await ev(`Object.assign(D.TECH,{carrot:['Farming',2,3,['herbs'],'x','Carrots'],tomato:['Farming',2,4,['herbs'],'x','Tomatoes'],grapes:['Farming',3,4,['tomato'],'x','Grapes']});${lay}return [ids.filter(i=>D.TECH[i][1]<2?l.at[i].x+70>l.sep:l.at[i].x-20<l.sep),ids.filter(i=>D.TECH[i][3].some(n=>l.at[n].x>=l.at[i].x)),new Set(ids.map(i=>l.at[i].x+','+l.at[i].y)).size===ids.length]`), [[], [], true]);
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

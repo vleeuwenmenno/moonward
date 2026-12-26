@@ -1,0 +1,95 @@
+// js/seed-bar.js - Little Moon Farm: choosing a seed. All seeds stand in one row when they fit; else one button shows the chosen seed and opens a tray with all of them
+import { gm } from './state.js';
+import { $, setHTML } from './core.js';
+import { CROPS, KEYS, ic, owns, seedCost } from './data.js';
+import { cropTime, cropWhy, fitHint, spots } from './plots.js';
+import { sfx } from './audio.js';
+import { anyPanel, behindAnswer, hideCtx, hud, panel, phone } from './ui.js';
+
+let open = false, row = true, measured = '';
+const ours = () => KEYS.filter(owns);
+
+// ---------- number keys ----------
+// a crop has the number of its place in CROPS, whatever is unlocked: 1 to 9, then 0. Later crops have no key
+export const seedKey = k => { const n = KEYS.indexOf(k) + 1; return n < 1 || n > 10 ? '' : String(n % 10); };
+export const seedOfKey = c => /^\d$/.test(c) ? ours().find(k => seedKey(k) === c) : undefined;
+
+// keys: done with the keyboard, so the focus goes back to the button in the bar
+export function pickSeed(k, keys) { if (!owns(k)) return; gm.S.seed = k; closeSeeds(keys); sfx('tap'); hud(); }
+
+// ---------- the tray ----------
+export function closeSeeds(keys) {
+  if (!open) return false;
+  const inside = keys && $('tray').contains(document.activeElement);
+  open = false; show();
+  if (inside) $('seeds').querySelector('[data-seeds]')?.focus({ preventScroll: true });
+  return true;
+}
+// keys: opened with the keyboard, so the focus goes along
+export function toggleSeeds(keys) {
+  sfx('tap');
+  if (closeSeeds(keys)) return;
+  if (anyPanel()) panel(null);
+  $('build').classList.remove('on');
+  if (gm.menuId) hideCtx();
+  open = true; hud();
+  const on = open && ($('tray').querySelector('.on') || $('tray').querySelector('button'));
+  if (on) { on.scrollIntoView({ block: 'nearest' }); if (keys) on.focus({ preventScroll: true }); }
+}
+
+const price = k => seedCost(k) ? ic('coin') + seedCost(k) : 'Free';
+const about = k => [`${CROPS[k].n}: costs ${seedCost(k)} per bed, sells for ${CROPS[k].sell}, grows in ${cropTime(k)}`, fitHint(k), seedKey(k) && 'key ' + seedKey(k)].filter(Boolean).join('. ');
+const body = k => `${ic(k)}<span>${CROPS[k].n}</span><small class="${gm.S.cr < seedCost(k) ? 'poor' : ''}">${price(k)}</small>`;
+const button = (k, hint = '') => `<button class="seed${gm.S.seed === k ? ' on' : ''}" data-seed="${k}" aria-pressed="${gm.S.seed === k}" title="${about(k)}">${seedKey(k) && `<kbd>${seedKey(k)}</kbd>`}${body(k)}${hint}</button>`;
+const chip = () => { const k = gm.S.seed; return `<button class="seed on" data-seeds aria-expanded="${open}" aria-controls="tray" aria-label="Seed: ${CROPS[k].n}, ${seedCost(k) ? seedCost(k) + ' coins' : 'free'}. Choose another" title="Choose a seed">${body(k)}<i></i></button>`; };
+
+// is there room for all seeds next to the other buttons? Only looked at again when something about it changes
+function fits(html) {
+  const bar = $('bar'), now = [innerWidth, phone(), html.replace(/ (class|aria-pressed)="[^"]*"/g, '')].join();
+  if (now === measured) return;
+  setHTML($('seeds'), html);
+  if ($('seeds')._h !== html) return; // a button is being pressed: later
+  bar.style.width = 'max-content';
+  row = bar.offsetWidth <= innerWidth - 16; measured = now;
+  bar.style.width = '';
+}
+document.fonts?.addEventListener?.('loadingdone', () => { measured = ''; });
+
+function show() {
+  const tray = $('tray'), dock = $('dock');
+  tray.classList.toggle('on', open); dock.classList.toggle('seeding', open);
+  dock.style.maxHeight = open ? innerHeight - $('top').getBoundingClientRect().bottom - 8 + 'px' : '';
+  if (!row) setHTML($('seeds'), chip());
+  if (!open) return;
+  const here = spots();
+  setHTML(tray, ours().map(k => { const h = fitHint(k); return button(k, h && `<em class="${here.some(q => !cropWhy(q.t, k)) ? '' : 'poor'}">${h}</em>`); }).join(''));
+}
+// part of hud(). Without a bed nearby the seeds are hidden, and then there is nothing to choose either
+export function seedBar() {
+  if ($('bar').classList.contains('noseed')) { open = false; show(); return; }
+  const all = ours().map(k => button(k)).join('');
+  fits(all);
+  if (row) setHTML($('seeds'), all);
+  if (row || !gm.started || anyPanel()) open = false;
+  show();
+}
+
+// ---------- a press outside the tray only closes it ----------
+// On the ground such a press does nothing else: no planting, walking, placing or connecting. That goes for every finger that comes down before the first is lifted
+const down = new Set(); let quiet = false;
+const ground = e => !!e.target.closest?.('#stage') && !e.target.closest('.panel,#ctx,.modal');
+document.addEventListener('pointerdown', e => {
+  if (e.isPrimary) down.clear();
+  quiet = false;
+  const out = open && !e.target.closest?.('#tray,#seeds');
+  if (out) closeSeeds();
+  if ((out || down.size) && ground(e)) { quiet = true; down.add(e.pointerId); e.stopPropagation(); }
+}, true);
+for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, e => down.delete(e.pointerId), true);
+document.addEventListener('contextmenu', e => { if (quiet && ground(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+// ---------- a quick extra press after the answer about clearing ----------
+// The question can lie over the seeds. Such a press neither chooses a seed nor opens the tray; it counts from the moment it is made, also when it is held. Everything else works at once
+let extra = false;
+document.addEventListener('pointerdown', e => { if (e.isPrimary) extra = behindAnswer(e); }, true);
+document.addEventListener('click', e => { if (extra && e.detail && e.target.closest?.('#seeds')) e.stopPropagation(); }, true);

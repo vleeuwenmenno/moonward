@@ -4,6 +4,43 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 150, notes: [
+    ['fix', 'The Field Guide gives the right power for drip irrigation on herbs, in every kind of soil.'],
+  ] },
+  { v: 149, notes: [
+    ['fix', 'An extra press right after answering the question about clearing a plant no longer changes your seed.'],
+  ] },
+  { v: 148, notes: [
+    ['fix', 'After you answer the question about clearing a plant, an extra press no longer plants or makes you walk.'],
+  ] },
+  { v: 147, notes: [
+    ['fix', 'On a phone, the popup of a research project no longer covers the project itself.'],
+    ['fix', 'The power table in the Field Guide shows what each research bench really uses.'],
+  ] },
+  { v: 146, notes: [
+    ['new', 'Herbs: a Tier 1 crop that you cut again and again, and that grows at full speed in slim planters and pots too.'],
+  ] },
+  { v: 145, notes: [
+    ['fix', 'Buttons stay in place when a press closes the seed tray, so your first tap counts.'],
+    ['fix', 'The seed tray fits on low screens, and Enter on a button presses only that button.'],
+    ['fix', 'Dragging over beds no longer skips one for good when your list of tasks is full.'],
+  ] },
+  { v: 144, notes: [
+    ['better', 'The seed bar shows how long a plant that stays takes to bear its next fruit.'],
+  ] },
+  { v: 143, notes: [
+    ['better', 'The seed bar fits every screen: when there is no room, one button opens a tray with all your seeds.'],
+    ['better', 'Each bed waiting to be planted keeps the seed you chose for it.'],
+  ] },
+  { v: 142, notes: [
+    ['fix', 'Two quick presses on Clear no longer take out a plant before you can read the question.'],
+  ] },
+  { v: 141, notes: [
+    ['better', 'Strawberry plants stay after the harvest and bear fruit again, without a new seed.'],
+  ] },
+  { v: 140, notes: [
+    ['new', 'Take out a plant you no longer want with Clear in its menu. The game asks first.'],
+  ] },
   { v: 139, notes: [
     ['better', 'Every change now gets its own version and note, also when the game itself stays the same.'],
   ] },

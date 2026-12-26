@@ -6,11 +6,12 @@ import { ALL, BELTS, isRig, podOff, podPace, wired, BOX, CROPS, CYCLE, DAY, FROM
 import { audio, sfx, vol } from './audio.js';
 import { floorButton, roomHint, roomTitle } from './rooms-ui.js';
 import { boxOnFloor } from './rooms.js';
-import {cropWhy, spot, spots, isPlanter} from './plots.js';
+import {cropWhy, emptyPlot, grownUp, nextOf, slowOf, spot, spots, isPlanter} from './plots.js';
 import {CABLE, ITEMS, along, cableLen, floorOK, freeNear, freeSpot, hereNet, inLock, inRoom, indoorB, indoors, isBelt, isRm, item, joined, mountOf, netInfo, nodeUnder, rigPatch, obj, owned, reachOK, rebuild, regrid, relayout, remap, rmAt, rmRect, tileRect, wallRect, landerHere, rocketDown, rocketRect, HULL, tanks, plugs, reach, turns} from './world.js';
 import {isXMach,currentXM,xProgress,XDEF as XMETA,busyX,ensureX,startXPrint,pressPrint,xRecipeFor,loopRecipe,missingPrint,xInputBox,xOutputBox} from './machines.js';
 import { save } from './save.js';
 import { benchView, hasAI, installAI, kwhText, labKW, labKWh, labLeft, startProject } from './bench.js';
+import { closeSeeds, seedBar } from './seed-bar.js';
 import { look, mapPanel } from './map.js';
 import { node } from './terrain.js';
 import { currentCrate, dropCrate } from './salvage.js';
@@ -353,7 +354,7 @@ return`<span class="stat clock${day?'':' night'}${day&&left<=60?' soon':''}" tit
 export function hud(){powerWatch();document.body.classList.toggle('phone',phone());if(!gm.winD)document.querySelectorAll('.panel.on').forEach(fitWin);
 {const l=spots();$('bar').classList.toggle('noseed',!l.length||(phone()&&!l.some(s=>rectDist(s.r,P.x,P.y)<90)));}ctxStats();flowBar();{const b=$('podbar');b.classList.toggle('on',(P.in==='pod'&&!!pod()||driving())&&!anyPanel()&&!gm.arr&&!gm.lay&&!gm.wire);setHTML(b,driving()?driveBar():`<span>${ic('shelter')} You are in the shelter</span><button data-x="pod:pod">Open menu</button><button data-x="pod:out">Step out</button>`);}{const b=$('laybar');b.classList.toggle('on',!!(gm.lay||gm.wire&&!gm.arr));if(gm.wire)setHTML(b,`<span>${ic(gm.wire.data?'dcable':gm.wire.pipe?'pipe':'cable')} ${linksLeft()} left</span><button data-lay="done">Done</button>`);if(gm.lay)setHTML(b,layBar());}const t=gm.S.t%CYCLE,day=t<DAY,bag=Object.keys(gm.S.bag).filter(k=>gm.S.bag[k]).map(k=>ic(k)+gm.S.bag[k]).join(' ');
 setHTML($('hud'),phone()?gauges():`<span class="stat">${ic('coin')}${Math.max(0,Math.floor(gm.S.cr-gm.owed))}</span>${waterChip()}<button class="chip${$('power').classList.contains('on')?' on':''}" data-power aria-label="Power overview">${powerChip()}</button>${airChips()}${rocketChip()}<span class="sp"></span>${clockChip()}`);
-setHTML($('seeds'),KEYS.filter(owns).map((k,i)=>`<button class="seed ${gm.S.seed===k?'on':''}" data-seed="${k}" title="${CROPS[k].n}: costs ${seedCost(k)} per bed, sells for ${CROPS[k].sell}, grows in ${CROPS[k].time}s">${ic(k)}<span>${CROPS[k].n}</span><small class="${gm.S.cr<seedCost(k)?'poor':''}">${seedCost(k)?ic('coin')+seedCost(k):'Free'}</small></button>`).join(''));
+seedBar();
 gaugeCard();const s=gm.S.st;let q='';guide();
 // only what you need while placing or connecting something, and the one thing that cannot wait
 if(gm.wire&&gm.wire.pipe)q=gm.wire.a?'Now click what the pipe should go to.':'Click the melter, water tank or oxygen generator.';else if(gm.wire&&gm.wire.data)q=gm.wire.a?'Now click the device it should connect to.':'Click a data device: a controller, a rack or another one.';else if(gm.wire)q=gm.wire.a?'Now click what it should connect to.':'Click a panel, battery, pole or the base.';if(gm.oxy<=0)q='No air! Reach an airlock, the shelter or the rocket before everything goes black.';if(gm.arr){q=roomHint()||`Drag it into place, then press ✓. ${turns(gm.arrD.id)?gm.touchy?'↻ turns it. ':'R turns it. ':''}✕ puts it back.`;const id=gm.arrD.id,o=id==='new'?gm.NEW:obj(id),l=linkOf(id),n=gm.loose.size+(isData(o)||l?longLinks().length:0);if(id!=='new'&&(o||l)&&n)q=`${n>1?n+' cables are':'A cable is'} too short. Press ✓ and ${n>1?'they come':'it comes'} loose, ✕ puts it back.`;else if(o&&plugs(o)&&!reach(o,id).length)q='No cable reaches this spot. Stay inside the circle of another pole, or place more poles.';}$('goal').textContent=gm.touchy?q.replace(/Click/g,'Tap').replace(/click/g,'tap'):q;
@@ -403,16 +404,31 @@ export const MODES=['Off','Always on','Sun only'];
 export function menuHTML(id){const btn=(attr,icon,text,tip,cls='')=>`<button class="tool ${cls}" ${attr} title="${tip}" aria-label="${tip}">${ic(icon)}<span>${text}</span></button>`,sw=(k,icon,label,v)=>btn(`data-sw="${k}"`,icon,['Off','On','Sun only'][v],`${label}: ${MODES[v]}. Click to change`,'m'+v);let h='';
 if(id.startsWith('ore:'))return `<button data-cmd="clearAsk">Clear permanently</button>`;
 if(isBelt(id))return (smartAt(id.slice(5))?btn('data-cmd="bsort"',gm.S.hat[id.slice(5)].t,'Set up','Choose what goes where'):'')+btn('data-cmd="brot"','move','Turn','Turn this piece')+(gm.S.hat[id.slice(5)]?'':btn('data-cmd="bgo"',beltItem(id.slice(5)),'Lay more','Drag to lay belt'))+btn('data-cmd="bdel"','take','Pick up','Pick up this piece');
-{const q=spot(id);if(q){const {i,p}=q;h+=sw('lamp:'+i,'lamp','Grow lamp',p.l??1);if(up('drip'))h+=sw('drip:'+i,'water','Drip irrigation',p.d??1);}}
+{const q=spot(id);if(q){const {i,p}=q;if(p.c)h+=btn('data-cmd="cropAsk"',p.c,'Clear','Take the plant out');h+=sw('lamp:'+i,'lamp','Grow lamp',p.l??1);if(up('drip'))h+=sw('drip:'+i,'water','Drip irrigation',p.d??1);}}
 if(id==='melt')h+=sw(id,'ice','Melter',gm.S.sw[id]);
 if(id==='lab'){const v=benchView();for(const s of ['left','right'])if(v.ai?v.side!==s:gm.S.bag.aicomp>0)h+=btn(`data-cmd="ai${s}"`,'aicomp',v.ai?`Computer ${s}`:`Install ${s}`,v.ai?`Move the AI computer to the ${s} slot`:`Install the AI computer in the ${s} slot`);}
 if(id==='ship'&&landerHere())h+=btn('data-cmd="recy"','take','Recycle','Recycle the lander for parts');else if(obj(id)&&obj(id).k==='shelter')h+=btn('data-cmd="recy"','take','Recycle','Recycle the shelter');else if(obj(id)){h+=btn('data-cmd="take"','take','Pick up','Pick up');if(gm.S.wires.some(w=>w.includes(id)))h+=btn('data-cmd="unplug"','unplug','Unplug','Unplug the power cables');if(linksOf(id).length)h+=btn('data-cmd="dunplug"','dcable','Unplug data','Unplug the data cables');}
 if(gm.S.pipes.some(p=>p.includes(id)))h+=btn('data-cmd="unpipe"','unplug','Unpipe','Take the pipes off');
 if(isRm(id))h+=floorButton();if(item(id))h+=btn(`data-move="${id}"`,'move','Move','Move '+nameOf(id));if(!obj(id)&&(item(id)||isRm(id)||['cat','lights'].includes(id)))h+=btn('data-cmd="decon"','take','Pick up','Deconstruct '+nameOf(id));return h;}
 
+// taking out a plant that still lives always asks first. 'cropRipe' is a yes that knew about the ripe fruit, 'cropYes' one that did not
+// The yes stands where Clear was, so for ASKED ms after each new question it does nothing: a second quick press never answers it. Cancel works at once
+const ASKED=400;let askedAt=-ASKED,answeredAt=-ASKED,answeredBox=null;
+// The menu goes away with the answer, so a quick extra press lands on the ground behind it. The ground ignores new presses for just as long; when is the time of the press itself
+export const justAnswered=when=>when-answeredAt<ASKED;
+// the same for a press on what else lay behind the question, such as the seeds: only where the question stood
+export const behindAnswer=e=>{const b=answeredBox;return !!b&&justAnswered(e.timeStamp)&&e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom;};
+export function askClear(id){const q=spot(id);if(!q||!q.p.c){hideCtx();return;}const n=(CROPS[q.p.c].one||CROPS[q.p.c].n).toLowerCase(),ripe=q.p.g>=1;
+$('ctx').innerHTML=`<div id="cstat"></div><p class="ask">Clear this ${n} plant? You get nothing back.${ripe?`<b>The ripe ${n} will be lost too. Harvest it first to keep it.</b>`:''}</p><button class="nope" data-cmd="${ripe?'cropRipe':'cropYes'}">Clear plant</button><button data-cmd="cropNo">Cancel</button>`;askedAt=performance.now();ctxStats();}
+function clearPlant(id,cmd){const q=spot(id);if(!q)return;const {p,r}=q;if(!p.c&&!p.x)return;if(p.c&&p.g>=1&&cmd!=='cropRipe'){no('It is ripe now. Harvest it, or clear it again');return;}
+// what was still planned for this plant would now plant and pay for a new one
+const old=t=>t&&t.k==='plot'&&spot(t.i)?.p===p;P.queue=P.queue.filter(t=>!old(t));if(old(P.cur)){P.cur=null;P.path=[];}
+emptyPlot(p);sfx('plant');puff(r.x+r.w/2,r.y+6,'#8a6a3f',12,-20);float('Plant cleared',r.x+r.w/2,r.y-4,'#e8cfa0');save();hud();}
+
 export const near=id=>rectDist(ctxRect(id),P.x,P.y)<=18;
 
 export function use(id,cmd){if(isBelt(id)){const k=id.slice(5);if(gm.S.belts[k]===undefined)return;if(cmd==='brot'){const t=gm.S.hat[k]?.t,l=t&&!isRoute(t)?pieceDirs(t,k):[0,1,2,3];if(l.length){const d=l[(l.indexOf(gm.S.belts[k])+1)%l.length];if(t==='under')setPiece(k,t,d);else gm.S.belts[k]=d;}sfx(l.length>1?'switch':'no');}else if(cmd==='bsort'){openSorter(k);return;}else if(cmd==='bdel')liftBelt(k);else startLay(beltItem(k));save();hud();return;}
+if(cmd==='cropYes'||cmd==='cropRipe'){clearPlant(id,cmd);return;}
 if(cmd==='move')startMove(id);else if(cmd==='unplug'){const nw=gm.S.wires.length;if(!bagFits({cable:gm.S.wires.filter(w=>w.includes(id)).length})){no('No room in your backpack for the cables');return;}regrid(()=>{gm.S.wires=gm.S.wires.filter(w=>!w.includes(id));});give('cable',nw-gm.S.wires.length);sfx('switch');save();hud();}
 else if(cmd==='dunplug'){const l=linksOf(id);if(!bagFits({dcable:l.length})){no('No room in your backpack for the data cables');return;}gm.S.dataLinks=gm.S.dataLinks.filter(w=>!l.includes(w));give('dcable',l.length);relinkData();sfx('switch');save();hud();}
 else if(cmd==='recy'){if(id==='ship')recycleLander();else recycle();}else if(cmd==='decon')deconstruct(id);else if(cmd==='aileft'||cmd==='airight'){if(id==='lab'&&installAI(cmd.slice(2))){relayout();hud();}}
@@ -420,12 +436,14 @@ else if(cmd==='unpipe'){const n=gm.S.pipes.length;if(!bagFits({pipe:gm.S.pipes.f
 else if(cmd==='take'){const o=obj(id);if(!o)return;if(isPlanter(o)&&(o.plot.c||o.plot.x)){no('Harvest or clear this planter first, or use Move');return;}if(isChest(o)){if(Object.values(o.items||{}).some(Boolean)){no('Empty this chest first');return;}if(isOn('chest'))panel(null);delete gm.S['chestGrid'+o.id];}if(linkOf(id)){no('Take its data link out first');return;}if(isRack(o)&&o.bays.some(Boolean)){no('Eject all drives first');return;}if(isData(o)&&isOn('digital'))panel(null);if(isXMach(o)){if(Object.values(o.inv||{}).some(Boolean)||Object.values(o.out||{}).some(Boolean)||o.job){no('Empty this machine first');return;}if(gm.xmId===o.id){if(isOn('machine'))panel(null);gm.xmId=null;}}const ore=isRig(o.k)&&o.buf?o.item||'ice':null;if(!bagFits({[kindOf(o)]:1,...(ore?{[ore]:1}:{}),cable:gm.S.wires.filter(w=>w.includes(id)).length,pipe:gm.S.pipes.filter(p=>p.includes(id)).length,dcable:linksOf(id).length})){no(isData(o)?'Make room for the device and its cables':'No room in your backpack');return;}give('dcable',linksOf(id).length);gm.S.dataLinks=gm.S.dataLinks.filter(w=>!w.includes(id));const np=gm.S.pipes.length,nw=gm.S.wires.length;regrid(()=>{gm.S.objs=gm.S.objs.filter(b=>b!==o);});give(kindOf(o),1);if(ore)give(ore,1);give('cable',nw-gm.S.wires.length);gm.S.pipes=gm.S.pipes.filter(p=>!p.includes(id));give('pipe',np-gm.S.pipes.length);relayout();sfx('drop');puff(o.x+o.w/2,o.y+o.h,'#cfc8dc',8);save();hud();}
 else{flip(cmd);openMenu(id);}}
 
-export function need(id,cmd){if(!id)return;
+// when: the time of the press itself, which can be earlier than now on a slow phone
+export function need(id,cmd,when=performance.now()){if(!id)return;
 if(id.startsWith('ore:')){
  const i=id.slice(4),n=node(i);if(!n||n.dead){hideCtx();return;}
  if(cmd==='clearAsk'){$('ctx').innerHTML=`<div id="cstat"></div><button style="background:#942f44;border-color:#ff8590" data-cmd="clearYes">Confirm · no respawn</button><button data-cmd="clearCancel">Cancel</button>`;ctxStats();return;}
  hideCtx();if(cmd==='clearYes')addTask({k:'ore',i,clear:true,ox:n.x,oy:n.y});return;
-}hideCtx();if(!P.cur&&!P.lock&&!P.path.length&&near(id))use(id,cmd);else{P.queue=[];P.cur=null;P.path=[];addTask({k:'use',id,cmd,i:id+cmd});}}
+}if((cmd==='cropYes'||cmd==='cropRipe')&&when-askedAt<ASKED)return;
+if(cmd==='cropAsk'||cmd==='cropYes'&&spot(id)?.p.g>=1){askClear(id);return;}if(cmd==='cropYes'||cmd==='cropRipe'||cmd==='cropNo'){answeredBox=$('ctx').getBoundingClientRect();answeredAt=performance.now();}hideCtx();if(cmd==='cropNo')return;if(!P.cur&&!P.lock&&!P.path.length&&near(id))use(id,cmd);else{P.queue=[];P.cur=null;P.path=[];addTask({k:'use',id,cmd,i:id+cmd});}}
 
 export function flip(k){const [a,i]=k.split(':');if(i===undefined)gm.S.sw[a]=(gm.S.sw[a]+1)%3;else{const q=spot(/^g/.test(i)?i:+i);if(!q)return;const p=q.p,f=a==='lamp'?'l':'d';p[f]=((p[f]??1)+1)%3;}sfx('switch');save();hud();}
 
@@ -436,8 +454,8 @@ const smartRows=h=>h.t==='fout'?[['Takes out',ruleText(rulesOf(h)[0])]]:h.t==='p
 export function statsOf(id){if(id.startsWith('ore:')){const i=id.slice(4),n=node(i);return {t:ITEMN[n.k],rows:[['Left to mine',nodeLeft(i)],['After clearing','Buildable forever']]};}const kw=v=>Math.round(v*600)/10+' kW',pct=v=>Math.round(clamp(v,0,1)*100)+'%',o=obj(id),nm=isBelt(id)?ITEMN[gm.S.hat[id.slice(5)]?.t||beltItem(id.slice(5))]:isRm(id)?roomTitle(id):nameOf(id),t=nm[0].toUpperCase()+nm.slice(1),out=(rows,bar,c)=>({t,rows:rows.filter(Boolean),bar,c}),link=()=>gm.LINK.has(id)?null:['Cable',wired(id)?'Connected to the shelter':'Not connected']; // a cable to the base is the normal case and needs no words
 const run=(k,s,off=gm.lampsOff,p=gm.pace)=>{const M=MACH[k],i=busyWith(k,s);return i?off?'No power':'Making '+ITEMN[M.make[i]].toLowerCase()+slow(p):'Idle';},job=(j=gm.S.job,off=gm.lampsOff,p=gm.pace)=>j?off?'No power':`Printing${(j.n||1)>1?' '+(j.done+1)+'/'+j.n:''}, ${secsLeft(j.t,p)} left`:'Idle';
 if(isBelt(id)){const k=id.slice(5),b=gm.S.bits[k];return out([['Carrying',b?ITEMN[b.k]:'Nothing'],['Status',pieceState(k)],...flowRows(k),...(gm.S.hat[k]?.t==='under'?[['Part',gm.S.hat[k].e?'Exit':'Entrance']]:[]),...(smartAt(k)?[...smartRows(gm.S.hat[k]),['Uses',gm.lampsOff?'0 kW':'0.2 kW']]:[])]);}
-{const q=spot(id);if(q){const {p,t}=q;if(p.x)return out([['Plants',t.slow>1?'Withered, clear the planter':'Withered, clear the bed']]);if(!p.c)return out([['Growing','Nothing planted'],...(t.slow>1?[['Crops take',t.slow+'x as long']]:[]),...(t.shallow?[['Fits',KEYS.filter(k=>!cropWhy(t,k)).map(k=>CROPS[k].n).join(', ')]]:[])]);const w=trouble(p);
-return out([['Growing',CROPS[p.c].n+', '+pct(p.g)],['Water',pct(p.m)],(p.h??1)<.995&&['Health',pct(p.h)],...(w.length?[['Needs help',w.map(k=>WHY[k]).join(', ')]]:[])],p.g,'#9df08a');}}
+{const q=spot(id);if(q){const {p,t}=q;if(p.x)return out([['Plants',t.slow>1?'Withered, clear the planter':'Withered, clear the bed']]);if(!p.c)return out([['Growing','Nothing planted'],...(t.slow>1?[['Crops take',[t.slow+'x as long',...KEYS.filter(k=>(k==='lettuce'||up(k))&&slowOf(t,k)<t.slow).map(k=>'not '+CROPS[k].n.toLowerCase())].join(', ')]]:[]),...(t.shallow?[['Fits',KEYS.filter(k=>!cropWhy(t,k)).map(k=>CROPS[k].n).join(', ')]]:[])]);const w=trouble(p),rests=grownUp(p)&&!w.includes('air');
+return out([['Growing',CROPS[p.c].n+(grownUp(p)&&p.g<1?`, ${nextOf(p.c)} `:', ')+pct(p.g)],['Water',pct(p.m)],(p.h??1)<.995&&['Health',pct(p.h)],...(w.length?[[rests?'Paused':'Needs help',w.map(k=>WHY[k]).join(', ')]]:[]),!!CROPS[p.c].again&&['Harvests',p.n?p.n+' so far':'Bears again and again']],p.g,'#9df08a');}}
 if(id==='ship'&&landerHere())return out([['Status','Landed, out of fuel'],['Can be recycled',landerWhy()?'Not yet':'Yes, for iron, copper, wafers and alloy'],...(gm.S.rocket==='order'?[['New rocket','Arriving soon']]:[])]);
 if(isChest(o)){const n=usedCells(o.items||{},'chest');return out([['Slots',n+'/'+capacities[o.k]+' slots']],n/capacities[o.k],'#8fdcf2');}
 if(isData(o)){const u=isRack(o)?rackUse(o):null;return out([...devRows(o),...(u?[['Drives',u.n+' / '+o.bays.length],['Items here',fill(u.used,u.cap)]]:[]),...(isPort(o)?[portRow(o)]:[]),...(o.k==='dctrl'?[link()]:[])],u?u.cap?u.used/u.cap:0:undefined,'#9df08a');}
@@ -468,7 +486,7 @@ export function ctxStats(){if(!gm.menuId||gm.arr)return;if(/^g\d/.test(gm.menuId
 const top=d.rows[0]&&HEADS.includes(d.rows[0][0])?d.rows[0][1]:null;
 setHTML(el,`<header><b>${d.t}</b>${top===null?'':`<span>${top}</span>`}</header>${d.bar===undefined?'':`<div class="wide">${mini(d.bar,d.c)}</div>`}${d.rows.slice(top===null?0:1).map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')}`);placeCtx(gm.menuId);}
 
-export function openMenu(id){if(gm.arr)return;hideCtx();$('tip').style.display='none';gm.menuId=id;$('ctx').innerHTML='<div id="cstat"></div>'+menuHTML(id);ctxStats();sfx('tap');}
+export function openMenu(id){if(gm.arr)return;closeSeeds();hideCtx();$('tip').style.display='none';gm.menuId=id;$('ctx').innerHTML='<div id="cstat"></div>'+menuHTML(id);ctxStats();sfx('tap');}
 
 
 export function flags(id,on){if(on)delete gm.S.off[id];else gm.S.off[id]=1;if(id==='print')gm.S.up.printer=on;if(id==='lab')gm.S.up.lab=on;if(id==='rug')gm.S.up.rug=on;if(MACH[id])gm.S.up[id]=on;}
@@ -477,7 +495,7 @@ export function flags(id,on){if(on)delete gm.S.off[id];else gm.S.off[id]=1;if(id
 export function goBack(){panel(P.in==='pod'&&['store','craft','machine'].some(isOn)?'pod':null);}
 
 // the pinned dev window opens and closes by itself; other windows open in front of it, except the full-screen research tree
-export function panel(id){if(id==='dev'&&pinned()){$('dev').classList.toggle('on');hud();return;}if(id==='help'&&!isOn('help'))openGuide();if(id==='tech'&&!isOn('tech'))openTree();if(id)$('dev').classList.toggle('under',id!=='dev'&&id!=='tech');gm.gz=null;gm.blankAsk=null;gm.bayD=gm.digD=gm.digSel=null;if(id==='digital'){termReset();portReset();}if(id)gm.S.did[id]=1;$('itip').style.display='none';gm.hand=null;quick(false);endMove(false);gm.wire=null;hideCtx();for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','missions','sorter','digital','garage','trunk','dev'])if(p!=='dev'||!pinned())$(p).classList.toggle('on',p===id&&!$(p).classList.contains('on'));$('tip').style.display='none';hud();}
+export function panel(id){closeSeeds();if(id==='dev'&&pinned()){$('dev').classList.toggle('on');hud();return;}if(id==='help'&&!isOn('help'))openGuide();if(id==='tech'&&!isOn('tech'))openTree();if(id)$('dev').classList.toggle('under',id!=='dev'&&id!=='tech');gm.gz=null;gm.blankAsk=null;gm.bayD=gm.digD=gm.digSel=null;if(id==='digital'){termReset();portReset();}if(id)gm.S.did[id]=1;$('itip').style.display='none';gm.hand=null;quick(false);endMove(false);gm.wire=null;hideCtx();for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','missions','sorter','digital','garage','trunk','dev'])if(p!=='dev'||!pinned())$(p).classList.toggle('on',p===id&&!$(p).classList.contains('on'));$('tip').style.display='none';hud();}
 
 export function mute(k='ma'){gm.S[k]=gm.S[k]?0:1;if(k==='mm'&&!gm.S.mm)gm.S.ma=0;vol();save();quickMenu();}
 

@@ -1,17 +1,30 @@
 // js/plots.js - Little Moon Farm: every place a crop grows. Garden beds p0 to p11 keep their crops in gm.S.plots; a planter carries its own crop, in o.plot
 import { gm } from './state.js';
-import { CROPS, SIZE, beds } from './data.js';
+import { CROPS, SIZE, beds, owns, seedCost } from './data.js';
 import { PLOT, isBed, obj, owned } from './world.js';
 
-// slow: how many times as long a crop takes. Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
+// slow: how many times as long a crop takes, unless it is marked small in CROPS: always read it through slowOf(). Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
 // shallow: crops marked deep in CROPS do not fit. rise: how far the plants stick out above the footprint
 export const SOIL = {
   bed: { slow: 1, rise: 0, name: 'bed' },
   slim: { slow: 1.5, rise: 6, name: 'slim planter' },
   pot: { slow: 2, rise: 6, name: 'pot', shallow: 1 },
 };
+// how many times as long crop k takes in this soil. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
+export const slowOf = (t, k) => k && CROPS[k].small ? 1 : t.slow;
 export const PLANTERS = ['slim', 'pot'], isPlanter = o => !!o && PLANTERS.includes(o.k);
 export const newPlot = () => ({ c: null, g: 0, m: 0 });
+// takes the plant out, also a withered one. The switches for lamp and drip irrigation stay
+export const emptyPlot = p => { delete p.n; return Object.assign(p, { c: null, g: 0, m: 0, h: 1, w: 0, dry: 0, dark: 0, x: null }); };
+// p.n counts the harvests of a plant that stays (again in CROPS); missing means it still grows its first crop.
+// After the first harvest it is grown up: it rests without water or light instead of withering, and only a lack of air can kill it
+export const grownUp = p => !!p.c && p.n > 0 && !!CROPS[p.c].again;
+export const growTime = p => grownUp(p) ? CROPS[p.c].again : CROPS[p.c].time;
+// what a plant that stays has next: fruit, or the leaves of herbs
+export const nextOf = k => 'next ' + (CROPS[k].gives || 'fruit');
+// what a grown up plant shows: 0 leaves, 1 flowers, 2 unripe fruit, 3 ripe fruit. Herbs show cut stems, new shoots, full leaves and blossom
+export const fruitStage = p => p.g >= 1 ? 3 : p.g > .65 ? 2 : p.g > .3 ? 1 : 0;
+export const cropTime = k => `${CROPS[k].time} s${CROPS[k].again ? `, then every ${CROPS[k].again} s` : ''}`;
 
 // one growing place: i is the number of a bed or the id of a planter ('g12'), r its ground, p its crop, t its soil. Null when it is not there (any more)
 export function spot(i) {
@@ -30,9 +43,18 @@ export function spots() {
 
 // why crop k cannot grow in this soil, or ''
 export const cropWhy = (t, k) => t.shallow && CROPS[k].deep ? `${CROPS[k].n} needs deeper soil than a ${t.name}` : '';
+// where crop k does or does not grow, or grows better than others, in a few words; '' when there is nothing to say
+export function fitHint(k) {
+  const all = Object.values(SOIL), no = all.filter(t => cropWhy(t, k)), yes = all.filter(t => !no.includes(t)), names = l => l.map(t => t.name + 's').join(' or ');
+  return !no.length ? CROPS[k].small ? 'Good in pots' : '' : !yes.length ? 'Fits nowhere yet' : no.length > yes.length ? 'Only in ' + names(yes) : 'Not in ' + names(no);
+}
+// why crop k cannot be planted here now, or ''
+export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way' : !owns(k) ? 'You do not have that seed yet' : cropWhy(q.t, k) || (gm.S.cr < seedCost(k) ? 'Not enough credits' : '');
 // '3 beds are', '1 planter is'
 export const count = l => { const n = l.length, w = l.every(s => s.t === SOIL.bed) ? 'bed' : l.some(s => s.t === SOIL.bed) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${l[0].t === SOIL.bed ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
 
+// a count of harvests only belongs to a plant that stays
+export const cleanCount = p => { if (p && p.n !== undefined && !(Object.hasOwn(CROPS, p.c) && CROPS[p.c].again && Number.isSafeInteger(p.n) && p.n > 0)) delete p.n; };
 // what a save says about planters: a damaged crop is taken out, the planter stays
 export function cleanPlanters(things) {
   const num = (v, d, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, crop = k => typeof k === 'string' && Object.hasOwn(CROPS, k) ? k : null;
@@ -40,6 +62,7 @@ export function cleanPlanters(things) {
     const [w, h] = SIZE[o.k], turned = o.h > o.w && w !== h, p = o.plot && typeof o.plot === 'object' ? o.plot : o.plot = newPlot();
     o.w = turned ? h : w; o.h = turned ? w : h;
     p.c = crop(p.c); p.g = p.c ? num(p.g, 0, 0, 1) : 0; p.m = num(p.m, 0, 0, 1);
+    cleanCount(p);
     if (p.h !== undefined) p.h = num(p.h, 1, 0, 1);
     if (p.x !== undefined) p.x = p.c ? null : crop(p.x);
     for (const f of ['dry', 'dark']) if (p[f] !== undefined) p[f] = num(p[f], 0, 0, 1e6);
