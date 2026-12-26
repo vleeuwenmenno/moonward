@@ -36,8 +36,10 @@ export const look2=(r,id)=>{gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y
 // some things are set up from inside the base; what comes out of the dev window can be placed from anywhere
 const inBase=()=>gm.anyplace||inRoom(P.x,P.y);
 export function placeFurn(k){if(!inBase()){no('Go inside the base to set it up');return;}let id=k==='bed'?Object.keys(gm.S.off).find(i=>/^p\d/.test(i)):FURNI[k];if(!id&&k==='bed'&&up('beds')<8){id='p'+beds();gm.S.up.beds=up('beds')+1;}if(!id){no('No room for another garden bed');return;}
-if(k!=='bed'&&owned(id)){no('One is already set up');return;}if(id==='lab')setBench(1);flags(id,1);let found=false;const why=lockWhy(()=>found=findSpot(id));if(!found){flags(id,0);rebuild();no(why?'The free places left would lock you in':'Make some room in the base first');return;}
-const r=ITEMS[id];gm.S.pos[id]=posOf(id);gm.S.bag[k]--;relayout();startMove(id);if(!gm.arr)return;gm.arrD.unpack=k;look2(r,id);}
+if(k!=='bed'&&owned(id)){no('One is already set up');return;}
+// a compact research station of an older farm is tried wide first and then as it was, so it can always go back where it came from; any other one is wide
+const old=id==='lab'&&gm.S.labWide===0?[LAB.x,LAB.y]:null;if(id==='lab')setBench(1);flags(id,1);let found=false;const why=lockWhy(()=>{found=findSpot(id);if(!found&&old){setBench(0);found=findSpot(id);}return found;});if(!found){flags(id,0);rebuild();no(why?'The free places left would lock you in':'Make some room in the base first');return;}
+const r=ITEMS[id];gm.S.pos[id]=posOf(id);gm.S.bag[k]--;relayout();startMove(id);if(!gm.arr)return;gm.arrD.unpack=k;gm.arrD.compact=old;look2(r,id);}
 
 export function placeDoor(){if(!gm.S.lockOff){no('The base already has an airlock');return;}const all=[];for(const [x,y] of gm.S.rooms)for(const z in DIRS)all.push([x,y,z]);const far=l=>Math.hypot(geo(l).ex-P.x,geo(l).ey-P.y),spot=all.sort((a,b)=>far(a)-far(b)).find(fitsLock);if(!spot){no('No free outer wall for the airlock');return;}
 gm.S.lock=spot;gm.S.lockOff=0;gm.S.bag.door--;relayout();startMove('lock');if(!gm.arr){gm.S.lockOff=1;gm.S.bag.door++;relayout();return;}gm.arrD.door=true;look2(item('lock'),'lock');}
@@ -98,7 +100,7 @@ if(keep&&data&&!bagFits({dcable:tight.length,cable:gm.S.wires.filter(w=>w.includ
 if(r.k==='orerig'&&d.id!=='new'&&(!keep||r.x===d.x&&r.y===d.y)){r.a=d.patch;r.at=d.x+','+d.y;} // back where it was: the same patch, also when another one is closer by now
 gm.arr=false;gm.arrD=null;cv.style.cursor='pointer';hideCtx();
 {const m=mountOf(d.id);if(m){gm.panned=false;if(!keep){if(d.fresh){gm.S.wall=gm.S.wall.filter(a=>a!==m);gm.S.bag[m.k]=(gm.S.bag[m.k]||0)+1;}else m.at=d.at;sfx('tap');}else{sfx('drop');puff(r.x+r.w/2,r.y+r.h,'#d9b48c',7);}relayout();save();hud();return;}}
-if(d.unpack){gm.panned=false;if(!keep){flags(d.id,0);gm.S.bag[d.unpack]=(gm.S.bag[d.unpack]||0)+1;back();relayout();sfx('tap');save();hud();return;}float(ITEMN[d.unpack]+' ready!',r.x+10,r.y-10,'#ffe08a');}
+if(d.unpack){gm.panned=false;if(!keep){flags(d.id,0);gm.S.bag[d.unpack]=(gm.S.bag[d.unpack]||0)+1;back();if(d.compact){setBench(0);[r.x,r.y]=d.compact;gm.S.pos.lab=[...d.compact];}relayout();sfx('tap');save();hud();return;}float(ITEMN[d.unpack]+' ready!',r.x+10,r.y-10,'#ffe08a');}
 if(d.door){gm.panned=false;if(!keep){gm.S.lockOff=1;gm.S.bag.door=(gm.S.bag.door||0)+1;relayout();sfx('tap');save();hud();return;}}
 if(d.id==='new'){const n=gm.NEW;gm.NEW=null;rebuild();if(keep)addTask({k:'build',kind:n.k,x:n.x,y:n.y,w:n.w,h:n.h,dir:n.dir,shape:n.shape,turn:n.turn,i:n.x+','+n.y});hud();return;}
 if(d.id==='lock'){if(keep&&d.cand)gm.S.lock=d.cand;}
