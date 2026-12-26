@@ -1,15 +1,17 @@
 // js/plots.js - Little Moon Farm: every place a crop grows. Garden beds p0 to p11 keep their crops in gm.S.plots; a planter carries its own crop, in o.plot
 import { gm } from './state.js';
-import { CROPS, SIZE, beds, daylight, mode, owns, seedCost } from './data.js';
+import { CROPS, SIZE, beds, daylight, mode, known, owns, seedCost } from './data.js';
 import { PLOT, isBed, obj, owned } from './world.js';
 
 // slow: how many times as long a crop takes, unless it is marked small in CROPS: always read it through slowOf(). Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
 // roots: the same number for crops marked deep in CROPS. shallow: crops marked deep in CROPS do not fit. rise: how far the plants stick out above the footprint
+// many: how many plants of the same crop one place holds, when that is more than one. They share one plot and one timer, so one press serves them all: read it through manyOf()
 export const SOIL = {
   bed: { slow: 1, rise: 0, name: 'bed' },
   slim: { slow: 1.5, rise: 6, name: 'slim planter' },
   pot: { slow: 2, rise: 6, name: 'pot', shallow: 1 },
   deepbed: { slow: 1, roots: .75, rise: 3, name: 'deep bed' },
+  gshelf: { slow: 1.5, rise: 6, name: 'growing shelf', shallow: 1, many: 2 },
 };
 // The same soils with a plant support on them. The support is no soil but p.s = 1 on the crop, so it stays when the plant goes and moves along with the bed. A pot cannot hold one
 const HELD = Object.fromEntries(Object.entries(SOIL).filter(([, t]) => !t.shallow).map(([k, t]) => [k, { ...t, held: 1 }]));
@@ -21,9 +23,13 @@ export const onVine = p => !!p.c && !!CROPS[p.c].vine;
 export const supports = () => gm.S.plots.filter(p => p.s).length + gm.S.objs.filter(o => o.plot?.s).length;
 // how many times as long crop k takes in this soil. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
 export const slowOf = (t, k) => (k && CROPS[k].small ? 1 : k && CROPS[k].deep && t.roots || t.slow) * (k && t.held && CROPS[k].held || 1);
+// how many plants stand in this soil. A planting, a watering and a harvest count this many times, and never for only some of them
+export const manyOf = t => t.many || 1;
+// what a place takes of lamp light and drip irrigation while crop k grows there, next to a garden bed with one plant
+export const useOf = (t, k) => manyOf(t) / slowOf(t, k);
 // does the player call it a bed? The others are planters
 export const bedLike = t => t.name.endsWith('bed');
-export const PLANTERS = ['slim', 'pot', 'deepbed'], isPlanter = o => !!o && PLANTERS.includes(o.k);
+export const PLANTERS = ['slim', 'pot', 'deepbed', 'gshelf'], isPlanter = o => !!o && PLANTERS.includes(o.k);
 export const newPlot = () => ({ c: null, g: 0, m: 0 });
 // a damaged save can hold something else here. A list is no plot either: JSON leaves out what is written on it, so a crop in it is gone after the next save
 export const plotOf = p => p && typeof p === 'object' && !Array.isArray(p) ? p : newPlot();
@@ -72,29 +78,32 @@ export const plantAtRest = q => atRest(bedId(q.i), q.r);
 export const lightsOver = (q, all = lights()) => { const r = plantAtRest(q); return all.filter(l => lightCovers(l.r, r)); };
 // does the lamp over this plant burn as soon as it is dark?
 export const lampOn = p => !!p.c && p.g < 1 && p.m > 0 && !!mode(p.l ?? 1);
-// what a grow lamp takes in full darkness without a shared light, in kWh a second (times 60 is kW)
-const plainLamp = q => .07 / slowOf(q.t, q.p.c);
+// what a grow lamp takes in full darkness without a shared light, in kWh a second (times 60 is kW). A place with more plants (manyOf) takes it for each of them
+const plainLamp = q => .07 * useOf(q.t, q.p.c);
 // and what the lamp over q really takes. The simulation and the forecast both use it; all: lights(), to work that out only once
 export const lampUse = (q, all) => plainLamp(q) * (lightsOver(q, all).length ? 1 - LIGHT_CUT : 1);
-// for the menu of a light: the growing places in reach, those with a plant, the plants another light reaches too, and the kW it saves right now.
+// for the menu of a light: how many plants fit in reach, how many grow there, how many of those another light reaches too, and the kW it saves right now. A growing shelf counts for both its plants (manyOf).
 // A plant with more lights counts for the oldest one, so the lights together never claim more than is really saved
 export function lightInfo(id) {
-  const all = lights(), near = spots().map(q => ({ q, over: lightsOver(q, all).map(l => l.id) })).filter(n => n.over.includes(id)), plants = near.filter(n => n.q.p.c);
+  const all = lights(), near = spots().map(q => ({ q, over: lightsOver(q, all).map(l => l.id) })).filter(n => n.over.includes(id)), plants = near.filter(n => n.q.p.c), total = l => l.reduce((a, n) => a + manyOf(n.q.t), 0);
   const kw = plants.filter(n => n.over[0] === id && lampOn(n.q.p)).reduce((a, { q }) => a + plainLamp(q) * 60 * LIGHT_CUT, 0) * (1 - daylight()) * (gm.lampsOff ? 0 : gm.pace ?? 1);
-  return { places: near.length, plants: plants.length, shared: plants.filter(n => n.over.length > 1).length, kw };
+  return { places: total(near), plants: total(plants), shared: total(plants.filter(n => n.over.length > 1)), kw };
 }
 
 // why crop k cannot grow in this soil, or ''
 export const cropWhy = (t, k) => t.shallow && CROPS[k].deep ? `${CROPS[k].n} needs deeper soil than a ${t.name}` : !CROPS[k].vine || t.held ? '' : canHold(t) ? `${CROPS[k].n} need a plant support first` : `${CROPS[k].n} do not fit in a ${t.name}`;
+// growing shelves only come up in the words about seeds once the player can have one
+export const knowsShelf = () => known('gshelf') || spots().some(q => q.t.many);
 // where crop k does or does not grow, or grows better than others, in a few words; '' when there is nothing to say
 export function fitHint(k) {
   if (CROPS[k].vine) return 'Needs support';
   if (CROPS[k].held) return 'Support helps';
-  const all = Object.values(SOIL), no = all.filter(t => cropWhy(t, k)), yes = all.filter(t => !no.includes(t)), names = l => l.map(t => t.name + 's').join(' or ');
+  const all = Object.values(SOIL).filter(t => !t.many || knowsShelf()), no = all.filter(t => cropWhy(t, k)), yes = all.filter(t => !no.includes(t)), names = l => l.map(t => t.name + 's').join(' or ');
+  if (no.some(t => t.many)) return 'Deep soil only'; // pots and shelves: naming both takes a second line on a phone
   return !no.length ? CROPS[k].small ? 'Good in pots' : '' : !yes.length ? 'Fits nowhere yet' : no.length > yes.length ? 'Only in ' + names(yes) : 'Not in ' + names(no);
 }
 // why crop k cannot be planted here now, or ''
-export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way' : !owns(k) ? 'You do not have that seed yet' : cropWhy(q.t, k) || (gm.S.cr < seedCost(k) ? 'Not enough credits' : '');
+export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way' : !owns(k) ? 'You do not have that seed yet' : cropWhy(q.t, k) || (gm.S.cr < seedCost(k, manyOf(q.t)) ? 'Not enough credits' : '');
 // '3 beds are', '1 planter is'
 export const count = l => { const n = l.length, w = l.every(s => bedLike(s.t)) ? 'bed' : l.some(s => bedLike(s.t)) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${bedLike(l[0].t) ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
 
@@ -118,10 +127,11 @@ export function cleanPlanters(things) {
 
 // ---------- pictures: a slender enamel trough, a clay pot on a saucer, and a deep steel bed with copper corners and a window onto the roots ----------
 // where the plants stand
-export const GROW = { slim: [[[7, 4], [17, 4]], [[4, 7], [4, 17]]], pot: [[[4, 3]]], deepbed: [[[6, 5], [17, 5], [12, 7]], [[5, 5], [11, 10], [5, 15]]] };
+export const GROW = { gshelf: [[[5, 4], [19, 4]], [[4, 6], [4, 21]]], slim: [[[7, 4], [17, 4]], [[4, 7], [4, 17]]], pot: [[[4, 3]]], deepbed: [[[6, 5], [17, 5], [12, 7]], [[5, 5], [11, 10], [5, 15]]] };
 export const growSpots = r => GROW[r.k][r.h > r.w ? 1 : 0];
 export function paintPlanter(o, R) {
   const { x, y, w, h } = o, wet = o.plot?.m > 0, soil = wet ? '#4c3330' : '#7b5644', crumb = wet ? '#3c2829' : '#684738';
+  if (o.k === 'gshelf') return paintShelf(o, R, soil, crumb);
   if (o.k === 'pot') {
     R(x, y + 7, 8, 2, '#4a354066');
     R(x + 1, y + 2, 6, 5, '#b9603f'); R(x + 1, y + 2, 1, 5, '#d98a5e'); R(x + 6, y + 2, 1, 5, '#8f4634'); R(x + 2, y + 4, 4, 1, '#efc078');
@@ -137,6 +147,36 @@ export function paintPlanter(o, R) {
   R(x, y + h - 4, w, 4, '#4c9c95'); R(x, y + h - 4, w, 1, '#aee0d2'); R(x, y + h - 1, w, 1, '#2f6b70');
   if (w > h) for (const i of [5, 17]) R(x + i, y + h - 3, 2, 2, '#efc078'); else R(x + 3, y + h - 3, 2, 2, '#efc078');
   R(x + 1, y + h, 2, 1, '#2f4a5a'); R(x + w - 3, y + h, 2, 1, '#2f4a5a');
+}
+// Two lilac trays on a steel rail. Leave the middle free for the small trouble sign.
+function paintShelf(o, R, soil, crumb) {
+  const { x, y, w, h } = o, turned = h > w;
+  const steel = '#9aa3c4', edge = '#444261', light = '#f3ecff';
+  R(x, y + h, w, 1, '#4a354066');
+  for (const side of [1, 5]) {
+    if (turned) {
+      R(x + side, y, 2, h, edge);
+      R(x + side, y, 1, h, steel);
+    } else {
+      R(x, y + side, w, 2, edge);
+      R(x, y + side, w, 1, steel);
+    }
+  }
+  for (const [u, v] of growSpots(o)) {
+    const a = x + u - 4, b = y + v;
+    R(a, b - 5, 8, 8, edge);
+    R(a, b - 5, 8, 5, light);
+    R(a + 1, b - 4, 6, 4, soil);
+    R(a + 2, b - 3, 2, 1, crumb);
+    R(a, b, 8, 2, '#8f7ad6');
+    R(a, b, 7, 1, '#d8ccff');
+    for (const foot of [0, 6]) R(a + foot, b + 2, 2, 1, '#322f4c');
+  }
+  // A sight glass in the connecting rail shows the moisture of the shared plot.
+  const cx = x + w / 2, cy = y + h / 2;
+  R(cx - 2, cy - 3, 4, 6, edge);
+  R(cx - 1, cy - 2, 2, 4, o.plot?.m > 0 ? '#4aa3d8' : '#746788');
+  R(cx - 1, cy - 2, 1, 2, o.plot?.m > 0 ? '#d9f7ff' : steel);
 }
 // a plant support behind one plant: two steel posts with copper wires between them, 7 wide and 12 high
 export function paintSupport(R, x, y) {

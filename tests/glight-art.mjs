@@ -63,7 +63,8 @@ try {
     const plant=(id,k,x,y,w,h)=>({id,k,x,y,w,h,plot:{c:'lettuce',g:.6,m:1,l:1,h:1}});
     S.objs=[{id:1,k:'glight',x:416,y:352,w:8,h:8},
       plant(2,'pot',452,400,8,8),plant(3,'slim',384,368,24,8),
-      plant(4,'deepbed',432,320,16,24),plant(5,'pot',477,352,8,8)];
+      plant(4,'deepbed',432,320,16,24),plant(5,'pot',477,352,8,8),
+      plant(6,'gshelf',384,392,24,8),plant(7,'gshelf',460,328,8,24),plant(8,'gshelf',484,392,24,8)];
     Object.assign(M.P,{x:399,y:350,in:null});
     W.applyPos();W.relayout();S.zm=gm.zT=1;gm.pace=1;U.hud();
   `);
@@ -76,6 +77,8 @@ try {
     q.r.x--;const before=served();gm.arr=false;gm.arrD=null;
     const after=served();q.r.x++;return [before,after,served()];
   `),[[false,0],[true,1],[false,0]]);
+  // both shelves in reach are marked, flat and turned; the one at 484,392 is too far away
+  const MARKS=['452,400','384,368','432,320','384,392','460,328'];
   for(const [name,width,height] of [['desktop',1440,900],['phone',390,844]]){
     await cdp('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<500});
     await sleep(100);
@@ -93,14 +96,14 @@ try {
         ctx.fillRect=function(x,y,w,h){
           if(w===2&&h===2&&this.fillStyle==='#9df08a')marks.push('cable');
           if(x===417&&y===346&&this.fillStyle==='#fff3fe')marks.push('lit');
-          if(w===3&&this.fillStyle==='#ffe1f6'&&plants.some(o=>o.x===x&&o.y===y))marks.push(x);
+          if(w===3&&this.fillStyle==='#ffe1f6'&&plants.some(o=>o.x===x&&o.y===y))marks.push(x+','+y);
           if(x===382&&y===366&&this.fillStyle==='#ff7468')marks.push('red');
           return fill.call(this,x,y,w,h);
         };
         try{R.draw();}finally{ctx.fillRect=fill;}
         return marks;
       `);
-      ok(name+' '+state,marks,({night:['lit'],move:[452,384,432],place:[452,384,432],invalid:['lit',384,'red']})[state]||[]);
+      ok(name+' '+state,marks,({night:['lit'],move:MARKS,place:MARKS,invalid:['lit','384,368','384,392','red']})[state]||[]);
       await shot(name+'-'+state);
     }
   }

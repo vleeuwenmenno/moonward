@@ -4,6 +4,20 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 173, notes: [
+    ['better', 'The project Growing shelf now comes after the Shared grow light.'],
+    ['new', 'A shared grow light works on both plants of a growing shelf, and its menu counts them both.'],
+  ] },
+  { v: 172, notes: [
+    ['new', 'The project Growing shelf adds a planter that holds two plants of the same crop on the floor of one slim planter.'],
+    ['new', 'One press plants, waters or harvests both plants on a growing shelf.'],
+  ] },
+  { v: 171, notes: [
+    ['better', 'The artwork for a growing shelf with two matching plants is ready for a future update.'],
+  ] },
+  { v: 170, notes: [
+    ['better', 'The water saver icon is ready for a future update.'],
+  ] },
   { v: 169, notes: [
     ['new', 'Shared grow light: an optional Tier 2 project. Grow lamps close to one use 40% less power at night.'],
     ['new', 'The menu of a grow light shows how many plants it reaches and what it saves right now.'],

@@ -63,7 +63,7 @@ const press = async (id, finger) => {
   await sleep(40); await ev(`S.power=20;run(12,()=>!M.P.cur&&!M.P.queue.length)`);
 };
 // a planter or deep bed as it stands in a save
-const SIZES = { slim: [24, 8], pot: [8, 8], deepbed: [24, 16] };
+const SIZES = { slim: [24, 8], pot: [8, 8], deepbed: [24, 16], gshelf: [24, 8] };
 const plant = (id, k, x, y, turned, crop = {}) => { const [w, h] = turned ? [...SIZES[k]].reverse() : SIZES[k]; return `S.objs.push({id:${id},k:'${k}',big:0,x:${x},y:${y},w:${w},h:${h},e:0,dust:0,plot:{c:null,g:0,m:0,...${JSON.stringify(crop)}}});S.nid=Math.max(S.nid,${id + 1});W.relayout();`; };
 const ROOMS = [[6, 4], [7, 4]], WALL = [6, 4, 'W'];
 const done = () => ev(`run(12,()=>!M.P.cur&&!M.P.queue.length)`);
@@ -84,7 +84,7 @@ try {
 
   // ---- the project and the recipe ----
   ok('the project: Tier 2 after Potatoes, 3 field and 3 tech packs', await ev(`const t=D.TECH.glight;return [t[0],t[1],t[3],D.costOf('glight'),t[5]]`), ['Farming', 2, ['potato'], { sci1: 3, sci2: 3 }, 'Shared grow light']);
-  ok('it is optional: no other project, recipe or mission asks for it', await ev(`const G=await import('/js/guide.js'),done={};for(let i=0;i<99;i++)for(const k in D.TECH)if(k!=='glight'&&D.TECH[k][3].every(n=>done[n]))done[k]=1;return [Object.keys(D.TECH).filter(k=>!done[k]),Object.keys(D.GATE).filter(k=>D.gatesOf(k).includes('glight')),D.RECIPES.filter(r=>r[3].some(c=>c.glight)).length,G.MI.filter(m=>/glight|grow light/i.test(m.map(String).join())).length]`), [['glight'], [], 0, 0]);
+  ok('it is optional: only the Growing shelf comes after it, and no recipe or mission asks for it', await ev(`const G=await import('/js/guide.js'),done={};for(let i=0;i<99;i++)for(const k in D.TECH)if(k!=='glight'&&D.TECH[k][3].every(n=>done[n]))done[k]=1;return [Object.keys(D.TECH).filter(k=>!done[k]),Object.keys(D.GATE).filter(k=>D.gatesOf(k).includes('glight')),D.RECIPES.filter(r=>r[3].some(c=>c.glight)).length,G.MI.filter(m=>/glight|grow light/i.test(m.map(String).join())).length]`), [['glight', 'gshelf'], [], 0, 0]);
   ok('every item table knows it, and it takes no cable', await ev(`return [D.PART.glight,D.TAG.glight,!!D.SPR.glight,!!D.INFO.glight,D.SIZE.glight,D.maxN('glight','bag'),D.canPlace('glight'),D.canStore('glight'),D.keeps('glight'),W.plugs({k:'glight'})]`), ['Shared grow light', 'Grow light', true, true, [8, 8], 1, true, true, true, false]);
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); const hit = finger ? tap : click, who = finger ? 'phone' : 'desktop';
@@ -140,6 +140,30 @@ try {
   const F = `const off=kw=>{S.t=460;S.power=S.core=12;gm.cut=false;M.sim(.01);S.power=S.core=12;return M.forecast(kw?{t:9999,kw}:undefined).off;},bare=()=>{for(const s of Q.spots())Q.emptyPlot(s.p);};const Q=await import('/js/plots.js');`;
   ok('it counts 60% of the lamps: 4.2, 2.8 and 5.6 kW become 7.56 together', await ev(`${F}const a=off(),kw=Math.round(gm.wants.lamps*6000)/100;bare();const b=off(7.56);return [kw,a===b,a>0]`), [7.56, true, true]);
   await garden({ c: 'potato', g: .1, m: 1, l: 1 }); ok('without the light the power runs out sooner, as for 12.6 kW', await ev(`${F}const a=off();S.objs=S.objs.filter(o=>o.k!=='glight');W.relayout();const b=off();bare();return [b<a,b===off(12.6)]`), [true, true]);
+
+  // ---- a growing shelf: two plants in one place, and one lamp use for both ----
+  // a flat shelf (g3) and a turned one (g5), with none, one or two lights that reach both
+  const shelves = (lit, crop = {}, more = '') => farm(ROOMS, WALL, `delete S.off.wtank;S.pos.wtank=[${X0 + 32},${Y0 + 8}];W.applyPos();S.tankw={wtank:12};for(const k of D.KEYS)S.up[k]=1;S.tech={beds:1,potato:1,glight:1,gshelf:1};${plant(3, 'gshelf', X0 + 60, Y0 + 40, 0, crop)}${plant(5, 'gshelf', X0 + 92, Y0 + 8, 1, crop)}${lit > 0 ? light(9, X0 + 76, Y0 + 24) : ''}${lit > 1 ? light(10, X0 + 76, Y0 + 12) : ''}Object.assign(M.P,{x:${X0 + 68},y:${Y0 + 32}});${more}`);
+  // starting dry, a shelf takes 2 water every 90 s (60 s for herbs); for the tomato a fifth refill falls in the last moment before it is ripe
+  for (const [k, secs, full, less, water, pipe] of [['tomato', 360, 5.6, 3.36, 10, 4.8], ['herbs', 120, 8.4, 5.04, 4, 2.4]]) for (const lit of [0, 1, 2]) {
+    const kw = lit ? less : full, name = `${k} on a shelf with ${lit} light${lit === 1 ? '' : 's'}`;
+    await shelves(lit); ok(`${name}: ${kw} kW for both plants together, flat and turned`, await ev(`const Q=await import('/js/plots.js');return ['g3','g5'].map(i=>{for(const s of Q.spots())Q.emptyPlot(s.p);Object.assign(Q.spot(i).p,{c:'${k}',g:.1,m:1,l:1});S.t=540;S.power=S.core=20;gm.cut=false;M.sim(.01);return Math.round(gm.wants.lamps*6000)/100;})`), [kw, kw]);
+    await ev(`S.up.drip=0`); ok('the forecast counts the same', await ev(`${F}for(const s of Q.spots())Q.emptyPlot(s.p);Object.assign(Q.spot('g3').p,{c:'${k}',g:0,m:1,l:1});const a=off();bare();return [a>0,a===off(${kw})]`), [true, true]);
+    await shelves(lit); ok(`and a harvest takes ${secs} s, ${water} water and the same drip power`, await ev(`${cost}const r=['g3','g5'].map(i=>cost(i,'${k}',540,{drip:1}));return r.map(a=>[a[0],a[1],Math.abs(a[2]-${kw * secs / 60})<.05,a[3]])`), Array(2).fill([secs, water, true, pipe]));
+  }
+  await shelves(2, { c: 'tomato', g: .1, m: 1, l: 1 }, `S.t=540;${plant(4, 'pot', X0 + 96, Y0 + 40)}`); ok('the menu of a light counts both plants of every shelf, and two lights claim no more than one', await ev(`const L=await import('/js/plots.js');return ['g9','g10'].map(i=>{const n=L.lightInfo(i);return [n.places,n.plants,n.shared,Math.round(n.kw*100)/100];})`), [[5, 4, 4, 4.48], [5, 4, 4, 0]]);
+  ok('an empty shelf has room for two', await ev(`const L=await import('/js/plots.js');L.emptyPlot(W.obj('g5').plot);const n=L.lightInfo('g9');return [n.places-n.plants,n.plants,U.statsOf('g9').rows.map(r=>r.join(': '))]`), [3, 2, ['Plants in reach: 2', 'Empty places in reach: 3', 'Also near another light: 2', 'Saves now: 2.2 kW']]);
+  ok('the menu of a shelf says both that it holds two and that it is covered', await ev(`return U.statsOf('g3').rows.filter(r=>['Plants','Shared light'].includes(r[0]))`), [['Plants', '2, cared for as one'], ['Shared light', 'Lamp uses 40% less']]);
+  for (const finger of [false, true]) {
+    await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'finger' : 'mouse';
+    await shelves(0, { c: 'tomato', g: .1, m: 0, l: 1 }, `gm.touchy=${finger};S.bag={glight:1};S.t=540`); await ev(`I.startPlace('glight');I.dragItem(${X0 + 76},${Y0 + 24});U.placeCtx('new')`);
+    ok(`${who}: the ghost of a light marks both shelves whole and saves nothing yet`, await ev(`const R=await import('/js/render.js'),c=document.querySelector('#c').getContext('2d'),fill=c.fillRect,l=[];c.fillRect=function(x,y,w,h){if(this.fillStyle==='#ffe1f6'&&w===3)l.push([x,y]);return fill.call(this,x,y,w,h);};try{R.lightPreview(gm.NEW,true);}finally{delete c.fillRect;}M.sim(.01);return [gm.arrD.ok,['g3','g5'].map(i=>{const r=W.obj(i);return [[0,0],[r.w-3,0],[0,r.h-1],[r.w-3,r.h-1]].every(([x,y])=>l.some(p=>p[0]===r.x+x&&p[1]===r.y+y));}),l.length]`), [true, [true, true], 8]); await shot(`shelf-preview-${who}`);
+    await hit('[data-mv="1"]'); await done(); await press('g3', finger); ok('once it stands, one press waters both plants for 2', await ev(`return [S.objs.filter(o=>o.k==='glight').length,Math.round((12-S.tankw.wtank)*100)/100,W.obj('g3').plot.m>.9]`), [1, 2, true]);
+    await ev(`Object.assign(W.obj('g3').plot,{g:1,m:1});S.bag={iron:24,tomato:7}`); await press('g3', finger); const full = await ev(`return [S.bag.tomato,W.obj('g3').plot.g]`); await ev(`S.bag.tomato=6`); await press('g3', finger); ok('and one press harvests both, only with room for 2', [full, await ev(`return [S.bag.tomato,W.obj('g3').plot.g<1]`)], [[7, 1], [8, true]]); await sleep(PAUSE);
+  }
+  await screen(1440, 900, false); await zoom(2);
+  await shelves(1, { c: 'tomato', g: .5, m: .5, l: 1 }); await reload(); ok('a reload keeps shelves, plants and light together', await ev(`S.t=540;S.power=S.core=20;gm.cut=false;M.sim(.01);return [['g3','g5'].map(i=>[W.obj(i).k,W.obj(i).plot.c]),(await import('/js/plots.js')).lightInfo('g9').plants,Math.round(gm.wants.lamps*6000)/100]`), [Array(2).fill(['gshelf', 'tomato']), 4, 6.72]);
+  for (const [lit, used] of [[0, 5.6], [1, 3.36]]) { await shelves(lit, { c: 'tomato', g: 0, m: 1, l: 1 }); ok(`away for 30 s with ${lit} light${lit ? '' : 's'}: two shelves take ${used} kWh`, await ev(`S.t=500;S.power=S.core=20;gm.cut=false;M.catchUp(30);return [Math.round((20-S.power)*100)/100,Math.round(W.obj('g3').plot.g*1000)]`), [used, 83]); }
 
   // ---- moving ----
   await garden({ c: 'potato', g: .1, m: 1, l: 1 }); const lamps = `S.t=540;S.power=S.core=20;gm.cut=false;M.sim(.01);return Math.round(gm.wants.lamps*6000)/100;`;

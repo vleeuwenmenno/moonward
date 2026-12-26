@@ -6,7 +6,7 @@ import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEA
 import { sfx } from './audio.js';
 import {newRoom, spotIn} from './rooms.js';
 import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, blk, cableLen, clearNode, cross, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
-import { bedLike, count, cropWhy, emptyPlot, grownUp, growTime, isPlanter, lampOn, lampUse, lights, newPlot, plantWhy, slowOf, spot, spots } from './plots.js';
+import { bedLike, count, cropWhy, emptyPlot, grownUp, growTime, isPlanter, lampOn, lampUse, lights, manyOf, newPlot, plantWhy, slowOf, spot, spots, useOf } from './plots.js';
 import { node } from './terrain.js';
 import { restorePlace, save } from './save.js';
 import {currentXM,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
@@ -128,7 +128,7 @@ const use=(pending||sh.job&&sh.job.t>0?1.2:0)+(busyWith('furnace',sh)&&!(sh.prog
 B.pace=paceFor(f.e,f.gen,use,dt,B.cut);B.cut=B.pace<=0;B.use=use*B.pace;B.gen=f.gen;const e=clamp(f.e+(f.gen-B.use)*dt,0,f.cap);for(const o of n.map(obj))if(o&&stores(o))o.e=e*capOf(o)/f.cap;B.off=B.cut||e<=0;return B.off?0:dt*B.pace;}
 
 export function sim(dt){gm.S.t+=dt;const dl=daylight();const grow=spots(),shared=lights(),d={lamps:0,melt:0,drip:0,print:0};let lit=0;
-for(const q of grow){const {p,t}=q;if(dl<1&&lampOn(p)){d.lamps+=lampUse(q,shared)*(1-dl);lit++;}if(up('drip')&&mode(p.d??1))d.drip+=.01/slowOf(t,p.c);}
+for(const q of grow){const {p,t}=q;if(dl<1&&lampOn(p)){d.lamps+=lampUse(q,shared)*(1-dl);lit++;}if(up('drip')&&mode(p.d??1))d.drip+=.01*useOf(t,p.c);}
 // Include ready printers in demand before deciding speed. Only pay once their network can run.
 const pending=[],shLoop=gm.S.sh.loop&&pod()&&readyLoop(gm.S.sh);
 checkGot();runKeeps(dt);runAsks();const orders=readyOrders();pending.push(...orders); // an order goes before what a printer keeps printing
@@ -152,16 +152,17 @@ if(on){for(const p of pending)startPrint(p[0],p[1],1,!orders.includes(p));machin
 if(st>0)runMachine('furnace',gm.S.sh,st);
 if(melting&&on){gm.S.melt+=wt/4;if(gm.S.melt>=1){gm.S.melt=0;gm.S.ice--;addWater(supplyOf('melt'),2);}}
 beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.id)?wt:st)/dt);
-for(const q of grow){const {p,t}=q;if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on){const s=supplyAt(q);if(s){addWater(s,-1);p.m=1;}}if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=Math.min(1,p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(q)?1.5:1)/growTime(p)/slowOf(t,p.c));p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/slowOf(t,p.c));}}}
+for(const q of grow){const {p,t}=q;if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on){const n=manyOf(t),s=supplyAt(q,n);if(s){addWater(s,-n);p.m=1;}}if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=Math.min(1,p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(q)?1.5:1)/growTime(p)/slowOf(t,p.c));p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/slowOf(t,p.c));}}}
 if(!gm.away)for(const q of grow)tend(q,dt);
 regrow(dt);if(gm.away)meteorsAway(dt);
 if(gm.S.res&&on){gm.S.res.t-=wt*labRate(gm.S.res.id);if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id])gm.S.up[id]=1;if(gm.started){float('Discovered: '+recipeName(id),LAB.x+LAB.w/2,LAB.y-10,'#ffe08a');}}}
 if(on)runPrint(gm.S,PRINT,wt);if(st>0)runPrint(gm.S.sh,pod(),st);
 return on;}
 
-export function plantAt(i,k){const {p,t}=spot(i),c=seedCost(k);if(gm.S.cr<c||cropWhy(t,k))return false;gm.S.cr-=c;emptyPlot(p).c=k;gm.S.st.plant++;return true;}
+export function plantAt(i,k){const {p,t}=spot(i),n=manyOf(t),c=seedCost(k,n);if(gm.S.cr<c||cropWhy(t,k))return false;gm.S.cr-=c;emptyPlot(p).c=k;gm.S.st.plant+=n;return true;}
 
-export function reap(i){const {p}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0)+1;p.g=0;}else emptyPlot(p);gm.S.st.harvest++;return k;}
+// a harvest gives manyOf(t) of crop k: check the room for all of them first
+export function reap(i){const {p,t}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0)+1;p.g=0;}else emptyPlot(p);gm.S.st.harvest+=manyOf(t);return k;}
 
 export function catchUp(sec){sec=Math.min(sec,28800);gm.away=true;const c0=gm.S.cr;let dark=0;for(let s=0;s<sec;s++){const on=sim(1);if(!on)dark++;}
 gm.away=false;let got='';if((gm.S.go&&gm.S.pad)||gm.S.flying||gm.S.buy){gm.S.cr+=gm.S.flying;if(gm.S.go){gm.S.cr+=gm.S.pad;gm.S.pad=0;if(gm.S.hold.lettuce)gm.S.ship++;gm.S.hold={};}gm.S.go=0;gm.S.flying=0;gm.RK={s:'idle',t:0};if(gm.S.buy)got=deliver();}
@@ -180,10 +181,11 @@ import {dataDemand,dataPower,linkWhy,netOf,offWhy,pair,relinkData} from './datan
 import {deviceNear,openDevice} from './digital-ui.js';
 export function rectOf(t){return t.k==='bug'?gm.S.buggy?buggyRect():COT:t.k==='garage'?t.o:t.k==='sorter'?tileRect(t.i):t.k==='chest'||t.k==='data'||t.k==='salv'||t.k==='tank'&&t.o?t.o:t.k==='xmach'?t.o: t.k==='ent'?(t.i==='ship'?rocketRect():pod()||HULL):t.m?ITEMS[t.m]||obj(t.m)||COT:t.k==='lab'?LAB:t.k==='btn'?BTN:t.k==='hop'?hopSpot():t.k==='use'?ctxRect(t.id):t.k==='plot'?spot(t.i)?.r||COT:t.k==='melt'?MELT:t.k==='pad'?PADR:t.k==='bike'?BIKE:t.k==='term'?spotRect(t):t.k==='ore'?node(t.i)||COT:t.k==='print'?PRINT:t.k==='crate'?CRATE:t.k==='build'?t:t.k==='wreck'?WRECK[t.i]:t.k==='wire'||t.k==='dwire'?obj(t.b==='base'?t.a:t.b)||COT:t.k==='solar'?obj('g'+t.i)||COT:t.k==='cat'?{x:CAT.x-5,y:CAT.y-6,w:10,h:8}:{x:t.x,y:t.y,w:1,h:1};}
 
+const noRoom=n=>n>1?`Make room in your backpack for ${n}`:'Backpack full: visit the rocket';
 export function begin(t){ // can this be done, and how long
 if(['chest','data','salv','xmach','sorter'].includes(t.k))return .2;if(t.k==='bug'||t.k==='garage')return .2;if(t.k==='use')return .25;if(t.k==='ent')return .3;if(t.k==='build')return 1.2;if(t.k==='wire'||t.k==='dwire')return .6;
 if(t.k==='wreck'){if(!gm.S.wreck[t.i])return 0;if(!up('printer')){no('Broken. A 3D printer could reuse the metal');return 0;}if(fitN(WKIND[t.i])<1){no('Backpack full');return 0;}return 1.6;}
-if(t.k==='plot'){const q=spot(t.i);if(!q)return 0;const p=q.p;if(t.seed){if(p.c||p.x)return 0;const w=plantWhy(q,t.seed);if(w){no(w);return 0;}return .35;}if(p.x)return .6;if(!p.c)return 0;if(p.g>=1){if(fitN(p.c)<1){no('Backpack full: visit the rocket');return 0;}return .35;}if(p.m<.6){if(!tanks().length){no('Place a water tank first');return 0;}if(!hasWater(tanks())||!supplyAt(t.i)){no('No water: bring ice to the melter');return 0;}return .45;}return 0;}
+if(t.k==='plot'){const q=spot(t.i);if(!q)return 0;const p=q.p,many=manyOf(q.t);if(t.seed){if(p.c||p.x)return 0;const w=plantWhy(q,t.seed);if(w){no(w);return 0;}return .35;}if(p.x)return .6;if(!p.c)return 0;if(p.g>=1){if(fitN(p.c)<many){no(noRoom(many));return 0;}return .35;}if(p.m<.6){if(!tanks().length){no('Place a water tank first');return 0;}if(!supplyAt(t.i,many)){no(many>1&&hasWater(tanks())?`Both plants need water: ${many} from one tank`:'No water: bring ice to the melter');return 0;}return .45;}return 0;}
 if(t.k==='ore'){
 const n=node(t.i);if(!n||n.dead)return 0;
 if(t.clear){if(n.x!==t.ox||n.y!==t.oy||gm.rocks.some(q=>q.n===n.a)){no('Patch moving. Try again after impact.');return 0;}
@@ -211,7 +213,7 @@ if(t.k==='chest'){if(!gm.S.objs.includes(t.o)||rectDist(t.o,P.x,P.y)>18){no('Can
 if(t.k==='salv'){if(!gm.S.salv.includes(t.o)||rectDist(t.o,P.x,P.y)>20){no('Cannot reach the crate');return;}if(isOn('store'))panel(null);setStation('salv');gm.crateId=t.o.id;panel('store');return;}
 if(t.k==='ent'){if(t.i==='pod'&&!pod())return;const inside=P.in===t.i;P.in=t.i;if(!inside)sfx('door');if(t.i==='pod'){if(inside){if(!isOn('pod'))panel('pod');}else{panel(null);gm.S.did.podin=1;}}else{gm.S.did.ship=1;if(landerHere()){setStation('ship');if(!isOn('store'))panel('store');}else{loadPad(x,y);if(!isOn('rocket'))panel('rocket');}}save();hud();return;}
 if(t.k==='use'){use(t.id,t.cmd);return;}
-if(t.k==='plot'){const q=spot(t.i);if(!q)return;const p=q.p;if(t.seed){if(p.c||p.x)return;const w=plantWhy(q,t.seed),c=seedCost(t.seed);if(w)no(w);else if(plantAt(t.i,t.seed)){spend(c,x,y+8);sfx('plant');puff(x,y+7,'#6b4934',7);}}else if(p.x){p.x=null;sfx('plant');puff(x,y+6,'#8a6a3f',12,-20);float(bedLike(q.t)?'Bed cleared':'Planter cleared',x,y-4,'#e8cfa0');}else if(!p.c)return;else if(p.g>=1){if(fitN(p.c)<1){no('Backpack full: visit the rocket');return;}const k=reap(t.i);gm.S.bag[k]=(gm.S.bag[k]||0)+1;sfx('pick');puff(x,y+3,'#86cf62',9,-24);float('+1 '+CROPS[k].n,x,y-4,'#c9f29b');}else if(supplyAt(t.i)){addWater(supplyAt(t.i),-1);p.m=1;gm.S.st.water++;sfx('water');puff(x,y+2,'#8fdcf2',12,-17);}}
+if(t.k==='plot'){const q=spot(t.i);if(!q)return;const p=q.p,many=manyOf(q.t);if(t.seed){if(p.c||p.x)return;const w=plantWhy(q,t.seed),c=seedCost(t.seed,many);if(w)no(w);else if(plantAt(t.i,t.seed)){spend(c,x,y+8);sfx('plant');puff(x,y+7,'#6b4934',7);}}else if(p.x){p.x=null;sfx('plant');puff(x,y+6,'#8a6a3f',12,-20);float(bedLike(q.t)?'Bed cleared':'Planter cleared',x,y-4,'#e8cfa0');}else if(!p.c)return;else if(p.g>=1){if(fitN(p.c)<many){no(noRoom(many));return;}const k=reap(t.i);gm.S.bag[k]=(gm.S.bag[k]||0)+many;sfx('pick');puff(x,y+3,'#86cf62',9,-24);float(`+${many} ${CROPS[k].n}`,x,y-4,'#c9f29b');}else if(supplyAt(t.i,many)){addWater(supplyAt(t.i,many),-many);p.m=1;gm.S.st.water++;sfx('water');puff(x,y+2,'#8fdcf2',12,-17);}}
 
 if(t.k==='ore'){const n=node(t.i),k=n&&n.k,l=leftOf(n);
 if(!n||n.dead)return;
