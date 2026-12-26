@@ -6,10 +6,11 @@ import { ALL, BELTS, isRig, podOff, podPace, wired, BOX, CROPS, CYCLE, DAY, FROM
 import { audio, sfx, vol } from './audio.js';
 import { floorButton, roomHint, roomTitle } from './rooms-ui.js';
 import { boxOnFloor } from './rooms.js';
-import {cropTime, cropWhy, emptyPlot, grownUp, spot, spots, isPlanter} from './plots.js';
+import {cropWhy, emptyPlot, grownUp, spot, spots, isPlanter} from './plots.js';
 import {CABLE, ITEMS, along, cableLen, floorOK, freeNear, freeSpot, hereNet, inLock, inRoom, indoorB, indoors, isBelt, isRm, item, joined, mountOf, netInfo, nodeUnder, rigPatch, obj, owned, reachOK, rebuild, regrid, relayout, remap, rmAt, rmRect, tileRect, wallRect, landerHere, rocketDown, rocketRect, HULL, tanks, plugs, reach, turns} from './world.js';
 import {isXMach,currentXM,xProgress,XDEF as XMETA,busyX,ensureX,startXPrint,pressPrint,xRecipeFor,loopRecipe,missingPrint,xInputBox,xOutputBox} from './machines.js';
 import { save } from './save.js';
+import { closeSeeds, seedBar } from './seed-bar.js';
 import { look, mapPanel } from './map.js';
 import { node } from './terrain.js';
 import { currentCrate, dropCrate } from './salvage.js';
@@ -351,7 +352,7 @@ return`<span class="stat clock${day?'':' night'}${day&&left<=60?' soon':''}" tit
 export function hud(){powerWatch();document.body.classList.toggle('phone',phone());if(!gm.winD)document.querySelectorAll('.panel.on').forEach(fitWin);
 {const l=spots();$('bar').classList.toggle('noseed',!l.length||(phone()&&!l.some(s=>rectDist(s.r,P.x,P.y)<90)));}ctxStats();flowBar();{const b=$('podbar');b.classList.toggle('on',(P.in==='pod'&&!!pod()||driving())&&!anyPanel()&&!gm.arr&&!gm.lay&&!gm.wire);setHTML(b,driving()?driveBar():`<span>${ic('shelter')} You are in the shelter</span><button data-x="pod:pod">Open menu</button><button data-x="pod:out">Step out</button>`);}{const b=$('laybar');b.classList.toggle('on',!!(gm.lay||gm.wire&&!gm.arr));if(gm.wire)setHTML(b,`<span>${ic(gm.wire.data?'dcable':gm.wire.pipe?'pipe':'cable')} ${linksLeft()} left</span><button data-lay="done">Done</button>`);if(gm.lay)setHTML(b,layBar());}const t=gm.S.t%CYCLE,day=t<DAY,bag=Object.keys(gm.S.bag).filter(k=>gm.S.bag[k]).map(k=>ic(k)+gm.S.bag[k]).join(' ');
 setHTML($('hud'),phone()?gauges():`<span class="stat">${ic('coin')}${Math.max(0,Math.floor(gm.S.cr-gm.owed))}</span>${waterChip()}<button class="chip${$('power').classList.contains('on')?' on':''}" data-power aria-label="Power overview">${powerChip()}</button>${airChips()}${rocketChip()}<span class="sp"></span>${clockChip()}`);
-setHTML($('seeds'),KEYS.filter(owns).map((k,i)=>`<button class="seed ${gm.S.seed===k?'on':''}" data-seed="${k}" title="${CROPS[k].n}: costs ${seedCost(k)} per bed, sells for ${CROPS[k].sell}, grows in ${cropTime(k)}">${ic(k)}<span>${CROPS[k].n}</span><small class="${gm.S.cr<seedCost(k)?'poor':''}">${seedCost(k)?ic('coin')+seedCost(k):'Free'}</small></button>`).join(''));
+seedBar();
 gaugeCard();const s=gm.S.st;let q='';guide();
 // only what you need while placing or connecting something, and the one thing that cannot wait
 if(gm.wire&&gm.wire.pipe)q=gm.wire.a?'Now click what the pipe should go to.':'Click the melter, water tank or oxygen generator.';else if(gm.wire&&gm.wire.data)q=gm.wire.a?'Now click the device it should connect to.':'Click a data device: a controller, a rack or another one.';else if(gm.wire)q=gm.wire.a?'Now click what it should connect to.':'Click a panel, battery, pole or the base.';if(gm.oxy<=0)q='No air! Reach an airlock, the shelter or the rocket before everything goes black.';if(gm.arr){q=roomHint()||`Drag it into place, then press ✓. ${turns(gm.arrD.id)?gm.touchy?'↻ turns it. ':'R turns it. ':''}✕ puts it back.`;const id=gm.arrD.id,o=id==='new'?gm.NEW:obj(id),l=linkOf(id),n=gm.loose.size+(isData(o)||l?longLinks().length:0);if(id!=='new'&&(o||l)&&n)q=`${n>1?n+' cables are':'A cable is'} too short. Press ✓ and ${n>1?'they come':'it comes'} loose, ✕ puts it back.`;else if(o&&plugs(o)&&!reach(o,id).length)q='No cable reaches this spot. Stay inside the circle of another pole, or place more poles.';}$('goal').textContent=gm.touchy?q.replace(/Click/g,'Tap').replace(/click/g,'tap'):q;
@@ -478,7 +479,7 @@ export function ctxStats(){if(!gm.menuId||gm.arr)return;if(/^g\d/.test(gm.menuId
 const top=d.rows[0]&&HEADS.includes(d.rows[0][0])?d.rows[0][1]:null;
 setHTML(el,`<header><b>${d.t}</b>${top===null?'':`<span>${top}</span>`}</header>${d.bar===undefined?'':`<div class="wide">${mini(d.bar,d.c)}</div>`}${d.rows.slice(top===null?0:1).map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')}`);placeCtx(gm.menuId);}
 
-export function openMenu(id){if(gm.arr)return;hideCtx();$('tip').style.display='none';gm.menuId=id;$('ctx').innerHTML='<div id="cstat"></div>'+menuHTML(id);ctxStats();sfx('tap');}
+export function openMenu(id){if(gm.arr)return;closeSeeds();hideCtx();$('tip').style.display='none';gm.menuId=id;$('ctx').innerHTML='<div id="cstat"></div>'+menuHTML(id);ctxStats();sfx('tap');}
 
 
 export function flags(id,on){if(on)delete gm.S.off[id];else gm.S.off[id]=1;if(id==='print')gm.S.up.printer=on;if(id==='lab')gm.S.up.lab=on;if(id==='rug')gm.S.up.rug=on;if(MACH[id])gm.S.up[id]=on;}
@@ -487,7 +488,7 @@ export function flags(id,on){if(on)delete gm.S.off[id];else gm.S.off[id]=1;if(id
 export function goBack(){panel(P.in==='pod'&&['store','craft','machine'].some(isOn)?'pod':null);}
 
 // the pinned dev window opens and closes by itself; other windows open in front of it, except the full-screen research tree
-export function panel(id){if(id==='dev'&&pinned()){$('dev').classList.toggle('on');hud();return;}if(id==='help'&&!isOn('help'))openGuide();if(id)$('dev').classList.toggle('under',id!=='dev'&&id!=='tech');gm.gz=null;gm.blankAsk=null;gm.bayD=gm.digD=gm.digSel=null;if(id==='digital'){termReset();portReset();}if(id)gm.S.did[id]=1;$('itip').style.display='none';gm.hand=null;quick(false);endMove(false);gm.wire=null;hideCtx();for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','missions','sorter','digital','garage','trunk','dev'])if(p!=='dev'||!pinned())$(p).classList.toggle('on',p===id&&!$(p).classList.contains('on'));$('tip').style.display='none';hud();}
+export function panel(id){closeSeeds();if(id==='dev'&&pinned()){$('dev').classList.toggle('on');hud();return;}if(id==='help'&&!isOn('help'))openGuide();if(id)$('dev').classList.toggle('under',id!=='dev'&&id!=='tech');gm.gz=null;gm.blankAsk=null;gm.bayD=gm.digD=gm.digSel=null;if(id==='digital'){termReset();portReset();}if(id)gm.S.did[id]=1;$('itip').style.display='none';gm.hand=null;quick(false);endMove(false);gm.wire=null;hideCtx();for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','missions','sorter','digital','garage','trunk','dev'])if(p!=='dev'||!pinned())$(p).classList.toggle('on',p===id&&!$(p).classList.contains('on'));$('tip').style.display='none';hud();}
 
 export function mute(k='ma'){gm.S[k]=gm.S[k]?0:1;if(k==='mm'&&!gm.S.mm)gm.S.ma=0;vol();save();quickMenu();}
 

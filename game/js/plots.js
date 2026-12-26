@@ -1,6 +1,6 @@
 // js/plots.js - Little Moon Farm: every place a crop grows. Garden beds p0 to p11 keep their crops in gm.S.plots; a planter carries its own crop, in o.plot
 import { gm } from './state.js';
-import { CROPS, SIZE, beds } from './data.js';
+import { CROPS, SIZE, beds, owns, seedCost } from './data.js';
 import { PLOT, isBed, obj, owned } from './world.js';
 
 // slow: how many times as long a crop takes. Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
@@ -39,6 +39,13 @@ export function spots() {
 
 // why crop k cannot grow in this soil, or ''
 export const cropWhy = (t, k) => t.shallow && CROPS[k].deep ? `${CROPS[k].n} needs deeper soil than a ${t.name}` : '';
+// where crop k does or does not grow, in a few words; '' when every place will do
+export function fitHint(k) {
+  const all = Object.values(SOIL), no = all.filter(t => cropWhy(t, k)), yes = all.filter(t => !no.includes(t)), names = l => l.map(t => t.name + 's').join(' or ');
+  return !no.length ? '' : !yes.length ? 'Fits nowhere yet' : no.length > yes.length ? 'Only in ' + names(yes) : 'Not in ' + names(no);
+}
+// why crop k cannot be planted here now, or ''
+export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way' : !owns(k) ? 'You do not have that seed yet' : cropWhy(q.t, k) || (gm.S.cr < seedCost(k) ? 'Not enough credits' : '');
 // '3 beds are', '1 planter is'
 export const count = l => { const n = l.length, w = l.every(s => s.t === SOIL.bed) ? 'bed' : l.some(s => s.t === SOIL.bed) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${l[0].t === SOIL.bed ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
 

@@ -12,6 +12,7 @@ import { extra, linkState, printLink, wanted } from './mach-link.js';
 
 
 // ---------- data ----------
+// The place of a crop in this list is also its number key, so add new ones at the end
 // time: seconds from seed to harvest. again: the plant stays after a harvest and has new fruit after this many seconds, for as long as it lives
 export const CROPS={lettuce:{n:'Lettuce',cost:2,sell:6,time:45},potato:{n:'Potato',cost:5,sell:16,time:120,deep:1},strawberry:{n:'Strawberry',cost:12,sell:42,time:280,again:360}};
 

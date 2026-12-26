@@ -259,7 +259,7 @@ try {
   ok('pressing twice before it is picked picks once and pays nothing', await ev(`return [S.bag.strawberry,S.plots[0].n,S.cr]`), [1, 2, 200]);
 
   // ---- research, words and pictures ----
-  ok('the strawberry project does not change the chosen seed, potatoes still do', await ev(`delete S.off.lab;W.relayout();S.up.lab=1;S.seed='lettuce';const go=id=>{S.up[id]=0;S.res={id,t:.1};S.power=20;gm.cut=false;M.sim(.2);M.sim(.2);return [S.up[id],S.seed];};return [go('strawberry'),go('potato')]`), [[1, 'lettuce'], [1, 'potato']]);
+  ok('a finished project makes its crop available and leaves the chosen seed alone, for potatoes as for strawberries', await ev(`delete S.off.lab;W.relayout();S.up.lab=1;S.seed='lettuce';const go=id=>{S.up[id]=0;S.res={id,t:.1};S.power=20;gm.cut=false;M.sim(.2);M.sim(.2);return [S.up[id],S.seed];};const r=[go('strawberry'),go('potato')];S.seed='strawberry';return [...r,go('potato')]`), [[1, 'lettuce'], [1, 'lettuce'], [1, 'strawberry']]);
   await garden({ c: 'strawberry', g: .4, m: 0, n: 2 }); await menu('p0');
   ok('the menu says how far the next fruit is, and that the plant pauses', await ev(`const t=document.querySelector('#cstat').textContent;return [t.includes('next fruit 40%'),t.includes('Pausedno water'),t.includes('2 so far'),t.includes('Needs help')]`), [true, true, true, false]); await shot('menu-mouse'); await ev('U.hideCtx()');
   { const p = await spot(...await ev(`const r=W.item('p0');return [r.x+r.w/2,r.y+r.h/2]`)); await mouse('mouseMoved', p, { buttons: 0 }); await sleep(40); ok('so does pointing at it', await ev(`return document.querySelector('#tip').textContent`), 'Strawberry, next fruit 40%, paused: no water'); }
