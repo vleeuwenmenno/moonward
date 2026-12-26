@@ -18,6 +18,7 @@ import { openSorter } from './sorter.js';
 import { isPort, newRule } from './ports.js';
 import { runAsks } from './requests.js';
 import { runKeeps } from './keep.js';
+import { benchEvent, labKW } from './bench.js';
 import { lookAt, turnTo } from './astro.js';
 import { buggyRect, buggyStep, cabinAir, charge, chargeNeed, climbIn, drive, driveSpeed, driving, garage, rolling, sunCharge } from './buggy.js';
 import { checkGot, machineDone, printDone, readyOrders, runLinks, wanted } from './mach-link.js';
@@ -135,7 +136,7 @@ if(gm.S.loop&&owned('print')&&!wanted(gm.S)){const q=readyLoop(gm.S);if(q)pendin
 if(shLoop&&!gm.podNet)pending.push([gm.S.sh,shLoop]);
 for(const o of gm.S.objs)if(o.k==='xprinter'&&o.loop&&!wanted(o)&&gm.LINK.has('g'+o.id)){ensureX(o);const q=readyLoop(o);if(q)pending.push([o,q]);}
 const rigs=rigsDigging(),mining=rigs.filter(o=>gm.LINK.has('g'+o.id));const rigKW=l=>l.reduce((a,o)=>a+RIG[o.k].kw,0)/60;if(mining.length)d.miner=rigKW(mining);if(!gm.away)d.room=lightUse();const works=q=>!(q>=1);d.print=1.2*(printJobs().length+pending.length); // finished work that waits for room uses no power
-for(const id in MACH)if(busyWith(id)&&works(gm.S.prog[id]))d[id]=MACH[id].kw/60;if(!gm.podNet&&busyWith('furnace',gm.S.sh)&&works(gm.S.sh.prog.furnace))d.furnace=(d.furnace||0)+MACH.furnace.kw/60;for(const o of gm.S.objs)if(isXMach(o)&&gm.LINK.has('g'+o.id)&&o.k!=='xprinter'&&busyX(o)&&works(o.prog)){const b=xBase(o.k);d[b]=(d[b]||0)+XDEFS[o.k].kw/60;}if(gm.S.res)d.lab=.25;{let n=0;for(const k in gm.S.hat)if(smartAt(k))n++;if(n)d.sort=n*SORT_KW/60;}{const n=dataDemand().kw;if(n)d.data=n/60;}
+for(const id in MACH)if(busyWith(id)&&works(gm.S.prog[id]))d[id]=MACH[id].kw/60;if(!gm.podNet&&busyWith('furnace',gm.S.sh)&&works(gm.S.sh.prog.furnace))d.furnace=(d.furnace||0)+MACH.furnace.kw/60;for(const o of gm.S.objs)if(isXMach(o)&&gm.LINK.has('g'+o.id)&&o.k!=='xprinter'&&busyX(o)&&works(o.prog)){const b=xBase(o.k);d[b]=(d[b]||0)+XDEFS[o.k].kw/60;}if(gm.S.res)d.lab=labKW()/60;{let n=0;for(const k in gm.S.hat)if(smartAt(k))n++;if(n)d.sort=n*SORT_KW/60;}{const n=dataDemand().kw;if(n)d.data=n/60;}
 const melting=piped('melt','wtank')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt');if(melting)d.melt=.1;sunCharge(dt);const bug=chargeNeed(),bugKW=bug?bug.kw/60:0,bugBase=bug&&gm.LINK.has(bug.id),bugPod=bug&&!!gm.podNet&&gm.podNet.includes(bug.id);if(bugBase)d.buggy=bugKW;
 const use=Object.values(d).reduce((a,b)=>a+b,0),ls=gm.away?0:lifeUse()+(gm.genOn?O2KW/60:0);gm.litBeds=lit;
 let gen=0;for(const o of gm.S.objs)if(o.k==='solar'){o.dust=up('brush')?0:Math.min(1,o.dust+dt/1500);if(gm.LINK.has('g'+o.id))gen+=genOf(o,dl);}
@@ -154,7 +155,7 @@ beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.
 for(const q of grow){const {p,t}=q;if(p.c&&p.g<1){if(p.m<=0&&up('drip')&&mode(p.d??1)&&on){const s=supplyAt(q);if(s){addWater(s,-1);p.m=1;}}if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=Math.min(1,p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&inGreen(q)?1.5:1)/CROPS[p.c].time/t.slow);p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/t.slow);}}}
 if(!gm.away)for(const q of grow)tend(q,dt);
 regrow(dt);if(gm.away)meteorsAway(dt);
-if(gm.S.res&&on){gm.S.res.t-=wt;if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id]){gm.S.up[id]=1;gm.S.seed=id;}if(gm.started){sfx('buy');float('Discovered: '+recipeName(id),LAB.x+10,LAB.y-10,'#ffe08a');}}}
+if(gm.S.res&&on){gm.S.res.t-=wt;if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id]){gm.S.up[id]=1;gm.S.seed=id;}if(gm.started){benchEvent('done');float('Discovered: '+recipeName(id),LAB.x+10,LAB.y-10,'#ffe08a');}}}
 if(on)runPrint(gm.S,PRINT,wt);if(st>0)runPrint(gm.S.sh,pod(),st);
 return on;}
 
@@ -324,12 +325,13 @@ if(gm.intro>=6){gm.S.landed=1;gm.S.blasted=1;P.x=108;P.y=155;relayout();float('T
 
 export const PEDAL=.2,pedalling=()=>riding()?PEDAL:0;
 
-export function forecast(){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,beds0=spots().filter(({p})=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).reduce((a,q)=>a+1/q.t.slow,0),fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.lab||0)+(d.drip||0)+(d.data||0),step=2;let melt=gm.S.ice*4;const prints=printJobs().map(j=>jobLeft(j));
+// job: a research project {t, kw} that has not started, to see how it would go. lab in the answer is the seconds until the running project or this one is done; null when the power does not allow it within a day
+export function forecast(job){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,beds0=spots().filter(({p})=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).reduce((a,q)=>a+1/q.t.slow,0),fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.drip||0)+(d.data||0),step=2;let melt=gm.S.ice*4,left=gm.S.res?gm.S.res.t:job?job.t:0,lab=null;const labUse=(gm.S.res?labKW():job?job.kw:0)/60,prints=printJobs().map(j=>jobLeft(j));
 let e=gm.S.power,off=null,stopped=gm.cut;
-for(let t=0;t<CYCLE;t+=step){const dl=daylight(gm.S.t+t),gen=suns*sunOn(dl)+rt,use=fixed+beds0*.07*(1-dl)+(melt>0?d.melt||0:0)+1.2*prints.filter(s=>s>0).length;
-const air=lifeUse()+o2avg(),f=paceFor(e,gen-air,use,step,stopped);stopped=f<=0;if(f<.99&&off===null)off=t;melt-=step*f;prints.forEach((s,i)=>{prints[i]=s-step*f;});
-e=Math.min(powerCap(),e+(gen-use*f-air)*step);if(e<=0)return{off:off===null?t:off,dead:t};}
-return{off,dead:null};}
+for(let t=0;t<CYCLE;t+=step){const dl=daylight(gm.S.t+t),gen=suns*sunOn(dl)+rt,use=fixed+beds0*.07*(1-dl)+(melt>0?d.melt||0:0)+1.2*prints.filter(s=>s>0).length+(left>0?labUse*Math.min(1,left/step):0);
+const air=lifeUse()+o2avg(),f=paceFor(e,gen-air,use,step,stopped);stopped=f<=0;if(f<.99&&off===null)off=t;melt-=step*f;if(left>0){if(left<=step*f)lab=t+left/f;left-=step*f;}prints.forEach((s,i)=>{prints[i]=s-step*f;});
+e=Math.min(powerCap(),e+(gen-use*f-air)*step);if(e<=0)return{off:off===null?t:off,dead:t,lab};}
+return{off,dead:null,lab};}
 
 
 export const pct=(p=gm.pace)=>Math.max(1,Math.round(p*100))+'%';

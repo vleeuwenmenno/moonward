@@ -1,0 +1,177 @@
+// Research bench checks in headless Chromium: the basic and the advanced bench, the AI computer, its power, saves, time away and the window.
+// node tests/bench.mjs [screenshot folder]
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { isDeepStrictEqual } from 'node:util';
+import { extname, join, normalize } from 'node:path';
+
+const root = join(import.meta.dirname, '..', 'game'), shots = process.argv[2];
+const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const server = http.createServer((q, r) => {
+  try {
+    const p = normalize(new URL(q.url, 'http://x').pathname), f = join(root, p === '/' ? 'index.html' : p);
+    const body = readFileSync(f);
+    r.writeHead(200, { 'content-type': TYPE[extname(f)] || 'text/plain', 'cache-control': 'no-store' }).end(body);
+  } catch { r.writeHead(404).end(); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const url = `http://127.0.0.1:${server.address().port}/`, profile = mkdtempSync(join(tmpdir(), 'moonfarm-'));
+const browser = spawn('chromium', ['--headless=new', '--mute-audio', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
+// silent, and never left running: also not after Ctrl+C, a timeout or a crash
+process.on('exit', () => browser.kill('SIGKILL'));
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
+const port = await new Promise((r, x) => { let s = ''; browser.on('error', x); browser.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) r(m[1]); }); });
+const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise(r => ws.onopen = r);
+let n = 0, failed = 0; const wait = new Map(), errors = [];
+ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
+const cdp = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+const ev = async code => {
+  const m = await cdp('Runtime.evaluate', { expression: `(async()=>{const {gm}=await import('/js/state.js'),D=await import('/js/data.js'),U=await import('/js/ui.js'),I=await import('/js/input.js'),M=await import('/js/sim.js'),V=await import('/js/save.js');const S=gm.S,run=(s,stop)=>{for(let i=0;i<s*20&&!(stop&&stop());i++)M.update(.05);U.hud();};${code}})()`, awaitPromise: true, returnByValue: true });
+  if (m.result.exceptionDetails) throw Error(m.result.exceptionDetails.exception.description);
+  return m.result.result.value;
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ok = (name, got, want = true) => { const good = isDeepStrictEqual(got, JSON.parse(JSON.stringify(want))); if (!good) failed++; console.log(good ? 'ok  ' : 'FAIL', name, good ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+const at = async sel => { const p = await ev(`U.hud();const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(q=>!q.closest('.panel')||q.closest('.panel.on'));if(!e)return null;e.scrollIntoView({block:'center'});for(let q=document.querySelector('#treebox');q;q=q.parentElement)q.scrollTop=q.scrollLeft=0;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:!!h&&(e.contains(h)||h.contains(e)||(!!e.dataset.cell&&h.closest('[data-cell]')?.dataset.cell===e.dataset.cell)),top:h&&h.outerHTML.slice(0,120)}`); if (!p) throw Error('missing ' + sel); if (!p.hit) throw Error(`covered ${sel} by ${p.top}`); return p; };
+const mouse = (type, p, o = {}) => cdp('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...o });
+const click = async (sel, o) => { const p = await at(sel); await mouse('mousePressed', p, o); await mouse('mouseReleased', p, o); await sleep(60); };
+const shift = sel => click(sel, { modifiers: 8 });
+const right = sel => click(sel, { button: 'right', buttons: 2 });
+const drag = async (a, b) => { const p = await at(a), q = await at(b); await mouse('mousePressed', p); await mouse('mouseMoved', { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); await mouse('mouseMoved', q); await mouse('mouseReleased', q); await sleep(60); };
+const tap = async sel => { const p = await at(sel); await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(120); };
+const shot = async name => { if (!shots) return; const m = await cdp('Page.captureScreenshot'); writeFileSync(join(shots, name + '.png'), Buffer.from(m.result.data, 'base64')); };
+const load = async () => { await cdp('Page.navigate', { url }); for (let i = 0; i < 50; i++) { await sleep(100); if (await ev(`return !!gm.menuShown`).catch(() => 0)) return; } throw Error('menu never opened'); };
+const inBox = (b, name) => `[data-box="${b}"] .it[aria-label^="${name}"]`;
+const some = o => `Object.fromEntries(Object.entries(${o}).filter(e=>e[1]))`;
+
+// what every project needed before the benches came; none of that may change
+const NEEDS = { locker: [], vault: ['locker'], silo: ['vault'], beds: [], potato: ['beds'], drip: ['potato'], strawberry: ['potato'], green: ['strawberry'], autop: ['factory'], factory: ['grinder'], grinder: [], press: ['grinder'], centrifuge: ['press'], airtank: [], ipick: [], bike: [], bat2: [], solar2: [], brush: ['solar2'], rtg: ['centrifuge', 'bat2'], rtg2: ['rtg'], miner: [], hatch: ['miner'], routes: ['hatch'], sorting: ['routes'], orerig: ['hatch'], under: ['routes'], belt2: ['hatch'], belt3: ['belt2'], belt4: ['belt3'], pad: [], cargo: ['pad'], hop2: ['cargo'], window: [], tube: [], shapes: ['tube'], floors: [], beacon: [], screens: ['pad'], garage: ['beacon', 'bat2'], digital: ['silo', 'sorting', 'press'], dataio: ['digital'], dlink: ['dataio'], asks: ['dlink'], stock: ['asks'], density4: ['digital'], density16: ['density4', 'centrifuge'], density64: ['density16'] };
+const N = `const B=await import('/js/bench.js'),R=await import('/js/tree.js'),W=await import('/js/world.js');`;
+// one powered room with a bench and a printer, the astronaut at the bench
+const farm = more => ev(N + `U.panel(null);gm.arr=false;gm.wire=null;for(const k in W.ITEMS)S.off[k]=1;Object.assign(S,{up:{lab:1,printer:1},aiSide:'right',tech:{},res:null,bag:{},mat:{},out:{},inv:[],matInv:[],outInv:[],objs:[],wires:[],pipes:[],salv:[],job:null,loop:null,rooms:[[6,4],[7,4]],bar:1,air:1,setbar:.5,lockOff:1,t:400,ice:0,water:0,heat:0});S.off.lab=S.off.print=0;S.pos.lab=[440,316];S.pos.print=[384,316];W.applyPos();W.remap();W.relayout();S.core=S.power=20;gm.cut=false;gm.genOn=false;gm.S.setbar=.5;
+  M.P.x=450;M.P.y=338;M.P.in=null;M.P.lock=null;M.P.path=[];M.P.queue=[];M.P.cur=null;W.unstick(M.P);gm.oxy=90;gm.fade=0;const bat=(e=200)=>{S.objs.push({id:50,k:'bat',big:1,x:400,y:370,w:26,h:18,e,dust:0});S.wires=[['base','g50']];S.power=0;S.core=20;gm.HELD=null;W.relayout();},all=()=>S.up.aicomp?1+D.made('aicomp'):D.made('aicomp'),sim=s=>{for(let i=0;i<Math.round(s*20);i++)M.sim(.05);},known=l=>{for(const i of l)S.tech[i]=1;};${more}`);
+
+try {
+  await cdp('Runtime.enable'); await cdp('Page.enable');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await load(); await click('[data-m="view:new"]'); await click('[data-m="new:1"]');
+
+  // ---- the tree itself. This comes first: the layout is made once
+  const lay = `const R=await import('/js/tree.js'),l=R.layout(),ids=Object.keys(D.TECH);`;
+  ok('every project keeps what it needed', await ev(`const o={};for(const k in D.TECH)if(k!=='computing')o[k]=D.TECH[k][3];return o`), NEEDS);
+  ok('Computing: Tier 1, nothing first, four field packs', await ev(`return [D.TECH.computing[0],D.TECH.computing[3],D.costOf('computing'),D.gatesOf('aicomp'),D.RECIPES.find(r=>r[0]==='aicomp')[3]]`), ['Digital', [], { sci1: 4 }, ['computing'], [{ ironbar: 4, copperbar: 4, wafer: 6 }]]);
+  ok('no Tier 1 project waits for a higher tier', await ev(`return Object.keys(D.TECH).filter(i=>D.TECH[i][1]<2&&D.TECH[i][3].some(n=>D.TECH[n][1]>1))`), []);
+  ok('Tier 1 stands left of the line, all others right of it', await ev(lay + `return ids.filter(i=>D.TECH[i][1]<2?l.at[i].x+50+20>l.sep:l.at[i].x-20<l.sep)`), []);
+  // from nothing: which projects can be paid with what can be made, and is the computer there in time?
+  ok('everything can be reached from a new farm', await ev(`const T={},have=new Set(['iron','silicon','copper','quartz','titanium','uranium','ice','lettuce','ironbar','copperbar','wafer']);let ai=false,go=true,first=null;
+    while(go){go=false;const add=k=>{if(!have.has(k)){have.add(k);go=true;}};for(const k of D.KEYS)if(T[k])add(k);for(const [id,,,c] of D.RECIPES){const g=D.gatesOf(id);if(id==='beds'||g.every(t=>T[t]))if(Object.keys(c[0]).every(k=>have.has(k)))add(id);}
+      if(have.has('grinder'))for(const k of ['qsand','tipow','upow','glass'])add(k);if(have.has('press'))add('talloy');if(have.has('centrifuge')&&have.has('press'))add('pellet');if(!ai&&have.has('aicomp')){ai=go=true;first=Object.keys(T).filter(i=>D.TECH[i][1]>1);}
+      for(const i in D.TECH)if(!T[i]&&D.TECH[i][3].every(n=>T[n])&&Object.keys(D.costOf(i)).every(k=>have.has(k))&&(D.TECH[i][1]<2||ai)){T[i]=1;go=true;}}
+    return [Object.keys(D.TECH).filter(i=>!T[i]),ai,first]`), [[], true, []]);
+
+  await ev(`S.landed=S.stepped=S.blasted=1;S.les=Object.fromEntries((await import('/js/guide.js')).LES.map(l=>[l[0],1]));S.gh=1`);
+  // ---- the gate
+  ok('a new farm has no computer and the right slot as its choice', await ev(`const f=V.fresh();return [f.aiSide,'aicomp' in f.up]`), ['right', false]);
+  await farm(`known(['beds','potato']);S.bag={sci1:9,sci2:9};U.doX('res:drip')`);
+  ok('Tier 2 is refused on the basic bench and costs nothing', await ev(`return [S.res,S.bag]`), [null, { sci1: 9, sci2: 9 }]);
+  await ev(`U.panel('tech');U.hud()`); await sleep(60); await ev(`(await import('/js/tree.js')).treeZoom(.01)`); await click('.tn[data-t="drip"]');
+  ok('its popup explains the upgrade', await ev(`const e=document.querySelector('#techinfo');return [/advanced bench/.test(e.textContent),/Research Computing first/.test(e.textContent),e.querySelector('.go').disabled,/45 kW/.test(e.textContent),/Tier 2/.test(e.textContent),document.querySelector('.tn[data-t="drip"]').classList.contains('bench')]`), [true, true, true, true, true, true]);
+  await shot('bench-locked');
+  await click('#techinfo [data-x="bench:open"]'); ok('and leads to the bench', await ev(`const e=document.querySelector('#benchbox');return [e.classList.contains('on'),[...e.querySelectorAll('.bslot')].map(b=>b.disabled),document.querySelector('#techinfo').classList.contains('on')]`), [true, [true, true], false]);
+  await click('#benchbox [data-t="computing"]'); ok('and from there to Computing', await ev(`return [gm.tsel,document.querySelector('#benchbox').classList.contains('on'),document.querySelector('#techinfo .go').disabled]`), ['computing', false, false]);
+  await click('#techinfo .go');
+  ok('Tier 1 runs on the basic bench at 3 kW', await ev(`M.sim(.05);U.hud();return [S.res.id,S.res.ai,S.bag.sci1,Math.round(gm.draws.lab*6000)/100]`), ['computing', undefined, 5, 3]);
+  ok('16 seconds, then nothing is used', await ev(`let n=1;while(S.res&&n<999){M.sim(.05);n++;}M.sim(.05);return [Math.abs(n/20-16)<.6,S.tech.computing,gm.draws.lab??0]`), [true, 1, 0]);
+
+  // ---- print, carry, install, change sides
+  await ev(`U.panel(null);S.mat={ironbar:9,copperbar:9,wafer:9};S.power=20;S.objs=[];gm.st='base';const X=await import('/js/machines.js');M.craft('aicomp',3);for(let i=0;i<9999&&S.job;i++){S.power=20;M.sim(.05);}`);
+  ok('one is printed, for its price', await ev(`return [S.out.aicomp,${some('S.mat')}]`), [1, { ironbar: 5, copperbar: 5, wafer: 3 }]);
+  ok('and there is never a second one', await ev(`M.craft('aicomp');return [S.job,D.lvl('aicomp'),D.canPlace('aicomp'),D.keeps('aicomp'),D.maxN('aicomp','bag'),D.cellsOf('aicomp')]`), [null, 1, true, true, 1, 1]);
+  await ev(`M.P.x=392;M.P.y=338;S.bar=S.air=1;U.panel('craft')`); await shift(inBox('out', 'AI computer')); ok('it goes into the backpack', await ev(`return [S.bag.aicomp,S.out.aicomp||0]`), [1, 0]);
+  await ev(`U.panel(null);M.P.x=420;M.P.y=338;S.bar=S.air=1;U.panel('build')`); await click('#build [data-place="aicomp"]');
+  await ev(`S.bar=S.air=1;for(let i=0;i<200&&!U.isOn('tech');i++)M.update(.05);U.hud()`); await sleep(60);
+  ok('Install walks to the bench and shows the two slots', await ev(`return [U.isOn('tech'),document.querySelector('#benchbox').classList.contains('on'),[...document.querySelectorAll('.bslot')].map(b=>b.disabled),S.bag.aicomp]`), [true, true, [false, false], 1]);
+  await shot('bench-slots');
+  const foot = await ev(`const W=await import('/js/world.js');return {...W.LAB}`);
+  await click('[data-x="bench:left"]'); ok('left: installed, and gone from the backpack', await ev(`return [S.up.aicomp,S.aiSide,S.bag.aicomp??0,D.made('aicomp')]`), [1, 'left', 0, 0]);
+  await click('[data-x="bench:right"]'); ok('to the right: still one, the other slot is free', await ev(`return [S.up.aicomp,S.aiSide,S.bag.aicomp??0,D.made('aicomp'),[...document.querySelectorAll('.bslot')].map(b=>b.classList.contains('on'))]`), [1, 'right', 0, 0, [false, true]]);
+  ok('the bench is as big as before', await ev(`const W=await import('/js/world.js');return {...W.LAB}`), foot); await shot('bench-installed');
+  ok('Escape closes the bench first', [await (async () => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape' }); return ev(`return [document.querySelector('#benchbox').classList.contains('on'),U.isOn('tech')]`); })()], [[false, true]]);
+  ok('a wrong side or a missing computer does nothing', await farm(`const r=[B.installAI('left'),B.installAI('up'),S.up.aicomp];S.bag.aicomp=1;r.push(B.installAI('middle'),S.bag.aicomp);S.up.lab=0;r.push(B.installAI('left'),S.bag.aicomp);return r`), [false, false, undefined, false, 1, false, 1]);
+  await farm(`S.bag={aicomp:1};U.openMenu('lab')`); ok('the menu of the bench offers both slots', await ev(`return [...document.querySelectorAll('#ctx [data-cmd^="ai"]')].map(b=>b.dataset.cmd)`), ['aileft', 'airight']); await click('#ctx [data-cmd="aileft"]');
+  await ev(`for(let i=0;i<200&&!S.up.aicomp;i++){S.bar=S.air=1;M.update(.05);}U.openMenu('lab')`); ok('and later the other side', await ev(`return [S.up.aicomp,S.aiSide,S.bag.aicomp??0,[...document.querySelectorAll('#ctx [data-cmd^="ai"]')].map(b=>b.dataset.cmd)]`), [1, 'left', 0, ['airight']]);
+
+  // ---- power
+  const kw = `const kw=()=>Math.round((gm.draws.lab||0)*6000)/100;`;
+  ok('idle: no power with the computer installed', await farm(kw + `S.up.aicomp=1;M.sim(.05);return kw()`), 0);
+  ok('Tier 1 stays at 3 kW with it', await farm(kw + `S.up.aicomp=1;S.bag={sci1:3};U.doX('res:grinder');M.sim(.05);return [kw(),S.res.ai]`), [3, undefined]);
+  ok('Tier 2: 45 kW, 24 seconds, 18 kWh, then nothing', await farm(kw + `S.up.aicomp=1;bat();known(['beds','potato']);S.bag={sci1:3,sci2:3};U.doX('res:drip');const r=[S.res.ai,S.res.t,{...S.bag}];let n=0,e=0;while(S.res&&n<9999){M.sim(.05);e+=gm.draws.lab*.05;n++;if(n===1)r.push(kw());}M.sim(.05);return [...r,n/20,Math.round(e*100)/100,kw(),S.tech.drip]`), [1, 24, { sci1: 0, sci2: 0 }, 45, 24, 18, 0, 1]);
+  ok('the study times of all projects are as they were', await ev(N + `return Object.keys(D.TECH).filter(i=>B.studyTime(i)!==(D.TECH[i][1]>1?8:4)*D.TECH[i][2])`), []);
+  ok('short of power: slower, the same energy, nothing lost', await farm(kw + `S.up.aicomp=1;S.power=S.core=5;gm.HELD=null;S.objs.push({id:51,k:'rtg',big:1,x:400,y:370,w:24,h:16,e:0,dust:0});S.wires=[['base','g51']];W.relayout();S.power=5;S.res={id:'drip',t:24,ai:1};let n=0,e=0,min=9;while(S.res&&n<9999){M.sim(.05);e+=gm.draws.lab*.05;min=Math.min(min,S.power);n++;}return [n/20>28,n/20<60,Math.abs(e-18)<.05,min>=2.95]`), [true, true, true, true]);
+  ok('no power: it waits, keeps its progress and goes on later', await farm(kw + `S.up.aicomp=1;S.power=S.core=6;S.res={id:'drip',t:24,ai:1};sim(120);const a=S.res.t;sim(60);const r=[a>0&&a<24,Math.abs(a-S.res.t)<.2,gm.lampsOff,kw(),S.power>=2.5,B.labLeft()];S.power=S.core=20;sim(5);return [...r,S.res.t<a-3,S.res.ai]`), [true, true, true, 0, true, 'No power', true, 1]);
+  ok('the forecast ends with the project', await farm(`S.up.aicomp=1;S.res={id:'drip',t:8,ai:1};M.sim(.05);U.hud();const r=[Math.abs(gm.FC.lab-S.res.t)<1e-9,gm.FC.off];S.res={id:'grinder',t:12};M.sim(.05);U.hud();return [...r,Math.abs(gm.FC.lab-S.res.t)<1e-9,gm.FC.off]`), [true, null, true, null]);
+  const guess = await farm(`S.up.aicomp=1;S.objs.push({id:51,k:'rtg',big:1,x:400,y:370,w:24,h:16,e:0,dust:0});S.wires=[['base','g51']];W.relayout();S.power=8;S.res={id:'rtg',t:48,ai:1};M.sim(.05);const f=M.forecast().lab;let n=0;while(S.res&&n<99999){M.sim(.05);n++;}return [f,n/20]`);
+  console.log('     forecast', guess[0].toFixed(1), 's, real', guess[1], 's'); ok('and is right when power is short', Math.abs(guess[0] - guess[1]) < guess[1] * .08);
+  ok('no end in sight is said, not guessed', await farm(`S.up.aicomp=1;S.power=S.core=6;S.res={id:'rtg',t:48,ai:1};M.sim(.05);return M.forecast().lab`), null);
+  ok('the numbers in the windows', await farm(`S.up.aicomp=1;bat();S.res={id:'drip',t:12,ai:1};M.sim(.05);U.hud();const s=U.statsOf('lab').rows;U.panel('power');const p=[...document.querySelectorAll('#pinfo .item')].find(e=>/Research station/.test(e.textContent)).textContent;return [Object.fromEntries(s),/45$/.test(p.trim()),/9 kWh to go/.test(p),B.powerNote('drip')]`), [{ Status: 'Studying, 12s left', Bench: 'Advanced, all tiers', 'AI computer': 'Right slot', Uses: '45 kW', 'To go': '9 kWh' }, true, true, 'Uses 45 kW while studying, 18 kWh in total.']);
+  ok('before you start it warns about power', await farm(`S.up.aicomp=1;S.power=S.core=6;M.sim(.05);const a=B.powerNote('rtg');S.objs=[];bat();M.sim(.05);return [/not enough power/.test(a),B.powerNote('rtg')]`), [true, 'Uses 45 kW while studying, 36 kWh in total.']);
+
+  // ---- picking up, moving, passing out
+  ok('no pickup during a study', await farm(`S.up.aicomp=1;S.res={id:'grinder',t:9};return U.deconWhy('lab')`), 'Finish the research first');
+  ok('no pickup without room for both', await farm(`S.up.aicomp=1;S.bag={iron:24};U.deconstruct('lab');return [S.up.lab,S.up.aicomp,S.bag]`), [1, 1, { iron: 24 }]);
+  ok('pickup gives both back', await farm(`S.up.aicomp=1;S.bag={iron:16};U.deconstruct('lab');return [S.up.lab,'aicomp' in S.up,S.bag,all()]`), [0, false, { iron: 16, lab: 1, aicomp: 1 }, 1]);
+  ok('without a bench it cannot be installed', await ev(`I.startPlace('aicomp');return S.bag.aicomp`), 1);
+  ok('it stays when you pass out', await farm(`S.bag={aicomp:1,iron:3};M.faint();document.querySelector('#ok').click();return S.bag`), { aicomp: 1 });
+  ok('a move keeps it in place, also when cancelled', await farm(`S.up.aicomp=1;S.aiSide='left';I.startMove('lab');W.LAB.x+=8;I.endMove(false);const a=[S.up.aicomp,S.aiSide,W.LAB.x];I.startMove('lab');W.LAB.x+=8;gm.arrD.ok=true;I.endMove(true);return [...a,S.up.aicomp,S.aiSide,all()]`), [1, 'left', 440, 1, 'left', 1]);
+  ok('in a chest it still counts', await farm(`S.tech.computing=1;S.objs.push({id:60,k:'chest',x:0,y:0,w:16,h:10,items:{aicomp:1}});return [D.lvl('aicomp'),all()]`), [1, 1]);
+
+  // ---- saves. An old farm is one without aiSide
+  const old = `const old=o=>{const s=JSON.parse(JSON.stringify({...V.fresh(),...o}));delete s.aiSide;return s;},load=s=>V.merge(JSON.parse(JSON.stringify(s))),see=s=>[s.up.aicomp,s.aiSide,s.res];`;
+  ok('old farm that knows Tier 2: installed', await ev(old + `return see(load(old({tech:{beds:1,potato:1,drip:1},up:{lab:1}})))`), [1, 'right', null]);
+  ok('old farm studying Tier 3: installed, progress kept, 3 kW', await ev(N + old + `const s=load(old({tech:{beds:1},up:{lab:1},res:{id:'centrifuge',t:7.5}}));return [...see(s),B.labKW(s.res)]`), [1, 'right', { id: 'centrifuge', t: 7.5 }, 3]);
+  ok('old farm with only Tier 1: nothing', await ev(old + `return see(load(old({tech:{beds:1,grinder:1},up:{lab:1},res:{id:'press',t:5}})))`), [undefined, 'right', { id: 'press', t: 5 }]);
+  ok('old farm whose bench is in the backpack gets it with the bench', await ev(old + `const s=load(old({tech:{drip:1},up:{lab:0},bag:{lab:1}}));return [s.up.aicomp,s.bag]`), [1, { lab: 1 }]);
+  ok('loading twice changes nothing more', await ev(old + `const a=load(old({tech:{drip:1},up:{lab:1}})),b=load(a),c=load(b);return [see(b),JSON.stringify(b)===JSON.stringify(c)]`), [[1, 'right', null], true]);
+  ok('a farm of this version never gets a free one', await ev(old + `const s=load({...V.fresh(),tech:{computing:1,drip:1},up:{lab:0},bag:{lab:1,aicomp:1}});return [see(s),s.bag]`), [[undefined, 'right', null], { lab: 1, aicomp: 1 }]);
+  ok('side and running project come back; nonsense does not', await ev(old + `const s={...V.fresh(),up:{lab:1,aicomp:1},aiSide:'left',res:{id:'drip',t:5,ai:1}},t={...V.fresh(),up:{lab:1,aicomp:0},aiSide:'up',res:{id:'grinder',t:5,ai:'x'}};return [see(load(s)),see(load(t))]`), [[1, 'left', { id: 'drip', t: 5, ai: 1 }], [undefined, 'right', { id: 'grinder', t: 5 }]]);
+  ok('an old study goes on at 3 kW and ends', await farm(kw + `S.up.aicomp=1;S.res={id:'drip',t:2};M.sim(.05);const a=kw();sim(3);return [a,S.res,S.tech.drip]`), [3, null, 1]);
+
+  // ---- away
+  ok('away: a Tier 2 study ends, for its energy', await farm(`S.up.aicomp=1;bat();S.res={id:'drip',t:24,ai:1};const a=S.power;M.catchUp(60);return [S.tech.drip,S.res,Math.abs(a-S.power-18)<.8]`), [1, null, true]);
+  ok('away without power: it waits and nothing is lost', await farm(`S.up.aicomp=1;S.power=S.core=8;S.res={id:'rtg',t:48,ai:1};M.catchUp(300);return [S.res.id,S.res.ai,S.res.t>30&&S.res.t<48,S.power>=2.9,S.up.aicomp]`), ['rtg', 1, true, true, 1]);
+
+  // ---- the window
+  await farm(`known(['beds','potato','computing']);S.bag={sci1:9,sci2:9};U.panel('tech')`); await sleep(80);
+  // the line has to run between the tiers at every zoom, and the names must stay on the screen
+  const line = `const b=document.querySelector('#treebox').getBoundingClientRect(),s=document.querySelector('#treesep').getBoundingClientRect(),x=s.x+s.width/2,bad=[];for(const n of document.querySelectorAll('.tn')){const r=n.getBoundingClientRect(),hard=D.TECH[n.dataset.t][1]>1;if(hard?r.left<=x:r.right>=x)bad.push(n.dataset.t);}`;
+  const zooms = () => ev(`const R=await import('/js/tree.js'),out=[];for(const z of [.01,1.4,1.5,3]){R.treeZoom(z);${line}out.push(bad.length);const h=[...document.querySelectorAll('.half')].filter(e=>e.style.visibility!=='hidden'),l=h.map(e=>e.getBoundingClientRect());out.push(h.length>=(z<1?2:1)&&l.every(r=>r.left>=b.left-1&&r.right<=b.right+3)&&h.every(e=>{const t=e.querySelector('b');return t.scrollWidth<=t.clientWidth;}));}return out`);
+  const fine = [0, true, 0, true, 0, true, 0, true];
+  ok('the line runs between the tiers at every zoom', await zooms(), fine);
+  ok('every project shows its tier', await ev(`return [...document.querySelectorAll('.tn')].filter(n=>+n.querySelector('.tp').textContent!==D.TECH[n.dataset.t][1]||!n.getAttribute('aria-label').includes('Tier '+D.TECH[n.dataset.t][1])).length`), 0);
+  await ev(`(await import('/js/tree.js')).treeZoom(.01)`); ok('nothing hides under the names of the benches', await ev(`const h=document.querySelector('.half').getBoundingClientRect().bottom;return [...document.querySelectorAll('.tn')].filter(n=>n.getBoundingClientRect().top<h).length`), 0);
+  const box = () => ev(`const R=await import('/js/tree.js');if(!document.querySelector('#benchbox').classList.contains('on'))U.doX('bench:open');const c=document.querySelector('#techcols').getBoundingClientRect(),e=document.querySelector('#benchbox'),r=e.getBoundingClientRect();return [r.left>=c.left,r.right<=c.right,r.top>=c.top,r.bottom<=c.bottom,e.scrollWidth<=e.clientWidth,[...e.querySelectorAll('.bslot')].every(b=>b.getBoundingClientRect().height>=44&&b.scrollWidth<=b.clientWidth+1)]`);
+  const good = [true, true, true, true, true, true];
+  ok('the bench window fits', await box(), good);
+  for (const [name, width, height] of [['phone', 390, 844], ['small phone', 320, 568], ['phone on its side', 844, 390]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(250);
+    await farm(`known(['beds','potato','computing']);S.bag={sci1:9,sci2:9};U.panel('tech')`); await sleep(120);
+    ok(name + ': the line and the names', await zooms(), fine); await ev(`(await import('/js/tree.js')).treeZoom(.01)`); await shot('bench-' + name.replaceAll(' ', '-'));
+    await farm(`known(['beds','potato','computing']);S.bag={sci1:9,sci2:9,aicomp:1};U.panel('tech')`); await sleep(120); // it opens by itself with a computer in the backpack
+    ok(name + ': the bench window fits', await box(), good); await shot('bench-slots-' + name.replaceAll(' ', '-'));
+    await tap('[data-x="bench:left"]'); ok(name + ': tap a slot', await ev(`return [S.up.aicomp,S.aiSide,S.bag.aicomp??0]`), [1, 'left', 0]);
+    await tap('[data-x="bench:close"]'); await ev(`document.querySelector('.tn[data-t="drip"]').click()`); await sleep(60); await ev(`document.querySelector('#techinfo .go').scrollIntoView()`); await tap('#techinfo .go'); ok(name + ': then Tier 2 starts', await ev(`return [S.res?.id,S.res?.ai,S.bag.sci1,S.bag.sci2]`), ['drip', 1, 6, 6]);
+  }
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(200);
+  ok('Field Guide: pages, links and words', await farm(`const G=await import('/js/guide.js'),H=await import('/js/handbook.js'),b=Object.entries(G.helpBook()).flatMap(([s,l])=>l.map(e=>[s,e])),q=t=>H.search(t,b).main.slice(0,6).map(h=>h.e.id),p=i=>b.find(x=>x[1].id===i)[1];return [q('ai computer')[0],q('advanced bench').includes('les:aicomp'),q('computing')[0],p('tech:drip').sub,/45 kW/.test(p('tech:drip').h),/3 kW/.test(p('tech:grinder').h),/45 kW/.test(p('rec:lab').h),/Tiers 2 to 4/.test(p('how:Research and science packs').h)]`), ['rec:aicomp', true, 'tech:computing', 'Locked', true, true, true, true]);
+
+  // ---- the crops that come later: Herbs in Tier 1, Carrot and Tomato in Tier 2, Grapes in Tier 3
+  await load(); ok('coming crops find their side by themselves', await ev(`Object.assign(D.TECH,{herbs:['Farming',1,3,['potato'],'x','Herbs'],carrot:['Farming',2,3,['herbs'],'x','Carrots'],tomato:['Farming',2,4,['herbs'],'x','Tomatoes'],grapes:['Farming',3,4,['tomato'],'x','Grapes']});${lay}return [ids.filter(i=>D.TECH[i][1]<2?l.at[i].x+70>l.sep:l.at[i].x-20<l.sep),ids.filter(i=>D.TECH[i][3].some(n=>l.at[n].x>=l.at[i].x)),new Set(ids.map(i=>l.at[i].x+','+l.at[i].y)).size===ids.length]`), [[], [], true]);
+  ok('no script errors', errors, []);
+} catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
+finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
+console.log(failed ? `${failed} failed` : 'all passed');
+process.exit(failed ? 1 : 0);

@@ -195,7 +195,8 @@ function toGround(k, e, live) {
     if (!spawn(k, n) && !(gm.S.bag[k] > 0)) return;
     panel(null);
     if (k.startsWith('belt')) startLay(k); else { gm.wire = k === 'pipe' ? { a: null, pipe: 1 } : k === 'dcable' ? { a: null, data: 1 } : { a: null }; sfx('tap'); }
-  } else if (canPlace(k)) {
+  } else if (k === 'aicomp') spawn(k, 1); // it goes in a slot of the research station, not on the ground
+  else if (canPlace(k)) {
     if (place(k, x, y, n)) { if (live) holdGhost(e); else placeCtx(gm.arrD.id); }
   } else if (inSky(x, y)) spawn(k, n);
   else { dropCrate({ [k]: n }, x, y); tell(`${n} × ${nameOf(k)} in a crate on the ground.`); sfx('drop'); save(); }

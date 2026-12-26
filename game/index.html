@@ -30,38 +30,39 @@ html,body{margin:0;background:#12101f}
   var slow=setInterval(function(){if(!failed&&Date.now()-last>15000)say('Still waiting. Your connection seems slow.',true)},1000);
   // main.js calls this once the menu is up; without its style sheet the game would be unusable, so then the message stays
   window.bootDone=function(){if(bare)return;clearInterval(slow);removeEventListener('error',onError,true);var b=$('boot');if(b)b.remove();window.bootDone=function(){}};
-  /*sizes*/FILES={"css/style.css":47226,"js/ask-ui.js":4067,"js/astro.js":6221,"js/audio.js":13219,"js/base-art.js":13366,"js/belt-art.js":5190,"js/belts.js":16952,"js/biome-art.js":3133,"js/buggy-art.js":6878,"js/buggy.js":10878,"js/chests.js":3632,"js/core.js":1581,"js/data.js":51531,"js/datanet.js":4808,"js/dev.js":16730,"js/digital-ui.js":11389,"js/digital.js":13151,"js/field-guide.js":17540,"js/floors.js":10898,"js/flow.js":9148,"js/guide.js":49985,"js/handbook.js":43712,"js/heightmap.js":11164,"js/input.js":27846,"js/keep-ui.js":4254,"js/keep.js":14897,"js/link-ui.js":2859,"js/mach-link.js":15136,"js/machines.js":6573,"js/main.js":24976,"js/map.js":13478,"js/menu.js":5549,"js/mining-audio.js":3865,"js/missions.js":3878,"js/model.js":9241,"js/ore-art.js":6593,"js/pause.js":2353,"js/plots.js":4371,"js/port-ui.js":2852,"js/ports.js":6417,"js/relief-art.js":1653,"js/render.js":61217,"js/requests.js":8966,"js/rooms-ui.js":5307,"js/rooms.js":12912,"js/salvage.js":2291,"js/save.js":7477,"js/sim.js":51480,"js/sorter.js":4313,"js/state.js":3631,"js/terminal.js":11296,"js/terrain.js":14724,"js/tree.js":12093,"js/ui.js":83123,"js/water.js":2426,"js/world.js":30836};/*/sizes*/
+  /*sizes*/FILES={"css/style.css":49631,"js/ask-ui.js":4067,"js/astro.js":6221,"js/audio.js":13219,"js/base-art.js":13366,"js/belt-art.js":5190,"js/belts.js":16952,"js/bench.js":7009,"js/biome-art.js":3133,"js/buggy-art.js":6878,"js/buggy.js":10878,"js/chests.js":3632,"js/core.js":1581,"js/data.js":52060,"js/datanet.js":4808,"js/dev.js":16834,"js/digital-ui.js":11389,"js/digital.js":13151,"js/field-guide.js":17540,"js/floors.js":10898,"js/flow.js":9148,"js/guide.js":50991,"js/handbook.js":44765,"js/heightmap.js":11164,"js/input.js":28055,"js/keep-ui.js":4254,"js/keep.js":14897,"js/link-ui.js":2859,"js/mach-link.js":15136,"js/machines.js":6573,"js/main.js":24976,"js/map.js":13478,"js/menu.js":5549,"js/mining-audio.js":3865,"js/missions.js":3878,"js/model.js":9241,"js/ore-art.js":6593,"js/pause.js":2353,"js/plots.js":4371,"js/port-ui.js":2852,"js/ports.js":6417,"js/relief-art.js":1653,"js/render.js":61217,"js/requests.js":8966,"js/rooms-ui.js":5307,"js/rooms.js":12912,"js/salvage.js":2291,"js/save.js":7549,"js/sim.js":51937,"js/sorter.js":4313,"js/state.js":3631,"js/terminal.js":11296,"js/terrain.js":14724,"js/tree.js":14764,"js/ui.js":84012,"js/water.js":2426,"js/world.js":30836};/*/sizes*/
   for(var f in FILES)all+=FILES[f];
   try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){var f=e.name.replace(/^.*\/(js|css)\//,'$1/').replace(/\?.*/,'');
     if(FILES[f]&&!(e.responseStatus>=400)){got+=FILES[f];FILES[f]=0;last=Date.now();if($('boot'))show()}})}).observe({type:'resource',buffered:true})}catch(e){}
 })();
 </script>
 <!--files-->
-<script type="importmap">{"imports":{"./js/ask-ui.js":"./js/ask-ui.js?v=2fade81c93","./js/astro.js":"./js/astro.js?v=e6345efbac","./js/audio.js":"./js/audio.js?v=1e4ca15dfd","./js/base-art.js":"./js/base-art.js?v=35ebfb2f96","./js/belt-art.js":"./js/belt-art.js?v=a841de5930","./js/belts.js":"./js/belts.js?v=2607413814","./js/biome-art.js":"./js/biome-art.js?v=a06f4c613c","./js/buggy-art.js":"./js/buggy-art.js?v=6fce88b4d9","./js/buggy.js":"./js/buggy.js?v=15e0a8a005","./js/chests.js":"./js/chests.js?v=59295b5d0f","./js/core.js":"./js/core.js?v=4967a86986","./js/data.js":"./js/data.js?v=e8c66449df","./js/datanet.js":"./js/datanet.js?v=85bc1880d2","./js/dev.js":"./js/dev.js?v=ad908021dc","./js/digital-ui.js":"./js/digital-ui.js?v=838424bd83","./js/digital.js":"./js/digital.js?v=248697dabf","./js/field-guide.js":"./js/field-guide.js?v=e282b2c4bd","./js/floors.js":"./js/floors.js?v=0bd67b4c09","./js/flow.js":"./js/flow.js?v=0c827fe7a3","./js/guide.js":"./js/guide.js?v=8010abb9c6","./js/handbook.js":"./js/handbook.js?v=4fb7f10e9a","./js/heightmap.js":"./js/heightmap.js?v=0bccf8701d","./js/input.js":"./js/input.js?v=555ec2dea8","./js/keep-ui.js":"./js/keep-ui.js?v=057625fc2e","./js/keep.js":"./js/keep.js?v=7a2e0123e6","./js/link-ui.js":"./js/link-ui.js?v=a9021dc84f","./js/mach-link.js":"./js/mach-link.js?v=67c4323e20","./js/machines.js":"./js/machines.js?v=f852924dce","./js/main.js":"./js/main.js?v=acdbb93f5f","./js/map.js":"./js/map.js?v=0b0613daa2","./js/menu.js":"./js/menu.js?v=c699052abb","./js/mining-audio.js":"./js/mining-audio.js?v=18a5900381","./js/missions.js":"./js/missions.js?v=ab056b83ed","./js/model.js":"./js/model.js?v=2a070c6005","./js/ore-art.js":"./js/ore-art.js?v=76d690b1f1","./js/pause.js":"./js/pause.js?v=3c8834a144","./js/plots.js":"./js/plots.js?v=fc6891ba1b","./js/port-ui.js":"./js/port-ui.js?v=50f14df79a","./js/ports.js":"./js/ports.js?v=b55afcf6c4","./js/relief-art.js":"./js/relief-art.js?v=aaed85a94a","./js/render.js":"./js/render.js?v=0fa70b42bd","./js/requests.js":"./js/requests.js?v=4524791716","./js/rooms-ui.js":"./js/rooms-ui.js?v=fb396cc570","./js/rooms.js":"./js/rooms.js?v=08cb4f234f","./js/salvage.js":"./js/salvage.js?v=cbb5fc6074","./js/save.js":"./js/save.js?v=a95a46bb4d","./js/sim.js":"./js/sim.js?v=1d8e106989","./js/sorter.js":"./js/sorter.js?v=885b98e06d","./js/state.js":"./js/state.js?v=8f4ecd94a8","./js/terminal.js":"./js/terminal.js?v=2fcf591414","./js/terrain.js":"./js/terrain.js?v=7144c4e722","./js/tree.js":"./js/tree.js?v=3934f2f9dd","./js/ui.js":"./js/ui.js?v=d17640ec0e","./js/water.js":"./js/water.js?v=f033c19b3e","./js/world.js":"./js/world.js?v=b8f7e81e57"}}</script>
-<link href="./css/style.css?v=83978d1394" rel="stylesheet">
+<script type="importmap">{"imports":{"./js/ask-ui.js":"./js/ask-ui.js?v=2fade81c93","./js/astro.js":"./js/astro.js?v=e6345efbac","./js/audio.js":"./js/audio.js?v=1e4ca15dfd","./js/base-art.js":"./js/base-art.js?v=35ebfb2f96","./js/belt-art.js":"./js/belt-art.js?v=a841de5930","./js/belts.js":"./js/belts.js?v=2607413814","./js/bench.js":"./js/bench.js?v=92bbc1d414","./js/biome-art.js":"./js/biome-art.js?v=a06f4c613c","./js/buggy-art.js":"./js/buggy-art.js?v=6fce88b4d9","./js/buggy.js":"./js/buggy.js?v=15e0a8a005","./js/chests.js":"./js/chests.js?v=59295b5d0f","./js/core.js":"./js/core.js?v=4967a86986","./js/data.js":"./js/data.js?v=fd9f596f53","./js/datanet.js":"./js/datanet.js?v=85bc1880d2","./js/dev.js":"./js/dev.js?v=ee5b81dc60","./js/digital-ui.js":"./js/digital-ui.js?v=838424bd83","./js/digital.js":"./js/digital.js?v=248697dabf","./js/field-guide.js":"./js/field-guide.js?v=e282b2c4bd","./js/floors.js":"./js/floors.js?v=0bd67b4c09","./js/flow.js":"./js/flow.js?v=0c827fe7a3","./js/guide.js":"./js/guide.js?v=5ef42c890d","./js/handbook.js":"./js/handbook.js?v=5f0fdf31ae","./js/heightmap.js":"./js/heightmap.js?v=0bccf8701d","./js/input.js":"./js/input.js?v=d4d9751fb6","./js/keep-ui.js":"./js/keep-ui.js?v=057625fc2e","./js/keep.js":"./js/keep.js?v=7a2e0123e6","./js/link-ui.js":"./js/link-ui.js?v=a9021dc84f","./js/mach-link.js":"./js/mach-link.js?v=67c4323e20","./js/machines.js":"./js/machines.js?v=f852924dce","./js/main.js":"./js/main.js?v=acdbb93f5f","./js/map.js":"./js/map.js?v=0b0613daa2","./js/menu.js":"./js/menu.js?v=c699052abb","./js/mining-audio.js":"./js/mining-audio.js?v=18a5900381","./js/missions.js":"./js/missions.js?v=ab056b83ed","./js/model.js":"./js/model.js?v=2a070c6005","./js/ore-art.js":"./js/ore-art.js?v=76d690b1f1","./js/pause.js":"./js/pause.js?v=3c8834a144","./js/plots.js":"./js/plots.js?v=fc6891ba1b","./js/port-ui.js":"./js/port-ui.js?v=50f14df79a","./js/ports.js":"./js/ports.js?v=b55afcf6c4","./js/relief-art.js":"./js/relief-art.js?v=aaed85a94a","./js/render.js":"./js/render.js?v=0fa70b42bd","./js/requests.js":"./js/requests.js?v=4524791716","./js/rooms-ui.js":"./js/rooms-ui.js?v=fb396cc570","./js/rooms.js":"./js/rooms.js?v=08cb4f234f","./js/salvage.js":"./js/salvage.js?v=cbb5fc6074","./js/save.js":"./js/save.js?v=cb855d5105","./js/sim.js":"./js/sim.js?v=2e7e8dfc6f","./js/sorter.js":"./js/sorter.js?v=885b98e06d","./js/state.js":"./js/state.js?v=8f4ecd94a8","./js/terminal.js":"./js/terminal.js?v=2fcf591414","./js/terrain.js":"./js/terrain.js?v=7144c4e722","./js/tree.js":"./js/tree.js?v=1e8006f30f","./js/ui.js":"./js/ui.js?v=6fa641a2b9","./js/water.js":"./js/water.js?v=f033c19b3e","./js/world.js":"./js/world.js?v=b8f7e81e57"}}</script>
+<link href="./css/style.css?v=81d6e3ccdf" rel="stylesheet">
 <link rel="modulepreload" href="./js/ask-ui.js?v=2fade81c93">
 <link rel="modulepreload" href="./js/astro.js?v=e6345efbac">
 <link rel="modulepreload" href="./js/audio.js?v=1e4ca15dfd">
 <link rel="modulepreload" href="./js/base-art.js?v=35ebfb2f96">
 <link rel="modulepreload" href="./js/belt-art.js?v=a841de5930">
 <link rel="modulepreload" href="./js/belts.js?v=2607413814">
+<link rel="modulepreload" href="./js/bench.js?v=92bbc1d414">
 <link rel="modulepreload" href="./js/biome-art.js?v=a06f4c613c">
 <link rel="modulepreload" href="./js/buggy-art.js?v=6fce88b4d9">
 <link rel="modulepreload" href="./js/buggy.js?v=15e0a8a005">
 <link rel="modulepreload" href="./js/chests.js?v=59295b5d0f">
 <link rel="modulepreload" href="./js/core.js?v=4967a86986">
-<link rel="modulepreload" href="./js/data.js?v=e8c66449df">
+<link rel="modulepreload" href="./js/data.js?v=fd9f596f53">
 <link rel="modulepreload" href="./js/datanet.js?v=85bc1880d2">
-<link rel="modulepreload" href="./js/dev.js?v=ad908021dc">
+<link rel="modulepreload" href="./js/dev.js?v=ee5b81dc60">
 <link rel="modulepreload" href="./js/digital-ui.js?v=838424bd83">
 <link rel="modulepreload" href="./js/digital.js?v=248697dabf">
 <link rel="modulepreload" href="./js/field-guide.js?v=e282b2c4bd">
 <link rel="modulepreload" href="./js/floors.js?v=0bd67b4c09">
 <link rel="modulepreload" href="./js/flow.js?v=0c827fe7a3">
-<link rel="modulepreload" href="./js/guide.js?v=8010abb9c6">
-<link rel="modulepreload" href="./js/handbook.js?v=4fb7f10e9a">
+<link rel="modulepreload" href="./js/guide.js?v=5ef42c890d">
+<link rel="modulepreload" href="./js/handbook.js?v=5f0fdf31ae">
 <link rel="modulepreload" href="./js/heightmap.js?v=0bccf8701d">
-<link rel="modulepreload" href="./js/input.js?v=555ec2dea8">
+<link rel="modulepreload" href="./js/input.js?v=d4d9751fb6">
 <link rel="modulepreload" href="./js/keep-ui.js?v=057625fc2e">
 <link rel="modulepreload" href="./js/keep.js?v=7a2e0123e6">
 <link rel="modulepreload" href="./js/link-ui.js?v=a9021dc84f">
@@ -84,14 +85,14 @@ html,body{margin:0;background:#12101f}
 <link rel="modulepreload" href="./js/rooms-ui.js?v=fb396cc570">
 <link rel="modulepreload" href="./js/rooms.js?v=08cb4f234f">
 <link rel="modulepreload" href="./js/salvage.js?v=cbb5fc6074">
-<link rel="modulepreload" href="./js/save.js?v=a95a46bb4d">
-<link rel="modulepreload" href="./js/sim.js?v=1d8e106989">
+<link rel="modulepreload" href="./js/save.js?v=cb855d5105">
+<link rel="modulepreload" href="./js/sim.js?v=2e7e8dfc6f">
 <link rel="modulepreload" href="./js/sorter.js?v=885b98e06d">
 <link rel="modulepreload" href="./js/state.js?v=8f4ecd94a8">
 <link rel="modulepreload" href="./js/terminal.js?v=2fcf591414">
 <link rel="modulepreload" href="./js/terrain.js?v=7144c4e722">
-<link rel="modulepreload" href="./js/tree.js?v=3934f2f9dd">
-<link rel="modulepreload" href="./js/ui.js?v=d17640ec0e">
+<link rel="modulepreload" href="./js/tree.js?v=1e8006f30f">
+<link rel="modulepreload" href="./js/ui.js?v=6fa641a2b9">
 <link rel="modulepreload" href="./js/water.js?v=f033c19b3e">
 <link rel="modulepreload" href="./js/world.js?v=b8f7e81e57">
 <script type="module" src="./js/main.js?v=acdbb93f5f"></script>
@@ -118,7 +119,7 @@ html,body{margin:0;background:#12101f}
 <p class="tips">Scroll or pinch to zoom · drag the ground to look around · Esc pauses the game.</p></div>
 <div class="panel" id="power"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Power</h2><div id="pinfo"></div></div>
 <div class="panel" id="craft"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>3D printer</h2><div id="cinfo"></div></div>
-<div class="panel" id="tech"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Research</h2><div id="techtop"></div><div id="techcols"><div id="treebox" aria-label="Research tree"><div id="tree"></div><div id="treebtn"><button id="treein" aria-label="Zoom in" title="Zoom in">+</button><button id="treeout" aria-label="Zoom out" title="Zoom out">−</button><button id="treeall" aria-label="Show everything" title="Show everything">▣</button></div></div><i id="techtip"></i><div id="techinfo" role="dialog" aria-label="Project details"></div></div></div>
+<div class="panel" id="tech"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Research</h2><div id="techtop"></div><div id="techcols"><div id="treebox" aria-label="Research tree"><div id="treesep"></div><div id="tree"></div><div id="treebasic" class="half"></div><div id="treeadv" class="half"></div><div id="treebtn"><button id="treein" aria-label="Zoom in" title="Zoom in">+</button><button id="treeout" aria-label="Zoom out" title="Zoom out">−</button><button id="treeall" aria-label="Show everything" title="Show everything">▣</button></div></div><i id="techtip"></i><div id="techinfo" role="dialog" aria-label="Project details"></div><div id="benchbox" role="dialog" aria-label="Research station"></div></div></div>
 <div class="panel" id="rocket"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Launch console</h2><div id="rocketinfo"></div></div>
 <div class="panel" id="chest"><button class="close" data-close aria-label="Close">✕</button><h2>Storage chest</h2><input id="chestName" maxlength="24" aria-label="Chest name" autocomplete="off"><div id="chestinfo"></div></div>
 <div class="panel" id="hopper"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Airlock hopper</h2><div id="hopperinfo"></div></div>

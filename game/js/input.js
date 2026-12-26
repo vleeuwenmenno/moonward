@@ -11,7 +11,7 @@ import { fitTurn, shapeBar, shapeGhost, turnRoom } from './rooms-ui.js';
 import { node, nodesIn } from './terrain.js';
 import { CAT, P, addTask, pod, puff, rectOf, rigText } from './sim.js';
 import { padSeen, skyY } from './render.js';
-import { bagFits, flags, float, give, hideCtx, hud, no, pinned, placeCtx, say } from './ui.js';
+import { bagFits, flags, float, give, hideCtx, hud, no, panel, pinned, placeCtx, say } from './ui.js';
 import { devPlaced } from './dev.js';
 
 
@@ -63,6 +63,7 @@ function nearSpot(k){const l=[],px=Math.round(P.x/4)*4,py=Math.round(P.y/4)*4;fo
 const [w,h]=SIZE[k];for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]])for(const [u,v] of l){const r={k,x:px+u-a/2,y:py+v-b/2,w:a,h:b};if(rectDist(r,P.x,P.y)>=4&&fitsOut(r))return r;}return null;}
 export function startPlace(k){if(!gm.S.bag[k]||gm.arr)return;if(WALLK[k]){placeWall(k);return;}if(k==='door'){placeDoor();return;}
 if(k==='pad'&&up(k)){no('One is already set up');return;}
+if(k==='aicomp'){if(up(k)){no('One is already set up');return;}if(!owned('lab')){no('Place a research station first');return;}panel(null);addTask({k:'lab'});return;} // you choose its slot at the bench
 if(INST.includes(k)&&noGhost(k)){if(up(k)){no('One is already set up');return;}if(k==='hop2'&&!up('cargo')){no('Install the cargo airlock first');return;}gm.S.bag[k]--;gm.S.up[k]=1;relayout();sfx('buy');float(ITEMN[k]+' installed',P.x,P.y-26,'#c9f29b');save();hud();return;}
 if(noGhost(k)){if(up(k)){no('One is already set up');return;}gm.S.bag[k]--;gm.S.up[k]=1;const e=k==='cat'?CAT:null;if(e){e.x=P.x;e.y=P.y;e.path=[];}relayout();sfx('buy');float(ITEMN[k]+' set up',P.x,P.y-26,'#c9f29b');save();hud();return;}
 let more=k==='wtank'&&owned(k);if(FURNI[k]&&!more){placeFurn(k);return;}
