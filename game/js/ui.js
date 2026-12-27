@@ -227,7 +227,8 @@ else if(!s.job){const m=missingPrint(s,q);if(m){const {k,n}=m;why=extra(s,k)>0?'
 return `<button class="loop" data-x="ploop" aria-pressed="${on}">Keep printing${on&&q?' · '+ITEMN[q.id]:''} · ${on?'On':'Off'}</button>${why?`<p class="note">${why}</p>`:''}`;}
 export function craftPanel(){const st=station(),J=st.job,W=J?null:wanted(st),linked=!!printLink(st),far=k=>extra(st,k),ls=W&&linkState(printLink(st));if(!$('clist'))$('cinfo').innerHTML='<div id="ctop"></div><div class="craft"><div id="clist"></div><div id="cdet"></div></div>';
 const list=RECIPES.filter(r=>known(r[0])&&fitsNow(r[0])),by=id=>list.find(r=>r[0]===id);
-if(!by(gm.selR))gm.selR=(J&&J.id)||(W&&W.id)||(list.find(r=>recState(r)[0]==='ok')||list[0])[0];
+// a changed save can hold a print or order for a part that does not fit yet and so is not on the list. It goes on, or is cancelled, behind another recipe
+if(!by(gm.selR))gm.selR=(by(J?.id)||by(W?.id)||list.find(r=>recState(r)[0]==='ok')||list[0])[0];
 const fin=ALL.filter(k=>st.out[k]>0);
 setHTML($('ctop'),`<div class="pair"><div>${cap('Finished prints')}${boxGrid(boxAt('out'))}</div>${atPod()?sinkBtn():`<div>${cap(`Materials ${usedCells(gm.S.mat,'stock')}/8`)}${boxGrid('stock')}</div>`}<div>${cap(`Backpack ${bagCells()}/${bagCap()}`,atPod()?bagN()?'shall':'':ALL.some(k=>gm.S.bag[k]>0&&ingredient(k))?'shall':'',atPod()?'Store all':'Add all')}${boxGrid('bag')}</div></div>${linkRow()}`);
 const el=$('clist'),top=el.scrollTop;

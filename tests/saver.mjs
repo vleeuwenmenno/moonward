@@ -135,6 +135,27 @@ try {
     await extra(null, {}); ok('a new printer starts with a recipe it can make', await ev(`${X}U.hud();return !!X.xRecipeFor(o)&&D.fitsNow(o.recipe)`));
     await ev(`U.panel(null)`);
   }
+  // ---- a changed save: a print or an order for a part whose first part is gone. The list leaves it out, so the window has to open on something else ----
+  for (const finger of [false, true]) for (const [id, first, cost] of [['drip2', 'drip', { ironbar: 2, copperbar: 4, wafer: 2 }], ['hop2', 'cargo', { ironbar: 6, talloy: 4 }]]) {
+    await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const who = `${finger ? 'phone' : 'desktop'}, ${id} without ${first}`, hit = finger ? tap : click;
+    const broken = async (where, more) => {
+      await ev(`S.objs=[];W.relayout()`); // at once, so that no frame sees the network of a shelter that is gone
+      await garden({}, `S.up.drip=S.up.drip2=S.up.cargo=S.up.hop2=0;S.tech={beds:1,drip:1,drip2:1,cargo:1,hop2:1};S.up.printer=1;delete S.off.print;S.pos.print=[${X0 + 8},${Y0 + 34}];S.mat={};S.out={};S.mlinks=[];S.asks=[];S.job=S.sh.job=null;S.sh.mat={};S.sh.out={};S.objs.push({id:80,k:'shelter',x:${X0 - 150},y:${Y0 + 20},w:44,h:20,e:20,dust:0});S.nid=81;${more}`);
+      await reload(); await ev(`gm.touchy=${finger};gm.selR=null;document.querySelector('#modal').style.display='none';Object.assign(M.P,'${where}'==='pod'?{in:'pod',x:${X0 - 128},y:${Y0 + 36}}:{in:null,x:W.PRINT.x+10,y:W.PRINT.y+20});D.setStation('${where}');U.panel('craft');U.hud()`); await sleep(60);
+    };
+    const shown = () => ev(`U.hud();const q=document.querySelector('#cdet .go');return [D.station()===(gm.st==='pod'?S.sh:S),!!document.querySelector('[data-x="pick:${id}"]'),D.known(gm.selR)&&D.fitsNow(gm.selR)&&gm.selR!=='${id}',document.querySelectorAll('[data-x="pick:'+gm.selR+'"].on').length,q.textContent,q.disabled]`);
+    for (const where of ['base', 'pod']) {
+      const s = where === 'pod' ? 'S.sh' : 'S', job = `${s}.job={id:'${id}',t:6,done:0,n:1};`;
+      await broken(where, job); ok(`${who}, ${where}: a running print does not break the window`, await shown(), [true, false, true, 1, 'Printer is busy', true]); await shot(`broken-${id}-${where}-${finger ? 'phone' : 'desktop'}`);
+      await hit('[data-x="pstop"]'); ok('Cancel gives back exactly what it cost', await ev(`return [${s}.job,${s}.mat,${s}.out,S.bag]`), [null, cost, {}, {}]);
+      await broken(where, job); ok('and left alone it is finished, once', await ev(`for(let i=0;i<9*20;i++){S.power=S.core=20;S.objs.find(o=>o.id===80).e=20;gm.cut=false;M.sim(.05);}U.hud();return [${s}.job,${s}.mat,${s}.out]`), [null, {}, { [id]: 1 }]);
+    }
+    await broken('base', `const K=await import('/js/mach-link.js');S.mlinks=[K.newLink(82,'print')];S.nid=83;S.mlinks[0].want={id:'${id}',n:1,of:1};S.mat=${JSON.stringify(cost)};`);
+    // the order as it stands in the save: the simulation would take it back in its next step
+    ok(`${who}: nor does an order through a data link`, await ev(`S.mlinks[0].want={id:'${id}',n:1,of:1};gm.selR=null;U.hud();return [!!document.querySelector('[data-x="pick:${id}"]'),D.fitsNow(gm.selR)&&gm.selR!=='${id}',!!document.querySelector('#cdet [data-x="pstop"]')]`), [false, true, true]);
+    ok('it is taken back and nothing is paid', await ev(`for(let i=0;i<40;i++){S.power=S.core=20;gm.cut=false;M.sim(.05);}U.hud();return [S.mlinks[0].want||null,S.job,S.mat,S.out]`), [null, null, cost, {}]);
+    await ev(`U.panel(null);S.mlinks=[];S.objs=[];W.relayout()`);
+  }
   await screen(1440, 900, false); await zoom(2);
 
   // ---- all crops, all soils ----
