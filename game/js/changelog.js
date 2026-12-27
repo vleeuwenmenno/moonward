@@ -4,6 +4,21 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 224, notes: [
+    ['better', 'Hear suit seals click, tyres crunch and machines work, with a softer cat call and rumbling rockets and meteors.'],
+  ] },
+  { v: 223, notes: [
+    ['better', 'Hear soil crumble, stems snap and water splash, with softer sounds for cables, pedalling and cleaning.'],
+  ] },
+  { v: 222, notes: [
+    ['better', 'Buttons click softly, switches snap and warnings give a double knock.'],
+  ] },
+  { v: 221, notes: [
+    ['better', 'Added a list of game sounds to the project notes without changing how they play.'],
+  ] },
+  { v: 220, notes: [
+    ['better', 'Choosing where to walk now makes a soft tap in the dust.'],
+  ] },
   { v: 219, notes: [
     ['better', 'Added checks of plant food together with the grow light, the Water saver and the Water recycler; the game is the same.'],
   ] },

@@ -187,7 +187,7 @@ if(got)l.push(`Your order arrived: ${got}.`);if(dcr)l.push(`Your balance changed
 export function addTask(t){gm.panned=false;if(t.k==='plot'&&t.seed===undefined){const q=spot(t.i);t.seed=q&&!q.p.c&&!q.p.x?gm.S.seed:null;}
 // pressed while it was ripe: then it is a harvest and nothing else, also when a picker takes the fruit first (gone())
 if(t.k==='plot')t.ripe=isRipe(t.i);
-const same=t.k!=='go'&&[P.cur,...P.queue].find(q=>q&&q.k===t.k&&q.i===t.i);if(same){if(same.seed&&t.seed&&same.seed!==t.seed){same.seed=t.seed;sfx('tap');}if(t.k==='plot'){same.ripe=t.ripe;gm.swept.add(t.i);}return;}if(P.queue.length>30)return;if(t.k==='plot')gm.swept.add(t.i);P.queue.push(t);sfx('tap');}
+const same=t.k!=='go'&&[P.cur,...P.queue].find(q=>q&&q.k===t.k&&q.i===t.i);if(same){if(same.seed&&t.seed&&same.seed!==t.seed){same.seed=t.seed;sfx('tap');}if(t.k==='plot'){same.ripe=t.ripe;gm.swept.add(t.i);}return;}if(P.queue.length>30)return;if(t.k==='plot')gm.swept.add(t.i);P.queue.push(t);sfx(t.k==='go'?'move':'tap');}
 
 import {bindChest,currentChest} from './chests.js';
 import {clearCrates,currentCrate,dropCrate} from './salvage.js';

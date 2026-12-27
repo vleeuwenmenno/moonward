@@ -1,3 +1,4 @@
+import { stopWorld } from './ui-audio.js';
 // js/pause.js - Little Moon Farm: the pause menu (Esc). Freezes the game, holds the audio settings and quits to the main menu.
 import { gm } from './state.js';
 import { $, setHTML } from './core.js';
@@ -20,7 +21,7 @@ return `<div class="pbox"><h1>Paused</h1><p class="sub">${where()}</p>
 <button data-p="quit">Save and quit to main menu</button></div>`;}
 function render(){const el=$('pause');el.classList.toggle('on',!!gm.paused);if(!gm.paused)return;setHTML(el,body());
 if(view==='settings'){const mv=$('pmv'),sv=$('psv');mv.oninput=e=>{gm.S.mv=+e.target.value;vol();$('mv').value=e.target.value;};sv.oninput=e=>{gm.S.sv=+e.target.value;vol();$('sv').value=e.target.value;};$('pmall').onclick=()=>{gm.S.ma=gm.S.ma?0:1;vol();sfx('tap');save();render();};}}
-export function pauseOn(){if(!gm.started||gm.paused)return;gm.paused=true;view='main';panel(null);quick(false);hideCtx();gm.lay=null;gm.gz=null;render();sfx('tap');}
+export function pauseOn(){if(!gm.started||gm.paused)return;gm.paused=true;stopWorld(gm.AC);view='main';panel(null);quick(false);hideCtx();gm.lay=null;gm.gz=null;render();sfx('tap');}
 export function pauseOff(){if(!gm.paused)return;gm.paused=false;$('pause').classList.remove('on');save();}
 export function pauseBack(){if(view==='settings'){view='main';render();return false;}return true;}
 export function pauseQuit(){pauseOff();leaveToMenu();}

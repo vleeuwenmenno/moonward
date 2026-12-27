@@ -69,7 +69,7 @@ async function checkAudio() {
   sfx('breakOre', 'ice');
   if (sources) throw Error('Muted mining scheduled audio');
   gm.S.ma = false;
-  sfx('ice'); // Both kinds of cable still use the original three notes.
+  // Cable seating is checked with the other cached gestures below.
 
   const events = [];
   for (const ore of materials) {
@@ -96,6 +96,202 @@ async function checkAudio() {
   return { sources, ended, expected: events.length + 2, rawPeak, peak: peak(data), tail: peak(data.slice(-rate)), tones };
 }
 
+async function checkMovement() {
+  const { gm } = await import('/js/state.js');
+  const { fresh } = await import('/js/save.js');
+  const { MI } = await import('/js/guide.js');
+  const { P } = await import('/js/sim.js');
+  const { sfx } = await import('/js/audio.js');
+  const { cv } = await import('/js/core.js');
+  const rate = 48000, ctx = new OfflineAudioContext(1, rate, rate);
+  Object.assign(gm, { S: {...fresh(), mi:MI.length, landed:1, stepped:1}, started:true, paused:false,
+    away:false, camX:800, camY:600, VW:300, VH:200, AC:ctx, sfxG:ctx.createGain() });
+  gm.sfxG.connect(ctx.destination);
+  // The game sees a live clock while the offline renderer waits between inputs.
+  const resume = ctx.resume.bind(ctx);
+  ctx.resume = () => {};
+  Object.defineProperty(ctx, 'state', { value:'running', writable:true });
+  const buffers = [];
+  let ended = 0, tones = 0;
+  const make = ctx.createBufferSource.bind(ctx), osc = ctx.createOscillator.bind(ctx);
+  ctx.createBufferSource = () => {
+    const node = make();
+    buffers.push(node);
+    node.addEventListener('ended', () => ended++);
+    return node;
+  };
+  ctx.createOscillator = () => { tones++; return osc(); };
+  for (const [obj, key, off] of [[gm.S,'ma',1],[gm.S,'sv',0],[gm,'paused',true],
+    [gm,'away',true],[gm,'started',false],[ctx,'state','suspended']]) {
+    const old = obj[key]; obj[key] = off; sfx('move'); obj[key] = old;
+  }
+  if (buffers.length || tones) throw Error('Movement gate');
+  const r = cv.getBoundingClientRect();
+  function press(pointerType, dx) {
+    for (const type of ['pointerdown','pointerup']) cv.dispatchEvent(new PointerEvent(type, {
+      bubbles:true, pointerType, pointerId:4, clientX:r.left+r.width/2+dx, clientY:r.top+r.height/2
+    }));
+  }
+  const waits = [.15,.3,.45,.6].map(t => ctx.suspend(t));
+  const render = ctx.startRendering();
+  for (const [i, wait] of waits.entries()) {
+    await wait;
+    press(i%2 ? 'touch' : 'mouse', 0);
+    press('mouse', 0);
+    press('mouse', 12);
+    if (P.queue.length!==1 || P.queue[0].k!=='go' || !(P.queue[0].x>950) ||
+        buffers.length!==i+1 || tones) throw Error('Unexpected destination or stacked feedback '+JSON.stringify([P.queue,buffers.length,tones]));
+    if (i && buffers[i].buffer===buffers[i-1].buffer) throw Error('Repeated take');
+    await resume();
+  }
+  const data = (await render).getChannelData(0);
+  const peak = a => a.reduce((p,v) => Math.max(p,Math.abs(v)),0);
+  for (const t of [.15,.3,.45,.6]) {
+    const p = peak(data.slice((t-.005)*rate,(t+.085)*rate));
+    if (!(p>.035 && p<.04) || peak(data.slice((t+.09)*rate,(t+.14)*rate))) throw Error('Movement level or tail');
+  }
+  await new Promise(resolve => setTimeout(resolve, 50));
+  if (ended!==4) throw Error('Movement sources still active');
+
+  return { ended, peak:peak(data) };
+}
+
+async function checkControls(work) {
+  const { gm } = await import('/js/state.js');
+  const { sfx } = await import('/js/audio.js');
+  const { addTask, spend, payout } = await import('/js/sim.js');
+  const { no, doX } = await import('/js/ui.js');
+  const { benchEvent } = await import('/js/bench.js');
+  const rate=48000, ctx=new OfflineAudioContext(1,rate*2,rate);
+  gm.AC=ctx;
+  gm.sfxG=ctx.createGain();
+  gm.sfxG.connect(ctx.destination);
+  Object.defineProperty(ctx,'state',{value:'running',writable:true});
+  const nodes=[], make=ctx.createBufferSource.bind(ctx);
+  let ended=0;
+  ctx.createBufferSource=()=>{
+    const node=make();
+    nodes.push(node);
+    node.addEventListener('ended',()=>ended++);
+    return node;
+  };
+  ctx.createOscillator=()=>{throw Error('Unexpected UI oscillator');};
+  const keys=work ? ['plant','pick','water','ice','pedal','brush'] : ['tap','switch','buy','drop','spend','tink','no'];
+  for(const [obj,key,off] of [[gm.S,'ma',1],[gm.S,'sv',0],[gm,'away',true],[ctx,'state','suspended']]){
+    const old=obj[key];obj[key]=off;keys.forEach(k=>sfx(k));obj[key]=old;
+  }
+  if(nodes.length)throw Error('Muted controls');
+  const waits=[.1,.4,.7,1].map(t=>ctx.suspend(t)), render=ctx.startRendering();
+  for(const [i,w] of waits.entries()){
+    await w;
+    if(work){
+      for(let j=0;j<100;j++)for(const k of keys)sfx(k);
+      if(nodes.length!==6*(i+1))throw Error('Work burst voice count');
+      const lengths=nodes.slice(-6).map(n=>Math.round(n.buffer.duration*1000));
+      if(lengths.join()!=='214,195,288,182,166,242')throw Error('Work routing '+lengths);
+      await ctx.resume();
+      continue;
+    }
+    if(!i){
+      addTask({k:'lab'});
+      benchEvent('swap');
+      benchEvent('install');
+      gm.S.bag.ironbar=1;
+      doX('shall');
+      spend(5,900,700);
+      const media=window.matchMedia;
+      window.matchMedia=()=>({matches:true}); // Reduced motion credits land immediately.
+      try { payout(5); } finally { window.matchMedia=media; }
+      if(nodes.length!==6 || gm.S.bag.ironbar)throw Error('Action, bench, transfer or credit trigger');
+    }
+    for(let j=0;j<100;j++)for(const k of keys.slice(0,-1))sfx(k);
+    no('Blocked');
+    for(let j=0;j<100;j++)sfx('no');
+    if(nodes.length!==7*(i+1))throw Error('Burst voice count');
+    const durations=nodes.slice(-7).map(n=>Math.round(n.buffer.duration*1000));
+    if(durations.join()!=='55,95,228,136,128,90,204')throw Error('Routing '+durations);
+    await ctx.resume();
+  }
+  const data=(await render).getChannelData(0);
+  await new Promise(r=>setTimeout(r,50));
+  const peak=a=>a.reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+  const levels=nodes.map(n=>peak(n.buffer.getChannelData(0)));
+  if(ended!==keys.length*4 || new Set(nodes.map(n=>n.buffer)).size!==keys.length*3 || peak(data.slice(rate*1.3)))throw Error('Cleanup or cache');
+  if(!(peak(data)<.65 && Math.min(...levels)>(work ? .02 : .04) && Math.max(...levels)<.135))throw Error('UI levels');
+  if(!work)for(const n of nodes.filter((_,i)=>i%7===6)){
+    if(peak(n.buffer.getChannelData(0).slice(.081*rate))<.07)throw Error('Weak second warning');
+  }
+  return {ended, peak:peak(data), levels:levels.slice(0,keys.length)};
+}
+
+async function checkWorld(){
+  const {gm}=await import('/js/state.js'), {fresh}=await import('/js/save.js');
+  const {P}=await import('/js/sim.js'), W=await import('/js/world.js');
+  gm.S=fresh();
+  Object.assign(gm,{started:true,paused:false,away:false,lampsOff:false,buggyV:90});
+  Object.assign(gm.S,{sv:1,ma:false,air:1,rooms:[[0,0],[0,1],[1,1],[2,1],[3,1]],ice:6,melt:.7,pipes:[['wtank','melt']],job:{}});
+  gm.S.up.printer=1;
+  gm.S.sw.melt=1;
+  delete gm.S.off.melt;
+  delete gm.S.off.wtank;
+  W.remap();
+  Object.assign(P,{x:71,y:169});
+  const {sfx,printerSound,melterSound}=await import('/js/audio.js');
+  const rate=48000, ctx=new OfflineAudioContext(1,rate*4,rate);
+  gm.AC=ctx;
+  gm.sfxG=ctx.createGain();
+  gm.sfxG.gain.value=.7;
+  gm.sfxG.connect(ctx.destination);
+  gm.noiseB=ctx.createBuffer(1,2*rate,rate);
+  const noise=gm.noiseB.getChannelData(0);
+  for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1;
+  Object.defineProperty(ctx,'state',{value:'running',writable:true});
+  const nodes=[], peak=data=>data.reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+  let ended=0, disconnected=0;
+  for(const method of ['createBufferSource','createOscillator']){
+    const make=ctx[method].bind(ctx);
+    ctx[method]=()=>{
+      const node=make(), disconnect=node.disconnect.bind(node);
+      node.disconnect=()=>{disconnected++;disconnect();};
+      nodes.push(node);
+      node.addEventListener('ended',()=>ended++);
+      return node;
+    };
+  }
+  const keys=['zip','helmet','door','motor','rocket','fall','impact','meow'];
+  const machines=()=>{printerSound();melterSound();};
+  const burst=()=>{keys.forEach(k=>sfx(k));sfx('coin');machines();};
+  for(const [obj,key,off] of [[gm.S,'ma',1],[gm.S,'sv',0],[gm,'paused',true],
+    [gm,'away',true],[ctx,'state','suspended']]){
+    const old=obj[key];obj[key]=off;burst();obj[key]=old;
+  }
+  Object.defineProperty(document,'hidden',{value:true,configurable:true});
+  burst();
+  delete document.hidden;
+  for(const [obj,key,off] of [[gm.S,'air',.49],[P,'x',800],[gm,'lampsOff',true],[gm,'started',false]]){
+    const old=obj[key];obj[key]=off;machines();obj[key]=old;
+  }
+  gm.S.pipes=[];melterSound();gm.S.pipes=[['wtank','melt']];
+  gm.S.tankw.wtank=12;melterSound();gm.S.tankw.wtank=0;
+  if(nodes.length)throw Error('Inactive effects started');
+  for(let i=0;i<100;i++)burst();
+  if(nodes.length!==10||nodes[3].playbackRate.value<=1)throw Error('World burst or motor speed');
+  const levels=nodes.map(n=>peak(n.buffer.getChannelData(0)));
+  if(levels.some(v=>!(v>.02&&v<.28)))throw Error('World levels');
+  for(let i=0;i<100;i++){gm.S.melt=i%2;melterSound();sfx('heart');sfx('air');sfx('thud');sfx('step');}
+  if(nodes.length!==20)throw Error('Drain or warning burst '+nodes.length);
+  const pause=ctx.suspend(.18),done=ctx.startRendering();
+  await pause;
+  if(!(gm.priG.gain.value>gm.melG.gain.value&&gm.melG.gain.value>0))throw Error('Distance');
+  gm.paused=true;machines();
+  await ctx.resume();
+  const data=(await done).getChannelData(0);
+  await new Promise(r=>setTimeout(r,80));
+  if(ended!==nodes.length||disconnected!==11||peak(data.slice(-rate))!==0||
+    !(peak(data)>.16&&peak(data)<1))throw Error('Cleanup or mix '+[ended,disconnected,peak(data)]);
+  return {ended,disconnected,levels,peak:peak(data)};
+}
+
 try {
   await cdp('Runtime.enable');
   await cdp('Page.enable');
@@ -118,11 +314,27 @@ try {
   assert.equal(stats.ended, stats.sources);
   assert(stats.rawPeak < 1 && stats.peak < 1);
   assert.equal(stats.tail, 0);
-  assert.equal(stats.tones.length, 3);
-  assert(stats.tones[0] >= 1050 * .94 && stats.tones[0] <= 1050 * 1.07);
-  for (const [i, hz] of [1050, 1400, 1760].entries()) {
-    assert(Math.abs(stats.tones[i] / hz - stats.tones[0] / 1050) < .0001);
-  }
+  assert.deepEqual(stats.tones, []);
+  const move = await cdp('Runtime.evaluate', {
+    expression: '(' + checkMovement + ')()', awaitPromise: true, returnByValue: true
+  });
+  if (move.result.exceptionDetails) throw Error(move.result.exceptionDetails.exception.description);
+  console.log('Movement', move.result.result.value);
+  const controls = await cdp('Runtime.evaluate', {
+    expression: '(' + checkControls + ')()', awaitPromise: true, returnByValue: true
+  });
+  if (controls.result.exceptionDetails) throw Error(controls.result.exceptionDetails.exception.description);
+  console.log('Controls', controls.result.result.value);
+  const work = await cdp('Runtime.evaluate', {
+    expression: '(' + checkControls + ')(true)', awaitPromise: true, returnByValue: true
+  });
+  if (work.result.exceptionDetails) throw Error(work.result.exceptionDetails.exception.description);
+  console.log('Work', work.result.result.value);
+  const world = await cdp('Runtime.evaluate', {
+    expression: '(' + checkWorld + ')()', awaitPromise: true, returnByValue: true
+  });
+  if (world.result.exceptionDetails) throw Error(world.result.exceptionDetails.exception.description);
+  console.log('World', world.result.result.value);
   assert.deepEqual(errors, []);
 } finally {
   ws.close();

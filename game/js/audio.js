@@ -1,11 +1,12 @@
 // js/audio.js - Little Moon Farm: generated music and sound effects
 import { hasRoom, supplyOf } from './water.js';
+import { playCue, stopCue } from './ui-audio.js';
 import { miningSound } from './mining-audio.js';
 import { gm } from './state.js';
 import { clamp, rectDist, rnd } from './core.js';
 import { daylight, live, up } from './data.js';
 import { MELT, PRINT, inLock, indoors } from './world.js';
-import { P, piped } from './sim.js';
+import { P } from './sim.js';
 
 
 export function audio(){if(gm.AC){gm.AC.resume();return;}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;gm.AC=new A();const comp=gm.AC.createDynamicsCompressor();comp.connect(gm.AC.destination);
@@ -71,51 +72,99 @@ if(out!==gm.musicOut){gm.musicOut=out;for(const w of ['in','out']){const d=deck(
 for(const w of ['in','out']){const d=deck(w);if(t>(d.until??0))continue;if(d.next<t-1||d.next===0)d.next=t+.05;while(d.next<t+.3)playStep(d,w,night);}}
 
 
-export function printerSound(dt){if(!gm.AC)return;const t=gm.AC.currentTime;
-if(!gm.priG){gm.priG=gm.AC.createGain();gm.priG.gain.value=0;gm.priG.connect(gm.sfxG);const lp=gm.AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;lp.connect(gm.priG);
-for(const [f,v,type] of [[196,.026,'triangle'],[294,.012,'sine']]){const o=gm.AC.createOscillator(),a=gm.AC.createGain();o.type=type;o.frequency.value=f;a.gain.value=v;o.connect(a);a.connect(lp);o.start();gm.priO.push([o,f]);}
-const n=gm.AC.createBufferSource(),bp=gm.AC.createBiquadFilter(),a=gm.AC.createGain();n.buffer=gm.noiseB;n.loop=true;bp.type='bandpass';bp.frequency.value=1500;bp.Q.value=.9;a.gain.value=.008;n.connect(bp);bp.connect(a);a.connect(gm.priG);n.start();}
-const on=gm.started&&gm.S.job&&up('printer')&&!gm.lampsOff,hear=indoors(P.x,P.y)&&gm.S.air>=.5,v=on&&hear?clamp(1.1-rectDist(PRINT,P.x,P.y)/130,.12,1):0;
-gm.priG.gain.setTargetAtTime(v,t,.2);
-if(v>0){gm.priT-=dt;if(gm.priT<=0){gm.priT=rnd(.45,.95);gm.priUp=!gm.priUp;const k=gm.priUp?rnd(1.1,1.3):rnd(.88,1);for(const [o,f] of gm.priO)o.frequency.setTargetAtTime(f*k,t,.04);hiss(t,.03,.03,2400,'bandpass',gm.priG);}}}
+const audible=()=>gm.S.sv && !gm.S.ma && !gm.away && !document.hidden && gm.AC.state==='running';
+const nearby=rect=>gm.started && !gm.paused && !gm.lampsOff && audible() &&
+  gm.S.air>=.5 && indoors(P.x,P.y) ? clamp(1.1-rectDist(rect,P.x,P.y)/130,.12,1) : 0;
 
-
-export function melterSound(dt){if(!gm.AC)return;const t=gm.AC.currentTime;
-if(!gm.melG){gm.melG=gm.AC.createGain();gm.melG.gain.value=0;gm.melG.connect(gm.sfxG);const lp=gm.AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.connect(gm.melG);
-for(const [f,v,type] of [[110,.05,'triangle'],[165.6,.022,'sine']]){const o=gm.AC.createOscillator(),a=gm.AC.createGain();o.type=type;o.frequency.value=f;a.gain.value=v;o.connect(a);a.connect(lp);o.start();}
-const n=gm.AC.createBufferSource(),bp=gm.AC.createBiquadFilter(),a=gm.AC.createGain();n.buffer=gm.noiseB;n.loop=true;bp.type='bandpass';bp.frequency.value=850;bp.Q.value=1.2;a.gain.value=.014;n.connect(bp);bp.connect(a);a.connect(gm.melG);n.start();}
-const on=gm.started&&piped('melt','wtank')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt')&&!gm.lampsOff,hear=indoors(P.x,P.y)&&gm.S.air>=.5,d=rectDist(MELT,P.x,P.y),v=on&&hear?clamp(1.1-d/130,.12,1):0;
-gm.melG.gain.setTargetAtTime(v,t,.35);
-if(v>0){gm.bubT-=dt;if(gm.bubT<=0){gm.bubT=rnd(.35,1.3);const f=rnd(260,520);tone(f,t,.09,.04,'sine',gm.melG,f*1.7);}if(gm.S.melt<gm.lastMelt){tone(880,t,.12,.045,'sine',gm.melG,1250);tone(1175,t+.09,.16,.03,'sine',gm.melG,1500);}}
-gm.lastMelt=gm.S.melt;}
-
-export function sfx(k,ore){if(!gm.AC||gm.S.ma)return;const t=gm.AC.currentTime,o=gm.sfxG,p=rnd(.94,1.07);
-if(k==='tap')tone(520*p,t,.05,.05,'triangle',o);
-if(k==='step')hiss(t,.045,.035,indoors(P.x,P.y)?700:320,'lowpass',o);
-if(k==='motor'){const v=Math.min(1,(gm.buggyV||0)/165);tone((62+46*v)*p,t,.14,.045,'triangle',o,(58+44*v)*p);hiss(t,.12,.012+.014*v,420,'lowpass',o);}
-if(k==='plant'){tone(210*p,t,.1,.17,'sine',o,120);tone(500*p,t+.07,.1,.09,'triangle',o,680);}
-if(k==='water')for(let i=0;i<5;i++)tone(rnd(650,1250),t+i*.055,.07,.06,'sine',o,rnd(1200,1700));
-if(k==='pick'){[523,659,784].forEach((f,i)=>tone(f*p,t+i*.055,.16,.1,'triangle',o));hiss(t,.07,.07,2400,'bandpass',o);}
-if(k==='mine'||k==='breakOre')miningSound(gm.AC,o,ore,k==='breakOre');
-if(k==='ice')[1050,1400,1760].forEach((f,i)=>tone(f*p,t+i*.05,.24,.055,'sine',o));
-if(k==='drop')tone(170,t,.13,.18,'sine',o,85);
-if(k==='coin')[784,988,1318].forEach((f,i)=>tone(f,t+i*.08,.24,.075,'triangle',o));
-if(k==='rocket'){hiss(t,2.2,.13,280,'lowpass',o);tone(65,t,1.8,.07,'triangle',o,170,.4);}
-if(k==='thud'){hiss(t,1.5,.24,170,'lowpass',o);tone(46,t,1.1,.2,'sine',o,28);tone(95,t,.3,.12,'triangle',o,38);hiss(t+.04,.5,.08,2600,'bandpass',o);}
-if(k==='buy')[392,523,659,784].forEach((f,i)=>tone(f,t+i*.075,.3,.085,'triangle',o));
-if(k==='no')tone(220,t,.16,.07,'triangle',o,170);
-if(k==='door'){hiss(t,.25,.06,1300,'bandpass',o);tone(330,t+.05,.1,.035,'sine',o,440);}
-if(k==='heart'){tone(62,t,.16,.5,'sine',o,40);tone(55,t+.22,.18,.38,'sine',o,36);}
-if(k==='zip'){hiss(t,.16,.07,2600,'bandpass',o);tone(300*p,t+.1,.06,.06,'triangle',o,420);}
-if(k==='helmet'){tone(190,t,.09,.15,'sine',o,120);tone(900,t+.08,.05,.05,'triangle',o);}
-if(k==='air'){hiss(t,1.1,.13,3200,'bandpass',o);hiss(t,.8,.06,700,'lowpass',o);}
-if(k==='brush')hiss(t,.16,.08,1700,'bandpass',o);
-if(k==='pedal'){tone(260*p,t,.05,.05,'triangle',o);hiss(t,.12,.025,900,'bandpass',o);}
-if(k==='switch'){tone(420,t,.04,.08,'triangle',o,260);}
-if(k==='spend'){tone(1100*p,t,.09,.05,'triangle',o,760*p);tone(740*p,t+.07,.12,.05,'triangle',o,500*p);}
-if(k==='fall'){tone(900,t,1.5,.035,'sine',o,240,.6);hiss(t+.5,1.1,.04,1800,'bandpass',o);}
-if(k==='impact'){tone(90*p,t,.7,.28,'sine',o,35);hiss(t,.5,.2,420,'lowpass',o);hiss(t+.08,.35,.08,1600,'bandpass',o);}
-if(k==='tink')tone(1320*p,t,.12,.07,'triangle',o,1760*p);
-if(k==='meow'){tone(560*p,t,.13,.06,'triangle',o,850*p,.03);tone(850*p,t+.12,.26,.06,'triangle',o,430*p);for(let i=0;i<16;i++)hiss(t+.5+i*.055,.045,.06,170,'lowpass',o);}
+// A stroke only starts when the previous one has finished on the audio clock.
+// No loop runs while idle and elapsed simulation time never queues catch-up strokes.
+function machine(key,bus,v){
+  if(!v){
+    stopCue(gm.AC,key);
+    if(key==='melter')stopCue(gm.AC,'drain');
+    return;
+  }
+  if(gm[bus]?.context!==gm.AC){
+    gm[bus]=gm.AC.createGain();
+    gm[bus].gain.value=v;
+    gm[bus].connect(gm.sfxG);
+  }
+  gm[bus].gain.setTargetAtTime(v,gm.AC.currentTime,.04);
+  playCue(gm.AC,gm[bus],key);
 }
 
+export function printerSound(){
+  if(!gm.AC)return;
+  machine('printer','priG',gm.S.job && up('printer') && nearby(PRINT));
+}
+
+export function melterSound(){
+  if(!gm.AC)return;
+  const v=gm.S.ice>0 && live('melt') && hasRoom(supplyOf('melt'),2) && nearby(MELT);
+  machine('melter','melG',v);
+  if(v && gm.S.melt<gm.lastMelt)playCue(gm.AC,gm.melG,'drain');
+  gm.lastMelt=v?gm.S.melt:0;
+}
+
+// A padded contact followed by loose dust. Cache four short mono takes per context.
+let contactContext, contacts, lastContact, take;
+function destination(ac,out){
+  if(!gm.started||gm.paused||gm.away||document.hidden||!gm.S.sv||ac.state!=='running')return;
+  if(contactContext!==ac){
+    contactContext=ac;
+    contacts=[];
+    lastContact=-Infinity;
+    take=0;
+  }
+  const now=ac.currentTime;
+  if(now-lastContact<.095)return;
+  lastContact=now;
+  take=(take+1+Math.floor(Math.random()*3))%4;
+  if(!contacts[take]){
+    const rate=ac.sampleRate, b=ac.createBuffer(1,Math.ceil(.082*rate),rate);
+    const data=b.getChannelData(0), speed=.955+.03*take;
+    const pole=hz=>1-Math.exp(-2*Math.PI*hz*speed/rate);
+    const soft=pole(480), fine=pole(1900);
+    let grain=0, pad=0, body=0, peak=0;
+    for(let i=0;i<data.length;i++){
+      const t=i*speed/rate;
+      grain+=fine*(Math.random()*2-1-grain);
+      pad+=soft*(grain-pad);
+      body+=soft*(pad-body);
+      const dust=Math.max(0,t-.008);
+      data[i]=(body*t*350*Math.exp(-185*t)
+        +(grain-pad)*dust*14*Math.exp(-95*dust))*Math.min(1,(data.length-1-i)/(.012*rate));
+      peak=Math.max(peak,Math.abs(data[i]));
+    }
+    const gain=(.036+.001*take)/Math.max(.001,peak);
+    for(let i=0;i<data.length;i++)data[i]*=gain;
+    contacts[take]=b;
+  }
+  const voice=ac.createBufferSource();
+  voice.buffer=contacts[take];
+  voice.connect(out);
+  voice.onended=()=>voice.disconnect();
+  voice.start();
+}
+
+const warningTimes=new WeakMap();
+const intervals=new Map([['step',.06],['air',.65],['heart',.45],['thud',1.5]]);
+export function sfx(k,ore){
+  if(!gm.AC||gm.S.ma)return;
+  const t=gm.AC.currentTime,o=gm.sfxG;
+  if(k==='mine'||k==='breakOre')return miningSound(gm.AC,o,ore,k==='breakOre');
+  if(!audible())return;
+  if(k==='move')return destination(gm.AC,o);
+  if(gm.paused && !['tap','switch','no','buy','drop','spend','tink'].includes(k))return;
+  const rate=k==='motor'?1+.26*clamp((gm.buggyV||0)/165,0,1):1;
+  if(playCue(gm.AC,o,k,rate))return;
+  if(!intervals.has(k))return;
+  let times=warningTimes.get(gm.AC);
+  if(!times)warningTimes.set(gm.AC,times=new Map());
+  if(t<(times.get(k)??0))return;
+  times.set(k,t+intervals.get(k));
+  if(k==='step')hiss(t,.045,.035,indoors(P.x,P.y)?700:320,'lowpass',o);
+  if(k==='thud'){hiss(t,1.5,.24,170,'lowpass',o);tone(46,t,1.1,.2,'sine',o,28);tone(95,t,.3,.12,'triangle',o,38);hiss(t+.04,.5,.08,2600,'bandpass',o);}
+  if(k==='heart'){tone(62,t,.16,.5,'sine',o,40);tone(55,t+.22,.18,.38,'sine',o,36);}
+  if(k==='air'){hiss(t,1.1,.13,3200,'bandpass',o);hiss(t,.8,.06,700,'lowpass',o);}
+}
