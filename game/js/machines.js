@@ -1,6 +1,6 @@
 // js/machines.js - independent production machines with their own inventories
 import { gm } from './state.js';
-import { BOX, GEAR, ITEMN, MACH, RECIPES, STK, anyItem, elsewhere, fitN, known, lvl, usedCells } from './data.js';
+import { BOX, GEAR, ITEMN, MACH, RECIPES, STK, anyItem, elsewhere, fitN, fitsNow, known, lvl, usedCells } from './data.js';
 import { outFull } from './belts.js';
 import { machineDone, orderPrint, printDone, printStarted, wanted } from './mach-link.js';
 export const XDEF={
@@ -26,7 +26,8 @@ export const xInputBox=o=>inKey(o.id),xOutputBox=o=>outKey(o.id);
 export function busyX(o){ensureX(o);if(!isXMach(o))return false;if(o.k==='xprinter')return !!o.job;const def=XDEF[o.k];return Object.keys(o.inv).find(k=>o.inv[k]>=(def.need||1)&&def.make[k]&&def.inOK(k))||false;}
 export function tickXMachines(dt){for(const o of gm.S.objs){if(!isXMach(o)||!gm.LINK.has('g'+o.id)||gm.lampsOff)continue;ensureX(o);if(o.k==='xprinter'){if(o.job){const j=o.job;j.t-=dt;if(j.t<=0){const r=RECIPES.find(a=>a[0]===j.id);if(r){const made=r[0]==='beds'?'bed':r[0];if(outFull(o.out,made,STK[r[0]]||1)){j.t=0;continue;}o.out[made]=(o.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;}printDone(o,j);j.done=(j.done||0)+1;if(j.done>=(j.n||1))o.job=null;else j.t+=XDEF.xprinter.t;}}}else{const def=XDEF[o.k],k=busyX(o);if(!k){if(!Object.values(o.inv).some(v=>v>0))o.prog=0;continue;}o.prog=Math.min(1,(o.prog||0)+dt/def.t);if(o.prog>=1){if(outFull(o.out,def.make[k]))continue;o.prog=0;o.inv[k]-=(def.need||1);if(o.inv[k]<=0)delete o.inv[k];o.out[def.make[k]]=(o.out[def.make[k]]||0)+1;machineDone('g'+o.id,k,def.need||1,def.make[k]);}}}}
 export const xRecipeFor=o=>printRecipe(o.recipe);
-export function printRecipe(id){if(!id)return null;const r=RECIPES.find(a=>a[0]===id);if(!r||!known(id))return null;const l=lvl(id);if(l>=r[3].length)return null;return {r,id,cost:r[3][l],l};}
+// what a printer may start now, or null. Every way to start a print asks here, also a recipe that was chosen earlier or comes from a save. A print that is paid for never does
+export function printRecipe(id){if(!id)return null;const r=RECIPES.find(a=>a[0]===id);if(!r||!known(id)||!fitsNow(id))return null;const l=lvl(id);if(l>=r[3].length)return null;return {r,id,cost:r[3][l],l};}
 export function startPrint(s,q,n=1,auto=false){if(s.job||!q||elsewhere(q.id,s))return false;
  const m=s.mat||s.inv,c=q.cost,max=Math.min(...Object.keys(c).map(k=>Math.floor((m[k]||0)/c[k])));if(max<1)return false;
  n=STK[q.id]?Math.max(1,Math.min(n,max)):1;

@@ -4,6 +4,21 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 187, notes: [
+    ['better', 'The water display and Field Guide explain that one refill cannot add up water from tanks that are not joined.'],
+  ] },
+  { v: 186, notes: [
+    ['fix', 'The printer window opens again when a changed save is printing a part that does not fit yet.'],
+  ] },
+  { v: 185, notes: [
+    ['fix', 'Water tanks show parts of a unit, so you can see whether 0.75 is left for the Water saver.'],
+  ] },
+  { v: 184, notes: [
+    ['fix', 'Searching the Field Guide for save power shows Batteries first again.'],
+  ] },
+  { v: 183, notes: [
+    ['fix', 'Extra printers only offer and print a Water saver or Bigger hopper once the part it needs is installed.'],
+  ] },
   { v: 182, notes: [
     ['better', 'Added checks that the menu of an empty growing shelf shows the seed price beside the Water saver; the game is the same.'],
   ] },

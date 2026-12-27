@@ -109,6 +109,53 @@ try {
     await ev(`S.bag={};S.les.drip2=1`);
   }
   ok('a terminal can ask for it only when it fits', await ev(`const R=await import('/js/requests.js'),f=(a,b)=>{S.up.drip=a;S.up.drip2=b;return R.askable().includes('drip2');};const r=[f(0,0),f(1,0),f(1,1)];S.up.cargo=0;S.tech.hop2=1;return [...r,R.askable().includes('hop2')]`), [false, true, false, false]);
+
+  // ---- an extra printer, which has a list and a chosen recipe of its own ----
+  for (const finger of [false, true]) {
+    await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const who = finger ? 'phone' : 'desktop', hit = finger ? tap : click;
+    const extra = (recipe, inv, more = '') => garden({}, `gm.touchy=${finger};S.up.drip=S.up.drip2=S.up.cargo=S.up.hop2=0;S.tech={beds:1,drip:1,drip2:1,cargo:1,hop2:1,autop:1};S.mlinks=[];S.asks=[];S.objs.push({id:70,k:'xprinter',x:${X0 + 12},y:${Y0 + 32},w:20,h:16,inv:${JSON.stringify(inv)},out:{},inList:[],outList:[],job:null,recipe:${JSON.stringify(recipe)}});S.nid=71;S.wires=[];W.relayout();gm.LINK.add('g70');Object.assign(M.P,{x:${X0 + 40},y:${Y0 + 40}});gm.xmId=70;${more};U.panel('machine')`);
+    const list = () => ev(`U.hud();return [...document.querySelectorAll('#xrec option:not([disabled])')].map(o=>o.value)`), X = `const X=await import('/js/machines.js'),o=W.obj('g70');`;
+    const now = () => ev(`${X}U.hud();return [document.querySelector('#xrec').value,document.querySelector('[data-x="xprint"]').disabled,X.startXPrint(o),o.job,o.inv,o.recipe]`);
+    const drip = { ironbar: 2, copperbar: 4, wafer: 2 }, hop = { ironbar: 6, talloy: 4 };
+    for (const [id, first, inv] of [['drip2', 'drip', drip], ['hop2', 'cargo', hop]]) {
+      await extra(id, inv);
+      ok(`${who}, extra printer: ${id} is not on the list before ${first}, normal recipes are`, await list().then(l => [l.includes(id), l.includes(first), l.includes('chest'), l.includes('cable')]), [false, true, true, true]);
+      ok('one that was chosen before does not start and keeps its materials', await now(), ['', true, false, null, inv, id]);
+      ok('and says what is missing', (await text('#mstat')).includes(`install ${first === 'drip' ? 'drip irrigation' : 'the cargo airlock'} first`)); await shot(`extra-${id}-${who}`);
+      ok('nor by itself, from the base printer or as an order', await ev(`${X}o.loop='${id}';S.mat={...o.inv};for(let i=0;i<40;i++){S.power=S.core=20;gm.cut=false;M.sim(.05);}M.craft('${id}');const r=[o.job,o.inv,S.job,S.mat,X.pressPrint(o,X.printRecipe('${id}'))];o.loop=null;return r`), [null, inv, null, inv, false]);
+      await ev(`S.up.${first}=1`); ok(`with ${first} it is on the list, still chosen`, [(await list()).includes(id), await ev(`return [document.querySelector('#xrec').value,document.querySelector('[data-x="xprint"]').disabled]`)], [true, [id, false]]);
+      await hit('[data-x="xprint"]'); ok('and Print pays for it once', await ev(`${X}return [o.job?.id,o.job?.n,o.inv]`), [id, 1, {}]);
+      // paid for, and then the other part is gone, as in a save that was changed
+      ok('a print that is paid for is finished whatever happens', await ev(`${X}S.up.${first}=0;for(let i=0;i<9*20;i++){S.power=S.core=20;gm.cut=false;gm.LINK.add('g70');M.sim(.05);U.hud();}return [o.job,o.out]`), [null, { [id]: 1 }]);
+    }
+    await extra('drip2', drip, `S.up.drip=1`); await hit('[data-x="xprint"]'); await ev(`S.up.drip=0;U.hud()`); await hit('[data-x="pstop"]');
+    ok('Cancel gives all of it back', await ev(`${X}return [o.job,o.inv]`), [null, drip]);
+    await extra('drip2', { ironbar: 8 }); await ev(`const e=document.querySelector('#xrec');e.value='chest';e.dispatchEvent(new Event('change'))`);
+    await hit('[data-x="xprint"]'); ok('another recipe can be chosen and printed', await ev(`${X}return [o.recipe,o.job?.id,o.inv.ironbar]`), ['chest', 'chest', 6]);
+    await extra(null, {}); ok('a new printer starts with a recipe it can make', await ev(`${X}U.hud();return !!X.xRecipeFor(o)&&D.fitsNow(o.recipe)`));
+    await ev(`U.panel(null)`);
+  }
+  // ---- a changed save: a print or an order for a part whose first part is gone. The list leaves it out, so the window has to open on something else ----
+  for (const finger of [false, true]) for (const [id, first, cost] of [['drip2', 'drip', { ironbar: 2, copperbar: 4, wafer: 2 }], ['hop2', 'cargo', { ironbar: 6, talloy: 4 }]]) {
+    await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const who = `${finger ? 'phone' : 'desktop'}, ${id} without ${first}`, hit = finger ? tap : click;
+    const broken = async (where, more) => {
+      await ev(`S.objs=[];W.relayout()`); // at once, so that no frame sees the network of a shelter that is gone
+      await garden({}, `S.up.drip=S.up.drip2=S.up.cargo=S.up.hop2=0;S.tech={beds:1,drip:1,drip2:1,cargo:1,hop2:1};S.up.printer=1;delete S.off.print;S.pos.print=[${X0 + 8},${Y0 + 34}];S.mat={};S.out={};S.mlinks=[];S.asks=[];S.job=S.sh.job=null;S.sh.mat={};S.sh.out={};S.objs.push({id:80,k:'shelter',x:${X0 - 150},y:${Y0 + 20},w:44,h:20,e:20,dust:0});S.nid=81;${more}`);
+      await reload(); await ev(`gm.touchy=${finger};gm.selR=null;document.querySelector('#modal').style.display='none';Object.assign(M.P,'${where}'==='pod'?{in:'pod',x:${X0 - 128},y:${Y0 + 36}}:{in:null,x:W.PRINT.x+10,y:W.PRINT.y+20});D.setStation('${where}');U.panel('craft');U.hud()`); await sleep(60);
+    };
+    const shown = () => ev(`U.hud();const q=document.querySelector('#cdet .go');return [D.station()===(gm.st==='pod'?S.sh:S),!!document.querySelector('[data-x="pick:${id}"]'),D.known(gm.selR)&&D.fitsNow(gm.selR)&&gm.selR!=='${id}',document.querySelectorAll('[data-x="pick:'+gm.selR+'"].on').length,q.textContent,q.disabled]`);
+    for (const where of ['base', 'pod']) {
+      const s = where === 'pod' ? 'S.sh' : 'S', job = `${s}.job={id:'${id}',t:6,done:0,n:1};`;
+      await broken(where, job); ok(`${who}, ${where}: a running print does not break the window`, await shown(), [true, false, true, 1, 'Printer is busy', true]); await shot(`broken-${id}-${where}-${finger ? 'phone' : 'desktop'}`);
+      await hit('[data-x="pstop"]'); ok('Cancel gives back exactly what it cost', await ev(`return [${s}.job,${s}.mat,${s}.out,S.bag]`), [null, cost, {}, {}]);
+      await broken(where, job); ok('and left alone it is finished, once', await ev(`for(let i=0;i<9*20;i++){S.power=S.core=20;S.objs.find(o=>o.id===80).e=20;gm.cut=false;M.sim(.05);}U.hud();return [${s}.job,${s}.mat,${s}.out]`), [null, {}, { [id]: 1 }]);
+    }
+    await broken('base', `const K=await import('/js/mach-link.js');S.mlinks=[K.newLink(82,'print')];S.nid=83;S.mlinks[0].want={id:'${id}',n:1,of:1};S.mat=${JSON.stringify(cost)};`);
+    // the order as it stands in the save: the simulation would take it back in its next step
+    ok(`${who}: nor does an order through a data link`, await ev(`S.mlinks[0].want={id:'${id}',n:1,of:1};gm.selR=null;U.hud();return [!!document.querySelector('[data-x="pick:${id}"]'),D.fitsNow(gm.selR)&&gm.selR!=='${id}',!!document.querySelector('#cdet [data-x="pstop"]')]`), [false, true, true]);
+    ok('it is taken back and nothing is paid', await ev(`for(let i=0;i<40;i++){S.power=S.core=20;gm.cut=false;M.sim(.05);}U.hud();return [S.mlinks[0].want||null,S.job,S.mat,S.out]`), [null, null, cost, {}]);
+    await ev(`U.panel(null);S.mlinks=[];S.objs=[];W.relayout()`);
+  }
   await screen(1440, 900, false); await zoom(2);
 
   // ---- all crops, all soils ----
@@ -134,6 +181,40 @@ try {
   ok('a tank with too little is passed over', await ev(`${tanks}${DRY}S.tankw={wtank:9,g50:9};const near=H.supplyAt(0)[0],far=near==='g50'?'wtank':'g50';S.tankw={[near]:.5,[far]:5};const a=one();return [a,S.tankw[near],S.tankw[far]]`), [true, .5, 4.25]);
   ok('separate leftovers are not added up', await ev(`${DRY}S.tankw={wtank:.5,g50:.5};return [one(),S.tankw]`), [false, { wtank: .5, g50: .5 }]);
   ok('but tanks joined by a pipe are, and stay level', await ev(`${DRY}S.pipes=[['wtank','g50']];S.tankw={wtank:.5,g50:.5};W.relayout();return [one(),S.tankw]`), [true, { wtank: .125, g50: .125 }]);
+
+  // ---- the amount on the screen ----
+  await garden();
+  ok('the amount never shows more than there is, and agrees with what a refill needs', await ev(`const H=await import('/js/water.js');return [0,.004,.74,.7499,.75-1e-9,.75,.99,1,1.5,2.999,3-1e-9,8.25,11.999,12].map(w=>{S.tankw={wtank:w};const t=H.waterText(['wtank']);return [t,parseFloat(t)>=.75===H.hasWater(['wtank'],.75)];})`),
+    ['0', '0', '0.74', '0.74', '0.75', '0.75', '0.99', '1', '1.5', '2.99', '3', '8.25', '11.99', '12'].map(t => [t + '/12', true]));
+  ok('four refills count down in steps of 0.75', await ev(`${DRY}S.tankw={wtank:3};const l=[];for(let i=0;i<5;i++){one();l.push(H.waterText(['wtank']));}return l`), ['2.25/12', '1.5/12', '0.75/12', '0/12', '0/12']);
+  ok('joined tanks show their sum, separate ones each their own', await ev(`${tanks}const H=await import('/js/water.js');S.pipes=[['wtank','g50']];S.tankw={wtank:.375,g50:.375};W.relayout();const a=H.waterText(H.supplyOf('g50'));S.pipes=[];S.tankw={wtank:.5,g50:.25};W.relayout();return [a,H.supplies().map(H.waterText)]`), ['0.75/24', ['0.5/12', '0.25/12']]);
+  for (const [w, h] of [[390, 844], [320, 568], [844, 390]]) {
+    const finger = w < 1000; await screen(w, h, finger); await zoom(finger ? 1.6 : 2);
+    await garden({}, `gm.touchy=${finger};S.up.tank=2;for(let i=0;i<2;i++)S.objs.push({id:60+i,k:'wtank',big:0,x:${X0 + 12},y:${Y0 + 34}+i*16,w:14,h:16,e:0,dust:0});W.relayout();S.tankw={wtank:.99,g60:.99,g61:.99}`); await sleep(80);
+    ok(`${w} by ${h}: the amount fits its gauge`, await ev(`U.hud();const b=document.querySelector('[data-gz="water"]'),t=b.querySelector('b'),r=t.getBoundingClientRect(),q=b.getBoundingClientRect();const g=document.createRange();g.selectNodeContents(t);const x=g.getBoundingClientRect();return [t.textContent,x.left>=q.left+1&&x.right<=q.right-1,g.getClientRects().length]`), ['2.97', true, 1]);
+    await (finger ? tap : click)('[data-gz="water"]'); await shot(`water-${w}`);
+    ok('and pressing it shows the rest', await ev(`U.hud();const e=[...document.querySelectorAll('b')].find(e=>/^Water 2.97\\/144$/.test(e.textContent)&&e.getClientRects().length),r=e?.getBoundingClientRect();return !!e&&r.left>=0&&r.right<=innerWidth&&e.parentElement.textContent.includes('0.99/48 + 0.99/48 + 0.99/48')`));
+    await ev(`gm.gz=null;U.hud()`);
+  }
+  await screen(1440, 900, false); await zoom(2);
+  ok('desktop: the amount is in the line at the top', await ev(`gm.touchy=false;U.hud();const e=[...document.querySelectorAll('#hud .stat')].find(e=>e.title.startsWith('Water')),r=e.getBoundingClientRect();return [e.textContent,r.right<=innerWidth]`), ['All tanks2.97/144', true]);
+
+  // ---- a total that is enough while no supply is: 0.5 and 0.25 apart ----
+  const split = `S.up.tank=0;${tanks}S.tankw={wtank:.5,g50:.25};S.pipes=[];W.relayout();`;
+  await garden({}, split);
+  ok('0.5 and 0.25 apart show 0.75 in all and give no refill; joined they do', await ev(`${DRY}const all=()=>H.waterText(W.tanks()),a=[all(),one(),{...S.tankw}];S.pipes=[['wtank','g50']];W.relayout();return [...a,all(),one(),all()]`), ['0.75/24', false, { wtank: .5, g50: .25 }, '0.75/24', true, '0/24']);
+  for (const w of [1440, 620]) {
+    await screen(w, 900, false); await garden({}, `gm.touchy=false;${split}`);
+    ok(`${w} wide: the line at the top says it is a total, and its hint lists the supplies`, await ev(`const f=()=>{U.hud();const e=[...document.querySelectorAll('#hud .stat')].find(e=>e.title.startsWith('Water')),r=e.getBoundingClientRect();return [e.textContent,e.title.trim(),r.left>=0&&r.right<=innerWidth];};const a=f();S.pipes=[['wtank','g50']];W.relayout();return [a,f()]`),
+      [['All tanks0.75/24', 'Water in all tanks together. 0.5/12 + 0.25/12 in tanks that are not joined. One refill cannot combine them.', true], ['Base0.75/24', 'Water in all tanks together.', true]]);
+  }
+  for (const [w, h] of [[390, 844], [320, 568], [844, 390]]) {
+    await screen(w, h, true); await zoom(1.6); await garden({}, `gm.touchy=true;${split}`); await tap('[data-gz="water"]'); await shot(`apart-${w}`);
+    ok(`${w} by ${h}: so does the card, and it fits on the screen`, await ev(`U.hud();const e=document.querySelector('#gcard'),r=e.getBoundingClientRect();return [e.textContent.includes('Water 0.75/24'),e.textContent.includes('0.5/12 + 0.25/12 in tanks that are not joined. One refill cannot combine them.'),r.width>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&e.scrollWidth<=e.clientWidth]`), [true, true, true]);
+    await ev(`gm.gz=null;U.hud()`);
+  }
+  ok('the Field Guide says the same', await ev(`const G=await import('/js/guide.js'),l=Object.values(G.helpBook()).flat(),f=i=>l.find(e=>e.id===i).h;return [f('how:Water and ice').includes('0.5 in one tank and 0.25 in another without a pipe is not enough'),f('les:drip2').includes('One tank, or tanks joined by pipes, must hold all of it.')]`), [true, true]);
+  await screen(1440, 900, false); await zoom(2);
 
   // ---- switches and power ----
   await garden();
