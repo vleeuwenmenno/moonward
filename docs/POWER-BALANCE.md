@@ -1,13 +1,38 @@
 # Power balance | Measurements and recommendations
 
-Measured on 27 December 2026 with game version 259. Nothing in the game was changed. The recommendations at the end are advice, not decisions. Back to the [index](README.md).
+First measured on 27 December 2026 with game version 259, and again on 28 December 2026 after the repair of the oxygen generator in version 261. The recommendations at the end are advice, not decisions, except where they say decided. Back to the [index](README.md).
 
 ## The short version
 
-1. The oxygen generator that never stops costs small farms far more than any battery loss under discussion. Look at it first.
+1. **Done in version 261:** the oxygen generator that never stopped cost small farms far more than any battery loss under discussion. It now throttles, see [the new measurements](#version-261-measured-again).
 2. Battery losses hit solar farms without spare power and hardly touch farms with a surplus or an RTG.
 3. Less battery capacity is no substitute for losses. It rarely changes anything where energy itself is short.
-4. Do not add battery losses before the generator has been settled. Then try 95% first.
+4. If battery losses are wanted at all, try 95% first. That is still open.
+
+## Version 261, measured again
+
+**Decided by the owner on 28 December 2026:** the generator throttles to what is needed. It fills a base as fast as before.
+
+One cycle of 720 s in steps of 0.1 s, version 260 → version 261. "Unpaid" is energy that was used from an empty battery, so for free.
+
+| Farm | Generator, kWh | Generator, water | Stopped, s | Under 0.5 bar, s | Unpaid, kWh | Crops | Plates |
+|---|---|---|---|---|---|---|---|
+| Early A | 66.5 → 1.6 | 24.9 → 0.6 | 358 → 0 | 0 → 0 | 0 → 0 | 8 → 16 | none |
+| Early B | 48.5 → 3.2 | 18.2 → 1.2 | 392 → 126 | 181 → 0 | 1.5 → 0 | 14 → 25.3 | 40 → 69.7 |
+| Early C | 76.5 → 3.2 | 28.7 → 1.2 | 171 → 0 | 0 → 0 | 1.1 → 0 | 24.3 → 32 | 67 → 88.8 |
+| Mid A | 96 → 6.4 | 36 → 2.4 | 0 → 0 | 0 → 0 | 0 → 0 | 24 → 24 | 88.8 → 88.8 |
+| Mid B | 71.6 → 6.4 | 26.9 → 2.4 | 214 → 33 | 8 → 0 | 2.5 → 0 | 16.7 → 22.7 | 61.7 → 82.8 |
+| Mid C | 96 → 6.4 | 36 → 2.4 | 0 → 0 | 0 → 0 | 0 → 0 | 24 → 24 | 88.8 → 88.8 |
+
+- **No farm makes less** than before, live or away. This matches the experiment below.
+- **Eight hours away is the same** as in version 260 for every farm.
+- **Energy adds up:** made + unpaid = used + lost because full + change in charge, within a millionth of a kWh, in steps of 0.1 s, at 60 and 144 frames a second, with uneven frames and away. Batteries have no losses.
+- **The forecast is right.** From sunset with 60% charge it says 210, 320 and 320 s for Early B, Mid A and Mid B; machines slow down after 209, 319.5 and 319.5 s. In version 260 that was 132, 246 and 246 s. For the other three it gives no warning and nothing slows down.
+- **Still possible:** ventilation of a base with an empty battery and nothing coming in is not paid for. It did not happen in these farms, and the repair leaves it as it was.
+
+**Do it again.** `node docs/measurements/power-balance.mjs > new.md` measures this checkout in muted headless Chromium in a few minutes. It changes nothing in the game. For another version, run `git worktree add --detach ../old <commit>` and give `../old` as the folder. All results are in [version 260](measurements/power-balance-v260.md) and [version 261](measurements/power-balance-v261.md).
+
+The rest of this page was written for version 259, except where it names version 261.
 
 ## How power works today
 
@@ -26,20 +51,20 @@ One real minute counts as one hour of energy, so kWh = kW × minutes. A cycle of
 - Below 6 kWh everything powered slows down. The last 3 kWh are kept for air and the airlock.
 - `forecast()` in `sim.js` predicts one cycle for the warning about an empty battery.
 
-## The oxygen generator
+## The oxygen generator, until version 260
 
-Known and described in [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026): the generator stops only when the pressure is at the setting at the start of a step, and the leak always leaves it just below. So it keeps using its full 8 kW and 1 water per 20 s.
+The generator stopped only when the pressure was at the setting at the start of a step, and the leak always left it just below. So it kept using its full 8 kW and 1 water per 20 s. How it works now is in [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026).
 
-| | Today, running all cycle | Holding 1 bar without waste |
+| | Until 260, running all cycle | Holding 1 bar without waste |
 |---|---|---|
 | Power per cycle | 96 kWh | 1.6 kWh for each room |
 | Water per cycle | 36 | 0.6 for each room |
 
 96 kWh is more than two small panels make in a cycle (68 kWh).
 
-**The forecast is wrong because of it.** It counts with the small average that the generator should use. For Mid A it said 320 s until the power runs short; in the simulation machines slowed down after 246 s. Early A got no warning at all and slowed down after 353 s. With the throttled generator below, forecast and simulation agreed within 2 s.
+**The forecast was wrong because of it.** It counted with the small average that the generator should use. For Mid A it said 320 s until the power runs short; in the simulation machines slowed down after 246 s. Early A got no warning at all and slowed down after 353 s. With the throttled generator below, forecast and simulation agreed within 2 s.
 
-## How it was measured
+## How version 259 was measured
 
 The real `sim.js` and `data.js` ran in muted headless Chromium. Changes for an experiment were made in memory only.
 
@@ -47,7 +72,7 @@ The real `sim.js` and `data.js` ran in muted headless Chromium. Changes for an e
 - **Away rows:** 40 cycles (8 hours) in steps of 1 s, after 4 cycles to settle.
 - **Loss** is taken once, when power goes into storage, on the whole shared store including the built-in 20 kWh.
 - **Capacity −10%** applies to batteries only.
-- **Throttled generator** is an experiment: it runs only as hard as needed to hold the setting. It is not in the game.
+- **Throttled generator** is an experiment: it runs only as hard as needed to hold the setting. The game does so since version 261.
 
 **Limits.** These are made-up farms, not saves of players. Panels are clean, water never runs out, beds are replanted at once and the furnace always has iron. Real farms use less at some moments and collect dust. Crops come in whole harvests, so a difference of one crop per cycle says little. Compare rows with each other rather than reading them as a forecast for a real farm.
 
@@ -64,7 +89,7 @@ The real `sim.js` and `data.js` ran in muted headless Chromium. Changes for an e
 
 All values are for one cycle of 720 s. "Stopped" is the time that powered machines stood still.
 
-### Today, generator always on
+### Version 259, generator always on
 
 | Farm | Made, kWh | Generator, kWh | Stopped, s, at 100 / 95 / 90 / 80% | Stopped, capacity −10% | Crops, 100 / 90% | Plates, 100 / 90% |
 |---|---|---|---|---|---|---|
@@ -119,7 +144,7 @@ The half draw helps a weak grid, but does not make up for the lost speed: a play
 
 **Losses cost whoever has nothing to spare.** With the generator throttled, going from 100 to 90% cost Early B and Mid B about 4 to 6% of their output. Farms with a surplus paid the loss from power they would have thrown away: Early C lost 11.2 kWh and Mid A 29.6 kWh per cycle without making anything less. An RTG that covers the load by itself hardly needs its battery.
 
-**Losses are blunted today.** Where the generator empties the battery anyway, little gets stored and so little is lost. Early B stored under 3 kWh per cycle. Numbers tuned before the repair would be too harsh after it.
+**Losses were blunted in version 259.** Where the generator emptied the battery anyway, little got stored and so little was lost. Early B stored under 3 kWh per cycle. Numbers tuned before the repair would be too harsh after it.
 
 **Capacity is a different choice.** Ten percent less changed the lowest charge of Mid A from 31.8 to 11.8 kWh and nothing in its output. Capacity helps through a long night; efficiency decides what it costs to keep power.
 
@@ -127,10 +152,10 @@ The half draw helps a weak grid, but does not make up for the lost speed: a play
 
 ## Recommendations
 
-None of these is approved. Do them in this order.
+Only the first is decided. Do them in this order.
 
-1. **Settle the generator first.** Prefer a generator that throttles to what is needed over one that switches on and off. Switching brings back swings between 0.96 and 1 bar; growth then misses up to 0.004, more than the 0.002 that `DRYRIPE` forgives, and some crops need an extra refill. A throttle holds the pressure steady. Filling a new room must stay as fast as today. Check it together with `dryRipe()`, `forecast()`, the water chips and `tests/pressure.mjs`. It makes the game easier for small farms, so the owner decides.
-2. **Measure again** with the repaired game, and play the first hours.
+1. **Settle the generator first. Decided and shipped in version 261,** with a throttle. Switching on and off would have brought swings between 0.96 and 1 bar; growth then misses up to 0.004, more than the 0.002 that `DRYRIPE` forgives, and some crops need an extra refill.
+2. **Measure again** with the repaired game: [done](#version-261-measured-again). **Playing the first hours by hand has not been done yet.** The game is easier for small farms now.
 3. **Then try 95% round trip for the standard battery.** Early B stopped 12 s longer per cycle and Mid B 17 s. Going to 90% roughly doubles that.
 4. **Keep the proposal of 90% standard and 95% advanced** as an illustration. A better battery needs a reason to exist, and efficiency gives one. Another way to the same goal is 95% standard and 98 to 100% advanced, which is kinder to early solar farms.
 5. **Do not cut capacity** as a hidden loss.
@@ -150,7 +175,6 @@ A fuel cell that returns 60 to 70% loses more than any battery considered here. 
 
 ## Open decisions
 
-- Repair the oxygen generator, and with a throttle?
 - Battery losses at all, and which numbers?
 - Is the built-in store free of losses?
 - Does an advanced battery appear, in which tier and at what price?

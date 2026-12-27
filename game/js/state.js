@@ -91,7 +91,8 @@ export const gm = {
   selR: null,
   wiltMsg: -99,
   owed: 0,
-  genOn: false,
+  genOn: false, // whether the oxygen generator makes any oxygen
+  o2part: 0, // and how hard it runs: 1 is full speed. Power, water and oxygen all follow this one number
   curM: 'furnace',
   st: 'base', // which printer, furnace and storage the open window belongs to: 'pod', 'ship', 'salv' or 'base'
   crateId: null,

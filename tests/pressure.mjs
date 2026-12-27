@@ -73,17 +73,43 @@ try {
   await load(); await ev(`document.querySelector('[data-m="new:1"]')?.click()`); await sleep(200);
   await base(); await shot('base');
 
-  // ---- what the generator really does (not changed here, only written down) ----
+  // ---- the generator runs only as hard as it has to ----
+  // `air` runs the base for some seconds and adds up what the game charges and shows. Oxygen is measured by the pressure itself: what it gained plus what leaked.
+  const AIR = `const air=(sec,pace,o={})=>{Object.assign(S,{setbar:1,bar:1,power:20,core:20,t:400},o.S);S.air=Math.min(1,S.bar);S.core=S.power;gm.genOn=!!o.on;gm.o2part=0;gm.cut=false;S.tankw={wtank:0,g50:o.water??12};S.up.drip=0;for(const p of S.plots)p.c=null;
+    const r={kwh:0,water:0,made:0,low:9,high:0,unpaid:0,part:[9,0],t:0},w0=S.tankw.g50,e0=S.power;for(let i=0;r.t<sec-1e-9&&!(o.stop&&o.stop());i++){const dt=pace[i%pace.length],b=S.bar,e=S.power;M.sim(dt);r.t+=dt;r.kwh+=gm.draws.o2*dt;r.made+=S.bar/(1-D.LEAK*dt)-b;r.unpaid+=Math.max(0,-(e+gm.net*dt));
+    r.part=[Math.min(r.part[0],gm.o2part),Math.max(r.part[1],gm.o2part)];r.low=Math.min(r.low,S.bar);r.high=Math.max(r.high,S.bar);}r.water=w0-S.tankw.g50;r.spent=e0-S.power;r.bar=S.bar;return r;},near=(a,b,d=1e-6)=>Math.abs(a-b)<d;`;
+  // what oxygen costs, from the numbers players know: 8 kW and 1 water per 20 s fill two rooms by 0.12 bar a second
+  const RATE = .12;
+  for (const [name, pace] of Object.entries(PACES)) {
+    const P = JSON.stringify(pace);
+    ok(`${name}: two rooms at 1 bar cost what leaks away, 0.27 kW and 1 water in 10 minutes, and the pressure stands still`, await ev(`${AIR}const r=air(600,${P});return [r.low===1&&r.high===1,near(r.kwh,600*.004/${RATE}*8/60,.003),near(r.water,1,.001),near(r.made,2.4,.003),r.part[0]>.03&&r.part[1]<.035]`), [true, true, true, true, true]);
+    ok(`${name}: oxygen, water and power always belong together`, await ev(`${AIR}return [{},{S:{bar:.3}},{S:{bar:0,setbar:1.2}},{S:{setbar:.5,bar:.5}}].map(o=>{const r=air(30,${P},o);return near(r.kwh,r.made/${RATE}*8/60)&&near(r.water,r.made/${RATE}/20);})`), [true, true, true, true]);
+    ok(`${name}: filling from nothing is as fast as before, at the full 8 kW`, await ev(`${AIR}const r=air(60,${P},{S:{bar:0},stop:()=>S.bar>=.999}),half=air(60,${P},{S:{bar:0},stop:()=>S.bar>=.5});return [near(r.t,-Math.log(1-.999*.004/${RATE})/.004,.12),near(half.t,-Math.log(1-.5*.004/${RATE})/.004,.12),r.part[1],half.part[0]]`), [true, true, 1, 1]);
+    ok(`${name}: a generator that was off, as after a reload, holds the pressure at once instead of letting it drop`, await ev(`${AIR}return [1,.99993].map(bar=>{const r=air(60,${P},{S:{bar}});return [r.low>=.9999,r.high,r.bar];})`), [[true, 1, 1], [true, 1, 1]]);
+    ok(`${name}: with hardly any water it makes only what that water is good for, then says why it stopped`, await ev(`${AIR}const r=air(60,${P},{S:{bar:0},water:.01});return [near(r.water,.01,2e-6),near(r.made,.01*20*${RATE},1e-5),near(r.kwh,.01*20*8/60,1e-5),gm.genOn,gm.draws.o2,M.airState()]`), [true, true, true, false, 0, 'The water tank is empty: bring ice to the melter.']);
+    ok(`${name}: with hardly any power it makes only what that power is good for`, await ev(`${AIR}const r=air(60,${P},{S:{bar:0,power:.05}});return [r.made>0,near(r.made,r.kwh*60/8*${RATE}),near(r.water,r.made/${RATE}/20),r.kwh<=.05+1e-9,S.power,gm.genOn]`), [true, true, true, true, 0, false]);
+    ok(`${name}: no water or no power, no oxygen`, await ev(`${AIR}return [{S:{bar:.3},water:0},{S:{bar:.3,power:0}}].map(o=>{const r=air(20,${P},o);return [r.kwh,r.water,near(r.made,0),r.bar<.3];})`), [[0, 0, true, true], [0, 0, true, true]]);
+    // a small panel in weak light: less than the generator would like, and nothing in store
+    ok(`${name}: a little power coming in is all used for air, and never more than that`, await ev(`${AIR}S.objs.push({id:77,k:'rtg',big:0,x:${X0 + 20},y:${Y0 + 70},w:16,h:14,e:0,dust:0});S.wires=[['base','g77']];W.relayout();const r=air(20,${P},{S:{bar:0,power:0}}),kw=gm.genNow*60;S.objs.pop();S.wires=[];W.relayout();
+      const full=air(20,${P},{S:{bar:0}});return [kw,r.unpaid<1e-9,r.kwh<=12/60*20+1e-9,near(r.made,r.kwh*60/8*${RATE}),r.bar>.9,near(r.bar,full.bar,.02)]`), [12, true, true, true, true, true]);
+  }
+  ok('every pressure you can set is held exactly, and 0.5 bar is enough to breathe', await ev(`${AIR}return [.5,.6,.7,.8,.9,1,1.1,1.2].map(v=>{const r=air(60,${JSON.stringify(PACES.uneven)},{S:{setbar:v,bar:v}});return [r.low===v&&r.high===v,S.air>=.5];})`), Array(8).fill([true, true]));
+  ok('a lower setting lets air out first and then holds, a higher one fills up', await ev(`${AIR}const a=air(5,[.05],{S:{setbar:.8,bar:1}}),off=a.part[0],b=air(120,[.05],{S:{setbar:.8,bar:1}}),c=air(30,[.05],{S:{setbar:1.2,bar:.8}});return [off,a.kwh,b.low,b.bar,c.bar]`), [0, 0, .8, .8, 1.2]);
+  ok('the forecast counts filling and holding as the game charges them', await ev(`${AIR}const out=[];for(const bar of [0,1]){S.objs=S.objs.filter(o=>o.id!==78);S.job={id:'cable',t:4000,n:1,done:0};S.up.printer=1;delete S.off.print;W.relayout();air(.05,[.05],{S:{bar,power:20}});const f=M.forecast().off;let t=0;while(gm.pace>=.99&&t<720){M.sim(.05);t+=.05;}out.push(Math.abs(f-t)<=3&&f!==null&&t<720);}S.job=null;S.up.printer=0;S.off.print=1;W.relayout();return out`), [true, true]);
+  ok('the windows show what it really uses', await ev(`${AIR}air(1,[.05]);U.panel('atmo');U.hud();const hold=document.querySelector('#atmoinfo').textContent,kw=Math.round(gm.draws.o2*600)/10;U.panel('power');U.powerPanel();const p=document.querySelector('#pinfo').textContent;air(.1,[.05],{S:{bar:0}});U.powerPanel();const q=document.querySelector('#pinfo').textContent;U.panel(null);
+    return [hold.includes('Holding pressure'),kw,/Oxygen generatorholding the pressure0\\.3/.test(p),/Oxygen generatorfilling the base8/.test(q),M.airState()]`), [true, .3, true, true, 'Making oxygen']);
+  ok('it adds nothing to a save', await ev(`return [Object.keys(S).filter(k=>/o2part|genOn/.test(k)),S.v]`), [[], 7]);
+  ok('while you are away it takes no power or water and the pressure stays', await ev(`${AIR}air(.1,[.05],{S:{bar:.7}});S.bar=S.air=.7;S.power=20;const w=S.tankw.g50;M.catchUp(600);return [S.bar,S.tankw.g50===w,S.power,gm.draws.o2]`), [.7, true, 20, 0]);
   const live = await ev(`${GROW}return ['60 fps','uneven'].map(k=>grow(0,'tomato',${JSON.stringify(PACES)}[k]))`);
-  ok('set to 1 bar, a generator that runs keeps the base just below it and never stops', live.map(r => [r.low > .9995, r.high < 1, r.ran]), [[true, true, 1], [true, true, 1]]);
-  ok('from a standstill it waits for 0.96 bar once, and after that it never stops either', await ev(`${GROW}const r=grow(0,'tomato',[1/60],{start:.99993,cold:1});return [r.low>.959&&r.low<.961,r.ran>.94,gm.genOn,S.bar>.9999&&S.bar<1]`), [true, true, true, true]);
+  ok('while a tomato grows the base stays at 1 bar', live.map(r => [r.low > .9998, r.high, r.ran]), [[true, 1, 1], [true, 1, 1]]);
+  await base();
 
   // ---- a crop of whole refills, at every pace ----
   const WANT = [[0, 'potato', 2], [0, 'tomato', 4], ['g4', 'tomato', 4], ['g3', 'tomato', 8], ['g3', 'herbs', 4]];
   for (const [name, pace] of Object.entries(PACES)) {
     const all = o => ev(`${GROW}return ${JSON.stringify(WANT)}.map(([i,k])=>grow(i,k,${JSON.stringify(pace)},${JSON.stringify(o)}).used)`), want = WANT.map(w => w[2]);
     ok(`${name}: 2 water for a potato, 4 for a tomato, 8 for two on a shelf, 4 for two herbs`, await all({}), want);
-    ok(`${name}: the same when the generator first lets the pressure drop to 0.96, as after a reload`, await all({ start: .99993, cold: 1 }), want);
+    ok(`${name}: the same when the generator was off at first, as after a reload`, await all({ start: .99993, cold: 1 }), want);
     ok(`${name}: the next tomatoes too, one in a bed and two on a shelf`, await ev(`${GROW}return [grow(0,'tomato',${JSON.stringify(pace)},{n:3}).used,grow('g3','tomato',${JSON.stringify(pace)},{n:3}).used]`), [4, 8]);
     ok(`${name}: with the Water saver a quarter less`, await all({ saver: 1 }), want.map(w => w * .75));
     ok(`${name}: by hand 2 times for a potato and 4 for a tomato`, await ev(`${GROW}return ['potato','tomato'].map(k=>grow(0,k,${JSON.stringify(pace)},{hand:1}).refills)`), [2, 4]);
@@ -123,6 +149,20 @@ try {
   ok('one that grew at 0.9 bar and dried out at 0.98 does', (await away(.99993, 2, 0, 'potato', { g: .98, m: 0 }))[0], 1);
   ok('and so does one just short of ripe while the pressure is low', (await away(.9, 2, 0, 'potato', { g: .999, m: 0 }))[0], 1);
   ok('herbs in a tray without drip irrigation take 2 while you are away', await (async () => { const r = await ev(`${plant(6, 'watertray', X0 + 84, Y0 + 8)}W.relayout();const Q=await import('/js/plots.js');for(const q of Q.spots())Object.assign(Q.emptyPlot(q.p),{l:1,d:q.i==='g6'?1:0});S.up.drip=0;Object.assign(Q.spot('g6').p,{c:'herbs',m:0});S.setbar=1;S.bar=S.air=.99993;S.t=30;S.tankw={wtank:12,g50:12};S.power=S.core=20;gm.cut=false;M.catchUp(110);return [12-S.tankw.wtank,Q.spot('g6').p.g]`); return r; })(), [2, 1]);
+  // ---- farms from older versions ----
+  for (const old of ['v187', 'v206', 'v219']) {
+    const raw = readFileSync(join(import.meta.dirname, 'saves', old + '.json'), 'utf8');
+    ok(`a farm from ${old} loads, plays a minute and saves again without anything new in it`, await ev(`const raw=${JSON.stringify(raw)},before=V.merge(JSON.parse(raw));gm.S=V.merge(JSON.parse(raw));M.resetActors();W.relayout();const n=gm.S,first=[n.bar,n.setbar];for(let i=0;i<1200;i++)M.sim(.05);const again=V.merge(JSON.parse(JSON.stringify(n)));
+      return [first[0]===before.bar&&first[1]===before.setbar,Number.isFinite(n.bar)&&n.bar>=0&&n.bar<=Math.max(first[0],n.setbar),n.power>=0,again.v,again.bar===n.bar,Object.keys(n).filter(k=>!(k in before))]`), [true, true, true, 7, true, []]);
+  }
+
+  // ---- the power window with a mouse and on a phone ----
+  for (const [name, width, height, mobile] of [['desktop', 1440, 900, false], ['phone', 390, 844, true]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }); await sleep(200);
+    await base(); await ev(`(await import('/js/menu.js')).hideMenu();S.pipes=[['g50','o2gen']];for(let i=0;i<20;i++){S.power=20;M.sim(.05);}U.panel('power');U.hud();U.powerPanel()`); await sleep(100); await shot('power-' + name);
+    ok(`${name}: the power window shows the generator and nothing sticks out`, await ev(`const p=document.querySelector('#pinfo'),r=p.getBoundingClientRect(),row=[...p.querySelectorAll('.item')].find(e=>e.textContent.startsWith('Oxygen generator')),q=row.getBoundingClientRect();return [row.textContent,q.left>=0&&q.right<=innerWidth,p.scrollWidth<=p.clientWidth+1]`), ['Oxygen generatorholding the pressure0.3', true, true]);
+    await ev(`U.panel('atmo');U.hud()`); await sleep(100); await shot('air-' + name); await ev(`U.panel(null)`);
+  }
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

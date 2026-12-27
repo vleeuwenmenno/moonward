@@ -389,8 +389,13 @@ export const WHY={air:'no air',water:'no water',bulb:'no light'};
 export const airedRooms=()=>gm.S.bar>=.5||gm.genOn?gm.S.rooms.length:0,lifeUse=()=>airedRooms()*.2/60;
  // ventilation only
 // pressure: the oxygen generator tops the base up from the water tank, and the base slowly leaks
-export const PNODE=['melt','wtank','o2gen'],LEAK=.004,O2KW=8;
-export const o2Rate=()=>.24/Math.max(1,gm.S.rooms.length),o2Can=()=>waterIn(supplyOf('o2gen'))>1e-6,o2avg=()=>o2Can()?O2KW/60*Math.min(1,LEAK*gm.S.setbar/o2Rate()):0;
+export const PNODE=['melt','wtank','o2gen'],LEAK=.004,O2KW=8,O2WATER=1/20;
+export const o2Rate=()=>.24/Math.max(1,gm.S.rooms.length),o2Can=()=>waterIn(supplyOf('o2gen'))>1e-6;
+// The generator runs only as hard as it has to. o2Need: the part of full speed, 0 to 1, that brings the base from this pressure to its
+// setting by the end of a step, with the leak of that step made good. O2KW and O2WATER (water a second) are what it takes at full speed.
+export const o2Need=(bar,dt)=>dt>0?Math.max(0,Math.min(1,(gm.S.setbar/(1-LEAK*dt)-bar)/(o2Rate()*dt))):0;
+// the pressure after a step in which the generator ran at this part of full speed. Above the setting the base lets air out
+export function barAfter(bar,part,dt){const t=gm.S.setbar,b=bar+o2Rate()*part*dt,n=Math.max(0,b-LEAK*b*dt-(b>t+.02?.03*dt:0));return Math.abs(n-t)<1e-9?t:n;}
 export const lightUse=()=>airedRooms()*.1/60;
 export const MACH={furnace:{box:'furn',in:'fin',out:'fout',kw:3,t:8,make:{iron:'ironbar',copper:'copperbar',qsand:'glass',silicon:'wafer'},takes:'iron, copper, silicon or quartz sand'},grinder:{box:'grind',in:'gin',out:'gout',kw:1.5,t:5,make:{quartz:'qsand',titanium:'tipow',uranium:'upow'},takes:'quartz, titanium or uranium'},press:{box:'press',in:'pin',out:'pout',kw:4,t:10,make:{tipow:'talloy',uenr:'pellet'},takes:'titanium powder or enriched uranium'},centrifuge:{box:'cent',in:'cin',out:'cout',kw:6,t:15,need:2,make:{upow:'uenr'},takes:'uranium powder, 2 at a time'}};
 

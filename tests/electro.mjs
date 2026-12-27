@@ -203,7 +203,7 @@ try {
   ok('water through the electrolyser gives less air for more power than the generator', await gas(`return [E.SPLIT.o2<.24*20,E.SPLIT.kw/60/E.SPLIT.water>D.O2KW/60*20]`), [true, true]);
 
   // plants, the melter and the generator all at the same tank: what is left is theirs, and the electrolyser takes only what is above its part
-  await plant({ vent: null, water: 12, more: GEN + `delete S.off.melt;S.pos.melt=[${X0 + 60},${Y0 + 34}];S.up.drip=1;S.ice=6;S.bar=S.air=.3;` + `S.objs.push({id:40,k:'slim',big:0,x:${X0 + 128},y:${Y0 + 40},w:24,h:8,e:0,dust:0,plot:{c:'lettuce',g:.1,m:.2,l:1,d:1}});S.nid=41;W.applyPos();`, pipes: [['g10', 'g1'], ['g10', 'o2gen'], ['g10', 'melt']] });
+  await plant({ vent: null, water: 12, more: GEN + `delete S.off.melt;S.pos.melt=[${X0 + 60},${Y0 + 34}];S.up.drip=1;S.ice=2;S.bar=S.air=.3;` + `S.objs.push({id:40,k:'slim',big:0,x:${X0 + 128},y:${Y0 + 40},w:24,h:8,e:0,dust:0,plot:{c:'lettuce',g:.1,m:.2,l:1,d:1}});S.nid=41;W.applyPos();`, pipes: [['g10', 'g1'], ['g10', 'o2gen'], ['g10', 'melt']] });
   const shared = await gas(`let bad=0,min=12,made=0,air=0,ice=S.ice,drank=0,m=o(40).plot.m;for(let i=0;i<20*300;i++){S.t=60;S.power=S.core=20;gm.cut=false;const b=left();const h=has(2).h2||0;M.sim(.05);const n=(has(2).h2||0)-h;if(n>1e-6&&b<6-1e-6&&S.ice===ice)bad++;ice=S.ice;made+=n;min=Math.min(min,left());if(gm.genOn)air++;if(o(40).plot.m>m+.1)drank++;m=o(40).plot.m;}return [bad,min<6,made>8,air>0,drank>0,S.ice,S.bar>.9]`);
   ok('plants, melter and generator at the same tank: it only takes what is above its part, and they go on below it', shared, [0, true, true, true, true, 0, true]);
 

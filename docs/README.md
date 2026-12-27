@@ -1,6 +1,6 @@
 # Little Moon Farm | Plans and roadmap
 
-Status of 28 December 2026, game version 262. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
+Status of 28 December 2026, game version 263. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
 
 ## How to read the plans
 
@@ -33,11 +33,11 @@ What the game does today is described in [HANDOFF.md](../HANDOFF.md), never here
 | Farming F1 to F9 | Shipped | [below](#farming-f1-to-f9) |
 | Sound effects redesign | Shipped, listening on real devices still open | [below](#sound-effects) |
 | Original procedural music | In development | [below](#music) |
-| G1 gas pipes and tanks | Shipped in version 261, four choices wait for the owner | [G1](GAS-PLAN.md#g1-gas-pipes-and-storage), [how it works](../HANDOFF.md#gas-engineering-first-part-28-december-2026) |
-| G2 electrolyser and stored oxygen | Shipped in version 262, its numbers and choices wait for the owner | [G2](GAS-PLAN.md#g2-electrolyser), [how it works](../HANDOFF.md#electrolysis-and-stored-oxygen-28-december-2026) |
+| G1 gas pipes and tanks | Shipped in version 262, four choices wait for the owner | [G1](GAS-PLAN.md#g1-gas-pipes-and-storage), [how it works](../HANDOFF.md#gas-engineering-first-part-28-december-2026) |
+| G2 electrolyser and stored oxygen | Shipped in version 263, its numbers and choices wait for the owner | [G2](GAS-PLAN.md#g2-electrolyser), [how it works](../HANDOFF.md#electrolysis-and-stored-oxygen-28-december-2026) |
 | G3 to G12 | Approved direction, not started | [GAS-PLAN.md](GAS-PLAN.md) |
-| Oxygen generator repair | Open, look at the balance of G2 again after it | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |
-| Battery efficiency | Open, waits for the generator repair | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |
+| Oxygen generator repair | Shipped in version 261 | [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026), [measurements](POWER-BALANCE.md#version-261-measured-again) |
+| Battery efficiency | Open, needs a decision; the generator repair is done | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |
 | Travel beyond the Moon | Approved direction, after the industrial expansion | [SPACE-PLAN.md](SPACE-PLAN.md) |
 
 ### Farming F1 to F9
@@ -76,7 +76,6 @@ These come from [HANDOFF.md](../HANDOFF.md), which has the context. None of them
 
 **Decisions for the owner**
 
-- Repair the oxygen generator that never stops. Evidence is in [POWER-BALANCE.md](POWER-BALANCE.md).
 - Uranium stays manual, or ore rigs may mine it too.
 - Nine seeds from one ripe tree pay for nine new trees. That may be too generous.
 
