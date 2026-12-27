@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 250, notes: [
+    ['fix', 'The advice of a water recycler counts crops that grow faster thanks to a Breeding table, so it asks for a second one in time.'],
+  ] },
   { v: 249, notes: [
     ['better', 'Wheat has its own seeds and works with the Seed table, the Breeding table, the Farm rover and the Farm computer.'],
     ['fix', 'A Farm computer and a Water recycler no longer count an apple tree that stands outside a large glass dome.'],

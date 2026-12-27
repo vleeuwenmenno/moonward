@@ -239,6 +239,19 @@ try {
     ok(`level ${level}, fed lettuce in glass, harvested and planted again, steps of ${dt} s: trays with the Water saver and shelves without get back 40%, never more`, [tray, shelf].map(r => [r.part >= .38 && r.part <= .4, r.crops >= 5]), [[true, true], [true, true]]);
   }
   ok('the advice goes by what crops take now, by hand and by a pump', await fleet(13, 1, PLANTS('watertray', 0, 0) + 'S.breed={};').then(() => ev(`${KIT}const f=b=>{S.breed=b;return C.recyclerFit(G(20)).need;},a=[f({}),f({lettuce:{water:3}})];S.objs.forEach(o=>{if(o.plot)o.plot.d=0;});S.up.drip2=1;return [...a,f({}),f({lettuce:{water:3}}),f({lettuce:{fast:3}})]`)), [2, 1, 2, 1, 2]);
+  // the two kinds of breeding apart, at full power: faster growth asks for more recyclers and less water for fewer, and what comes back is never more than 40% of what was taken
+  const kinds = [];
+  for (const [breed, n, need] of [['{fast:3}', 10, 2], ['{fast:3}', 20, 3], ['{water:3}', 10, 1], ['{water:3}', 13, 1], ['{fast:3,water:3}', 10, 1]]) for (const dt of [.05, 1]) {
+    const res = []; for (const u of [need, need - 1].filter(Boolean)) { await fleet(n, u, PLANTS('watertray', 1, 0) + `S.breed={lettuce:${breed}};`); res.push(await ev(`${CYCLES}return {...cycles(720,${dt},{crop:'lettuce',f:1}),pace:gm.pace,text:C.fitText(C.recyclerFit(G(20)))}`)); }
+    kinds.push([breed, n, dt, ...res.map(r => r.part)]);
+    ok(`${n} fed trays in glass with ${breed}, harvested and planted again, steps of ${dt} s: the advice is ${need} and that is enough${need > 1 ? ', one less is not' : ''}`, [res.map(r => [r.need, r.pace]), res[0].text, res[0].part >= .38 && res[0].part <= .4, res[0].crops >= 20, res[1] ? [res[1].part < res[0].part, res[1].lost, res[1].text] : 0], [res.map(() => [need, 1]), `${need}, advice: ${need}`, true, true, need > 1 ? [true, 1, `${need - 1}, add 1 more`] : 0]);
+  }
+  console.log('     part that comes back [breeding, trays, step, with the advice, with one less]:', JSON.stringify(kinds)); await ev(`S.breed={}`);
+  const asks = []; for (const n of [10, 20]) { await fleet(n, 1, PLANTS('watertray', 1, 0)); asks.push(await ev(`${KIT}for(const o of S.objs)if(o.plot)o.plot.f=1;return [{},{lettuce:{fast:3}},{lettuce:{water:3}},{lettuce:{fast:3,water:3}},{potato:{fast:3}}].map(b=>{S.breed=b;return C.recyclerFit(G(20)).need;})`)); }
+  ok('10 and 20 fed trays in glass without the Water saver, with nothing bred, faster growth, less water, both, and faster growth of another crop', asks, [[1, 2, 1, 1, 1], [2, 3, 2, 2, 2]]);
+  await fleet(8, 1, PLANTS('watertray', 1, 0) + `S.breed={lettuce:{fast:3},apple:{fast:3}};for(let i=0;i<2;i++)S.objs.push({id:120+i,k:'treebed',big:0,x:${X0}+i*56,y:${Y0 + 56}+4,w:24,h:24,e:0,dust:0,plot:{c:'apple',g:i,m:.5,h:1}});W.relayout();`);
+  ok('apple trees outside a large glass dome do not count, growing or ripe, also when apples grow faster', await ev(`${KIT}return [Q.spots().filter(q=>q.p.c==='apple').map(q=>[Q.atHome(q),!!H.supplyAt(q,1)]),C.recyclerFit(G(20))]`), [[[false, true], [false, true]], { units: 1, plants: 8, need: 1 }]);
+  await ev(`S.breed={}`);
   { const l = []; for (const breed of ['{}', '{lettuce:{fast:3,water:3}}']) { await fleet(36, 2, `S.breed=${breed};S.objs.push({id:80,k:'bat',big:1,x:${X0 - 60},y:${Y0},w:16,h:16,e:0,dust:0});S.wires=[['g80','base']];S.objs.forEach((o,i)=>{if(o.plot){o.plot.m=(i*37%36)/36;o.plot.l=0;}});W.relayout();`);
       l.push(await ev(`${WORK}work(100,.05);const full=()=>{S.t=60;S.power=110;W.sync();gm.cut=false;};full();M.sim(.05);full();const f=M.forecast().off;let t=0;for(;gm.pace>=.99&&t<690;t+=.05){S.air=S.bar=S.setbar=1;gm.genOn=false;for(const o of S.objs)if(o.plot?.g>.8)o.plot.g=.1;M.sim(.05);}return [f,t]`)); }
     console.log('     forecast and real, before and after breeding:', JSON.stringify(l)); ok('the power forecast of a big farm still comes true with improved crops', l.map(([f, t]) => Math.abs(f - t) <= 4), [true, true]); }
