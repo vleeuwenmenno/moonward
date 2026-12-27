@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 190, notes: [
+    ['new', 'Study Breeding (Tier 3, after Collect seeds and Composting) and print a Breeding table to improve a crop for good.'],
+    ['new', 'One step takes 8 of that crop and 2 plant food, only after you say yes: 5% less growing time or 8% less water, 3 steps of each.'],
+  ] },
   { v: 189, notes: [
     ['new', 'Print a Seed table with the project Collect seeds: it turns 1 crop into 3 seeds in 8 seconds for 1 kW.'],
     ['new', 'A Seed table works with hatches and data links, and Keep in stock can keep seeds ready for you.'],

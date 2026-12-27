@@ -97,7 +97,7 @@ try {
   ok('every crop has seeds as an item of their own, with a name, a picture and a stack', await ev(`return D.KEYS.map(k=>{const s=D.seedOf(k);return D.cropOf(s)===k&&/ seeds$/.test(D.ITEMN[s])&&D.SPR[s]?.length===8&&!!D.INFO[s]&&!!D.WHERE[s]&&D.maxN(s,'bag')===8&&D.maxN(s,'x')===64&&D.canStore(s)&&D.BULK.includes(s)&&!D.BOX.hold.ok(s)&&!D.canPlace(s);}).every(Boolean)&&D.SEEDS.length===D.KEYS.length`));
   ok('names', await ev(`return ['lettuce','herbs','grapes'].map(k=>D.ITEMN[D.seedOf(k)])`), ['Lettuce seeds', 'Herb seeds', 'Grape seeds']);
   ok('the project: Farming, Tier 2, after Potatoes, 3 field and 3 tech packs', await ev(`const t=D.TECH.collectSeeds;return [t[0],t[1],t[3],D.costOf('collectSeeds'),t[5],(await import('/js/tree.js')).techIcon('collectSeeds').includes('<')]`), ['Farming', 2, ['potato'], { sci1: 3, sci2: 3 }, 'Collect seeds', true]);
-  ok('it is optional: no project, crop, pack or mission asks for it', await ev(`const G=await import('/js/guide.js');return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('collectSeeds')),D.RECIPES.filter(r=>r[3].some(c=>D.SEEDS.some(s=>c[s]))).length,G.MI.some(m=>/collectSeeds|as seeds/.test(m.map(String).join()))]`), [[], 0, false]);
+  ok('it is optional: only Breeding, which is optional too, comes after it, and no crop, pack or mission asks for it', await ev(`const G=await import('/js/guide.js');return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('collectSeeds')),D.RECIPES.filter(r=>r[3].some(c=>D.SEEDS.some(s=>c[s]))).length,G.MI.some(m=>/collectSeeds|as seeds/.test(m.map(String).join()))]`), [['breeding'], 0, false]);
 
   // ---- taking seeds, by mouse and finger ----
   for (const finger of [false, true]) {

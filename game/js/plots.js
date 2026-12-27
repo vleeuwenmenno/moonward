@@ -2,6 +2,7 @@
 import { gm } from './state.js';
 import { paintWaterTray } from './farm-art.js';
 import { CROPS, SIZE, beds, daylight, mode, known, owns, seedBill, up } from './data.js';
+import { fastPart, isBreeder } from './breeding.js';
 import { PLOT, isBed, obj, owned } from './world.js';
 
 // slow: how many times as long a crop takes, unless it is marked small in CROPS: always read it through slowOf(). Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
@@ -31,8 +32,10 @@ export const canHold = t => !t.shallow;
 export const onVine = p => !!p.c && !!CROPS[p.c].vine;
 // how many supports stand on beds and planters. made() in data.js counts them too, so putting one up or taking it down never changes the total
 export const supports = () => gm.S.plots.filter(p => p.s).length + gm.S.objs.filter(o => o.plot?.s).length;
-// how many times as long crop k takes in this soil. A small crop is never slower than in a garden bed, but a faster soil helps it too. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
-export const slowOf = (t, k) => (k && CROPS[k].small ? Math.min(1, t.slow) : k && CROPS[k].deep && t.roots || t.slow) * (k && t.held && CROPS[k].held || 1) * (k && t.fed || 1);
+// how many times as long crop k takes in this soil, before breeding. Only for texts about the soils themselves: whatever grows asks slowOf()
+export const soilSlow = (t, k) => (k && CROPS[k].small ? Math.min(1, t.slow) : k && CROPS[k].deep && t.roots || t.slow) * (k && t.held && CROPS[k].held || 1) * (k && t.fed || 1);
+// The same with what the Breeding table reached for this crop (breeding.js). A small crop is never slower than in a garden bed, but a faster soil helps it too. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
+export const slowOf = (t, k) => soilSlow(t, k) * (k ? fastPart(k) : 1);
 // how many plants stand in this soil. A planting, a watering and a harvest count this many times, and never for only some of them
 export const manyOf = t => t.many || 1;
 // what a place takes of lamp light and drip irrigation while crop k grows there, next to a garden bed with one plant
@@ -60,7 +63,8 @@ export const growTime = p => grownUp(p) ? CROPS[p.c].again : CROPS[p.c].time;
 export const nextOf = k => 'next ' + (CROPS[k].gives || 'fruit');
 // what a grown up plant shows: 0 leaves, 1 flowers, 2 unripe fruit, 3 ripe fruit. Herbs show cut stems, new shoots, full leaves and blossom
 export const fruitStage = p => p.g >= 1 ? 3 : p.g > .65 ? 2 : p.g > .3 ? 1 : 0;
-export const cropTime = k => `${CROPS[k].time} s${CROPS[k].again ? `, then every ${CROPS[k].again} s` : ''}`;
+// the time in a garden bed, with breeding
+export const cropTime = k => { const s = n => +(n * fastPart(k)).toFixed(1) + ' s'; return s(CROPS[k].time) + (CROPS[k].again ? `, then every ${s(CROPS[k].again)}` : ''); };
 
 // one growing place: i is the number of a bed or the id of a planter ('g12'), r its ground, p its crop, t its soil. Null when it is not there (any more)
 export function spot(i) {
@@ -88,10 +92,11 @@ export const isPicker = o => o?.k === 'picker';
 export const isSower = o => o?.k === 'sower'; // the Automatic sower, see sower.js
 // the machines that work on the plants around them by themselves
 export const isFarmer = o => isPicker(o) || isSower(o);
-export const currentFarmer = () => gm.S.objs.find(o => o.id === gm.xmId && isFarmer(o));
+// the picker, sower or Breeding table whose window is open
+export const currentHelper = () => gm.S.objs.find(o => o.id === gm.xmId && (isFarmer(o) || isBreeder(o)));
 // the switch for automatic work on beds and planters only shows up once there is a machine for it
 export const knowsAuto = () => known('picker') || known('sower') || gm.S.objs.some(isFarmer);
-export const isGarden = o => isPlanter(o) || isLight(o) || isFarmer(o);
+export const isGarden = o => isPlanter(o) || isLight(o) || isFarmer(o) || isBreeder(o);
 // both are { x, y, w, h }, also a ghost
 export const within = (a, b, reach) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) <= reach; // middle to middle
 export const lightCovers = (light, plant) => within(light, plant, LIGHT_R);
