@@ -4,6 +4,12 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 206, notes: [
+    ['better', 'The button Plant food for a growing shelf shows that it takes 2, also on a phone.'],
+  ] },
+  { v: 205, notes: [
+    ['fix', 'The Field Guide says that the pump and the grow lamp of a water tray use 25% more power while plant food works.'],
+  ] },
   { v: 204, notes: [
     ['fix', 'Made the checks of the research window wait for the letters of the game, so they no longer fail now and then; the game is the same.'],
   ] },
