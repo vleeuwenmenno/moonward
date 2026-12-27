@@ -4,6 +4,13 @@
 ## Read this first
 Menno paused implementation to switch tools. At that point no Phase 1C changes had been applied; **Phase 1C is now finished, see the update below.** Do not treat this document as permission to edit, reset, deploy or complete the roadmap. When asked to continue, do one reviewable step, verify it, report the version/diff and test gaps, then stop. Read LOGISTICS-PLAN.md sections 1–3 before coding. `AGENTS.md` has the steps that every change follows: a version, a changelog line, `node version.mjs` and `node stamp.mjs`.
 
+**Plans and roadmap: [`docs/README.md`](docs/README.md).** It is the index of what shipped, what is being made and what comes later: the industrial expansion G1 to G12, power measurements, travel beyond the Moon, and music.
+
+### Keeping the roadmap up to date
+- This file describes the game as it is. Plans belong in `docs/`, each fact in one place, with links instead of copies.
+- Read the plan and its open decisions before starting a phase. Every plan separates what the owner approved, example numbers (Tuning) and open decisions. Do not settle an open decision in code without asking.
+- A release that ships a phase also updates its status in `docs/README.md`, and moves how it works and what was not verified to this file.
+
 ## Version and changelog (27 December 2026)
 - `game/js/changelog.js` holds the version of the game (`GAME_VERSION`, from the first entry of `RELEASES`) and the notes of every version. The numbers go on from v137, the last one before the project moved to Git. `EARLIER` lists what came between 137 and 138 by date, because those changes never had a number. `VERSION` in `save.js` is the save format and stays 7.
 - `versionText` in `js/core.js` is shown on the main menu, its Settings and Changelog pages, the quick menu behind the gear and the in-game Settings window. The build in it comes from a `<meta name="build">` that `stamp.mjs` writes.

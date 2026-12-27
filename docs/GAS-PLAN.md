@@ -1,0 +1,465 @@
+# Industrial expansion | Gases, G1 to G12
+
+Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
+
+**Status:** direction approved by the owner. G1 is in development, the rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+
+## What it adds
+
+Water and power become gases, gases become faster furnaces, new materials, stored energy and rocket fuel, and those lead to other worlds. The player gets:
+
+- a use for surplus solar power
+- a second kind of network beside power, water, belts and data
+- faster and more efficient industry for those who want it
+- a reason to plan the next rocket while the last one is still away
+
+## Principles
+
+**Approved**
+
+1. **Real materials, simple rules.** Hydrogen, oxygen and CO₂ behave recognisably. No chemistry lessons, no simulated turbulence.
+2. **Every mistake can be put right.** No explosions, no permanent damage, no pipes that are spoiled for good. A mixed-up network waits, explains itself and can be cleaned.
+3. **Life support comes first.** Industry never takes the last air, water or power that people need.
+4. **The early and middle game do not get worse** because someone has not researched gas. The furnace change in G4 is the one deliberate exception, and has its own checks.
+5. **Existing farms keep working** without any change by the player. The save format stays at version 7.
+6. **Optional depth.** Fuel, greenhouse gas and the gas computer reward the player; none is needed to survive or to trade.
+
+## Phases and dependencies
+
+| Phase | What | Tier | Needs |
+|---|---|---|---|
+| [G1](#g1-gas-pipes-and-storage) | Gas pipes, tanks, valve, pump, gauge | 2 | – |
+| [G2](#g2-electrolyser) | Electrolyser | 2 | G1 |
+| [G3](#g3-mixing-and-filtering) | Mixers and filters | 3 | G2 |
+| [G4](#g4-electric-and-gas-furnaces) | Slower electric furnace, fast gas furnace | 3 | G3 |
+| [G5](#g5-advanced-materials) | Advanced materials | 3 | G4 |
+| [G6](#g6-fuel-cells) | Fuel cells | 3 | G2 |
+| [G7](#g7-liquid-fuel-and-the-pad-reserve) | Liquefier, cryogenic tanks, pad reserve | 3 | G2, G5 |
+| [G8](#g8-rocket-services) | Rocket services | 3 to 4 | G7 |
+| [G9](#g9-atmosphere-and-greenhouse-gas) | Atmosphere Monitor, CO₂, greenhouse gas | 4 | G3 for CO₂ |
+| [G10](#g10-gas-automation) | Gas computer | 4 | G2, best after G6 and G8 |
+| [G11](#g11-gas-vehicles) | Gas buggy and scout | 4 | G2, G5 |
+| [G12](#g12-helium-3) | Helium-3 harvester | 4 and up | G5, G11 |
+
+Tiers 1 and 2 use the basic bench, Tiers 3 and 4 need the AI computer. The tiers are Tuning. An earlier sketch put cryogenic storage in Tier 4, and the Atmosphere Monitor is meant to be cheap, so it may come earlier than the rest of G9.
+
+**Releases, first proposal:**
+
+1. **Gas foundations:** G1 to G3
+2. **Industrial revolution:** G4 to G6
+3. **Orbital economy:** G7 and later, in several releases
+
+Every phase is a playable whole of its own. G1 alone gives a player little to do, so it is best announced together with G2.
+
+## Rules shared by all phases
+
+### Gases
+
+| Gas | Colour (Tuning) | From | For |
+|---|---|---|---|
+| Hydrogen | light blue | G2 | fuel mixture, fuel cells, rocket fuel, vehicles |
+| Oxygen | white | G2 | life support, fuel mixture, fuel cells, oxidizer |
+| Fuel mixture | amber | G3 | gas furnaces |
+| CO₂ | grey | G9 | greenhouses |
+| Nitrogen | purple | later | open |
+
+Colour is never the only sign: pipes, tanks and menus also show a name or symbol.
+
+### Waiting is explained
+
+A machine that cannot work says what it needs, what it has now and what to do about it. For example:
+
+> Gas furnace — Waiting. Fuel mixture required. This pipe contains hydrogen. Connect a gas mixer.
+
+### Building it to last
+
+**Approved**
+
+- **One list of resources** that a new gas or liquid can be added to. No separate code for each gas.
+- **Gas and liquid storage are separate.** Hydrogen in a gas tank and liquid hydrogen are different goods.
+- **Named connections.** A machine has an input or output for a purpose, such as "hydrogen out". Do not guess from which side a pipe touches.
+- **A network belongs to a place.** Never assume that there is one base; [other worlds](SPACE-PLAN.md) will have their own.
+- **Vehicles are descriptions** (speed, energy, cargo, artwork) that share code.
+- **Rocket destinations are general:** place, time, service, cargo and arrival, not only "Earth".
+- **Each location describes its surroundings:** sun, air, gravity, temperature.
+
+### Where it meets today's game
+
+- **Not on water pipes.** Everything on a water pipe conducts, also the machines between two pipes. An electrolyser would join hydrogen and oxygen at once. Gas needs its own network with separate connections.
+- **Saves.** New fields get a default when an older version 7 save is loaded. New objects in `gm.S.objs` must be known to `evidence()` in `dome-repair.js`, or a damaged save counts them as standing outdoors.
+- **Being away.** Today oxygen, life support and lights stand still while the game is closed; crops, machines and belts go on. Every phase says which side it is on.
+- **New machine checklist:** artwork, size, name, recipe, research, info text, Field Guide page, sounds in [SOUND-INVENTORY.md](../SOUND-INVENTORY.md), and lessons for both mouse and touch.
+- **Research tree.** A "Gas engineering" branch is proposed. The tree is already tall, so measure it at all the screen sizes in `tests/tree.mjs` first.
+
+### Acceptance checks for every phase
+
+A phase is done when all of these are true, together with its own list:
+
+1. **Nothing gets lost.** What was made equals what was used, stored, released on purpose or lost in a way the player is told about. Checked over a long run.
+2. **Eight hours away** gives the same result as eight hours of play with steps of a second, within rounding and the rules above. The catch-up stays about as fast as before the phase.
+3. **Saves v7.** A save from before the phase loads with nothing changed. Saving, closing and loading in the middle of any job keeps that job.
+4. **A farm that ignores the phase** plays as before, with the same power, water, crops and prices.
+5. **Desktop and phone.** Every action works with a mouse and by touch, targets are at least 44 pixels, nothing overlaps at the sizes in `tests/field-guide.mjs`. An emulated phone is not a real phone: say which was used.
+6. **Low power, no power, full, empty, removed and moved** all leave the machine in a state it can come back from.
+7. **Even and uneven frames,** at 60 and 144 frames a second, give the same totals.
+8. **Texts:** Field Guide, a lesson for mouse and one for touch, waiting texts, research and recipe.
+9. **The full tests** pass, one at a time and muted, and HANDOFF.md says what was not verified.
+
+### Art and sound
+
+**Approved.** Heavier and more industrial than the starter equipment: gauges, insulated tanks, moving pipes, glowing furnaces, quiet compressors and a soft release of pressure. Sounds stay calm; a machine that runs all day must not get tiring. Keep floors and pipes readable: the owner found a busy belt texture distracting.
+
+---
+
+## G1 Gas pipes and storage
+
+*Tier 2. In development.*
+
+**Approved**
+
+- Gas pipes, separate from water pipes.
+- A small gas tank and a large outdoor gas tank. Neither uses power.
+- Valve, pump and gauge.
+- Tanks visibly fill. A gauge shows the gas, the amount and the direction of flow.
+- A network may hold a mixture. That is a state to solve, never a disaster.
+
+**Tuning:** small tank 100 units, large tank 500 units, both 0 kW.
+
+**How it works.** Pipes join connections into a network. Tanks in one network level out, as water tanks do. A valve splits a network when it is closed. A pump moves gas one way, so a reserve can be kept behind it. Removing a tank or pipe never deletes gas silently: it moves to the rest of the network, or the game asks before releasing it.
+
+**Open**
+
+- Does a pump use power, and how much?
+- Does "pressure" matter, or only the amount? Recommendation: only the amount, shown as a fill level.
+- Do pipes hold gas themselves? Recommendation: no, only tanks do.
+- What happens to gas in a tank that is picked up?
+
+**Checks:** joining, splitting and joining again keeps the exact total. A closed valve holds for 8 hours. Two gases meeting give a mixture with the right shares. Gas and water pipes never join. Moving a tank too far away leaves a loose pipe, as cables do. A large network does not slow down drawing on a phone.
+
+## G2 Electrolyser
+
+*Tier 2. Needs G1.*
+
+**Approved**
+
+- Water and power become hydrogen and oxygen, with **two separate outputs**.
+- It stops when an output is full, and says which one.
+- An optional mode that works only by daylight or on surplus power.
+- **A water reserve:** it leaves a chosen amount for plants and people.
+- **An oxygen reserve with priority:** life support is filled before industry gets any.
+- The existing oxygen generator keeps working exactly as an independent backup. Stored oxygen is used first.
+
+**Tuning:** twice as much hydrogen as oxygen, as in real water. Power, speed, water per unit and the default reserves have not been chosen.
+
+**How it works.** Surplus means that the batteries are above a chosen level and more power comes in than goes out. Use two levels, such as on above 80% and off below 70%, so it does not flicker.
+
+**The generator that never stops matters here.** Today it takes 96 kWh and 36 water per cycle, see [the measurements](POWER-BALANCE.md#the-oxygen-generator). If stored oxygen replaces it, much of that waste disappears for players with G2 only, and it would look as if the electrolyser made free power. Settle the repair before balancing G2.
+
+**Open**
+
+- Repair of the oxygen generator, see [recommendations](POWER-BALANCE.md#recommendations).
+- May hydrogen be released when its tank is full, so oxygen can go on? Recommendation: yes, as a clear switch that is off at first.
+- Does it work while away? Then stored oxygen must follow the rule that life support stands still.
+- One unit of stored oxygen in relation to one bar in a room.
+
+**Checks:** hydrogen, oxygen and water add up. The water reserve holds with plants, melter and generator all drinking. Life support still works with an empty tank, no electrolyser, a closed valve and a mixed network. Surplus mode does not flicker at dusk, and never empties a battery that lasted the night before.
+
+## G3 Mixing and filtering
+
+*Tier 3. Needs G2.*
+
+**Approved**
+
+- **Real mixed networks.** What is in the pipe is what arrives.
+- A mixer makes fuel mixture from hydrogen and oxygen.
+- A filter takes one gas out of a mixture.
+- **Any mixture can be recovered.** With filters, or by emptying a network on purpose.
+- Tanks can be reserved for one gas.
+
+**Tuning:** a mixer is set to two parts hydrogen and one part oxygen by default. Speeds and power are open.
+
+**How it works.** A network has shares, for example 70% hydrogen and 30% oxygen. A machine checks whether those shares suit it. A reserved tank refuses anything else and says so. Life support accepts oxygen only.
+
+**Open**
+
+- How exact must a fuel mixture be? Recommendation: a generous range, so rounding never stops a furnace.
+- Is fuel mixture a gas of its own, or simply the right shares? Recommendation: a product of its own, so a filter and a mixer do not fight.
+- Does releasing gas cost anything besides the gas?
+
+**Checks:** a network of any two or three gases can be cleaned to separate tanks with nothing missing. Connecting the wrong pipe by accident and undoing it takes no rebuilding. Tiny leftovers do not block a machine forever. No mixture can hurt the player or damage a building.
+
+## G4 Electric and gas furnaces
+
+*Tier 3. Needs G3.*
+
+**Approved**
+
+- The electric furnace takes **twice as long at half the power**. Each plate costs the same energy.
+- The gas furnace is **four times as fast as the new electric furnace**, twice as fast as today's.
+- The gas furnace burns fuel mixture and uses no electricity directly. Its fuel does cost power, in the electrolyser.
+- Same recipes, belts and data links as the electric furnace.
+
+**Tuning**
+
+| Furnace | Time for one item | Power |
+|---|---|---|
+| Electric, today | 8 s | 3 kW, 0.4 kWh per item |
+| Electric, proposed | 16 s | 1.5 kW, 0.4 kWh per item |
+| Gas | 4 s | fuel mixture |
+| Industrial, idea only | 2 s | open |
+
+**What it does to a new farm.** A rough count of the recipes from the lander to a first working room gives about 38 smelted items. On one furnace that is 5 minutes now and 10 minutes at 16 s. [Measured](POWER-BALANCE.md#the-proposed-slower-electric-furnace), a weak solar farm stands still less often, but makes 40 to 45% fewer plates. This is the only step in the plan that makes the start slower.
+
+**Open**
+
+- **When does the slower furnace arrive?** Recommendation: in the same release as the gas furnace, never before.
+- Does it apply to the furnace in the shelter? Leaving that one at 8 s would spare new players, at the price of an odd difference.
+- Does it apply to existing farms at once? A running line would make half as much overnight. Say it clearly in the changelog, and consider a second furnace as a gift or a cheaper recipe.
+- Fuel for each item. It should cost at least as much energy as an electric furnace, counted from the electrolyser.
+
+**In the code:** the time is in three places, `MACH.furnace` (station and shelter), `XDEF.xfurnace` (extra furnaces) and `STEPS` (times in the Field Guide). Change them together with the missions, texts and tests.
+
+**Checks:** all three kinds of furnace keep their job through a save from the version before; an item that was half done stays half done. A new game, played by hand from the lander to the first harvest, is timed before and after. Belts keep up with a gas furnace. When the fuel runs out the item waits and is not lost.
+
+## G5 Advanced materials
+
+*Tier 3. Needs G4.*
+
+**Approved**
+
+- New materials that only a gas furnace makes.
+- They are for **new, advanced equipment only.** Every recipe of today stays possible with an electric furnace.
+
+| Material | Meant for |
+|---|---|
+| Hardened steel | heavy machines, vehicle chassis |
+| Industrial ceramics | furnace linings, insulation |
+| Heat-resistant alloy | engines, hot machines |
+| Reinforced glass | advanced domes and windows |
+| Heat shield | entering an atmosphere |
+| Superalloy | craft that fly between planets |
+
+**Open**
+
+- **Recipes with more than one ingredient.** A machine today turns one material into one product. Alloys need more, which touches the input box, hatches, belts, data links and Keep in stock. Build and test that first, with one alloy.
+- Ingredients, amounts and times.
+- Which materials are in the first release. Recommendation: hardened steel, ceramics and reinforced glass; the others when something needs them.
+
+**Checks:** two ingredients arriving unevenly on one belt never block the machine for good. Keep in stock does not make too much with several furnaces. Cancelling gives back every ingredient. A test goes through all older recipes and proves that none needs a new material.
+
+## G6 Fuel cells
+
+*Tier 3. Needs G2.*
+
+**Approved**
+
+- Hydrogen and oxygen become power and water.
+- Modes: **always on, only at night, only in an emergency, keep the battery above a chosen level.**
+- An idle fuel cell uses nothing.
+- **The full cycle always loses energy.** Water to gas and back must never give power for free.
+- It respects the oxygen reserve for life support.
+
+**Tuning:** 60 to 70% of the energy and 85 to 95% of the water come back. Output in kW is open.
+
+**Why build one.** A battery is more efficient, also with the [proposed losses](POWER-BALANCE.md#fuel-cells-next-to-batteries). A fuel cell with a large tank stores far more, for as long as you like, from power that would be thrown away.
+
+**Later idea:** waste heat for a heat network.
+
+**Open**
+
+- Does a fuel cell charge batteries, or only cover the load? Recommendation: only the load, except when keeping a chosen level.
+- What counts as an emergency? Recommendation: just above the 6 kWh where machines start to slow down.
+- Is the water returned as water to a pipe? Then it needs room, and it must not count as plant water for the Water recycler.
+
+**Checks:** a closed loop of electrolyser and fuel cell with no other source always runs down, for every setting and frame rate. All four modes over a whole day and night, live and away. A blackout starts it without power from outside. No flicker around the chosen level. The forecast and the power window count it.
+
+## G7 Liquid fuel and the pad reserve
+
+*Tier 3. Needs G2 and G5.*
+
+**Approved**
+
+- A liquefier turns gas into liquid at a high cost in power.
+- **Fuel and oxidizer are separate:** liquid hydrogen and liquid oxygen, each with its own tank.
+- Cryogenic tanks need cooling. They show how full they are, their temperature and whether cooling works.
+- **Losing power is forgiving:** first a grace period without loss, then slow boil-off. Better insulation is a research project.
+- **The landing pad has its own reserve for the next flight.** The rocket can be fuelled for its next trip while it is still away, and the pad shows when the reserve will be ready.
+- Proposed with it: a propellant processor and a refuelling station.
+
+**Tuning**
+
+| Tank | Holds | Cooling |
+|---|---|---|
+| Cryogenic tank | 1,000 | 2 kW |
+| Large cryogenic tank | 5,000 | 6 kW |
+
+Kept cold for a whole cycle, that is 24 and 72 kWh. The small one takes 70% of what a small solar panel makes, so it is not a tank to own by accident.
+
+Example for the pad: 80 of 100 ready, 2 a minute, ready in 10 minutes, rocket back in 14.
+
+**How it works.** The estimate uses the real speed over the last minutes and says "waiting for power" or "waiting for oxygen" instead of an endless time. Fuel in the reserve belongs to the next flight; the player can take it back.
+
+**Open**
+
+- Length of the grace period and speed of the boil-off. Boiled-off gas could go back to a gas tank, with research.
+- **Boil-off while away.** Recommendation: the same rules, but a warning in the forecast before leaving. Coming back to an empty tank after one bad night would break "mistakes can be put right".
+- Is cooling cut together with other machines when power is short?
+- Do the propellant processor and refuelling station add a choice, or only more buildings?
+
+**Checks:** grace and boil-off are equal live and away. A blackout shorter than the grace period costs nothing. The estimate is within 10% in steady conditions. A reserve survives saving, moving the pad and cancelling an order.
+
+## G8 Rocket services
+
+*Tiers 3 to 4. Needs G7.*
+
+**Approved**
+
+- The first **three deliveries are sponsored:** today's speed, no fuel.
+- After that the **standard service takes three times as long** and needs no fuel.
+- With your own fuel a flight takes **as long as today**.
+- Flights that are already on their way when the update arrives **keep their time**.
+- **Fuel is never required to trade.**
+
+**Tuning**
+
+| Service | Time | Fuel |
+|---|---|---|
+| Sponsored, first three | 1×, about 17 s | none |
+| Standard | 3×, about 52 s | none |
+| Fuelled | 1×, about 17 s | yes |
+| Express, possible | 0.6×, about 10 s | more |
+| Heavy cargo, possible | 1.5×, about 26 s, more cargo | more |
+
+Dedicated export flights and long-range flights are possible later. Times count the flight itself; loading adds a second or two.
+
+**What must be built first.** `gm.RK`, the rocket in flight, is never saved. When a game is loaded, or when the tab was hidden for more than 2 seconds, `catchUp()` completes every flight and pays at once. A standard flight of 52 s could then be skipped by switching tabs. So a flight needs a saved arrival time and service, and catch-up must respect it. The number of sponsored flights must be saved too. `S.ship` cannot be used, because it counts shipments of lettuce, not flights.
+
+**Open**
+
+- Do farms from before the update get the three sponsored flights? Recommendation: yes, every farm starts with three.
+- Does the first rocket after building a pad count? Recommendation: no.
+- Do both sales and orders count as deliveries? Both are flights today.
+- A one-time warning when the sponsorship ends. Recommendation: say it on the pad with the second and third delivery, never in a window that opens by itself.
+- Is 3× a nuisance at 52 s, or hardly noticeable? Play it before adding more services.
+
+**Checks:** a flight pays exactly once through saving, loading, hiding the tab, closing for 8 hours and moving the pad. Hiding the tab does not shorten it. A flight from a version 7 save made before the update arrives on time. Several flights in a row while away use the right amount of fuel, and continue as standard when it runs out. An order placed without fuel always arrives.
+
+## G9 Atmosphere and greenhouse gas
+
+*Tier 4. The monitor stands alone; CO₂ needs G3.*
+
+**Approved**
+
+- **Safety is always visible for everyone,** without research: low pressure, low air and what to do about it.
+- A **cheap research project, the Atmosphere Monitor,** adds the details: pressure, oxygen, CO₂, other gases and how they change.
+- CO₂ is captured from people and industry.
+- A greenhouse injector makes plants grow faster, and stops by itself at the right level.
+- CO₂ is never needed to survive or to grow crops.
+- At first CO₂ is kept **apart from the air people breathe.** Nobody can be poisoned by a greenhouse.
+
+**Tuning:** plants grow 10% faster with an injector, 15% with an advanced one and 20% at the best setting.
+
+**Stacking.** Growth already improves with greenhouse glass, soil, plant food and breeding. Before adding another bonus, list the fastest possible crop today and with 20% more. Recommendation: count it as one step, and cap the total so that a plant never outruns its refills, the picker or the sower.
+
+**Open**
+
+- Where does CO₂ come from before there is much industry?
+- Per room, per dome or for a group of beds? Rooms share one air today.
+- Which readings does everyone see? Today the pressure in the top bar shows only indoors or below 0.5 bar.
+- Later: controls for each dome.
+
+**Checks:** a farm without the monitor gets every safety warning it gets today. An injector stops and starts without wasting gas. The fastest crop with every bonus still follows the refill rules in [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026), live and away. The top bar fits on the narrowest phone.
+
+## G10 Gas automation
+
+*Tier 4. Needs G2; more useful after G6 and G8.*
+
+**Approved.** An optional gas computer with simple rules, such as:
+
+- keep hydrogen at 200
+- keep a minimum of oxygen
+- make fuel only when the batteries are above 80%
+- stop electrolysis when water is below 25%
+- **life support first**
+- backup power at night
+
+**How it works.** A short list of rules in plain sentences, chosen from menus. The order of the list is the order of importance, with life support always on top and not removable. Each rule shows whether it is active and why. The Farm computer is the example for the controls.
+
+**Open**
+
+- How many rules? Recommendation: at most 6 to 8, readable on a phone.
+- One computer for each network, or one for the base?
+- What happens without power? Recommendation: machines fall back on their own settings.
+
+**Checks:** rules that contradict each other do not flicker and the screen says which one wins. No rule can use the oxygen or water reserve. Everything the computer does can also be done by hand. Eight hours away follows the rules.
+
+## G11 Gas vehicles
+
+*Tier 4. Needs G2 and G5.*
+
+**Approved**
+
+- A gas-powered buggy.
+- A scout for long distances: large range, small cargo space, scanning, map reveal and beacons.
+
+**Tuning.** Today's buggy is the measure: 165 units a second, 10 kWh, 4.2 kW while driving, 12 slots. The scout goes further with less cargo.
+
+**What must be built first.** There is one buggy (`gm.S.buggy`) and one kind of hangar. Several vehicles need a list, a description for each kind and parking for each. The old names `rover`, `seeder`, `hangar`, `auto` and `rv` cannot be reused, because `noRover()` removes them from saves.
+
+**Later ideas:** heavy hauler, autonomous mining rover.
+
+**Open**
+
+- Refuel at a station or by hand?
+- What does running dry cost? Bringing the buggy back costs 30 coins today; a scout much further away should not cost much more.
+- What does scanning show that driving past does not?
+
+**Checks:** today's buggy keeps its place, charge and cargo. Running dry anywhere can be solved without losing cargo. Two vehicles do not block each other, a hangar or the player. Map and beacons survive a save. Driving works by touch.
+
+## G12 Helium-3
+
+*Tier 4 and up. Needs G5 and G11.*
+
+**Approved**
+
+- A **helium-3 harvester:** a large tractor that slowly works the ground, with a wide head, a large store, its own fuel use, dust trails and an unloading station.
+- Helium-3 is for exports, research, contracts, and later for fusion and spacecraft.
+
+**Open**
+
+- Driven by the player, automatic, or both? Recommendation: by hand first, with fields to work automatically as a later step.
+- Does worked ground recover, and does the map remember it? The world has no edges, so remembering every tile could make saves very large.
+- Price. It must not make farming pointless.
+- What uses it before fusion exists? Exports and contracts need to be worth it alone.
+- Is helium-3 stored as a gas from G1 or as an item?
+
+**Checks:** 8 hours of harvesting adds a small, bounded amount to a save. Coins per hour are compared with the best farm. A full or empty harvester waits and explains itself. Dust does not slow down a phone. The harvester cannot drive over buildings, ores or people.
+
+---
+
+## Rollout
+
+1. One phase at a time, in its own branch and with its own release, following [AGENTS.md](../AGENTS.md).
+2. Settle the open decisions that block a phase before writing code. Take the others along as they come up.
+3. Pay for groundwork just before it is needed: several ingredients (G5), saved flights (G8), several vehicles (G11). Each is a step of its own that changes nothing for players.
+4. After each release from the list above, play for a few hours before tuning the next one.
+5. An older copy of the game does not know new machines and goods, so a farm that has them cannot safely go back. Note that in HANDOFF.md with each phase.
+6. Tell the player before a change that hurts, such as G4 and G8.
+
+## Decisions needed first
+
+| Decision | Blocks |
+|---|---|
+| Repair of the oxygen generator | balance of G2 |
+| Pressure or only amount; may gas be released | G1, G2 |
+| When and where the slower furnace applies | G4 |
+| Recipes with several ingredients | G5 |
+| Boil-off while away | G7 |
+| Sponsored flights for existing farms | G8 |
+| Cap on growth bonuses | G9 |
+
+Battery losses are a separate choice and block nothing here, see [POWER-BALANCE.md](POWER-BALANCE.md#open-decisions).
+
+## Parked ideas
+
+Not approved and not planned: a heat network, refrigeration, gas canisters, mining gas from an atmosphere, rare gases, and an extra kind of science pack (held back on purpose). Orbital stations, more moons and terraforming are in [SPACE-PLAN.md](SPACE-PLAN.md#parked-ideas).
