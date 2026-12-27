@@ -1,4 +1,4 @@
-// Add these 8×8 icons to SPR when the corresponding items ship.
+// js/kitchen-art.js - Little Moon Farm: the pictures of wheat, the kitchen and what it makes. data.js puts these 8×8 icons in SPR
 export const kitchenSprites = {
   wheat:    ['...y....','.y.oy.y.','.oyyo.o.','.yoBooy.','..BoBo..','...yy...','..gBGg..','.G.B..G.'],
   xkitchen: ['...jj...','.llllll.','jOooooOj','.OyoooO.','ttwwwwtt','wjrrjjEw','wjoojjjw','.j....j.'],
@@ -8,9 +8,8 @@ export const kitchenSprites = {
   flour:    ['..wyyw..','...bb...','..wTTw..','.wTTwwy.','.wTwbwy.','.wwbobB.','.ywwwwB.','..BBBB..'],
 };
 
-// drawCrop: exempt wheat from the 8-wide shift. Pass the translated, wilt-tinted
-// Q, stage s (0..3) and ripe bob b. For p.x==='wheat' use stage -1 at each
-// translated anchor before the generic dead plant. Bounds x=-3..2, y=-11..0.
+// One wheat plant, called by drawCrop() in render.js, which leaves it out of the shift for places 8 wide. Q draws from the foot of
+// the plant and tints a wilting one; s is the stage (0..3, or -1 for a withered plant) and b the ripe bob. Bounds x=-3..2, y=-11..0.
 export function drawWheat(Q,s,b=0) {
   if(s<0) {
     Q(-1,-4,1,5,'#89623c'); Q(-3,-4,2,1,'#bb8852'); Q(-3,-3,1,2,'#89623c');

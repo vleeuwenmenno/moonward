@@ -18,6 +18,7 @@ import { doorLamps, ghostRoom } from './base-art.js';
 import { rangeBoxes } from './rooms.js';
 import { paintRelief } from './heightmap.js';
 import { drawOre, oreGlints } from './ore-art.js';
+import { drawWheat } from './kitchen-art.js';
 import { drawBit, drawPiece, drawBelt } from './belt-art.js';
 import { isPiece, joins, mate, shape, tierOf } from './belts.js';
 
@@ -90,8 +91,9 @@ if(f>1)for(const [x,y] of [[-3,-6],[1,-5]]){const [a,c,d]=f>2?['#7d4bc2','#d3b0f
 // what a first crop shows for its growth: leaves, then flowers, green fruit and ripe fruit
 const firstFruit=g=>g>=1?3:g>.8?2:g>.6?1:0;
 // the plants in a bed or planter, at these places; n sets them apart from their neighbours
-export function drawCrop(r,p,at,n){const thin=r.w===8&&!['lettuce','herbs','carrot','tomato','grapes'].includes(p.c)?1:0; // keeps plants that lean right between the rims of a planter 8 wide
+export function drawCrop(r,p,at,n){const thin=r.w===8&&!['lettuce','herbs','carrot','tomato','grapes','wheat'].includes(p.c)&&p.x!=='wheat'?1:0; // keeps plants that lean right between the rims of a planter 8 wide
 if(p.s)for(const [ox,oy] of at)paintSupport(R,r.x+ox,r.y+oy);
+if(p.x==='wheat'){for(const [ox,oy] of at)drawWheat((x,y,w,h,c)=>R(r.x+ox+x,r.y+oy+y,w,h,c),-1);return;}
 if(p.x){for(const [ox,oy] of at){const x=r.x+ox-thin,y=r.y+oy;R(x,y-3,1,4,'#6e5230');R(x+1,y-4,2,1,'#6e5230');R(x+3,y-3,1,2,'#8a6a3f');R(x-2,y,3,1,'#8a6a3f');R(x+1,y+1,3,1,'#5a4229');}return;}
 if(!p.c)return;
 // plant food: a few pale grains around the stem, until the harvest
@@ -100,6 +102,7 @@ const s=p.g>=1?3:p.g>.6?2:p.g>.25?1:0,t=Math.ceil((1-(p.h??1))*5)/5,b=p.g>=1&&!t
 for(const [ox,oy] of at){const x=0,y=0;g.save();g.translate(r.x+ox-thin,r.y+oy);if(t){g.transform(1,0,-.35*t,1,0,0);g.scale(1+.15*t,1-.4*t);}
 if(p.c==='herbs'&&(s||grownUp(p)))drawHerbs(Q,grownUp(p)?fruitStage(p):s,b);
 else if(p.c==='carrot'&&s)drawCarrot(Q,s,b);
+else if(p.c==='wheat')drawWheat(Q,s,b);
 else if(p.c==='tomato'||p.c==='grapes'){const v=grownUp(p)?2:Math.min(s,2),f=grownUp(p)?fruitStage(p):firstFruit(p.g);p.c==='tomato'?drawTomato(Q,v,f,b,p.s):drawGrapes(Q,v,f,b);}
 // a grown up strawberry plant keeps its full leaves, and shows flowers and pale fruit before the red ones
 else if(grownUp(p)){const f=fruitStage(p);Q(x-3,y-4,7,5,'#3f8a45');Q(x-2,y-5,5,2,'#6ab957');Q(x-3,y-3,1,1,'#6ab957');Q(x+3,y-2,1,1,'#357a3d');
