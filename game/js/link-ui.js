@@ -19,7 +19,7 @@ export function linkRow() {
   if (!o) return `<div class="item mlink">${ic('dlink')}<div>Data link<small>Lets this machine use your storage</small></div><button data-x="mladd">Install</button></div>`;
   const s = linkState(o), l = feeds(on), lone = !linksOf('g' + o.id).length;
   return `<div class="item mlink">${ic('dlink')}<div>Data link<small class="${s.on ? '' : 'off'}">${s.t}</small></div>${lone && gm.S.bag.dcable > 0 ? '<button data-x="mlwire">Connect</button>' : `<button class="ml" data-x="mlsend" aria-pressed="${!!o.send}" title="Finished items go to the storage by themselves">Auto-store · ${o.send ? 'On' : 'Off'}</button>`}<button data-x="mloff">Remove</button></div>`
-    + (l.length ? `<div class="cap"><span>Keep making, from storage</span></div><div class="cats">${[['', ''], ...l].map(([f, p]) => `<button class="${(o.feed || '') === f ? 'on' : ''}" data-x="mlfeed:${f}" aria-pressed="${(o.feed || '') === f}">${p ? ic(p) + ITEMN[p] : 'Nothing'}</button>`).join('')}</div>` : '');
+    + (l.length ? `<div class="cap"><span>Keep making, from storage</span></div><div class="cats">${[['', ''], ...l].map(([f, p]) => `<button class="${(o.feed || '') === f ? 'on' : ''}" data-x="mlfeed:${f}" aria-pressed="${(o.feed || '') === f}">${p ? ic(p) + ITEMN[p] + (l.filter(q => q[1] === p).length > 1 ? ' from ' + ITEMN[f].toLowerCase() : '') : 'Nothing'}</button>`).join('')}</div>` : '');
 }
 export const isLinkCmd = a => ['mladd', 'mloff', 'mlwire', 'mlsend', 'mlfeed'].includes(a);
 export function linkCmd(a, k) {

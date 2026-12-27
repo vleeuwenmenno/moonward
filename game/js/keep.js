@@ -10,10 +10,10 @@
 //   press or centrifuge becomes auto on its link (mach-link.js): the material and how many to fetch.
 // gm.keepSay has a line about each target for the window: number of the target -> {t, on}.
 import { gm } from './state.js';
-import { ITEMN, MACH, RECIPES, STK, canStore, fitN } from './data.js';
+import { ITEMN, RECIPES, STK, canStore, fitN } from './data.js';
 import { obj } from './world.js';
 import { outFull } from './belts.js';
-import { XDEF, printRecipe } from './machines.js';
+import { XDEF, printRecipe, procOf, procs } from './machines.js';
 import { netOf, offWhy, online } from './datanet.js';
 import { side } from './mach-link.js';
 import { askable, batch, canTake, dropAsk, forKeep, madeOf, outstanding } from './requests.js';
@@ -21,19 +21,22 @@ import { askable, batch, canTake, dropAsk, forKeep, madeOf, outstanding } from '
 export const MOSTK = 24, TOP = 9999; // targets, and the highest amount
 const AHEAD = 8; // batches of one target that are given out at a time. The materials for the others are set apart
 const low = k => ITEMN[k].toLowerCase();
-// item -> [machine, material, how many of it]
-const FROMM = () => { const l = {}; for (const id in MACH) for (const m in MACH[id].make) l[MACH[id].make[m]] = [id, m, MACH[id].need || 1]; return l; };
+// item -> [machine, material, how many of it]. When an item can be made in more ways, the first one counts: stations before
+// machines that are only loose, and then the order of make. A machine with a choice (pick in XDEF) has no material here: that is
+// only what the player chose in the linked ones, see chosen()
+const FROMM = () => { const l = {}; for (const id of procs()) { const M = procOf(id); for (const m in M.make) l[M.make[m]] ??= [id, M.pick ? null : m, M.need || 1]; } return l; };
+const called = id => XDEF['x' + id].name.toLowerCase();
 let froms = null;
 const machineFor = k => (froms ??= FROMM())[k];
 // what a target can be set for: anything a machine makes, and what a printer can print more than once
 export const keepable = () => [...Object.keys(froms ??= FROMM()), ...askable().filter(id => STK[id]).map(madeOf)];
 export const stepOf = k => machineFor(k) ? 1 : batch(k);
 export const keepsOn = c => { const seen = new Set(); return gm.S.keep.filter(q => netOf(obj(q.at) || {}) === c && !seen.has(q.k) && seen.add(q.k)); };
-const kindOf = on => MACH[on] ? on : XDEF[obj(on)?.k]?.base;
+const kindOf = on => procOf(on) ? on : XDEF[obj(on)?.k]?.base;
 const powered = o => !o.on.startsWith('g') || gm.LINK.has(o.on);
 
 // can this machine take the material now, or as soon as it has finished what is in it?
-const able = (o, m, mat) => powered(o) && !outFull(m.out, m.make[mat])
+const able = (o, m, mat) => !!m.make[mat] && powered(o) && !outFull(m.out, m.make[mat])
   && (fitN(mat, m.box) + (m.inv[mat] || 0) >= m.need || Object.keys(m.inv).every(k => !m.inv[k] || !!m.make[k] && !outFull(m.out, m.make[k])));
 
 // ---------- what is there and what is coming ----------
@@ -72,15 +75,23 @@ function plan(c) {
   const set = (l, k, v) => { log.push([l, k, l[k]]); l[k] = v; };
   let steps = [], why = '';
   const no = t => { why ||= t; return false; };
+  // the material for a machine with a choice: only one that the player chose in a machine that is free. With several, the first one there is enough of
+  function chosen(l, need) {
+    const free = l.filter(({ o, m }) => m.pick && !o.feed && able(o, m, m.pick)), some = k => (have[k] || 0) + (parts[k] || []).reduce((a, b) => a + b, 0);
+    if (!free.length && l.some(({ o, m }) => !m.pick && !o.feed)) return null;
+    return (free.find(({ m }) => some(m.pick) >= need) || free[0] || l.find(({ m }) => m.pick))?.m.pick;
+  }
   // how one batch of k is made: {cost, n} and the machine or recipe, or a reason why it is not
   function way(k) {
     const f = machineFor(k);
     if (f) {
       const l = kinds.get(f[0]);
-      if (!l) return no(`No ${f[0]} with a data link for ${low(k)}`);
-      if (!l.some(({ o }) => !o.feed || o.feed === f[1])) return no(`Every ${f[0]} is set to keep making something else`);
-      if (!l.some(({ o, m }) => !o.feed && able(o, m, f[1]))) return l.some(({ o, m }) => !o.feed && powered(o)) ? no(`Every ${f[0]} is full. Take something out`) : no(`No ${f[0]} with power`);
-      return { cost: { [f[1]]: f[2] }, n: 1, kind: f[0], mat: f[1], need: f[2] };
+      if (!l) return no(`No ${called(f[0])} with a data link for ${low(k)}`);
+      const mat = f[1] ?? chosen(l, f[2]);
+      if (!mat) return no(`Choose a ${procOf(f[0]).pick} in the ${called(f[0])}`);
+      if (!l.some(({ o }) => !o.feed || o.feed === mat)) return no(`Every ${called(f[0])} is set to keep making something else`);
+      if (!l.some(({ o, m }) => !o.feed && able(o, m, mat))) return l.some(({ o, m }) => !o.feed && powered(o)) ? no(`Every ${called(f[0])} is full. Take something out`) : no(`No ${called(f[0])} with power`);
+      return { cost: { [mat]: f[2] }, n: 1, kind: f[0], mat, need: f[2] };
     }
     const id = recipeOf(k);
     if (!id) return no(`No ${low(k)} in storage`);
@@ -154,7 +165,7 @@ function plan(c) {
 // divides the batches of each kind of machine over the ones that are free
 function share(kinds, runs) {
   for (const [kind, all] of kinds) {
-    const jobs = [...(runs.get(kind) || [])], M = MACH[kind], need = M.need || 1;
+    const jobs = [...(runs.get(kind) || [])], M = procOf(kind), need = M.need || 1;
     let free = all.filter(({ o, m }) => !o.feed && powered(o) && jobs.length);
     const was = new Map(free.map(({ o }) => [o, o.auto?.k])), got = jobs.map(() => []);
     for (const { o } of all) delete o.auto;

@@ -1,29 +1,46 @@
 // js/machines.js - independent production machines with their own inventories
 import { gm } from './state.js';
-import { BOX, GEAR, ITEMN, MACH, RECIPES, STK, anyItem, elsewhere, fitN, fitsNow, known, lvl, usedCells } from './data.js';
+import { BOX, GEAR, ITEMN, KEYS, MACH, RECIPES, STK, anyItem, elsewhere, fitN, fitsNow, known, lvl, usedCells } from './data.js';
 import { outFull } from './belts.js';
+import { paintCompost } from './farm-art.js';
 import { machineDone, orderPrint, printDone, printStarted, wanted } from './mach-link.js';
 export const XDEF={
  xfurnace:{base:'furnace',name:'Furnace',kw:3,t:8,need:1,get make(){return MACH.furnace.make},inOK:k=>['iron','copper','qsand','silicon'].includes(k)},
  xgrinder:{base:'grinder',name:'Grinder',kw:1.5,t:5,need:1,get make(){return MACH.grinder.make},inOK:k=>['quartz','titanium','uranium'].includes(k)},
  xpress:{base:'press',name:'Press',kw:4,t:10,need:1,get make(){return MACH.press.make},inOK:k=>k==='tipow'||k==='uenr'},
  xcentrifuge:{base:'centrifuge',name:'Centrifuge',kw:6,t:15,need:2,get make(){return MACH.centrifuge.make},inOK:k=>k==='upow'},
- xprinter:{base:'printer',name:'3D printer',kw:72,t:8,need:1,make:{},inOK:k=>anyItem(k)}
+ xprinter:{base:'printer',name:'3D printer',kw:72,t:8,need:1,make:{},inOK:k=>anyItem(k)},
+ xcompost:{base:'compost',name:'Compost bin',kw:1,t:10,need:2,pick:'crop',get make(){return Object.fromEntries(KEYS.map(k=>[k,'plantfood']))},takes:'the crop you choose, 2 at a time',inOK:k=>KEYS.includes(k)}
 };
+// pick: this machine only takes the material the player chose in it (o.pick), and nothing at all before that. The word says what there is to choose.
+// So ask makes(o) and takes(o, k) about a machine that stands somewhere, and make and inOK only about the kind
+export const makes=o=>{const d=XDEF[o.k];return !d.pick?d.make:o.pick&&d.make[o.pick]?{[o.pick]:d.make[o.pick]}:{};};
+export const takes=(o,k)=>{const d=XDEF[o.k];return !!d.inOK(k)&&(!d.pick||o.pick===k);};
+// what it waits for, in words
+export function waitsFor(o){const d=XDEF[o.k];if(!d.pick)return 'Waiting for '+procOf(d.base).takes;if(!o.pick)return `Choose a ${d.pick} first`;
+ const old=Object.keys(o.inv||{}).find(k=>o.inv[k]>0&&k!==o.pick);return old?`Take the ${ITEMN[old].toLowerCase()} out first`:`Waiting for ${ITEMN[o.pick].toLowerCase()}, ${d.need} at a time`;}
+// a damaged save: a choice that this machine does not know is no choice
+export const cleanPicks=things=>{for(const o of things)if(o.pick!==undefined&&isXMach(o)&&!(XDEF[o.k].pick&&typeof o.pick==='string'&&Object.hasOwn(XDEF[o.k].make,o.pick)))delete o.pick;};
 export const isXKey=k=>Object.hasOwn(XDEF,k),isXMach=o=>!!o&&isXKey(o.k),xBase=k=>XDEF[k]?.base;
+// A processor turns one material into one product; its base name is 'furnace' for both the station and the loose xfurnace.
+// MACH only holds the stations of the base, which have a place in ITEMS and boxes of their own in the save. A machine that is
+// always loose stands in XDEF alone, as x + base, with its own make (material: product) and takes (words for the window).
+// Ask these two for anything about processors in general, and MACH only for the stations. A printer is no processor.
+export const procOf=base=>MACH[base]||(base==='printer'?undefined:XDEF['x'+base]);
+export const procs=()=>[...Object.keys(MACH),...Object.values(XDEF).map(d=>d.base).filter(b=>!MACH[b]&&procOf(b))];
 const inKey=id=>'xmi'+id,outKey=id=>'xmo'+id;
 export function ensureX(o){if(!isXMach(o))return;
  o.inv??={};o.out??={};o.inList??=[];o.outList??=[];o.prog??=0;if(o.k==='xprinter'){o.job??=null;o.recipe??=null;}
  if(BOX[inKey(o.id)]?.owner===o&&Object.hasOwn(gm.S,inKey(o.id)))return;const def=XDEF[o.k],keys=[inKey(o.id),outKey(o.id)];
  for(const [key,target] of [[keys[0],'inList'],[keys[1],'outList']]){const d=Object.getOwnPropertyDescriptor(gm.S,key);if(!d||d.get){Object.defineProperty(gm.S,key,{get:()=>o[target]||(o[target]=[]),set:v=>{o[target]=v},configurable:true});}}
  const inW=o.k==='xprinter'?2:1,inN=o.k==='xprinter'?8:1;
- BOX[keys[0]]={owner:o,o:()=>o.inv,l:keys[0],w:()=>inW,n:()=>inN,ok:k=>!!def.inOK(k)};
+ BOX[keys[0]]={owner:o,o:()=>o.inv,l:keys[0],w:()=>inW,n:()=>inN,ok:k=>takes(o,k)};
  BOX[keys[1]]={o:()=>o.out,l:keys[1],w:()=>4,n:()=>Math.max(8,Math.ceil(usedCells(o.out,'x')/4)*4),ok:()=>false};
 }
 export const ensureXMachines=()=>{for(const o of gm.S.objs||[])if(isXMach(o))ensureX(o);};
 export const currentXM=()=>gm.S.objs.find(o=>o.id===gm.xmId&&isXMach(o));
 export const xInputBox=o=>inKey(o.id),xOutputBox=o=>outKey(o.id);
-export function busyX(o){ensureX(o);if(!isXMach(o))return false;if(o.k==='xprinter')return !!o.job;const def=XDEF[o.k];return Object.keys(o.inv).find(k=>o.inv[k]>=(def.need||1)&&def.make[k]&&def.inOK(k))||false;}
+export function busyX(o){ensureX(o);if(!isXMach(o))return false;if(o.k==='xprinter')return !!o.job;const def=XDEF[o.k];return Object.keys(o.inv).find(k=>o.inv[k]>=(def.need||1)&&def.make[k]&&takes(o,k))||false;}
 export function tickXMachines(dt){for(const o of gm.S.objs){if(!isXMach(o)||!gm.LINK.has('g'+o.id)||gm.lampsOff)continue;ensureX(o);if(o.k==='xprinter'){if(o.job){const j=o.job;j.t-=dt;if(j.t<=0){const r=RECIPES.find(a=>a[0]===j.id);if(r){const made=r[0]==='beds'?'bed':r[0];if(outFull(o.out,made,STK[r[0]]||1)){j.t=0;continue;}o.out[made]=(o.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;}printDone(o,j);j.done=(j.done||0)+1;if(j.done>=(j.n||1))o.job=null;else j.t+=XDEF.xprinter.t;}}}else{const def=XDEF[o.k],k=busyX(o);if(!k){if(!Object.values(o.inv).some(v=>v>0))o.prog=0;continue;}o.prog=Math.min(1,(o.prog||0)+dt/def.t);if(o.prog>=1){if(outFull(o.out,def.make[k]))continue;o.prog=0;o.inv[k]-=(def.need||1);if(o.inv[k]<=0)delete o.inv[k];o.out[def.make[k]]=(o.out[def.make[k]]||0)+1;machineDone('g'+o.id,k,def.need||1,def.make[k]);}}}}
 export const xRecipeFor=o=>printRecipe(o.recipe);
 // what a printer may start now, or null. Every way to start a print asks here, also a recipe that was chosen earlier or comes from a save. A print that is paid for never does
@@ -48,5 +65,6 @@ export function paintXMachine(o,R){const x=o.x,y=o.y,w=o.w,h=o.h,on=gm.LINK.has(
  else if(o.k==='xgrinder'){R(x+1,y+5,w-2,h-5,'#4b6c84');R(x+2,y+4,w-4,h-6,'#64839b');R(x,y,w,2,'#dfe7ec');R(x+w/2-3,y-2,6,4,'#9aa1b3');R(x+w/2-2,y-1,4,2,'#2e3a4c');const spin=run?Math.round(Math.sin(gm.clock*10+x)):0;R(x+3,y+7,w-6,4,'#a9b5c5');R(x+4+spin,y+8,3,2,'#465b72');R(x+w-7-spin,y+8,3,2,'#465b72');R(x+2,y+4,2,2,run?'#8bd66f':on?'#ffc46b':'#ef6f5b');}
  else if(o.k==='xpress'){R(x+1,y+4,w-2,h-4,'#6e6180');R(x+2,y+3,w-4,h-5,'#877a9a');R(x,y,w,3,'#c5bdd3');R(x+3,y+5,w-6,2,'#363043');R(x+w/2-2,y+4,4,run?5+(flick?1:0):4,'#b8bdd1');R(x+4,y+9,w-8,2,'#2f2940');R(x+2,y+2,2,2,run?'#8bd66f':on?'#ffc46b':'#ef6f5b');}
  else if(o.k==='xcentrifuge'){R(x+2,y+2,w-4,h-3,'#8f8ba5');R(x+3,y+1,w-6,h-4,'#b7b2ca');R(x+4,y+3,w-8,4,'#2d3654');const q=run?Math.sin(gm.clock*14+x):0;R(x+w/2-3+Math.round(q*2),y+4,3,2,'#8fdcf2');R(x+w/2+1-Math.round(q*2),y+4,2,2,'#ffe08a');R(x+2,y+9,w-4,3,'#5f5a75');R(x+2,y+2,2,2,run?'#8bd66f':on?'#ffc46b':'#ef6f5b');}
+ else if(o.k==='xcompost')paintCompost(o,R,{active:run&&o.prog<1,blackout:gm.lampsOff,clock:gm.clock});
  else {R(x+1,y+4,w-2,h-4,'#46507a');R(x+2,y+3,w-4,h-5,'#5d6b9a');R(x,y,w,3,'#d9e0ef');R(x+3,y+6,w-6,5,'#11182a');R(x+4,y+7,Math.max(1,Math.round((w-8)*p)),3,run?'#ffc46b':'#6bd38a');R(x+2,y+2,2,2,o.job&&!gm.lampsOff?'#ffc46b':on?'#8bd66f':'#ef6f5b');R(x+w-5,y-2,3,5,'#c5cddb');}
 }

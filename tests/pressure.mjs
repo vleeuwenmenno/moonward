@@ -45,7 +45,7 @@ const farm = (rooms, lock, more = '') => ev(`S.landed=S.stepped=S.blasted=1;S.ma
   S.plots=Array.from({length:12},()=>({c:null,g:0,m:0}));gm.hand=null;gm.started=true;gm.fade=0;gm.oxy=90;gm.lampsOff=false;document.querySelector('#modal').style.display='none';W.applyPos();W.genWorld();
   for(let x=-2;x<4;x++)for(let y=-2;y<4;y++){const r=(await import('/js/terrain.js')).region(x,y);r.nodes.forEach(n=>n.dead=true);}
   W.relayout();gm.arr=false;gm.arrD=null;gm.NEW=null;gm.st='base';const [rx,ry]=S.rooms.at(-1);Object.assign(M.P,{in:null,x:24+56*rx+28,y:80+56*ry+28,path:[],queue:[],cur:null,lock:null,suit:0});U.panel(null);U.hideCtx();${more};U.hud();`);
-const SIZES = { slim: [24, 8], gshelf: [24, 8] };
+const SIZES = { slim: [24, 8], gshelf: [24, 8], watertray: [24, 16] };
 const plant = (id, k, x, y) => `S.objs.push({id:${id},k:'${k}',big:0,x:${x},y:${y},w:${SIZES[k][0]},h:${SIZES[k][1]},e:0,dust:0,plot:{c:null,g:0,m:0}});S.nid=Math.max(S.nid,${id + 1});`;
 // The beds drink from the first tank and the generator from a second one, so what is missing in the first is exactly what the plants took.
 // The room on the east side can be a greenhouse. The game's own frames are paused; only the steps of the test count.
@@ -59,7 +59,7 @@ const PACES = { '60 fps': [1 / 60], '144 fps': [1 / 144], uneven: [1 / 60, 1 / 1
 // hand: no drip irrigation, the player waters whenever the soil is dry. Everything the pressure does in between comes from the game.
 const GROW = `const Q=await import('/js/plots.js'),H=await import('/js/water.js');
   const grow=(i,k,pace,o={})=>{const hand=!!o.hand;for(const q of Q.spots()){Object.assign(Q.emptyPlot(q.p),{l:1,d:!hand&&q.i===i?1:0});delete q.p.n;}
-  const q=Q.spot(i),p=q.p;p.c=k;p.h=1;if(o.n)p.n=o.n;p.m=0;if(o.p)Object.assign(p,o.p);if(o.saver)S.up.drip2=1;else delete S.up.drip2;
+  const q=Q.spot(i),p=q.p;p.c=k;p.h=1;if(o.n)p.n=o.n;p.m=0;if(o.p)Object.assign(p,o.p);if(o.saver)S.up.drip2=1;else delete S.up.drip2;S.up.drip=o.nodrip?0:1;
   S.setbar=o.set??1;S.bar=o.start??S.setbar-.0001;S.air=Math.min(1,S.bar);gm.genOn=!o.cold;S.tankw.wtank=12;gm.cut=false;S.t=o.t??60;
   let used=0,refills=0,low=9,high=0,n=0,time=0,ran=0;
   for(;p.g<1&&n<400000;n++){const dt=pace[n%pace.length];S.t=o.t??60;S.power=S.core=20;S.tankw.g50=12;if(S.tankw.wtank<4)S.tankw.wtank+=8;
@@ -100,6 +100,18 @@ try {
   await base(); await ev(`S.objs.push({id:5,k:'deepbed',big:0,x:${X0 + 84},y:${Y0 + 8},w:24,h:16,e:0,dust:0,plot:{c:null,g:0,m:0}});W.relayout()`);
   for (const [name, pace] of Object.entries(PACES)) ok(`${name}: a potato in a deep bed takes 2 water, and 3 at 0.9 bar`, await ev(`${GROW}return [{},{start:.99993,cold:1},{set:.9}].map(o=>grow('g5','potato',${JSON.stringify(pace)},o).used)`), [2, 2, 3]);
 
+  // ---- a water tray pumps for itself, and plant food only changes the time ----
+  await base(); await ev(`${plant(6, 'watertray', X0 + 84, Y0 + 8)}W.relayout()`);
+  for (const [name, pace] of Object.entries(PACES)) {
+    const tray = o => ev(`${GROW}return ['herbs','tomato'].map(k=>grow('g6',k,${JSON.stringify(pace)},${JSON.stringify(o)}).used)`), food = { p: { f: 1 } };
+    ok(`${name}: a tray without drip irrigation takes 2 water for herbs and 4 for a tomato, warm or cold start`, [await tray({ nodrip: 1 }), await tray({ nodrip: 1, start: .99993, cold: 1 }), await tray({ nodrip: 1, n: 3 })], Array(3).fill([2, 4]));
+    ok(`${name}: with plant food too, and a quarter less with the Water saver`, [await tray({ nodrip: 1, ...food }), await tray({ saver: 1, ...food })], [[2, 4], [1.5, 3]]);
+    ok(`${name}: a shelf with plant food takes 4 for herbs and 8 for tomatoes, also from a cold start`, await ev(`${GROW}return [{},{start:.99993,cold:1}].map(o=>['herbs','tomato'].map(k=>grow('g3',k,${JSON.stringify(pace)},{...o,p:{f:1}}).used))`), [[4, 8], [4, 8]]);
+    ok(`${name}: by hand 2 and 4 times in a tray that is switched off`, await ev(`${GROW}return ['herbs','tomato'].map(k=>grow('g6',k,${JSON.stringify(pace)},{hand:1,nodrip:1}).refills)`), [2, 4]);
+    ok(`${name}: at 0.9 bar herbs in a tray still need 3, with or without plant food`, [(await tray({ nodrip: 1, set: .9 }))[0], (await tray({ nodrip: 1, set: .9, ...food }))[0]], [3, 3]);
+  }
+  ok('it saves no more time than it should: herbs take 96 s in a tray, 76.8 s with plant food', await ev(`${GROW}return [[{},96],[{p:{f:1}},76.8]].map(([o,s])=>Math.abs(grow('g6','herbs',[1/60],{nodrip:1,...o}).time-s)<.05)`), [true, true]);
+
   // ---- while the game is closed the pressure stays as it was saved ----
   const away = (bar, sec, i = 0, k = 'potato', p = {}) => ev(`const Q=await import('/js/plots.js');for(const q of Q.spots())Object.assign(Q.emptyPlot(q.p),{l:1,d:q.i===${JSON.stringify(i)}?1:0});S.up.drip=1;delete S.up.drip2;
     Object.assign(Q.spot(${JSON.stringify(i)}).p,{c:'${k}',g:0,m:0,h:1},${JSON.stringify(p)});S.setbar=1;S.bar=S.air=${bar};S.t=30;S.tankw={wtank:12,g50:12};S.power=S.core=20;gm.cut=false;
@@ -110,6 +122,7 @@ try {
   ok('a potato saved dry at 0.99993 of ripe needs no more water', await away(.99993, 2, 0, 'potato', { g: .99993, m: 0 }), [0, 1, .99993]);
   ok('one that grew at 0.9 bar and dried out at 0.98 does', (await away(.99993, 2, 0, 'potato', { g: .98, m: 0 }))[0], 1);
   ok('and so does one just short of ripe while the pressure is low', (await away(.9, 2, 0, 'potato', { g: .999, m: 0 }))[0], 1);
+  ok('herbs in a tray without drip irrigation take 2 while you are away', await (async () => { const r = await ev(`${plant(6, 'watertray', X0 + 84, Y0 + 8)}W.relayout();const Q=await import('/js/plots.js');for(const q of Q.spots())Object.assign(Q.emptyPlot(q.p),{l:1,d:q.i==='g6'?1:0});S.up.drip=0;Object.assign(Q.spot('g6').p,{c:'herbs',m:0});S.setbar=1;S.bar=S.air=.99993;S.t=30;S.tankw={wtank:12,g50:12};S.power=S.core=20;gm.cut=false;M.catchUp(110);return [12-S.tankw.wtank,Q.spot('g6').p.g]`); return r; })(), [2, 1]);
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
