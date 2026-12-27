@@ -104,7 +104,7 @@ async function checkMovement() {
   const { sfx } = await import('/js/audio.js');
   const { cv } = await import('/js/core.js');
   const rate = 48000, ctx = new OfflineAudioContext(1, rate, rate);
-  Object.assign(gm, { S: {...fresh(), mi:MI.length, landed:1, stepped:1}, started:true, paused:false,
+  Object.assign(gm, { S: {...fresh(), map:42, mi:MI.length, landed:1, stepped:1}, started:true, paused:false,
     away:false, camX:800, camY:600, VW:300, VH:200, AC:ctx, sfxG:ctx.createGain() });
   gm.sfxG.connect(ctx.destination);
   // The game sees a live clock while the offline renderer waits between inputs.
@@ -127,6 +127,13 @@ async function checkMovement() {
   }
   if (buffers.length || tones) throw Error('Movement gate');
   const r = cv.getBoundingClientRect();
+  const { newTerrain } = await import('/js/terrain.js');
+  const { pick } = await import('/js/input.js');
+  const { solidAt } = await import('/js/world.js');
+  newTerrain();
+  for (const x of [950, 950 + 12 * gm.VW / r.width]) {
+    if (pick(x, 700) || solidAt(x, 700)) throw Error('Movement fixture needs clear ground at ' + x);
+  }
   function press(pointerType, dx) {
     for (const type of ['pointerdown','pointerup']) cv.dispatchEvent(new PointerEvent(type, {
       bubbles:true, pointerType, pointerId:4, clientX:r.left+r.width/2+dx, clientY:r.top+r.height/2
