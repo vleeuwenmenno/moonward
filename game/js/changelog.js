@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 182, notes: [
+    ['new', 'Water from a water recycler that you picked up is now shown in the menu of the others, the Field Guide and while you place one.'],
+  ] },
   { v: 181, notes: [
     ['fix', 'Extra water recyclers on the same tanks now share the work, so a big farm gets back the full 40% instead of far less.'],
     ['better', 'The menu of a water recycler says how many plants it serves and when to add another one.'],

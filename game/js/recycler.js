@@ -116,6 +116,8 @@ export function keepPend(o) {
   if (n > 0) { gm.S.recw = (gm.S.recw || 0) + n; delete o.pend; }
   return n;
 }
+// what picked up recyclers left for the next one, in words, or '' when that is nothing
+export const keptText = () => +(gm.S.recw || 0).toFixed(2) ? +gm.S.recw.toFixed(2) + ' water' : '';
 export function takePend(o) {
   const n = Math.min(RECYCLE.hold, gm.S.recw || 0);
   if (!n) return;

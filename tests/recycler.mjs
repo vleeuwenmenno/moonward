@@ -208,6 +208,19 @@ try {
     ok('the tank counts them', await ev(`U.hideCtx();return U.statsOf('wtank').rows.find(r=>r[0]==='Piped to')[1]`), '2 water recyclers');
   }
   await screen(1440, 900, false); await zoom(2);
+  // ---- water of one that was picked up is shown ----
+  for (const finger of [false, true]) {
+    const who = finger ? 'phone' : 'desktop'; await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); 
+    const open = async id => { for (let i = 0; i < 5; i++) { await ev(`U.hideCtx()`); await menu(id, finger); if (await ev(`return !!document.querySelector('#cstat')&&gm.menuId==='${id}'`)) return; await sleep(200); } }; // a new screen size closes menus for a moment
+    await field(`delete S.recw;gm.touchy=${finger};gm.paused=false;S.up.tank=0;${R2}S.tech.wrecycle=1;S.pipes.push(['wtank','g21']);S.tankw={wtank:12};W.obj('g20').pend=3.25;W.obj('g21').pend=8;S.objs=S.objs.filter(o=>!o.plot);W.obj('g21').x=${X0 + 84};W.relayout();`); // away from the airlock, or nothing else fits
+    await open('g20'); await ev(`U.hud()`); const none = await text('#cstat'); await (finger ? tap : click)('#ctx [data-cmd="take"]'); await ev(`run(20,()=>!W.obj('g20'))`);
+    ok(`${who}: a pick up says how much water waits`, [none.includes('Kept for next'), await ev(`return [S.recw,!!W.obj('g20'),[...document.querySelectorAll('.float')].some(e=>e.textContent==='3.25 water waits for the next one you place')]`)], [false, [3.25, false, true]]);
+    await open('g21'); await ev(`U.hud()`); await shot(`kept-${who}`); ok('the menu of another one shows it', (await text('#cstat')).includes('Kept for next 3.25 water')); await ev(`U.hideCtx()`);
+    ok('and so do the recipe page and the tip in the backpack', await ev(`const l=Object.values((await import('/js/guide.js')).helpBook()).flat();U.panel('inv');U.hud();const q=S.inv.find(e=>e.k==='wrecycle'),c=document.querySelector('.panel.on [data-cell="bag,'+q.x+','+q.y+'"]');U.itemTip({target:c,clientX:0,clientY:0});const tip=document.querySelector('#itip').textContent;U.panel(null);U.itemTip(null);return [l.find(e=>e.id==='rec:wrecycle').h.includes('Now 3.25 water is waiting.'),tip.includes('It will start with the 3.25 water that was picked up.')]`), [true, true]);
+    const hit = finger ? tap : click; await hit('#bbuild'); await hit('[data-place="wrecycle"]'); await ev(`U.hud()`); await shot(`placing-${who}`); ok('and the hint while placing it', (await text('#goal')).includes('3.25 water is waiting for it.'));
+    await hit('[data-mv="1"]'); ok('the next one has it, once', await ev(`run(20,()=>S.objs.filter(o=>o.k==='wrecycle').length>1);const o=S.objs.at(-1);return [o.k,o.pend,'recw' in S,U.statsOf('g21').rows.some(r=>r[0]==='Kept for next')]`), ['wrecycle', 3.25, false, false]);
+  }
+  await screen(1440, 900, false); await zoom(2);
   // speed: eight hours away, and a frame. The best of three, because other work on the computer only makes it slower
   const best = async (u, code) => { let b = Infinity; for (let i = 0; i < 3; i++) { await fleet(60, u); b = Math.min(b, await ev(`${WORK}${code}`)); } return b; };
   const HOURS = `const t0=performance.now();work(28800,1);return (performance.now()-t0)/1000`, FRAME = `const Z=await import('/js/render.js');gm.paused=false;gm.panned=true;gm.camX=${X0 + 56 * 4 + 28}-gm.VW/2;gm.camY=${Y0 + 56 + 28}-gm.VH/2;C.recyclers().forEach(o=>o.pend=8);const l=[];for(let i=0;i<600;i++){const t=performance.now();calm();M.sim(1/60);Z.drawPipes();for(const o of C.recyclers())Z.drawObj(o);l.push(performance.now()-t);}gm.paused=true;l.sort((a,b)=>a-b);return l[300]`;
