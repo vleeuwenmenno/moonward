@@ -7,7 +7,7 @@ import { save } from './save.js';
 import { P, addTask } from './sim.js';
 import { obj } from './world.js';
 import { dataDemand, linksOf, netOf, offWhy, online, otherEnd, relinkData } from './datanet.js';
-import { bagFits, boxGrid, cap, give, handBar, hud, isOn, no, panel, putBack, say, showHand, slotAt, tidy } from './ui.js';
+import { bagFits, boxGrid, cap, give, handBar, hud, isOn, no, panel, putBack, say, showHand, slotAt, tidy, windowTitle } from './ui.js';
 import { askCmd, isAskCmd } from './ask-ui.js';
 import { isKeepCmd, keepCmd } from './keep-ui.js';
 import { isTerm, sendToStore, termCmd, termPanel } from './terminal.js';
@@ -70,7 +70,7 @@ export function devPanel() {
   const o = currentDevice();
   if (!o) return;
   const c = netOf(o), s = devState(o), t = totals(c);
-  setHTML($('digtitle'), called(o));
+  windowTitle('digtitle', o.k, called(o));
   setHTML($('digstat'), `<b class="${s.on ? '' : 'off'}">${s.t}</b>${t ? ` · ${t}` : ''}`);
   setHTML($('digconn'), connections(o));
   const term = isTerm(o);

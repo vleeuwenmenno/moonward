@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 261, notes: [
+    ['better', 'Windows share a clear title bar and inventory buttons stay with their slots.'],
+  ] },
   { v: 260, notes: [
     ['better', 'Wrote down the plans for gas, rockets and other worlds; the game itself plays the same.'],
   ] },

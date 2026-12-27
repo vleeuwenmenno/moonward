@@ -82,6 +82,36 @@ try {
     await hit('[data-m="view:new"]'); await hit('[data-m="new:1"]'); await ev(`S.landed=S.stepped=S.blasted=1;U.hud()`); await sleep(100);
     await hit('#bset'); ok(`${name}: the quick menu shows the version`, await text('#quick .ver'), want); ok(`${name}: it fits`, await fits('#quick,#quick .ver', true), []); await shot(`${name}-quick`);
     await hit('[data-q="more"]'); ok(`${name}: the Settings window too`, [await text('#gamever'), await ev(`return U.isOn('settings')`)], [want, true]);
+    const header = id => ev(`const p=document.getElementById('${id}'),bar=p.querySelector('.winhead'),b=bar.querySelector('.close'),r=b.getBoundingClientRect(),h=bar.getBoundingClientRect(),a=p.getBoundingClientRect();
+      return [Math.abs(h.left-a.left-p.clientLeft)<1,Math.abs(h.width-p.clientWidth)<1,Math.abs(h.top-a.top-p.clientTop)<1,
+        Math.abs(r.top+r.bottom-h.top-h.bottom)<3,r.width>=44&&r.height>=44,b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),p.scrollWidth<=p.clientWidth+1]`);
+    const good = Array(7).fill(true);
+    ok(`${name}: every window has one named close control and an icon`, await ev(`return [...document.querySelectorAll('.panel')].filter(p=>p.querySelectorAll('.winhead button.close[aria-label]').length!==1||!p.querySelector('.winhead img.i')).map(p=>p.id)`), []);
+    ok(`${name}: settings header`, await header('settings'), good); await shot(`${name}-settings-top`);
+    await ev(`document.getElementById('settings').scrollTop=1e5`);
+    ok(`${name}: header after scrolling`, await header('settings'), good);
+    await ev(`const title=document.querySelector('#settings h2');title.textContent='Automatic atmospheric gas separator #1234567890'`);
+    ok(`${name}: a long title leaves Close reachable`, await header('settings'), good);
+    await ev(`document.querySelector('#settings h2').textContent='Settings'`);
+    if (phone) await hit('#settings .close');
+    else {
+      await key('ArrowDown');
+      ok('keyboard focus is visible on Close', await ev(`const b=document.querySelector('#settings .close');b.focus();return b.matches(':focus-visible')&&getComputedStyle(b).outlineStyle!=='none'`));
+      await key('Enter');
+    }
+    ok(`${name}: Close dismisses Settings`, await ev(`return !U.isOn('settings')`));
+    await ev(`gm.st='base';M.P.in=null;const W=await import('/js/world.js');M.P.x=W.ITEMS.print.x;M.P.y=W.ITEMS.print.y+24;S.up.printer=1;S.bag={ironbar:3};U.panel('craft');U.hud()`);
+    await shot(`${name}-printer`);
+    ok(`${name}: printer header`, await header('craft'), good);
+    ok(`${name}: Add all aligned with backpack`, await ev(`const b=document.querySelector('#ctop [data-x="shall"]').getBoundingClientRect(),g=document.querySelector('#ctop [data-box="bag"]').getBoundingClientRect();return b.height>=44&&Math.abs(b.left-g.left)<1&&Math.abs(b.right-g.right)<1&&b.top>=g.bottom`));
+    if (phone) {
+      await at('#ctop [data-x="shall"]');
+      await shot(`${name}-printer-action`);
+    }
+    await hit('#ctop [data-x="shall"]');
+    ok(`${name}: Add all transfers the stack and updates the action`, await ev(`return [S.mat.ironbar,!!S.bag.ironbar,!!document.querySelector('#ctop [data-x="shall"]')]`), [3,false,false]);
+    await key('Escape'); ok(`${name}: Escape closes printer`, await ev(`return !U.isOn('craft')`));
+    await ev(`U.panel('settings')`);
     await ev(`document.querySelector('#gamever').scrollIntoView({block:'end'})`); await sleep(60); ok(`${name}: it fits there`, await fits('#gamever', true), []); await shot(`${name}-settings`);
     await hit('#tomenu'); ok(`${name}: also with a farm to continue`, await fits(`#menu .ver,${log}`, true), []); await shot(`${name}-menu-farm`); const saved = await store(); ok(`${name}: the farm is saved in format 7, without a game version`, await ev(`const d=JSON.parse(localStorage.moonfarm_1);return [d.v,/GAME_VERSION|changelog/.test(localStorage.moonfarm_1)]`), [7, false]);
     await hit(log); await hit(back); ok(`${name}: the changelog leaves a saved farm alone`, await store() === saved); await hit('[data-m="play:1"]'); ok(`${name}: and the farm goes on`, await ev(`return gm.started&&S.landed`), 1);
