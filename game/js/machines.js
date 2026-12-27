@@ -34,6 +34,8 @@ const layout=(key,o,target)=>{const d=Object.getOwnPropertyDescriptor(gm.S,key);
 const outBox=(key,o)=>({owner:o,o:()=>o.out,l:key,w:()=>4,n:()=>Math.max(8,Math.ceil(usedCells(o.out,'x')/4)*4),ok:()=>false});
 // only the output slots, for something that has no input, such as the Automatic picker
 export function bindOut(o){o.out??={};o.outList??=[];const key=outKey(o.id);if(BOX[key]?.owner===o&&Object.hasOwn(gm.S,key))return;layout(key,o,'outList');BOX[key]=outBox(key,o);}
+// the crops on board of a Farm rover, in o.items. They can only be taken out
+export function bindCargo(o){o.items??={};o.itemList??=[];const key=outKey(o.id);if(BOX[key]?.owner===o&&Object.hasOwn(gm.S,key))return;layout(key,o,'itemList');BOX[key]={owner:o,o:()=>o.items,l:key,w:()=>4,n:()=>8,ok:()=>false};}
 // and only one input slot. ok: which items it takes
 export function bindIn(o,ok){o.inv??={};o.inList??=[];const key=inKey(o.id);if(BOX[key]?.owner===o&&Object.hasOwn(gm.S,key))return;layout(key,o,'inList');BOX[key]={owner:o,o:()=>o.inv,l:key,w:()=>1,n:()=>1,ok};}
 export function ensureX(o){if(!isXMach(o))return;
