@@ -242,7 +242,7 @@ try {
   ok('the menu tells what a pot is for', await ev(`return [document.querySelector('#cstat').textContent,[...document.querySelectorAll('#ctx [data-sw]')].map(b=>b.dataset.sw)]`), ['PotNothing plantedCrops take2x as longFitsLettuce, Strawberry, Herbs, Tomato'.replace('Pot', 'Plant pot'), ['lamp:g4', 'drip:g4']]);
   await click('[data-sw="lamp:g4"]'); await ev(`run(3)`); ok('and switches its lamp', await ev(`return W.obj('g4').plot.l`), 2);
   ok('it takes no cable or belt, and is no grid of its own', await ev(`U.hideCtx();const o=W.obj('g4');return [W.plugs(o),W.nodeAt(o.x+4,o.y+4),gm.NETS.length,I.beltOK(W.tileKey(o.x+4,o.y+4))]`), [false, 'base', 0, false]);
-  ok('a room with a planter in it cannot be taken away', await ev(`S.worn.pack2=1;return U.deconWhy('room:7,4')`), 'Move any chests, planters, grow lights or beacons out of this room first');
+  ok('a room with a planter in it cannot be taken away', await ev(`S.worn.pack2=1;return U.deconWhy('room:7,4')`), 'Move any chests, planters, grow lights, farm machines or beacons out of this room first');
   ok('passing out does not cost you planters', await ev(`return [D.keeps('slim'),D.keeps('pot'),D.keeps('chest')]`), [true, true, false]);
 
   // ---- saving and being away ----

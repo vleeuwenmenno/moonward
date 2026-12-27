@@ -214,6 +214,9 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 #machine .xrec{margin:6px 0}
 #machine #xrec{width:100%;padding:7px;border:2px solid #64577c;border-radius:6px;background:#171329;color:#ffe7c0;font:inherit}
 #machine #mstat button.go{width:100%;margin-top:4px}
+/* Breeding table */
+.breed button{min-width:84px;min-height:44px}.breed button.on{border-color:#ffc46b;background:#5b4560}.pips{display:inline-flex;gap:3px;margin-left:4px;vertical-align:middle}.pips i{width:10px;height:10px;background:#17132a;border:2px solid #5b4d7c}.pips i.on{background:#9df08a;border-color:#9df08a}
+#machine .bsay{color:#ffb0a0;text-align:center}.bask{margin-top:8px;padding:8px 10px;background:#2b2443;border:2px solid #ffc46b;border-radius:8px}.bask .act{display:flex;gap:8px;margin-top:8px}.bask button{flex:1;min-height:44px}.bask .nope{background:#8a3f45;border-color:#ff9a90;animation:asked .4s steps(1)}
 
 /* developer tools: a compact window at the side, on a phone at the top. Pinned it stays open beside the others */
 #dev{width:min(356px,calc(100% - 16px));height:560px;max-height:min(calc(100% - 150px),86vh);left:calc(100% - 188px);padding:12px;overflow:hidden;z-index:8}

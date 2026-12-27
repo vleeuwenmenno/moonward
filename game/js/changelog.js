@@ -4,6 +4,42 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 208, notes: [
+    ['fix', 'The price for a growing shelf in the seed bar counts the seeds you carry and what is already waiting to be planted.'],
+    ['better', 'A water recycler gives back 40% of what improved crops really take, and its advice and the power forecast count that too.'],
+  ] },
+  { v: 207, notes: [
+    ['new', 'Study Breeding (Tier 3, after Collect seeds and Composting) and print a Breeding table to improve a crop for good.'],
+    ['new', 'One step takes 8 of that crop and 2 plant food, only after you say yes: 5% less growing time or 8% less water, 3 steps of each.'],
+  ] },
+  { v: 206, notes: [
+    ['new', 'Print a Seed table with the project Collect seeds: it turns 1 crop into 3 seeds in 8 seconds for 1 kW.'],
+    ['new', 'A Seed table works with hatches and data links, and Keep in stock can keep seeds ready for you.'],
+  ] },
+  { v: 205, notes: [
+    ['new', 'Study Collect seeds after Potatoes and take 3 seeds from a ripe plant instead of its crop, or 6 from a growing shelf.'],
+    ['new', 'Planting by hand uses matching seeds from your backpack first, and the seed bar shows how many you have left.'],
+    ['new', 'An Automatic sower also takes seeds, one for each plant, next to the crop itself.'],
+  ] },
+  { v: 204, notes: [
+    ['fix', 'When a picker empties a bed you were on your way to harvest, pressing that bed again plants your chosen crop.'],
+  ] },
+  { v: 203, notes: [
+    ['better', 'Prepared seed packet and table artwork without changing how the game plays.'],
+  ] },
+  { v: 202, notes: [
+    ['better', 'Prepared wheat and kitchen artwork without changing how the game plays.'],
+  ] },
+  { v: 201, notes: [
+    ['new', 'Study Automatic sower after Automatic picker and print a machine that plants the crop you choose in empty places around it.'],
+    ['new', 'A sower spends no credits: one harvested crop, put in by hand or by an input hatch, is enough for 3 plants.'],
+    ['better', 'The switch in the menu of a bed or planter is now called Automatic work and counts for pickers and sowers alike.'],
+  ] },
+  { v: 200, notes: [
+    ['new', 'Study Automatic picker after Potatoes and Hatches and print a machine that harvests the ripe plants around it.'],
+    ['new', 'Take the picked crops out by hand, or put an output hatch against the picker and let a belt carry them away.'],
+    ['new', 'Switch automatic picking off in the menu of a bed or planter, and it stays off after a harvest, clearing or planting.'],
+  ] },
   { v: 199, notes: [
     ['better', 'Made the checks of the grow light and the water recycler steadier; the game is the same.'],
   ] },

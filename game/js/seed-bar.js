@@ -1,8 +1,9 @@
 // js/seed-bar.js - Little Moon Farm: choosing a seed. All seeds stand in one row when they fit; else one button shows the chosen seed and opens a tray with all of them
 import { gm } from './state.js';
 import { $, setHTML } from './core.js';
-import { CROPS, KEYS, ic, owns, seedCost } from './data.js';
+import { CROPS, KEYS, ic, owns, seedOf } from './data.js';
 import { SOIL, cropTime, cropWhy, fitHint, knowsShelf, manyOf, knowsTray, spots } from './plots.js';
+import { billText, nextBill } from './seeds.js';
 import { sfx } from './audio.js';
 import { anyPanel, behindAnswer, hideCtx, hud, panel, phone } from './ui.js';
 
@@ -37,15 +38,21 @@ export function toggleSeeds(keys) {
   if (on) { on.scrollIntoView({ block: 'nearest' }); if (keys) on.focus({ preventScroll: true }); }
 }
 
-const price = k => seedCost(k) ? ic('coin') + seedCost(k) : 'Free';
-// a growing shelf takes two seeds at once, and lettuce for two can be free while one still costs coins. So while a shelf stands, its price goes beside the ordinary one, on the same line: a second line makes the bar and the tray too tall
-const two = () => manyOf(SOIL.gshelf), shelfCost = k => seedCost(k, two());
+// what the next bed takes: a seed from the backpack, with how many there are, or coins. What still waits for its turn is taken off first
+const price = b => b.seeds ? ic(b.k) + b.have : b.cost ? ic('coin') + b.cost : 'Free';
+// a growing shelf takes two seeds at once, and lettuce for two can be free while one still costs coins. Seeds from the backpack go first here too, and what waits for its turn is taken off. So while a shelf stands, its price goes beside the ordinary one, on the same line: a second line makes the bar and the tray too tall
+const two = () => manyOf(SOIL.gshelf), shelfBill = k => nextBill(k, two());
 const onShelf = k => !cropWhy(SOIL.gshelf, k) && spots().some(q => q.t.many);
-const shelfPrice = k => onShelf(k) ? `<span class="forshelf${gm.S.cr < shelfCost(k) ? ' poor' : ''}">${two()} ${shelfCost(k) ? 'for ' + shelfCost(k) : 'free'}</span>` : '';
-const about = k => [`${CROPS[k].n}: costs ${seedCost(k)} per bed, sells for ${CROPS[k].sell}, grows in ${cropTime(k)}`, fitHint(k), knowsShelf() && !cropWhy(SOIL.gshelf, k) && `A growing shelf takes ${two()} seeds${shelfCost(k) ? ' for ' + shelfCost(k) : ', now free'}`, knowsTray() && !cropWhy(SOIL.watertray, k) && 'A fifth faster in a water tray', seedKey(k) && 'key ' + seedKey(k)].filter(Boolean).join('. ');
-const body = k => `${ic(k)}<span>${CROPS[k].n}</span><small class="${gm.S.cr < seedCost(k) ? 'poor' : ''}">${price(k)}${shelfPrice(k)}</small>`;
+const shelfPrice = k => { if (!onShelf(k)) return ''; const b = shelfBill(k); return `<span class="forshelf${b.cr < b.cost ? ' poor' : ''}">${b.cost ? `${two()} for ${b.cost}` : b.seeds ? `${b.seeds} seed${b.seeds > 1 ? 's' : ''}` : two() + ' free'}</span>`; };
+// the same in words: for the hint, and for a screen reader
+const shelfHint = k => { const b = shelfBill(k), n = two(), rest = n - b.seeds; return `A growing shelf takes ${n} seeds` + (!b.seeds ? b.cost ? ' for ' + b.cost : ', now free' : !rest ? ' from your backpack' : `: ${b.seeds} from your backpack, ${rest} ${b.cost ? 'for ' + b.cost : 'free'}`); };
+const shelfSaid = k => { const b = shelfBill(k); return `, ${two()} on a growing shelf ${b.seeds ? billText(b, two()) : b.cost || 'free'}${b.cost ? ' coins' : ''}`; };
+const bill = k => ({ ...nextBill(k), k: seedOf(k) });
+const costs = b => b.seeds ? `uses 1 of your ${b.have} seeds` : `costs ${b.cost} per bed`;
+const about = k => [`${CROPS[k].n}: ${costs(bill(k))}, sells for ${CROPS[k].sell}, grows in ${cropTime(k)}`, fitHint(k), knowsShelf() && !cropWhy(SOIL.gshelf, k) && shelfHint(k), knowsTray() && !cropWhy(SOIL.watertray, k) && 'A fifth faster in a water tray', seedKey(k) && 'key ' + seedKey(k)].filter(Boolean).join('. ');
+const body = k => { const b = bill(k); return `${ic(k)}<span>${CROPS[k].n}</span><small class="${b.cr < b.cost ? 'poor' : ''}">${price(b)}${shelfPrice(k)}</small>`; };
 const button = (k, hint = '') => `<button class="seed${gm.S.seed === k ? ' on' : ''}" data-seed="${k}" aria-pressed="${gm.S.seed === k}" title="${about(k)}">${seedKey(k) && `<kbd>${seedKey(k)}</kbd>`}${body(k)}${hint}</button>`;
-const chip = () => { const k = gm.S.seed; return `<button class="seed on" data-seeds aria-expanded="${open}" aria-controls="tray" aria-label="Seed: ${CROPS[k].n}, ${seedCost(k) ? seedCost(k) + ' coins' : 'free'}${onShelf(k) ? `, ${two()} on a growing shelf ${shelfCost(k) ? shelfCost(k) + ' coins' : 'free'}` : ''}. Choose another" title="Choose a seed">${body(k)}<i></i></button>`; };
+const chip = () => { const k = gm.S.seed; return `<button class="seed on" data-seeds aria-expanded="${open}" aria-controls="tray" aria-label="Seed: ${CROPS[k].n}, ${bill(k).seeds ? costs(bill(k)) : bill(k).cost ? bill(k).cost + ' coins' : 'free'}${onShelf(k) ? shelfSaid(k) : ''}. Choose another" title="Choose a seed">${body(k)}<i></i></button>`; };
 
 // is there room for all seeds next to the other buttons? Only looked at again when something about it changes
 function fits(html) {

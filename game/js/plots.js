@@ -1,7 +1,8 @@
 // js/plots.js - Little Moon Farm: every place a crop grows. Garden beds p0 to p11 keep their crops in gm.S.plots; a planter carries its own crop, in o.plot
 import { gm } from './state.js';
 import { paintWaterTray } from './farm-art.js';
-import { CROPS, SIZE, beds, daylight, mode, known, owns, seedCost, up } from './data.js';
+import { CROPS, SIZE, beds, daylight, mode, known, owns, seedBill, up } from './data.js';
+import { fastPart, isBreeder } from './breeding.js';
 import { PLOT, isBed, obj, owned } from './world.js';
 
 // slow: how many times as long a crop takes, unless it is marked small in CROPS: always read it through slowOf(). Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
@@ -31,8 +32,10 @@ export const canHold = t => !t.shallow;
 export const onVine = p => !!p.c && !!CROPS[p.c].vine;
 // how many supports stand on beds and planters. made() in data.js counts them too, so putting one up or taking it down never changes the total
 export const supports = () => gm.S.plots.filter(p => p.s).length + gm.S.objs.filter(o => o.plot?.s).length;
-// how many times as long crop k takes in this soil. A small crop is never slower than in a garden bed, but a faster soil helps it too. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
-export const slowOf = (t, k) => (k && CROPS[k].small ? Math.min(1, t.slow) : k && CROPS[k].deep && t.roots || t.slow) * (k && t.held && CROPS[k].held || 1) * (k && t.fed || 1);
+// how many times as long crop k takes in this soil, before breeding. Only for texts about the soils themselves: whatever grows asks slowOf()
+export const soilSlow = (t, k) => (k && CROPS[k].small ? Math.min(1, t.slow) : k && CROPS[k].deep && t.roots || t.slow) * (k && t.held && CROPS[k].held || 1) * (k && t.fed || 1);
+// The same with what the Breeding table reached for this crop (breeding.js). A small crop is never slower than in a garden bed, but a faster soil helps it too. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
+export const slowOf = (t, k) => soilSlow(t, k) * (k ? fastPart(k) : 1);
 // how many plants stand in this soil. A planting, a watering and a harvest count this many times, and never for only some of them
 export const manyOf = t => t.many || 1;
 // what a place takes of lamp light and drip irrigation while crop k grows there, next to a garden bed with one plant
@@ -42,6 +45,10 @@ export const selfWaters = q => !!(q.t.auto || up('drip'));
 export const pumpOn = q => selfWaters(q) && !!mode(q.p.d ?? 1);
 // does the player call it a bed? The others are planters
 export const bedLike = t => t.name.endsWith('bed');
+// May automatic farm machines work at this place? p.a = 0 says no and missing means yes. It belongs to the place and not to the plant: emptyPlot() and reap() leave it alone, like the switches for lamp and drip irrigation.
+// The picker asks it before a harvest and the sower before it plants
+export const autoOn = p => p.a !== 0;
+export const flipAuto = p => { if (autoOn(p)) p.a = 0; else delete p.a; };
 export const PLANTERS = ['slim', 'pot', 'deepbed', 'gshelf', 'watertray'], isPlanter = o => !!o && PLANTERS.includes(o.k);
 export const newPlot = () => ({ c: null, g: 0, m: 0 });
 // a damaged save can hold something else here. A list is no plot either: JSON leaves out what is written on it, so a crop in it is gone after the next save
@@ -56,7 +63,8 @@ export const growTime = p => grownUp(p) ? CROPS[p.c].again : CROPS[p.c].time;
 export const nextOf = k => 'next ' + (CROPS[k].gives || 'fruit');
 // what a grown up plant shows: 0 leaves, 1 flowers, 2 unripe fruit, 3 ripe fruit. Herbs show cut stems, new shoots, full leaves and blossom
 export const fruitStage = p => p.g >= 1 ? 3 : p.g > .65 ? 2 : p.g > .3 ? 1 : 0;
-export const cropTime = k => `${CROPS[k].time} s${CROPS[k].again ? `, then every ${CROPS[k].again} s` : ''}`;
+// the time in a garden bed, with breeding
+export const cropTime = k => { const s = n => +(n * fastPart(k)).toFixed(1) + ' s'; return s(CROPS[k].time) + (CROPS[k].again ? `, then every ${s(CROPS[k].again)}` : ''); };
 
 // one growing place: i is the number of a bed or the id of a planter ('g12'), r its ground, p its crop, t its soil. Null when it is not there (any more)
 export function spot(i) {
@@ -78,13 +86,23 @@ export function spots() {
 // One is enough: more lights over the same plant change nothing. Growth, water, drip irrigation and the switches do not look at it
 export const LIGHT_R = 60, LIGHT_CUT = .4;
 export const isLight = o => o?.k === 'glight';
-// what stands between the plants: indoors only, without a cable, and kept when you pass out
-export const isGarden = o => isPlanter(o) || isLight(o);
+// the Automatic picker, see picker.js
+// isGarden: what stands between the plants, indoors only, without a cable, and kept when you pass out
+export const isPicker = o => o?.k === 'picker';
+export const isSower = o => o?.k === 'sower'; // the Automatic sower, see sower.js
+// the machines that work on the plants around them by themselves
+export const isFarmer = o => isPicker(o) || isSower(o);
+// the picker, sower or Breeding table whose window is open
+export const currentHelper = () => gm.S.objs.find(o => o.id === gm.xmId && (isFarmer(o) || isBreeder(o)));
+// the switch for automatic work on beds and planters only shows up once there is a machine for it
+export const knowsAuto = () => known('picker') || known('sower') || gm.S.objs.some(isFarmer);
+export const isGarden = o => isPlanter(o) || isLight(o) || isFarmer(o) || isBreeder(o);
 // both are { x, y, w, h }, also a ghost
-export const lightCovers = (light, plant) => Math.hypot(light.x + light.w / 2 - plant.x - plant.w / 2, light.y + light.h / 2 - plant.y - plant.h / 2) <= LIGHT_R;
+export const within = (a, b, reach) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) <= reach; // middle to middle
+export const lightCovers = (light, plant) => within(light, plant, LIGHT_R);
 // something that is being moved still counts where it stood, until it is put down
-const atRest = (id, r) => gm.arrD?.id === id ? gm.arrD : r;
-const bedId = i => typeof i === 'number' ? 'p' + i : i;
+export const atRest = (id, r) => gm.arrD?.id === id ? gm.arrD : r;
+export const bedId = i => typeof i === 'number' ? 'p' + i : i;
 export const lights = () => gm.S.objs.filter(isLight).map(o => ({ id: 'g' + o.id, r: atRest('g' + o.id, o) }));
 // the lights that reach growing place q, the oldest first
 export const plantAtRest = q => atRest(bedId(q.i), q.r);
@@ -119,12 +137,12 @@ export function fitHint(k) {
   return !no.length ? CROPS[k].small ? 'Good in pots' : '' : !yes.length ? 'Fits nowhere yet' : no.length > yes.length ? 'Only in ' + names(yes) : 'Not in ' + names(no);
 }
 // why crop k cannot be planted here now, or ''
-export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way' : !owns(k) ? 'You do not have that seed yet' : cropWhy(q.t, k) || (gm.S.cr < seedCost(k, manyOf(q.t)) ? 'Not enough credits' : '');
+export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way' : !owns(k) ? 'You do not have that seed yet' : cropWhy(q.t, k) || (gm.S.cr < seedBill(k, manyOf(q.t)).cost ? 'Not enough credits' : '');
 // '3 beds are', '1 planter is'
 export const count = l => { const n = l.length, w = l.every(s => bedLike(s.t)) ? 'bed' : l.some(s => bedLike(s.t)) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${bedLike(l[0].t) ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
 
-// a count of harvests only belongs to a plant that stays, a support stands there or not, and plant food only works on a plant
-export const cleanCount = p => { if (p && p.f !== undefined && !(p.f === 1 && Object.hasOwn(CROPS, p.c))) delete p.f; if (p && p.s !== undefined && p.s !== 1) delete p.s; if (p && p.n !== undefined && !(Object.hasOwn(CROPS, p.c) && CROPS[p.c].again && Number.isSafeInteger(p.n) && p.n > 0)) delete p.n; };
+// a count of harvests only belongs to a plant that stays, a support stands there or not, plant food only works on a plant, and automatic work is off (0) or not mentioned
+export const cleanCount = p => { if (p && p.f !== undefined && !(p.f === 1 && Object.hasOwn(CROPS, p.c))) delete p.f; if (p && p.s !== undefined && p.s !== 1) delete p.s; if (p && p.a !== undefined && p.a !== 0) delete p.a; if (p && p.n !== undefined && !(Object.hasOwn(CROPS, p.c) && CROPS[p.c].again && Number.isSafeInteger(p.n) && p.n > 0)) delete p.n; };
 // what a save says about planters: a damaged crop is taken out, the planter stays
 export function cleanPlanters(things) {
   const num = (v, d, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, crop = k => typeof k === 'string' && Object.hasOwn(CROPS, k) ? k : null;
