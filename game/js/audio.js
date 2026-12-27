@@ -17,7 +17,7 @@ gm.wet=gm.AC.createConvolver();gm.wet.buffer=ir;const wg=gm.AC.createGain();wg.g
 const cb=gm.AC.createBuffer(1,gm.AC.sampleRate*5,gm.AC.sampleRate),cd=cb.getChannelData(0);for(let i=0;i<70;i++){const p=Math.random()*(cd.length-60)|0,v=rnd(.1,.5);for(let k=0;k<30;k++)cd[p+k]=(Math.random()*2-1)*v*(1-k/30);}const cs=gm.AC.createBufferSource(),cg=gm.AC.createGain();cs.buffer=cb;cs.loop=true;cg.gain.value=.05;cs.connect(cg);cg.connect(gm.mus);cs.start();
 vol();setInterval(schedule,90);}
 
-export function vol(){if(!gm.AC)return;gm.mus.gain.setTargetAtTime(gm.S.ma||gm.S.mm?0:gm.S.mv*.75,gm.AC.currentTime,.05);gm.sfxG.gain.setTargetAtTime(gm.S.ma?0:gm.S.sv*.7,gm.AC.currentTime,.05);}
+export function vol(){if(!gm.AC)return;if(gm.S.ma||!gm.S.sv)gm.introRocket=null;gm.mus.gain.setTargetAtTime(gm.S.ma||gm.S.mm?0:gm.S.mv*.75,gm.AC.currentTime,.05);gm.sfxG.gain.setTargetAtTime(gm.S.ma?0:gm.S.sv*.7,gm.AC.currentTime,.05);}
 
 export function tone(f,t,d,v,type,out,slide,att=.008){const o=gm.AC.createOscillator(),a=gm.AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(v,t+att);a.gain.exponentialRampToValueAtTime(.0001,t+Math.max(d,att+.02));o.connect(a);a.connect(out);if(out===gm.mus)a.connect(gm.wet);o.start(t);o.stop(t+d+.05);}
 

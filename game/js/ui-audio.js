@@ -66,6 +66,8 @@ export function playCue(ac,out,key,rate=1){
 export function stopCue(ac,key){
   const slot=banks.get(ac)?.get(key);
   if(!slot?.voice)return;
+  // A new farm can begin before the previous landing would have ended.
+  if(key==='rocket')slot.until=0;
   slot.voice.stop();
   slot.voice=null;
 }

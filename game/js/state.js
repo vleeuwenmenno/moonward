@@ -11,6 +11,7 @@ export const gm = {
   hand: null,
   lay: null,
   intro: 0,
+  introRocket: null,
   stepT: 0,
   BQ: {x:0,y:0,w:1,h:1},
   OV: new Map(), // what was built on the path grid, by region

@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 226, notes: [
+    ['fix', 'The landing rocket sounds again when you start a new farm from the main menu.'],
+  ] },
   { v: 225, notes: [
     ['fix', 'The walking sound test now uses clear ground so it cannot accidentally select ore.'],
   ] },

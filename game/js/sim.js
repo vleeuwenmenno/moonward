@@ -177,7 +177,7 @@ export function plantAt(i,k){const {t}=spot(i),c=seedCost(k,manyOf(t));if(gm.S.c
 // a harvest gives manyOf(t) of crop k: check the room for all of them first
 export function reap(i){const {p,t}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0)+1;p.g=0;delete p.f;}else emptyPlot(p);gm.S.st.harvest+=manyOf(t);return k;}
 
-export function catchUp(sec){sec=Math.min(sec,28800);gm.away=true;const c0=gm.S.cr;let dark=0;for(let s=0;s<sec;s++){const on=sim(1);if(!on)dark++;}
+export function catchUp(sec){sec=Math.min(sec,28800);gm.introRocket=null;gm.away=true;const c0=gm.S.cr;let dark=0;for(let s=0;s<sec;s++){const on=sim(1);if(!on)dark++;}
 gm.away=false;let got='';if((gm.S.go&&gm.S.pad)||gm.S.flying||gm.S.buy){gm.S.cr+=gm.S.flying;if(gm.S.go){gm.S.cr+=gm.S.pad;gm.S.pad=0;if(gm.S.hold.lettuce)gm.S.ship++;gm.S.hold={};}gm.S.go=0;gm.S.flying=0;gm.RK={s:'idle',t:0};if(gm.S.buy)got=deliver();}
 const pl=spots(),ripe=pl.filter(({p})=>p.c&&p.g>=1),dry=pl.filter(({p})=>p.c&&p.g<1&&p.m<=0),empty=pl.filter(({p})=>!p.c&&!p.x),l=[];const dcr=Math.round(gm.S.cr-c0);
 if(got)l.push(`Your order arrived: ${got}.`);if(dcr)l.push(`Your balance changed by ${dcr>0?'+':''}${dcr} credits.`);if(ripe.length)l.push(count(ripe)+' ready to harvest.');if(dry.length)l.push(count(dry)+' waiting for water.');if(empty.length)l.push(count(empty)+' empty.');if(dark>60)l.push(`The lamps rested for ${Math.round(dark/60)} minutes without power.`);return l;}
@@ -337,7 +337,17 @@ export const burning=()=>gm.RK.s==='up'||(gm.RK.s==='down'&&gm.RK.t<3.45);
 export function land0(dt){gm.camX=108-gm.VW/2;gm.camY=150-gm.VH*.62;for(const p of gm.parts){p.x+=(p.vx||0)*dt;p.y+=(p.vy||0)*dt;p.vy=(p.vy||0)+(p.g??0)*dt;p.l-=dt;}gm.parts=gm.parts.filter(p=>p.l>0);if(gm.landFx>=0){gm.landFx+=dt;if(gm.landFx>3.1)gm.landFx=-1;gm.shake=Math.max(0,gm.shake-dt*1.3);}
 if(gm.S.landed){P.suit=4;P.x=108;if(!gm.stepT)return;const was=gm.stepT;gm.stepT+=dt;const q=clamp((gm.stepT-.6)/1.9,0,1);P.y=155+q*43;if((was/.32|0)<(gm.stepT/.32|0)&&q>0&&q<1)sfx('step');
 if(gm.stepT>2.7){gm.S.stepped=1;P.in=null;P.path=[];P.queue=[];P.cur=null;unstick(P);puff(108,199,'#d9d3e6',14,-8);sfx('drop');float('One small step',108,150,'#ffe08a');save();hud();}return;}
-const was=gm.intro;gm.intro+=Math.max(0,dt);if(!was)sfx('rocket');
+const was=gm.intro;gm.intro+=Math.max(0,dt);
+// The menu resumes audio asynchronously. Only the opening second of this
+// descent may wait for it, and only while the player can hear the landing.
+if(gm.introRocket){
+  const live=gm.introRocket===gm.S && gm.intro<=1 && gm.started && !gm.paused &&
+    !gm.away && !document.hidden && !gm.S.ma && gm.S.sv;
+  if(!live || gm.AC?.state!=='suspended'){
+    gm.introRocket=null;
+    if(live)sfx('rocket');
+  }
+}
 
 if(gm.intro>3&&gm.intro<5.4&&Math.random()<dt*22)puff(108+(Math.random()-.5)*80,191,'#cfc8dc',5,-6);
 if(was<5&&gm.intro>=5){gm.landFx=0;gm.shake=0;sfx('thud');for(let i=0;i<46;i++){const a=Math.random()*6.283,sp=30+Math.random()*95;gm.parts.push({x:108+Math.cos(a)*8,y:190,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.32-Math.random()*26,g:38,l:.6+Math.random()*1.1,c:['#d9d3e6','#cfc8dc','#e8e3f2','#b9b1c9'][i%4]});}for(let i=0;i<14;i++){const a=Math.random()*6.283,sp=50+Math.random()*80;gm.parts.push({x:108,y:191,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.4-Math.random()*30,g:60,l:.4+Math.random()*.5,c:i%2?'#ffe08a':'#ffb347'});}}
@@ -390,7 +400,9 @@ if(gm.RK.s!=='idle'||gm.S.buy){sfx('no');return;}
 gm.S.cr-=i[3][l];gm.S.buy=id;gm.S.go=1;gm.RK.t=0;spend(i[3][l],padX(),padY(140));float('Coins to the rocket!',P.x,P.y-26,'#ffe08a');save();hud();}
 
 export function resetActors(){if(!pod()&&!gm.S.rooms.length&&landerHere()&&!made('shelter'))gm.S.cargo.shelter=1; // it could be lost for good by running out of air: a farm without one gets it back in the lander
-gm.DG={of:new Map(),comps:[]};genWorld();remap();gm.LK=geo(gm.S.lock);gm.HELD=null;gm.B={pace:1,cut:false,off:false,use:0,gen:0};relink();gm.NEW=null;gm.wire=null;gm.warned=0;gm.cut=false;P.x=108;P.y=198;P.in=null;gm.intro=0;gm.stepT=0;P.path=[];P.queue=[];P.cur=null;CAT.x=148;CAT.y=180;CAT.path=[];gm.RK={s:'idle',t:0};gm.xmId=null;gm.st='base';gm.hand=null;gm.parts=[];gm.smoke=[];gm.rocks=[];gm.shake=0;gm.panned=false;gm.camX=camT();gm.zT=gm.S.zm||1;size();gm.camX=camT();gm.camY=camTY();gm.oxy=airMax();gm.fade=0;gm.arr=false;relinkData();hideCtx();cv.style.cursor='pointer';P.suit=0;P.lock=null;gm.air=1;gm.arrD=null;applyPos();placeNew();[P,CAT].forEach(unstick);restorePlace();growBench();gm.crateId=null;gm.chestId=null;gm.devId=null;gm.bayPick=null;gm.bayD=null;gm.blankAsk=null;settle();}
+gm.DG={of:new Map(),comps:[]};genWorld();remap();gm.LK=geo(gm.S.lock);gm.HELD=null;gm.B={pace:1,cut:false,off:false,use:0,gen:0};relink();gm.NEW=null;gm.wire=null;gm.warned=0;gm.cut=false;P.x=108;P.y=198;P.in=null;gm.intro=0;
+gm.introRocket=gm.S.landed||document.hidden||gm.S.ma||!gm.S.sv?null:gm.S;
+gm.stepT=0;P.path=[];P.queue=[];P.cur=null;CAT.x=148;CAT.y=180;CAT.path=[];gm.RK={s:'idle',t:0};gm.xmId=null;gm.st='base';gm.hand=null;gm.parts=[];gm.smoke=[];gm.rocks=[];gm.shake=0;gm.panned=false;gm.camX=camT();gm.zT=gm.S.zm||1;size();gm.camX=camT();gm.camY=camTY();gm.oxy=airMax();gm.fade=0;gm.arr=false;relinkData();hideCtx();cv.style.cursor='pointer';P.suit=0;P.lock=null;gm.air=1;gm.arrD=null;applyPos();placeNew();[P,CAT].forEach(unstick);restorePlace();growBench();gm.crateId=null;gm.chestId=null;gm.devId=null;gm.bayPick=null;gm.bayD=null;gm.blankAsk=null;settle();}
 
 // ---------- ice rigs and belts ----------
 // the belt piece a rig drops its ice on: any piece touching it that does not point back into it

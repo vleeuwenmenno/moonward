@@ -183,7 +183,7 @@ size();
 gm.camX=camT();
 gm.camY=camTY();
 
-document.addEventListener('visibilitychange',()=>{if(document.hidden){gm.hideAt=Date.now();if(gm.started)save();if(gm.AC){stopWorld(gm.AC);gm.AC.suspend();}}else{if(gm.AC)gm.AC.resume();const a=(Date.now()-gm.hideAt)/1000;gm.lastF=performance.now();if(gm.started&&gm.hideAt&&a>2){const l=catchUp(a);if(a>120)modal('Welcome back',l.length?l:['All quiet on the Moon.'],'Back to the farm');}gm.hideAt=0;}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){gm.introRocket=null;gm.hideAt=Date.now();if(gm.started)save();if(gm.AC){stopWorld(gm.AC);gm.AC.suspend();}}else{if(gm.AC)gm.AC.resume();const a=(Date.now()-gm.hideAt)/1000;gm.lastF=performance.now();if(gm.started&&gm.hideAt&&a>2){const l=catchUp(a);if(a>120)modal('Welcome back',l.length?l:['All quiet on the Moon.'],'Back to the farm');}gm.hideAt=0;}});
 
 window.addEventListener('pagehide',()=>{if(gm.started)save();});
 

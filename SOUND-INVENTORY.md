@@ -52,7 +52,7 @@ work-audio.js renders 24 kHz mono gestures through the same three-take cache and
 | zip | sim.js other suit changes and ui.js gear handling | Fabric and accelerating teeth with a small stop |
 | air | sim.js lock vent and loss of base air | Keep both noise bands for a distinct pressure warning |
 | heart | sim.js empty oxygen fade every 800 ms | Keep the recognizable paired low heartbeat, independent of other voices |
-| rocket | sim.js intro, launch and return | Overlapping turbulent exhaust bursts |
+| rocket | sim.js intro, launch and return | Overlapping turbulent exhaust bursts. Only the opening second of the current visible, audible intro waits for audio to resume. |
 | thud | sim.js first touchdown | Keep the one-time heavy landing. Its brief triangle is buried in the impact, separate from repeated flight |
 | fall, impact | world.js meteor approach and landing within 420 units | Descending filtered wind, then a heavy strike and scattering debris |
 | meow | sim.js petting cat | Continuous voiced glide with shifting harmonics and an irregular purr |
@@ -72,4 +72,4 @@ work-audio.js renders 24 kHz mono gestures through the same three-take cache and
 - F7. Wheat uses the plot actions above. The kitchen and compost bin share the loose machine transfers (drop). Only the compost bin offers a crop filter here (setPick plays switch, or no when returning inputs fails). Cooking and belt transfers are silent. A finished manual storage request can play buy, but requests.js excludes keep orders and away progress. runPrint skips automatic and away rewards. A pending delivery can still give its single arrival sound after catchUp clears the away flag.
 - Pending F8 and F9 hooks, checked separately at ec8c5af. In ui.js seed harvest plays pick, breeding choices and cancellation tap, success buy. Orchard plots share planting, watering, clearing and picking. Farm computer row edits use tap, links and power switch, row removal drop. Docked rover unloading uses drop. No rover motor or additional synthesis found. Preserve go → move when merging changes to addTask.
 
-Run node tests/mining-audio.mjs for muted offline mining, cable, destination and batches 1–3 checks, and node tests/lab-art.mjs for the bench. Search for sfx, benchEvent, tone, hiss, createOscillator, createBufferSource and AudioContext when adding a sound. Update both dispatch and indirect callers here.
+Run node tests/mining-audio.mjs for muted live menu and intro checks plus offline mining, cable, destination and batches 1–3 checks, and node tests/lab-art.mjs for the bench. Search for sfx, benchEvent, tone, hiss, createOscillator, createBufferSource and AudioContext when adding a sound. Update both dispatch and indirect callers here.

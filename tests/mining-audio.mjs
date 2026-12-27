@@ -1,4 +1,4 @@
-// Run with node tests/mining-audio.mjs. All rendering stays in OfflineAudioContext.
+// Run with node tests/mining-audio.mjs. Muted live intro, then offline rendering.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -28,6 +28,89 @@ await new Promise(r => ws.onopen = r);
 let n = 0; const wait = new Map(), errors = [];
 ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
 const cdp = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+
+async function checkIntro() {
+  const { gm } = await import('/js/state.js');
+  const { pauseOn } = await import('/js/pause.js');
+  const { vol, sfx } = await import('/js/audio.js');
+  const { catchUp } = await import('/js/sim.js');
+  const click = selector => document.querySelector(selector).click();
+  const start = slot => {
+    click('[data-m="view:new"]');
+    document.querySelector('[data-m="rep:' + slot + '"]')?.click();
+    click('[data-m="new:' + slot + '"]');
+  };
+  const until = async condition => {
+    const deadline = performance.now() + 3000;
+    while (!condition()) {
+      if (performance.now() > deadline) throw Error('Timed out waiting for ' + condition);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+  };
+  await until(() => gm.menuShown);
+  start(1);
+  const ac = gm.AC, resume = ac.resume.bind(ac);
+  await until(() => ac.state === 'running' && gm.intro > 2.3);
+  const quit = async () => {
+    pauseOn();
+    click('[data-p="quit"]');
+    await until(() => gm.menuShown && ac.state === 'suspended');
+  };
+  await quit();
+  const rockets = [];
+  let doors = 0;
+  const original = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function(...args) {
+    if (this.buffer?.sampleRate === 24000 && this.buffer.duration === .402) doors++;
+    if (this.buffer?.sampleRate === 24000 && this.buffer.duration === 2.2)
+      rockets.push([gm.slot, gm.intro, ac.state]);
+    return original.apply(this, args);
+  };
+  for (const delay of [0, 3, 8, 15]) {
+    // Keep the real context suspended until several game frames have elapsed.
+    if (delay) ac.resume = () => {};
+    start(2);
+    if (delay) {
+      await until(() => gm.intro >= delay / 60);
+      sfx('door');
+      if (rockets.length) throw Error('Suspended rocket');
+      await resume();
+    }
+    await until(() => ac.state === 'running');
+    const at = gm.intro;
+    await until(() => gm.intro >= at + .2);
+    if (doors) throw Error('Suspended door sound replayed');
+    if (rockets.length !== 1 || rockets[0][0] !== 2 || rockets[0][1] > at + .11 ||
+        rockets[0][2] !== 'running') throw Error('Expected one timely intro rocket: ' + JSON.stringify(rockets));
+    await quit();
+    rockets.length = 0;
+  }
+  // Keep controlling resume for every cancellation, including visibility changes.
+  for (const cancel of ['mute', 'volume', 'hidden', 'skip', 'away', 'menu', 'farm', 'late']) {
+    start(2);
+    await until(() => gm.intro > 0);
+    if (cancel === 'mute') { gm.S.ma = 1; vol(); gm.S.ma = 0; vol(); }
+    if (cancel === 'volume') { gm.S.sv = 0; vol(); gm.S.sv = .7; vol(); }
+    if (cancel === 'hidden') {
+      Object.defineProperty(document, 'hidden', { value:true, configurable:true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+    if (cancel === 'skip') gm.S.landed = 1;
+    if (cancel === 'away') catchUp(1);
+    if (cancel === 'menu' || cancel === 'farm') await quit();
+    if (cancel === 'farm') start(3);
+    if (cancel === 'late') gm.intro = 4;
+    await resume();
+    await new Promise(resolve => setTimeout(resolve, 250));
+    if (rockets.length !== Number(cancel === 'farm') || rockets.some(([slot]) => slot !== 3))
+      throw Error('Stale rocket after ' + cancel + JSON.stringify(rockets));
+    if (gm.started) await quit();
+    else await ac.suspend();
+    rockets.length = 0;
+  }
+}
 
 async function checkAudio() {
   const { gm } = await import('/js/state.js');
@@ -299,11 +382,7 @@ async function checkWorld(){
   return {ended,disconnected,levels,peak:peak(data)};
 }
 
-try {
-  await cdp('Runtime.enable');
-  await cdp('Page.enable');
-  // Keep the game loop from starting unrelated machine sounds.
-  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'window.requestAnimationFrame = () => 0' });
+async function loadGame() {
   await cdp('Page.navigate', { url });
   for (let i = 0; i < 100; i++) {
     await new Promise(resolve => setTimeout(resolve, 50));
@@ -311,6 +390,21 @@ try {
     if (ready.result?.result.value) break;
     if (i === 99) throw Error('Game did not load');
   }
+}
+
+try {
+  await cdp('Runtime.enable');
+  await cdp('Page.enable');
+  await loadGame();
+  const intro = await cdp('Runtime.evaluate', {
+    expression: '(' + checkIntro + ')()', userGesture:true, awaitPromise:true, returnByValue:true
+  });
+  if (intro.result.exceptionDetails) throw Error(intro.result.exceptionDetails.exception.description);
+  console.log('Intro passed');
+  await cdp('Page.navigate', { url:'about:blank' });
+  // Keep the game loop from starting unrelated machine sounds.
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'window.requestAnimationFrame = () => 0' });
+  await loadGame();
   const { result } = await cdp('Runtime.evaluate', {
     expression: '(' + checkAudio + ')()', awaitPromise: true, returnByValue: true
   });
