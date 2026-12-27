@@ -8,7 +8,8 @@ import { BELTS, podOff, wired, ALL, MCOL, PAL, PNODE, SPR, asObj, busyWith, cach
 import { BIKE, BTN, BX, BY, CABLE, CENT, COT, CRATE, DIRS, DX, DY, FURNACE, GRINDER, ITEMS, LAB, MELT, NIGHT, O2GEN, PAD0, PADZ, PLOT, PRESS, padX, padY, PRINT, RUG, SHELF, T, TANK, TERM, WRECK, ahead, anchor, baseC, darkC, earthC, gxOf, gyOf, hill, inRoom, indoors, item, nightC, nodeUnder, rigNode, rigPatch, onFloor, owned, slab, tileKey, tileRect, wallAhead, wallPoint, wallRect, landerHere, rocketDown, tanks, cableLen, mid, nodeAt, obj, plugs, reach, topOf } from './world.js';
 import { CAT, FLY, GRACE, P, beacons, burning, lift, leftOf, lowAir, nodeLeft, rectOf, riding, rocketBack, trouble, wilt } from './sim.js';
 import { CH, area, chunkAt, node, nodesIn, obsIn, stone } from './terrain.js';
-import { fruitStage, growSpots, grownUp, isLight, LIGHT_R, lightCovers, lampOn, plantAtRest, isPlanter, paintPlanter, paintSupport, spots } from './plots.js';
+import { fruitStage, growSpots, grownUp, isLight, LIGHT_R, lightCovers, lampOn, plantAtRest, isPlanter, paintPlanter, paintSupport, spots, treeStage } from './plots.js';
+import { paintTreeBed } from './orchard-art.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade, layPlan } from './input.js';
@@ -59,7 +60,7 @@ export function drawPlot(i){const r=PLOT(i),p=gm.S.plots[i];if(!owned('p'+i))ret
 const {w:W0,h:H0}=r,side=H0>W0?1:0;R(r.x-1,r.y+H0-1,W0+2,3,'#5f3d35');R(r.x-1,r.y-1,W0+2,H0+1,'#c98d58');R(r.x-1,r.y-1,W0+2,1,'#edb87c');R(r.x+1,r.y+1,W0-2,H0-3,p.m>0?'#4c3330':'#7b5644');for(let k=3;k<H0-4;k+=4)R(r.x+3,r.y+k,W0-6,1,p.m>0?'#3c2829':'#684738');
 drawCrop(r,p,GROW[side],i);}
 // a planter that is still a ghost has no crop yet
-function drawPlanter(o){paintPlanter(o,R);if(o.plot)drawCrop(o,o.plot,growSpots(o),o.id);}
+function drawPlanter(o){if(o.k==='treebed'){paintTreeBed(o,R,{stage:treeStage(o.plot),wet:o.plot?.m>0});if(o.plot)sparkle(o,o.plot,o.id);return;}paintPlanter(o,R);if(o.plot)drawCrop(o,o.plot,growSpots(o),o.id);}
 // upright stems in blue-green, 5 wide, unlike the round leaves of the other crops. 0 just cut: short stems with pale tops, 1 young shoots, 2 full leaves, 3 ripe: in blossom
 function drawHerbs(Q,v,b){const D='#2f6b5a',M='#3fae8c',L='#a8f0d4';
 if(v===0){for(const [x,h] of [[-2,2],[0,3],[2,2]]){Q(x,1-h,1,h,D);Q(x,-h,1,1,'#eef2b8');}Q(-1,0,1,1,M);Q(1,0,1,1,M);return;}
@@ -108,7 +109,9 @@ else if(p.c==='lettuce'){if(s===3)g.drawImage(sprWilt('lettuce',t),x-4,y-6+b);el
 else if(p.c==='potato'){const h=s*2+2;Q(x,y-h+1,1,h,'#3d7e40');Q(x-3,y-h+1,3,2,'#5ba350');Q(x+1,y-h,3,2,'#6fb95a');if(s>1)Q(x-2,y-h-1,3,2,'#6fb95a');if(s===3){Q(x-1,y-h-2+b,2,2,'#f3e3ff');Q(x-3,y,4,2,'#d9a968');Q(x+1,y+1,3,2,'#b98a50');}}
 else{Q(x-3,y-s-1,7,s+2,'#3f8a45');Q(x-2,y-s-2,5,2,'#6ab957');if(s===2)Q(x+1,y-1,1,1,'#ffffff');if(s===3){Q(x-3,y-1+b,2,3,'#e24a52');Q(x+2,y-2+b,2,3,'#e24a52');Q(x,y+b,2,2,'#ff7d78');}}
 g.restore();}
-if(p.g>=1&&Math.sin(gm.clock*4+n*2)>.5){const q=(gm.clock*2+n|0)%3;const x=r.x+(r.w>16?5+q*7:r.w>8?3+q*5:1+q*3);R(x,r.y-3,1,3,'#fff3b0');R(x-1,r.y-2,3,1,'#fff3b0');}}
+sparkle(r,p,n);}
+// something is ripe here
+function sparkle(r,p,n){if(p.g>=1&&Math.sin(gm.clock*4+n*2)>.5){const q=(gm.clock*2+n|0)%3;const x=r.x+(r.w>16?5+q*7:r.w>8?3+q*5:1+q*3);R(x,r.y-3,1,3,'#fff3b0');R(x-1,r.y-2,3,1,'#fff3b0');}}
 
 export const wiltC={};
 export function sprWilt(k,t){if(!t)return spr(k);const id=k+'~'+t;if(cache[id])return cache[id];const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');SPR[k].forEach((r,j)=>[...r].forEach((q,i)=>{if(PAL[q]){x.fillStyle=wilt(PAL[q],t);x.fillRect(i,j,1,1);}}));return cache[id]=c;}

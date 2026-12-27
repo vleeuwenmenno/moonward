@@ -1,22 +1,25 @@
 // js/plots.js - Little Moon Farm: every place a crop grows. Garden beds p0 to p11 keep their crops in gm.S.plots; a planter carries its own crop, in o.plot
 import { gm } from './state.js';
 import { CROPS, SIZE, beds, daylight, mode, known, owns, seedCost } from './data.js';
+import { wholeInDome } from './rooms.js';
 import { PLOT, isBed, obj, owned } from './world.js';
 
 // slow: how many times as long a crop takes, unless it is marked small in CROPS: always read it through slowOf(). Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
 // roots: the same number for crops marked deep in CROPS. shallow: crops marked deep in CROPS do not fit. rise: how far the plants stick out above the footprint
 // many: how many plants of the same crop one place holds, when that is more than one. They share one plot and one timer, so one press serves them all: read it through manyOf()
+// tree: for one tree (tree in CROPS) and nothing else, and only inside a large glass dome: see atHome() and domeWhy()
 export const SOIL = {
   bed: { slow: 1, rise: 0, name: 'bed' },
   slim: { slow: 1.5, rise: 6, name: 'slim planter' },
   pot: { slow: 2, rise: 6, name: 'pot', shallow: 1 },
   deepbed: { slow: 1, roots: .75, rise: 3, name: 'deep bed' },
+  treebed: { slow: 1, rise: 0, name: 'tree bed', tree: 1 },
   gshelf: { slow: 1.5, rise: 6, name: 'growing shelf', shallow: 1, many: 2 },
 };
-// The same soils with a plant support on them. The support is no soil but p.s = 1 on the crop, so it stays when the plant goes and moves along with the bed. A pot cannot hold one
-const HELD = Object.fromEntries(Object.entries(SOIL).filter(([, t]) => !t.shallow).map(([k, t]) => [k, { ...t, held: 1 }]));
+export const canHold = t => !t.shallow && !t.tree;
+// The same soils with a plant support on them. The support is no soil but p.s = 1 on the crop, so it stays when the plant goes and moves along with the bed. A pot cannot hold one, and a tree needs none
+const HELD = Object.fromEntries(Object.entries(SOIL).filter(([, t]) => canHold(t)).map(([k, t]) => [k, { ...t, held: 1 }]));
 const soilOf = (k, p) => p?.s && HELD[k] || SOIL[k];
-export const canHold = t => !t.shallow;
 // does a plant hang on the support right now? Then it has to stay
 export const onVine = p => !!p.c && !!CROPS[p.c].vine;
 // how many supports stand on beds and planters. made() in data.js counts them too, so putting one up or taking it down never changes the total
@@ -25,11 +28,14 @@ export const supports = () => gm.S.plots.filter(p => p.s).length + gm.S.objs.fil
 export const slowOf = (t, k) => (k && CROPS[k].small ? 1 : k && CROPS[k].deep && t.roots || t.slow) * (k && t.held && CROPS[k].held || 1);
 // how many plants stand in this soil. A planting, a watering and a harvest count this many times, and never for only some of them
 export const manyOf = t => t.many || 1;
+// how many items one harvest of crop k gives in this soil. A tree is one plant, with one seed, one water and one lamp (manyOf), and still gives more than one apple.
+// Whatever harvests makes room for all of them and takes them all at once, or leaves the plant as it is
+export const yieldOf = (t, k) => manyOf(t) * (CROPS[k].yield || 1);
 // what a place takes of lamp light and drip irrigation while crop k grows there, next to a garden bed with one plant
 export const useOf = (t, k) => manyOf(t) / slowOf(t, k);
 // does the player call it a bed? The others are planters
 export const bedLike = t => t.name.endsWith('bed');
-export const PLANTERS = ['slim', 'pot', 'deepbed', 'gshelf'], isPlanter = o => !!o && PLANTERS.includes(o.k);
+export const PLANTERS = ['slim', 'pot', 'deepbed', 'treebed', 'gshelf'], isPlanter = o => !!o && PLANTERS.includes(o.k);
 export const newPlot = () => ({ c: null, g: 0, m: 0 });
 // a damaged save can hold something else here. A list is no plot either: JSON leaves out what is written on it, so a crop in it is gone after the next save
 export const plotOf = p => p && typeof p === 'object' && !Array.isArray(p) ? p : newPlot();
@@ -43,6 +49,8 @@ export const growTime = p => grownUp(p) ? CROPS[p.c].again : CROPS[p.c].time;
 export const nextOf = k => 'next ' + (CROPS[k].gives || 'fruit');
 // what a grown up plant shows: 0 leaves, 1 flowers, 2 unripe fruit, 3 ripe fruit. Herbs show cut stems, new shoots, full leaves and blossom
 export const fruitStage = p => p.g >= 1 ? 3 : p.g > .65 ? 2 : p.g > .3 ? 1 : 0;
+// the picture of a tree, for paintTreeBed(): undefined for an empty bed
+export const treeStage = p => !p ? undefined : p.x ? 'withered' : !p.c ? undefined : p.g >= 1 ? 'ripe' : grownUp(p) ? ['bare', 'leaf', 'blossom'][fruitStage(p)] : p.g > .6 ? 'blossom' : p.g > .25 ? 'leaf' : 'sapling';
 export const cropTime = k => `${CROPS[k].time} s${CROPS[k].again ? `, then every ${CROPS[k].again} s` : ''}`;
 
 // one growing place: i is the number of a bed or the id of a planter ('g12'), r its ground, p its crop, t its soil. Null when it is not there (any more)
@@ -59,6 +67,13 @@ export function spots() {
   for (const o of gm.S.objs) if (isPlanter(o)) l.push({ i: 'g' + o.id, r: o, p: o.plot, t: soilOf(o.k, o.plot) });
   return l;
 }
+
+// ---------- trees ----------
+// Why something of kind r.k cannot stand here whatever else is free, or ''. A tree bed needs the open floor of one large glass dome; the rest is up to fitsOut()
+export const domeWhy = r => SOIL[r?.k]?.tree && !wholeInDome(r) ? 'A tree bed has to stand inside one large glass dome' : '';
+// can what stands here grow at all? Only a tree asks for more than air, water and light. While its bed is being moved, the place it came from counts.
+// Only a damaged save can leave a tree outside a dome. It then waits as it is, without a lamp or a refill, until its bed is moved into one
+export const atHome = q => !q.t.tree || !!wholeInDome(plantAtRest(q));
 
 // ---------- grow lamps and the Shared grow light ----------
 // A Shared grow light ('glight') is an object without power, cable or state of its own. Within LIGHT_R units, middle to middle, the grow lamp over a plant needs LIGHT_CUT less power.
@@ -86,31 +101,36 @@ export const lampUse = (q, all) => plainLamp(q) * (lightsOver(q, all).length ? 1
 // A plant with more lights counts for the oldest one, so the lights together never claim more than is really saved
 export function lightInfo(id) {
   const all = lights(), near = spots().map(q => ({ q, over: lightsOver(q, all).map(l => l.id) })).filter(n => n.over.includes(id)), plants = near.filter(n => n.q.p.c), total = l => l.reduce((a, n) => a + manyOf(n.q.t), 0);
-  const kw = plants.filter(n => n.over[0] === id && lampOn(n.q.p)).reduce((a, { q }) => a + plainLamp(q) * 60 * LIGHT_CUT, 0) * (1 - daylight()) * (gm.lampsOff ? 0 : gm.pace ?? 1);
+  const kw = plants.filter(n => n.over[0] === id && lampOn(n.q.p) && atHome(n.q)).reduce((a, { q }) => a + plainLamp(q) * 60 * LIGHT_CUT, 0) * (1 - daylight()) * (gm.lampsOff ? 0 : gm.pace ?? 1);
   return { places: total(near), plants: total(plants), shared: total(plants.filter(n => n.over.length > 1)), kw };
 }
 
 // why crop k cannot grow in this soil, or ''
-export const cropWhy = (t, k) => t.shallow && CROPS[k].deep ? `${CROPS[k].n} needs deeper soil than a ${t.name}` : !CROPS[k].vine || t.held ? '' : canHold(t) ? `${CROPS[k].n} need a plant support first` : `${CROPS[k].n} do not fit in a ${t.name}`;
+export const cropWhy = (t, k) => !!t.tree !== !!CROPS[k].tree ? t.tree ? 'Only an apple tree grows in a tree bed' : `${CROPS[k].n} only grow in a tree bed` : t.shallow && CROPS[k].deep ? `${CROPS[k].n} needs deeper soil than a ${t.name}` : !CROPS[k].vine || t.held ? '' : canHold(t) ? `${CROPS[k].n} need a plant support first` : `${CROPS[k].n} do not fit in a ${t.name}`;
 // growing shelves only come up in the words about seeds once the player can have one
 export const knowsShelf = () => known('gshelf') || spots().some(q => q.t.many);
 // where crop k does or does not grow, or grows better than others, in a few words; '' when there is nothing to say
 export function fitHint(k) {
+  if (CROPS[k].tree) return 'Tree bed only';
   if (CROPS[k].vine) return 'Needs support';
   if (CROPS[k].held) return 'Support helps';
-  const all = Object.values(SOIL).filter(t => !t.many || knowsShelf()), no = all.filter(t => cropWhy(t, k)), yes = all.filter(t => !no.includes(t)), names = l => l.map(t => t.name + 's').join(' or ');
+  const all = Object.values(SOIL).filter(t => !t.tree && (!t.many || knowsShelf())), no = all.filter(t => cropWhy(t, k)), yes = all.filter(t => !no.includes(t)), names = l => l.map(t => t.name + 's').join(' or ');
   if (no.some(t => t.many)) return 'No pot or shelf'; // garden beds, deep beds and slim planters are all fine. Longer words take a second line on a phone
   return !no.length ? CROPS[k].small ? 'Good in pots' : '' : !yes.length ? 'Fits nowhere yet' : no.length > yes.length ? 'Only in ' + names(yes) : 'Not in ' + names(no);
 }
 // why crop k cannot be planted here now, or ''
-export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way' : !owns(k) ? 'You do not have that seed yet' : cropWhy(q.t, k) || (gm.S.cr < seedCost(k, manyOf(q.t)) ? 'Not enough credits' : '');
+export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way' : !owns(k) ? 'You do not have that seed yet' : cropWhy(q.t, k) || (!atHome(q) ? 'Move this tree bed into a large glass dome first' : '') || (gm.S.cr < seedCost(k, manyOf(q.t)) ? 'Not enough credits' : '');
 // '3 beds are', '1 planter is'
 export const count = l => { const n = l.length, w = l.every(s => bedLike(s.t)) ? 'bed' : l.some(s => bedLike(s.t)) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${bedLike(l[0].t) ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
 
 // a count of harvests only belongs to a plant that stays, and a support stands there or not
 export const cleanCount = p => { if (p && p.s !== undefined && p.s !== 1) delete p.s; if (p && p.n !== undefined && !(Object.hasOwn(CROPS, p.c) && CROPS[p.c].again && Number.isSafeInteger(p.n) && p.n > 0)) delete p.n; };
-// what a save says about planters: a damaged crop is taken out, the planter stays
-export function cleanPlanters(things) {
+// a tree in ordinary soil, or an ordinary crop in a tree bed: only a damaged save has one. It is taken out, also when it has withered
+export const cleanTree = (p, soil) => { const k = p.c || p.x; if (k && Object.hasOwn(CROPS, k) && !!CROPS[k].tree !== !!SOIL[soil].tree) emptyPlot(p); };
+// what a save says about planters: a damaged crop is taken out, the planter stays. rooms: those of the save, and fix(text) gets what the player should know.
+// A tree bed that does not stand in a dome (any more) stays where it is with its tree, and waits there. o.astray marks that the player was told, so that a next start does not count as another repair
+export function cleanPlanters(things, rooms = gm.S.rooms, fix = () => {}) {
+  let astray = 0;
   const num = (v, d, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, crop = k => typeof k === 'string' && Object.hasOwn(CROPS, k) ? k : null;
   for (const o of things) if (isLight(o)) [o.w, o.h] = SIZE.glight;
   else if (isPlanter(o)) {
@@ -122,7 +142,10 @@ export function cleanPlanters(things) {
     if (p.x !== undefined) p.x = p.c ? null : crop(p.x);
     for (const f of ['dry', 'dark']) if (p[f] !== undefined) p[f] = num(p[f], 0, 0, 1e6);
     for (const f of ['l', 'd']) if (![0, 1, 2].includes(p[f])) delete p[f];
+    cleanTree(p, o.k);
+    if (!SOIL[o.k].tree || wholeInDome(o, rooms)) delete o.astray; else { if (o.astray !== 1) astray++; o.astray = 1; }
   }
+  if (astray) fix(astray === 1 ? 'A tree bed does not stand inside a large glass dome. Its tree waits until you move the bed into one.' : `${astray} tree beds do not stand inside a large glass dome. Their trees wait until you move the beds into one.`);
 }
 
 // ---------- pictures: a slender enamel trough, a clay pot on a saucer, and a deep steel bed with copper corners and a window onto the roots ----------

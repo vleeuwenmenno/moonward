@@ -10,8 +10,9 @@ let open = false, row = true, measured = '';
 const ours = () => KEYS.filter(owns);
 
 // ---------- number keys ----------
-// a crop has the number of its place in CROPS, whatever is unlocked: 1 to 9, then 0. Later crops have no key
-export const seedKey = k => { const n = KEYS.indexOf(k) + 1; return n < 1 || n > 10 ? '' : String(n % 10); };
+// a crop has the number of its place in CROPS, whatever is unlocked: 1 to 9, then 0. Later crops have no key.
+// key in CROPS keeps a place for a crop, and the ones after it count on from there: apples have 9, because 8 is for wheat
+export const seedKey = k => { let n = 0; if (KEYS.includes(k)) for (const q of KEYS) { n = CROPS[q].key || n + 1; if (q === k) break; } return n < 1 || n > 10 ? '' : String(n % 10); };
 export const seedOfKey = c => /^\d$/.test(c) ? ours().find(k => seedKey(k) === c) : undefined;
 
 // keys: done with the keyboard, so the focus goes back to the button in the bar
@@ -42,7 +43,7 @@ const price = k => seedCost(k) ? ic('coin') + seedCost(k) : 'Free';
 const two = () => manyOf(SOIL.gshelf), shelfCost = k => seedCost(k, two());
 const onShelf = k => !cropWhy(SOIL.gshelf, k) && spots().some(q => q.t.many);
 const shelfPrice = k => onShelf(k) ? `<span class="forshelf${gm.S.cr < shelfCost(k) ? ' poor' : ''}">${two()} ${shelfCost(k) ? 'for ' + shelfCost(k) : 'free'}</span>` : '';
-const about = k => [`${CROPS[k].n}: costs ${seedCost(k)} per bed, sells for ${CROPS[k].sell}, grows in ${cropTime(k)}`, fitHint(k), knowsShelf() && !cropWhy(SOIL.gshelf, k) && `A growing shelf takes ${two()} seeds${shelfCost(k) ? ' for ' + shelfCost(k) : ', now free'}`, seedKey(k) && 'key ' + seedKey(k)].filter(Boolean).join('. ');
+const about = k => [`${CROPS[k].n}: costs ${seedCost(k)} per bed, ${CROPS[k].yield ? `gives ${CROPS[k].yield} at a time, which sell` : 'sells'} for ${CROPS[k].sell}${CROPS[k].yield ? ' each' : ''}, grows in ${cropTime(k)}`, fitHint(k), knowsShelf() && !cropWhy(SOIL.gshelf, k) && `A growing shelf takes ${two()} seeds${shelfCost(k) ? ' for ' + shelfCost(k) : ', now free'}`, seedKey(k) && 'key ' + seedKey(k)].filter(Boolean).join('. ');
 const body = k => `${ic(k)}<span>${CROPS[k].n}</span><small class="${gm.S.cr < seedCost(k) ? 'poor' : ''}">${price(k)}${shelfPrice(k)}</small>`;
 const button = (k, hint = '') => `<button class="seed${gm.S.seed === k ? ' on' : ''}" data-seed="${k}" aria-pressed="${gm.S.seed === k}" title="${about(k)}">${seedKey(k) && `<kbd>${seedKey(k)}</kbd>`}${body(k)}${hint}</button>`;
 const chip = () => { const k = gm.S.seed; return `<button class="seed on" data-seeds aria-expanded="${open}" aria-controls="tray" aria-label="Seed: ${CROPS[k].n}, ${seedCost(k) ? seedCost(k) + ' coins' : 'free'}${onShelf(k) ? `, ${two()} on a growing shelf ${shelfCost(k) ? shelfCost(k) + ' coins' : 'free'}` : ''}. Choose another" title="Choose a seed">${body(k)}<i></i></button>`; };
