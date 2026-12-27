@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 199, notes: [
+    ['better', 'The window of a sower on a Farm computer says that what a hatch brings is opened at once and cannot be taken back.'],
+  ] },
   { v: 198, notes: [
     ['better', 'Take all, Add all and the crops to choose from in the window of an Automatic sower are bigger, so a finger finds them easily.'],
   ] },

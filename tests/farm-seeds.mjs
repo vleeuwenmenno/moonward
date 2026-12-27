@@ -228,7 +228,7 @@ try {
   ok('8 hours of cuts, disconnecting, other choices, pauses and reloads: nothing lost, doubled or paid in coins', [chaos.bad, end[0], end[1], end[2] > 100, Object.keys(chaos.seen).length], [0, true, 77, true, 8]);
 
   // ---- words ----
-  await ev(`U.panel('help');U.doX('fg:go:how:Farm computer',1);U.hud()`); const words = await text('#helppage'); ok('the Field Guide tells what a seed is worth in a connected sower', [words.includes('a crop for 3 plants, a seed for one'), words.includes('Seeds, your backpack'), /undefined|NaN|[{}|]/.test(words)], [true, true, false]);
+  await ev(`U.panel('help');U.doX('fg:go:how:Farm computer',1);U.hud()`); const words = await text('#helppage'); ok('the Field Guide tells what a seed is worth in a connected sower', [words.includes('a crop for 3 plants, a seed for one'), words.includes('Seeds, your backpack'), words.includes('You cannot take that back'), /undefined|NaN|[{}|]/.test(words)], [true, true, true, false]);
 
   // ---- a finger in the window of the sower, with 9 crops: every target is 44 by 44, and a drag brings each one into view ----
   nine = true; await load(); await ev(`D.SPR.wheat=D.SPR.lettuce;D.SPR.bean=D.SPR.strawberry;D.ITEMN.wheat='Wheat';D.ITEMN.bean='Climbing bean';document.querySelector('[data-m="play:1"]').click()`); await sleep(100); // their own names and pictures come with the crops
@@ -260,6 +260,21 @@ try {
     ok('each crop is 44 by 44, in reach and can be chosen', l, []);
     if (finger) { const s = await reach(PICK('lettuce'), true), was = await ev(`return document.querySelector('#machine').scrollTop`); await touch('touchStart', s); for (let i = 1; i <= 8; i++) { await touch('touchMove', { x: s.x, y: s.y - i * 8 }); await sleep(16); } await touch('touchEnd'); await sleep(80); const max = await ev(`const p=document.querySelector('#machine');return [p.scrollTop,p.scrollHeight-p.clientHeight]`); ok('a drag that starts on a crop scrolls when there is more to see, and chooses nothing', [max[1] < 2 || max[0] > was || was >= max[1] - 1, await sw(`return o.pick`)], [true, 'lettuce']); }
     ok('the last line can be read', !!await reach('#mout .note:last-child', finger)); await ev(`U.panel(null)`);
+  }
+
+  // ---- what a hatch brings to a connected sower cannot be taken back: the window says so, and Take all only gives back the two slots ----
+  nine = false; await load(); await ev(`document.querySelector('[data-m="play:1"]').click()`); await sleep(100);
+  const NOTE = '#machine #minv .note', KINDS = `['lettuce','potato','herbs']`;
+  for (const [w, h] of SCREENS) {
+    const finger = w < 1000, who = `${w} by ${h}`; await screen(w, h, finger); await zoom(finger ? 1.6 : 2);
+    await garden('lettuce', { potato: 4, seedHerbs: 7 }, { crop: only(), left: { potato: 2 }, more: feed({ seedLettuce: 2, lettuce: 9 }) + pc([['lettuce', 40], ['potato', 1], ['herbs', 1]]) + `S.bag={iron:8};gm.touchy=${finger};` });
+    const sum = await sw(ALLOF + `return ${KINDS}.map(allOf)`); await sw(`go(14)`); const left = await sw(`return {...o.left}`);
+    ok(`${who}: the hatch fills what is opened and not the slots`, [left.lettuce >= 3, left.potato, await sw(`return full(o.inv)`)], [true, 2, { potato: 4, seedHerbs: 7 }]);
+    await press('g9', finger); await shot(`credit-${w}x${h}`); const s = await reach(NOTE, finger), t = await text(NOTE);
+    ok('the window says it, in reach and not cut off', [!!s && s.free && !s.cut, t.includes('What a hatch brings is opened at once'), t.includes('You cannot take it back'), (await text('#mout')).includes(`${left.lettuce} lettuce`)], [true, true, true, true]);
+    const want = [{}, { iron: 8, potato: 4, seedHerbs: 7 }, left]; ok('Take all gives back both slots and leaves what was opened', [await hitIt(TAKE, finger), await sw(`return ${held}`)], [true, want]); await ev(`U.panel(null)`);
+    ok('two reloads keep all of it', await twice(), [want, want]); ok('and every crop and seed is still there', await sw(ALLOF + `return ${KINDS}.map(allOf)`), sum);
+    await sw(`F.disconnect(o)`); await (finger ? tap : click)('#modal button'); await press('g9', finger); ok('disconnected, the note goes away and what was opened stays', [await ev(`return [document.querySelector('#machine').classList.contains('on'),document.querySelectorAll(${JSON.stringify(NOTE)}).length]`), await sw(`return o.left.potato`), (await text('#mout')).includes('You cannot take these out')], [[true, 0], 2, true]); await ev(`U.panel(null)`);
   }
   await screen(1440, 900, false); await zoom(2);
 
