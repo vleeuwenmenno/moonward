@@ -124,6 +124,51 @@ try {
       return [valid,distinct,hits.map(b=>beds.indexOf(b)),sheet.clientWidth<=innerWidth];
     `),[true,[5,5],[0,2,4],true]);
     await shot(mobile?'f6-phone':'f6-desktop');
+    ok('farm cart and computer at normal zoom '+width,await ev(`
+      const {farmcartSprites,paintDock,paintFarmcart,paintFarmpc}=await import('/js/farmcart-art.js');
+      const {paintPicker,paintSower}=await import('/js/farm-automation-art.js');
+      const {zlim}=await import('/js/render.js');
+      const [zoom]=zlim(document.querySelector('#stage').getBoundingClientRect());
+      const sheet=document.createElement('canvas'), ctx=sheet.getContext('2d');
+      sheet.width=112;sheet.height=160;
+      sheet.style.cssText='image-rendering:pixelated;width:'+112*zoom+'px';
+      document.body.lastElementChild.replaceChildren(sheet);
+      const R=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+      R(0,0,112,160,'#322e49');
+      for(let y=0;y<160;y+=8) for(let x=0;x<112;x+=8) R(x,y,8,7,'#787592');
+      const icon=(key,x)=>farmcartSprites[key].forEach((row,j)=>{
+        if(row.length!==8||farmcartSprites[key].length!==8) throw Error('icon size');
+        [...row].forEach((c,i)=>{
+          if(c==='.')return;
+          if(!D.PAL[c]) throw Error('palette');
+          R(x+i,10+j,1,1,D.PAL[c]);
+        });
+      });
+      icon('farmcart',16);icon('farmpc',40);
+      paintPicker({x:60,y:6},R);paintSower({x:84,y:6},R);
+      const frame=(paint,state,x=12,y=32)=>{
+        R(x,y,16,16,'#787592');
+        paint({x,y},(a,b,w,h,c)=>{
+          if(a<x||b<y||a+w>x+16||b+h>y+16) throw Error('outside footprint');
+          R(a,b,w,h,c);
+        },state);
+        return ctx.getImageData(x,y,16,16).data.join();
+      };
+      const cart=s=>frame(paintFarmcart,{moving:true,load:8,...s});
+      if(new Set(Array.from({length:9},(_,load)=>cart({load}))).size!==9) throw Error('load');
+      if(cart({})===cart({clock:.1})) throw Error('treads');
+      for(const s of [{blocked:true},{docked:true},{blackout:true}])
+        if(cart(s)!==cart({...s,clock:.1})) throw Error('stopped');
+      const states=[{}, {docked:true}, {blocked:true}, {blackout:true}];
+      const row=(paint,y,options)=>new Set(options.map((s,i)=>frame(paint,s,12+i*24,y))).size;
+      return [row(paintDock,32,states),
+        row(paintFarmcart,56,states.map((_,heading)=>({heading,load:4}))),
+        row(paintFarmcart,80,[0,1,5,8].map(load=>({load,moving:true}))),
+        row((r,R,s)=>{if(s.docked) paintDock(r,R,s);paintFarmcart(r,R,{...s,load:8})},104,states),
+        row(paintFarmpc,128,[{}, {crop:'#ff7d78',stock:0}, {crop:'#ffe08a',stock:.6}, {blackout:true}]),
+        sheet.clientWidth<=innerWidth];
+    `),[4,4,4,4,4,true]);
+    await shot(mobile?'f9-phone':'f9-desktop');
   }
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }

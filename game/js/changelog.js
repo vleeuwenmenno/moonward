@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 188, notes: [
+    ['better', 'Prepared pictures for a farm cart and computer for later use.'],
+  ] },
   { v: 187, notes: [
     ['better', 'The automatic sower shows its reach as you place it and sends seeds to each planting spot.'],
   ] },
