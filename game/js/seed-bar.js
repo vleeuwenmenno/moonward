@@ -1,8 +1,9 @@
 // js/seed-bar.js - Little Moon Farm: choosing a seed. All seeds stand in one row when they fit; else one button shows the chosen seed and opens a tray with all of them
 import { gm } from './state.js';
 import { $, setHTML } from './core.js';
-import { CROPS, KEYS, ic, owns, seedCost } from './data.js';
+import { CROPS, KEYS, ic, owns, seedOf } from './data.js';
 import { SOIL, cropTime, cropWhy, fitHint, knowsShelf, knowsTray, spots } from './plots.js';
+import { nextBill } from './seeds.js';
 import { sfx } from './audio.js';
 import { anyPanel, behindAnswer, hideCtx, hud, panel, phone } from './ui.js';
 
@@ -37,11 +38,14 @@ export function toggleSeeds(keys) {
   if (on) { on.scrollIntoView({ block: 'nearest' }); if (keys) on.focus({ preventScroll: true }); }
 }
 
-const price = k => seedCost(k) ? ic('coin') + seedCost(k) : 'Free';
-const about = k => [`${CROPS[k].n}: costs ${seedCost(k)} per bed, sells for ${CROPS[k].sell}, grows in ${cropTime(k)}`, fitHint(k), knowsShelf() && !cropWhy(SOIL.gshelf, k) && 'A growing shelf takes 2 seeds', knowsTray() && !cropWhy(SOIL.watertray, k) && 'A fifth faster in a water tray', seedKey(k) && 'key ' + seedKey(k)].filter(Boolean).join('. ');
-const body = k => `${ic(k)}<span>${CROPS[k].n}</span><small class="${gm.S.cr < seedCost(k) ? 'poor' : ''}">${price(k)}</small>`;
+// what the next bed takes: a seed from the backpack, with how many there are, or coins. What still waits for its turn is taken off first
+const price = b => b.seeds ? ic(b.k) + b.have : b.cost ? ic('coin') + b.cost : 'Free';
+const bill = k => ({ ...nextBill(k), k: seedOf(k) });
+const costs = b => b.seeds ? `uses 1 of your ${b.have} seeds` : `costs ${b.cost} per bed`;
+const about = k => [`${CROPS[k].n}: ${costs(bill(k))}, sells for ${CROPS[k].sell}, grows in ${cropTime(k)}`, fitHint(k), knowsShelf() && !cropWhy(SOIL.gshelf, k) && 'A growing shelf takes 2 seeds', knowsTray() && !cropWhy(SOIL.watertray, k) && 'A fifth faster in a water tray', seedKey(k) && 'key ' + seedKey(k)].filter(Boolean).join('. ');
+const body = k => { const b = bill(k); return `${ic(k)}<span>${CROPS[k].n}</span><small class="${b.cr < b.cost ? 'poor' : ''}">${price(b)}</small>`; };
 const button = (k, hint = '') => `<button class="seed${gm.S.seed === k ? ' on' : ''}" data-seed="${k}" aria-pressed="${gm.S.seed === k}" title="${about(k)}">${seedKey(k) && `<kbd>${seedKey(k)}</kbd>`}${body(k)}${hint}</button>`;
-const chip = () => { const k = gm.S.seed; return `<button class="seed on" data-seeds aria-expanded="${open}" aria-controls="tray" aria-label="Seed: ${CROPS[k].n}, ${seedCost(k) ? seedCost(k) + ' coins' : 'free'}. Choose another" title="Choose a seed">${body(k)}<i></i></button>`; };
+const chip = () => { const k = gm.S.seed; return `<button class="seed on" data-seeds aria-expanded="${open}" aria-controls="tray" aria-label="Seed: ${CROPS[k].n}, ${bill(k).seeds ? costs(bill(k)) : bill(k).cost ? bill(k).cost + ' coins' : 'free'}. Choose another" title="Choose a seed">${body(k)}<i></i></button>`; };
 
 // is there room for all seeds next to the other buttons? Only looked at again when something about it changes
 function fits(html) {

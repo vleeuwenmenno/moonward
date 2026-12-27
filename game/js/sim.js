@@ -2,7 +2,7 @@
 import { addWater, hasRoom, hasWater, refill, settleWater, supplyAt, supplyOf, waterIn, waterText } from './water.js';
 import { gm } from './state.js';
 import { $, clamp, cv, over, rectDist, rnd } from './core.js';
-import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, o2Can, o2Rate, o2avg, station, setStation, powerCap, recipeName, rtgNow, seedCost, spr, sunOn, up, worn } from './data.js';
+import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, o2Can, o2Rate, o2avg, station, setStation, powerCap, recipeName, rtgNow, seedBill,seedOf, spr, sunOn, up, worn } from './data.js';
 import { sfx } from './audio.js';
 import {newRoom, spotIn} from './rooms.js';
 import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, blk, cableLen, clearNode, cross, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
@@ -164,7 +164,8 @@ return on;}
 
 // puts crop k in an empty place, whoever pays for it
 export function sow(i,k){const {p,t}=spot(i);emptyPlot(p).c=k;gm.S.st.plant+=manyOf(t);}
-export function plantAt(i,k){const {t}=spot(i),c=seedCost(k,manyOf(t));if(gm.S.cr<c||cropWhy(t,k))return false;gm.S.cr-=c;sow(i,k);return true;}
+// by hand: seeds from the backpack go first, coins pay for the others.
+export function plantAt(i,k){const {t}=spot(i),b=seedBill(k,manyOf(t));if(gm.S.cr<b.cost||cropWhy(t,k))return false;if(b.seeds)gm.S.bag[seedOf(k)]-=b.seeds;gm.S.cr-=b.cost;sow(i,k);return true;}
 
 // a harvest gives manyOf(t) of crop k: check the room for all of them first
 export function reap(i){const {p,t}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0)+1;p.g=0;delete p.f;}else emptyPlot(p);gm.S.st.harvest+=manyOf(t);return k;}
@@ -221,7 +222,7 @@ if(t.k==='chest'){if(!gm.S.objs.includes(t.o)||rectDist(t.o,P.x,P.y)>18){no('Can
 if(t.k==='salv'){if(!gm.S.salv.includes(t.o)||rectDist(t.o,P.x,P.y)>20){no('Cannot reach the crate');return;}if(isOn('store'))panel(null);setStation('salv');gm.crateId=t.o.id;panel('store');return;}
 if(t.k==='ent'){if(t.i==='pod'&&!pod())return;const inside=P.in===t.i;P.in=t.i;if(!inside)sfx('door');if(t.i==='pod'){if(inside){if(!isOn('pod'))panel('pod');}else{panel(null);gm.S.did.podin=1;}}else{gm.S.did.ship=1;if(landerHere()){setStation('ship');if(!isOn('store'))panel('store');}else{loadPad(x,y);if(!isOn('rocket'))panel('rocket');}}save();hud();return;}
 if(t.k==='use'){use(t.id,t.cmd);return;}
-if(t.k==='plot'){const q=spot(t.i);if(!q||gone(t))return;const p=q.p,many=manyOf(q.t);if(t.seed){if(p.c||p.x)return;const w=plantWhy(q,t.seed),c=seedCost(t.seed,many);if(w)no(w);else if(plantAt(t.i,t.seed)){spend(c,x,y+8);sfx('plant');puff(x,y+7,'#6b4934',7);}}else if(p.x){p.x=null;sfx('plant');puff(x,y+6,'#8a6a3f',12,-20);float(bedLike(q.t)?'Bed cleared':'Planter cleared',x,y-4,'#e8cfa0');}else if(!p.c)return;else if(p.g>=1){if(fitN(p.c)<many){no(noRoom(many));return;}const k=reap(t.i);gm.S.bag[k]=(gm.S.bag[k]||0)+many;sfx('pick');puff(x,y+3,'#86cf62',9,-24);float(`+${many} ${CROPS[k].n}`,x,y-4,'#c9f29b');}else if(supplyAt(t.i,many)){addWater(supplyAt(t.i,many),-many);p.m=1;gm.S.st.water++;sfx('water');puff(x,y+2,'#8fdcf2',12,-17);}}
+if(t.k==='plot'){const q=spot(t.i);if(!q||gone(t))return;const p=q.p,many=manyOf(q.t);if(t.seed){if(p.c||p.x)return;const w=plantWhy(q,t.seed),b=seedBill(t.seed,many);if(w)no(w);else if(plantAt(t.i,t.seed)){spend(b.cost,x,y+8);if(b.seeds){hud();float(`−${b.seeds} seed${b.seeds>1?'s':''}`,x,y-4,'#e8cfa0');}sfx('plant');puff(x,y+7,'#6b4934',7);}}else if(p.x){p.x=null;sfx('plant');puff(x,y+6,'#8a6a3f',12,-20);float(bedLike(q.t)?'Bed cleared':'Planter cleared',x,y-4,'#e8cfa0');}else if(!p.c)return;else if(p.g>=1){if(fitN(p.c)<many){no(noRoom(many));return;}const k=reap(t.i);gm.S.bag[k]=(gm.S.bag[k]||0)+many;sfx('pick');puff(x,y+3,'#86cf62',9,-24);float(`+${many} ${CROPS[k].n}`,x,y-4,'#c9f29b');}else if(supplyAt(t.i,many)){addWater(supplyAt(t.i,many),-many);p.m=1;gm.S.st.water++;sfx('water');puff(x,y+2,'#8fdcf2',12,-17);}}
 
 if(t.k==='ore'){const n=node(t.i),k=n&&n.k,l=leftOf(n);
 if(!n||n.dead)return;

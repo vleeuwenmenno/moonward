@@ -55,8 +55,8 @@ M.x=fit(M.x,w/M.z,l.w,M.open?p.w/M.z:0);const top=HEAD/M.z;M.y=fit(M.y+top,h/M.z
 // the columns of the tiers with their packs, the line before Tier 3 and the names of the two benches. They keep their size while the tree zooms and stay on the screen while it moves
 function halves(w){
   const X=v=>Math.round((v-M.x)*M.z),l=layout(),x=X(l.sep),span=(e,a,b,min,full=230)=>{const p=Math.max(0,a),r=Math.min(w,b);e.style.left=p+'px';e.style.width=Math.max(0,r-p)+'px';e.classList.toggle('tight',r-p<full);e.style.visibility=r-p<min?'hidden':'';};
-  $('treesep').style.left=x+'px';span($('treebasic'),0,x,84);span($('treeadv'),x,w,100,330);
-  l.zones.forEach((z,i)=>{const a=i?X(z.x):0,b=i===3?w:X(z.to);span($('treetiers').children[i],a,b,42);span($('treetints').children[i],a,b,1);});
+  $('treesep').style.left=x+'px';span($('treebasic'),0,x,90);span($('treeadv'),x,w,100,330);
+  l.zones.forEach((z,i)=>{const a=i?X(z.x):0,b=i===3?w:X(z.to);span($('treetiers').children[i],a,b,39);span($('treetints').children[i],a,b,1);});
   const e=$('tiertip'),t=$('treetiers').children[M.tier-1];
   if(!t||t.style.visibility)M.tier=0;
   e.classList.toggle('on',M.tier>0);

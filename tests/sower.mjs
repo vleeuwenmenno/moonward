@@ -198,7 +198,7 @@ try {
   await garden('lettuce', { lettuce: 4 }, { crop: OFF('g3', 'g5', 'g6') }); await sw(`go(2.5)`); await ev(`S.last=Date.now()`); await reload(); ok('and in the middle of its work, without paying twice', await sw(`const a=o.prog>=2.4;go(5);return [a,q(0).c,o.inv.lettuce,o.left,S.st.plant]`), [true, 'lettuce', 3, { lettuce: 2 }, 1]);
   const clean = (o, pool) => ev(`const f=V.fresh();f.objs=[{id:9,k:'sower',x:0,y:0,...${o}}];${pool ? `f.sowLeft=${pool};` : ''}const s=V.merge(JSON.parse(JSON.stringify(f))),g=s.objs[0];return [g.w,g.h,g.pick??null,g.inv,g.inList,g.left,g.prog${pool ? ',s.sowLeft??null' : ''}]`);
   ok('damaged fields are repaired', [await clean(`{w:99,pick:'potato',inv:{lettuce:3,potato:1e9,iron:5,constructor:4},inList:[null,5,{k:'iron',n:1},{k:'potato',n:64,x:0,y:0}],left:{lettuce:-1,potato:2.7,iron:3,herbs:'x'},prog:'z'}`), await clean(`{pick:'iron',inv:[1],inList:'no',left:null,prog:99}`), await clean(`{pick:5}`, `{lettuce:2,iron:4,potato:-1}`), await clean('{}', '[3]')],
-    [[16, 16, 'potato', { potato: 64 }, [{ k: 'potato', n: 64, x: 0, y: 0 }], { potato: 2 }, 0], [16, 16, null, {}, [], {}, 4], [16, 16, null, {}, [], {}, 0, { lettuce: 2 }], [16, 16, null, {}, [], {}, 0, null]]);
+    [[16, 16, 'potato', { potato: 128 }, [{ k: 'potato', n: 64, x: 0, y: 0 }], { potato: 2 }, 0], [16, 16, null, {}, [], {}, 4], [16, 16, null, {}, [], {}, 0, { lettuce: 2 }], [16, 16, null, {}, [], {}, 0, null]]);
   ok('a farm from before loads unchanged', await ev(`const f=V.fresh();f.tech={beds:1,picker:1};f.nid=5;f.objs=[{id:3,k:'slim',big:0,x:0,y:0,w:8,h:24,e:0,dust:0,plot:{c:'potato',g:.3,m:.4}},{id:4,k:'picker',big:0,x:0,y:40,w:16,h:16,e:0,dust:0,out:{lettuce:2},outList:[],prog:1}];const t=JSON.stringify(f),a=JSON.parse(t),g=V.merge(JSON.parse(t));return Object.keys({...a,...g}).filter(k=>JSON.stringify(a[k])!==JSON.stringify(g[k]))`), []);
 
   // ---- the whole round: a picker, a splitter, the sower on one side and a chest on the other ----
@@ -231,7 +231,7 @@ try {
   ok('it is no processor for data links and Keep in stock, and its crops count as things you have', await sw(`const L=await import('/js/mach-link.js'),X=await import('/js/machines.js');S.bag={};return [L.canLink('g9'),X.isXMach(o),X.procs().includes('sower'),D.made('lettuce')]`), [false, false, false, 1]);
 
   // ---- ready for seeds that are an item ----
-  ok('only sowValue() knows what counts as seed', await sw(`return [Z.sowValue('lettuce'),Z.sowValue('iron'),Z.sowValue('constructor'),Z.sowValue(null)]`), [{ crop: 'lettuce', plants: 3 }, null, null, null]);
+  ok('only sowValue() knows what counts as seed', await sw(`return [Z.sowValue('seedLettuce'),Z.sowValue('lettuce'),Z.sowValue('iron'),Z.sowValue('constructor'),Z.sowValue(null)]`), [{ crop: 'lettuce', plants: 1 }, { crop: 'lettuce', plants: 3 }, null, null, null]);
 
   // ---- picture and words ----
   await garden('lettuce', { lettuce: 32 }, { crop: OFF('g3', 'g5', 'g6') }); ok('the picture is told what it does', await sw(`const s=()=>{const {active,blocked,blackout,progress,crop,fill}=Z.sowerState(o);return [active,blocked,blackout,Math.round(progress*20)*5,crop,fill];},l=[];go(2);l.push(s());go(1,{power:0});l.push(s());o.inv={};go(1);l.push(s());q(0).a=0;go(1);l.push(s());return l`), [[true, false, false, 50, 'lettuce', .5], [false, false, true, 50, 'lettuce', .5], [false, true, false, 50, 'lettuce', 0], [false, false, false, 0, 'lettuce', 0]]);

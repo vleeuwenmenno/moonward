@@ -34,8 +34,8 @@ const layout=(key,o,target)=>{const d=Object.getOwnPropertyDescriptor(gm.S,key);
 const outBox=(key,o)=>({owner:o,o:()=>o.out,l:key,w:()=>4,n:()=>Math.max(8,Math.ceil(usedCells(o.out,'x')/4)*4),ok:()=>false});
 // only the output slots, for something that has no input, such as the Automatic picker
 export function bindOut(o){o.out??={};o.outList??=[];const key=outKey(o.id);if(BOX[key]?.owner===o&&Object.hasOwn(gm.S,key))return;layout(key,o,'outList');BOX[key]=outBox(key,o);}
-// and only one input slot. ok: which items it takes
-export function bindIn(o,ok){o.inv??={};o.inList??=[];const key=inKey(o.id);if(BOX[key]?.owner===o&&Object.hasOwn(gm.S,key))return;layout(key,o,'inList');BOX[key]={owner:o,o:()=>o.inv,l:key,w:()=>1,n:()=>1,ok};}
+// and only n input slots. ok: which items it takes
+export function bindIn(o,ok,n=1){o.inv??={};o.inList??=[];const key=inKey(o.id);if(BOX[key]?.owner===o&&Object.hasOwn(gm.S,key))return;layout(key,o,'inList');BOX[key]={owner:o,o:()=>o.inv,l:key,w:()=>n,n:()=>n,ok};}
 export function ensureX(o){if(!isXMach(o))return;
  o.inv??={};o.out??={};o.inList??=[];o.outList??=[];o.prog??=0;if(o.k==='xprinter'){o.job??=null;o.recipe??=null;}
  if(BOX[inKey(o.id)]?.owner===o&&Object.hasOwn(gm.S,inKey(o.id)))return;const def=XDEF[o.k],keys=[inKey(o.id),outKey(o.id)];
