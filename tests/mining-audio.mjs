@@ -69,7 +69,7 @@ async function checkAudio() {
   sfx('breakOre', 'ice');
   if (sources) throw Error('Muted mining scheduled audio');
   gm.S.ma = false;
-  sfx('ice'); // Both kinds of cable still use the original three notes.
+  // Cable seating is checked with the other cached gestures below.
 
   const events = [];
   for (const ore of materials) {
@@ -156,7 +156,7 @@ async function checkMovement() {
   return { ended, peak:peak(data) };
 }
 
-async function checkControls() {
+async function checkControls(work) {
   const { gm } = await import('/js/state.js');
   const { sfx } = await import('/js/audio.js');
   const { addTask, spend, payout } = await import('/js/sim.js');
@@ -176,7 +176,7 @@ async function checkControls() {
     return node;
   };
   ctx.createOscillator=()=>{throw Error('Unexpected UI oscillator');};
-  const keys=['tap','switch','buy','drop','spend','tink','no'];
+  const keys=work ? ['plant','pick','water','ice','pedal','brush'] : ['tap','switch','buy','drop','spend','tink','no'];
   for(const [obj,key,off] of [[gm.S,'ma',1],[gm.S,'sv',0],[gm,'away',true],[ctx,'state','suspended']]){
     const old=obj[key];obj[key]=off;keys.forEach(k=>sfx(k));obj[key]=old;
   }
@@ -184,6 +184,14 @@ async function checkControls() {
   const waits=[.1,.4,.7,1].map(t=>ctx.suspend(t)), render=ctx.startRendering();
   for(const [i,w] of waits.entries()){
     await w;
+    if(work){
+      for(let j=0;j<100;j++)for(const k of keys)sfx(k);
+      if(nodes.length!==6*(i+1))throw Error('Work burst voice count');
+      const lengths=nodes.slice(-6).map(n=>Math.round(n.buffer.duration*1000));
+      if(lengths.join()!=='214,195,288,182,166,242')throw Error('Work routing '+lengths);
+      await ctx.resume();
+      continue;
+    }
     if(!i){
       addTask({k:'lab'});
       benchEvent('swap');
@@ -208,12 +216,12 @@ async function checkControls() {
   await new Promise(r=>setTimeout(r,50));
   const peak=a=>a.reduce((p,x)=>Math.max(p,Math.abs(x)),0);
   const levels=nodes.map(n=>peak(n.buffer.getChannelData(0)));
-  if(ended!==28 || new Set(nodes.map(n=>n.buffer)).size!==21 || peak(data.slice(rate*1.3)))throw Error('Cleanup or cache');
-  if(!(peak(data)<.65 && Math.min(...levels)>.04 && Math.max(...levels)<.135))throw Error('UI levels');
-  for(const n of nodes.filter((_,i)=>i%7===6)){
+  if(ended!==keys.length*4 || new Set(nodes.map(n=>n.buffer)).size!==keys.length*3 || peak(data.slice(rate*1.3)))throw Error('Cleanup or cache');
+  if(!(peak(data)<.65 && Math.min(...levels)>(work ? .02 : .04) && Math.max(...levels)<.135))throw Error('UI levels');
+  if(!work)for(const n of nodes.filter((_,i)=>i%7===6)){
     if(peak(n.buffer.getChannelData(0).slice(.081*rate))<.07)throw Error('Weak second warning');
   }
-  return {ended, peak:peak(data), levels:levels.slice(0,7)};
+  return {ended, peak:peak(data), levels:levels.slice(0,keys.length)};
 }
 
 try {
@@ -238,11 +246,7 @@ try {
   assert.equal(stats.ended, stats.sources);
   assert(stats.rawPeak < 1 && stats.peak < 1);
   assert.equal(stats.tail, 0);
-  assert.equal(stats.tones.length, 3);
-  assert(stats.tones[0] >= 1050 * .94 && stats.tones[0] <= 1050 * 1.07);
-  for (const [i, hz] of [1050, 1400, 1760].entries()) {
-    assert(Math.abs(stats.tones[i] / hz - stats.tones[0] / 1050) < .0001);
-  }
+  assert.deepEqual(stats.tones, []);
   const move = await cdp('Runtime.evaluate', {
     expression: '(' + checkMovement + ')()', awaitPromise: true, returnByValue: true
   });
@@ -253,6 +257,11 @@ try {
   });
   if (controls.result.exceptionDetails) throw Error(controls.result.exceptionDetails.exception.description);
   console.log('Controls', controls.result.result.value);
+  const work = await cdp('Runtime.evaluate', {
+    expression: '(' + checkControls + ')(true)', awaitPromise: true, returnByValue: true
+  });
+  if (work.result.exceptionDetails) throw Error(work.result.exceptionDetails.exception.description);
+  console.log('Work', work.result.result.value);
   assert.deepEqual(errors, []);
 } finally {
   ws.close();

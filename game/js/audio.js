@@ -1,6 +1,6 @@
 // js/audio.js - Little Moon Farm: generated music and sound effects
 import { hasRoom, supplyOf } from './water.js';
-import { uiSound } from './ui-audio.js';
+import { playCue } from './ui-audio.js';
 import { miningSound } from './mining-audio.js';
 import { gm } from './state.js';
 import { clamp, rectDist, rnd } from './core.js';
@@ -132,15 +132,11 @@ function destination(ac,out){
 }
 
 export function sfx(k,ore){if(!gm.AC||gm.S.ma)return;const t=gm.AC.currentTime,o=gm.sfxG,p=rnd(.94,1.07);
-if(gm.S.sv && gm.AC.state==='running' && !gm.away && !document.hidden && uiSound(gm.AC,o,k))return;
+if(gm.S.sv && gm.AC.state==='running' && !gm.away && !document.hidden && playCue(gm.AC,o,k))return;
 if(k==='move')destination(gm.AC,o);
 if(k==='step')hiss(t,.045,.035,indoors(P.x,P.y)?700:320,'lowpass',o);
 if(k==='motor'){const v=Math.min(1,(gm.buggyV||0)/165);tone((62+46*v)*p,t,.14,.045,'triangle',o,(58+44*v)*p);hiss(t,.12,.012+.014*v,420,'lowpass',o);}
-if(k==='plant'){tone(210*p,t,.1,.17,'sine',o,120);tone(500*p,t+.07,.1,.09,'triangle',o,680);}
-if(k==='water')for(let i=0;i<5;i++)tone(rnd(650,1250),t+i*.055,.07,.06,'sine',o,rnd(1200,1700));
-if(k==='pick'){[523,659,784].forEach((f,i)=>tone(f*p,t+i*.055,.16,.1,'triangle',o));hiss(t,.07,.07,2400,'bandpass',o);}
 if(k==='mine'||k==='breakOre')miningSound(gm.AC,o,ore,k==='breakOre');
-if(k==='ice')[1050,1400,1760].forEach((f,i)=>tone(f*p,t+i*.05,.24,.055,'sine',o));
 if(k==='coin')[784,988,1318].forEach((f,i)=>tone(f,t+i*.08,.24,.075,'triangle',o));
 if(k==='rocket'){hiss(t,2.2,.13,280,'lowpass',o);tone(65,t,1.8,.07,'triangle',o,170,.4);}
 if(k==='thud'){hiss(t,1.5,.24,170,'lowpass',o);tone(46,t,1.1,.2,'sine',o,28);tone(95,t,.3,.12,'triangle',o,38);hiss(t+.04,.5,.08,2600,'bandpass',o);}
@@ -149,8 +145,6 @@ if(k==='heart'){tone(62,t,.16,.5,'sine',o,40);tone(55,t+.22,.18,.38,'sine',o,36)
 if(k==='zip'){hiss(t,.16,.07,2600,'bandpass',o);tone(300*p,t+.1,.06,.06,'triangle',o,420);}
 if(k==='helmet'){tone(190,t,.09,.15,'sine',o,120);tone(900,t+.08,.05,.05,'triangle',o);}
 if(k==='air'){hiss(t,1.1,.13,3200,'bandpass',o);hiss(t,.8,.06,700,'lowpass',o);}
-if(k==='brush')hiss(t,.16,.08,1700,'bandpass',o);
-if(k==='pedal'){tone(260*p,t,.05,.05,'triangle',o);hiss(t,.12,.025,900,'bandpass',o);}
 if(k==='fall'){tone(900,t,1.5,.035,'sine',o,240,.6);hiss(t+.5,1.1,.04,1800,'bandpass',o);}
 if(k==='impact'){tone(90*p,t,.7,.28,'sine',o,35);hiss(t,.5,.2,420,'lowpass',o);hiss(t+.08,.35,.08,1600,'bandpass',o);}
 if(k==='meow'){tone(560*p,t,.13,.06,'triangle',o,850*p,.03);tone(850*p,t+.12,.26,.06,'triangle',o,430*p);for(let i=0;i<16;i++)hiss(t+.5+i*.055,.045,.06,170,'lowpass',o);}

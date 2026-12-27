@@ -1,3 +1,5 @@
+import { workTakes } from './work-audio.js';
+
 // Duration in ms, peak before the effects bus, then contacts:
 // delay, strength, body frequency, decay in ms, surface brightness, friction.
 const cues = new Map([
@@ -37,9 +39,9 @@ function render(ac, [ms,level,...hits], speed) {
 }
 
 const banks=new WeakMap();
-export function uiSound(ac,out,key){
-  const cue=cues.get(key);
-  if(!cue)return false;
+export function playCue(ac,out,key){
+  const cue=cues.get(key), work=workTakes.get(key);
+  if(!cue && !work)return false;
   // Each key owns one voice, including a reserved one for warnings.
   let bank=banks.get(ac);
   if(!bank)banks.set(ac,bank=new Map());
@@ -49,7 +51,8 @@ export function uiSound(ac,out,key){
   const i=slot.next;
   slot.next=(i+1)%3;
   const voice=ac.createBufferSource();
-  voice.buffer=slot.takes[i]??=render(ac,cue,.975+i*.025);
+  const speed=.975+i*.025;
+  voice.buffer=slot.takes[i]??=(cue ? render(ac,cue,speed) : work(ac,speed));
   voice.connect(out);
   voice.onended=()=>voice.disconnect();
   voice.start();
