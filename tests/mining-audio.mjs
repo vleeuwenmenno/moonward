@@ -112,6 +112,71 @@ async function checkIntro() {
   }
 }
 
+async function checkScore() {
+  const { gm } = await import('/js/state.js');
+  const { P } = await import('/js/sim.js');
+  const { makeShapes } = await import('/js/rooms.js');
+  const { audio, schedule, DECKS, TRACKS, vol } = await import('/js/audio.js');
+  const rate = 16000, ctx = new OfflineAudioContext(2, rate * 90, rate);
+  // Drive the real lookahead timer with a virtual clock, then render its graph.
+  let time = 0, running = true, voices = 0, ended = 0;
+  const clock = new Proxy(ctx, { get(target, key) {
+    if (key === 'currentTime') return time;
+    if (key === 'state') return running ? 'running' : 'suspended';
+    const value = target[key];
+    return typeof value === 'function' ? value.bind(target) : value;
+  } });
+  const create = ctx.createOscillator.bind(ctx);
+  ctx.createOscillator = () => {
+    const o = create();
+    voices++;
+    o.onended = () => ended++;
+    return o;
+  };
+  window.AudioContext = function() { return clock; };
+  window.setInterval = () => 0;
+  gm.S = { mv:.6, sv:.7, t:30 };
+  gm.SH = makeShapes([[0,0]], new Set());
+  gm.LK = { ex:80, ey:108, dx:1, dy:0 };
+  P.y = 108;
+  audio();
+  let frozen;
+  for (let tick = 0; tick < 800; tick++) {
+    time = tick * .09;
+    P.x = tick < 120 || tick >= 500 ? 52 : tick < 150 ? 85 : 160;
+    if (tick === 300 || tick === 350) { gm.S.mm = tick === 300; vol(); }
+    if (tick === 400) gm.S.t = 0;
+    running = tick < 600 || tick >= 610;
+    if (tick === 600) frozen = voices;
+    schedule();
+    if (!running && voices !== frozen) throw Error('Scheduled while suspended');
+    if (gm.musicOut !== (tick >= 150 && tick < 500)) throw Error('Airlock crossfade');
+    if (tick === 250) frozen = DECKS.in.next;
+    if (tick === 290 && DECKS.in.next !== frozen) throw Error('Silent deck still playing');
+    if (tick === 1) {
+      // Exercise a real handoff without waiting for the whole first piece.
+      const d = DECKS.in, old = d.i;
+      d.step = (TRACKS.in[old].meter || 8) * 32 - 1;
+      d.next = time + .1;
+      schedule();
+      if (d.i === old || d.step !== 0 || d.next < time + 1) throw Error('Track handoff');
+    }
+  }
+  const b = await ctx.startRendering();
+  await new Promise(resolve => setTimeout(resolve, 50));
+  const samples = b.getChannelData(0);
+  function peak(start, end) {
+    let max = 0;
+    for (let i = start * rate; i < end * rate; i++) max = Math.max(max, Math.abs(samples[i]));
+    return max;
+  }
+  if (!(peak(3,10) > .005 && peak(21,26) > .005 && peak(28,31) < .00001 &&
+        peak(35,42) > .005 && peak(50,65) > .005 && peak(0,90) < .5))
+    throw Error('Unexpected music level or mute');
+  if (voices < 100 || voices !== ended) throw Error('Music cleanup ' + ended + '/' + voices);
+  return { voices, ended, peak:peak(0,90) };
+}
+
 async function checkAudio() {
   const { gm } = await import('/js/state.js');
   const { audio, sfx } = await import('/js/audio.js');
@@ -404,6 +469,12 @@ try {
   await cdp('Page.navigate', { url:'about:blank' });
   // Keep the game loop from starting unrelated machine sounds.
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'window.requestAnimationFrame = () => 0' });
+  await loadGame();
+  const score = await cdp('Runtime.evaluate', {
+    expression: '(' + checkScore + ')()', awaitPromise:true, returnByValue:true
+  });
+  if (score.result.exceptionDetails) throw Error(score.result.exceptionDetails.exception.description);
+  console.log('Music', score.result.result.value);
   await loadGame();
   const { result } = await cdp('Runtime.evaluate', {
     expression: '(' + checkAudio + ')()', awaitPromise: true, returnByValue: true

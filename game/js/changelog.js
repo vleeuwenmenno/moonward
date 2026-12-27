@@ -4,8 +4,14 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 262, notes: [
+  { v: 264, notes: [
     ['better', 'Closing the map now glides back to you and your own zoom, just as smoothly as it opens.'],
+  ] },
+  { v: 263, notes: [
+    ['better', 'The farm has seven new arrangements with soft keys indoors and drifting harmonies under the stars.'],
+  ] },
+  { v: 262, notes: [
+    ['better', 'Windows share a clear title bar and inventory buttons stay with their slots.'],
   ] },
   { v: 261, notes: [
     ['fix', 'The oxygen generator slows down once the pressure is right, so it uses far less power and water.'],
