@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 180, notes: [
+    ['new', 'Water recycler: an optional Tier 3 project for a machine that gives back 40% of the water your plants take from a tank.'],
+    ['new', 'The recycler only uses power while it works, and the power forecast counts it.'],
+  ] },
   { v: 179, notes: [
     ['new', 'Water tray: an optional Tier 2 project for a planter that waters itself and grows crops a fifth faster.'],
   ] },
