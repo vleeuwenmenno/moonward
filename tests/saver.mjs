@@ -1,4 +1,4 @@
-// The Water saver for drip irrigation, in headless Chromium: project, print, install once, water of all seven crops in every soil, low tanks, switches, power, saving, being away, words, by mouse and finger.
+// The Water saver for drip irrigation, in headless Chromium: project, print, install once, water of all eight crops in every soil, low tanks, switches, power, saving, being away, words, by mouse and finger.
 // node tests/saver.mjs [screenshot folder]
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -73,8 +73,8 @@ const text = sel => ev(`return document.querySelector(${JSON.stringify(sel)}).in
 const screen = async (width, height, mobile) => { await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: mobile }); await sleep(200); };
 const reload = async () => { await ev(`V.save()`); await load(); await ev(`document.querySelector('[data-m="play:1"]').click()`); await sleep(100); await zoom(2); };
 
-// seven crops in every soil where they fit: [place, crop, support]
-const CASES = ['lettuce', 'potato', 'strawberry', 'herbs', 'carrot', 'tomato', 'grapes'].flatMap(k => [0, 'g3', 'g5', 'g4'].filter(i => i !== 'g4' || !['potato', 'carrot', 'grapes'].includes(k)).map(i => [i, k, k === 'grapes' || k === 'tomato' && i === 'g3' ? 1 : 0]));
+// eight crops in every soil where they fit: [place, crop, support]
+const CASES = ['lettuce', 'potato', 'strawberry', 'herbs', 'carrot', 'tomato', 'grapes', 'wheat'].flatMap(k => [0, 'g3', 'g5', 'g4'].filter(i => i !== 'g4' || !['potato', 'carrot', 'grapes'].includes(k)).map(i => [i, k, k === 'grapes' || k === 'tomato' && i === 'g3' ? 1 : 0]));
 // one plant from seed to harvest with drip irrigation, everything else empty and off
 const GROW = `const Q=await import('/js/plots.js'),H=await import('/js/water.js'),grow=(i,k,s,o={})=>{for(const q of Q.spots()){Object.assign(Q.emptyPlot(q.p),{l:1,d:q.i===i?1:0});delete q.p.s;}const q=Q.spot(i);if(s)q.p.s=1;const p=Q.spot(i).p;p.c=k;S.up.drip=1;if(o.saver)S.up.drip2=1;else delete S.up.drip2;for(const t in S.tankw)S.tankw[t]=12;let used=0,refills=0,lamp=0,pipe=0,n=0,low=1,free=0;for(;p.g<1&&n<30000;n++){S.t=o.t??60;S.power=S.core=20;gm.cut=false;S.air=S.bar=S.setbar=1;gm.genOn=false;for(const t in S.tankw)if(S.tankw[t]<2)S.tankw[t]+=8;const w=H.waterIn(W.tanks()),m=p.m;M.sim(.125);const d=w-H.waterIn(W.tanks());used+=d;if(p.m>m){refills++;if(!d)free++;}lamp+=(gm.wants.lamps||0)*.125;pipe+=(gm.wants.drip||0)*.125;low=Math.min(low,p.h??1,...Object.values(S.tankw));}return {s:n/8,used,refills,free,lamp:+lamp.toFixed(3),pipe:+pipe.toFixed(3),h:p.h??1,low};};`;
 const DRY = `const Q=await import('/js/plots.js'),H=await import('/js/water.js'),one=(o={})=>{const p=S.plots[0];Object.assign(p,{c:'lettuce',g:0,m:0,h:1,l:1,d:1,...o.p});S.up.drip=1;S.up.drip2=1;S.t=o.t??60;S.power=S.core=o.power??20;gm.cut=o.power===0;S.air=S.bar=S.setbar=1;gm.genOn=false;for(const q of Q.spots())if(q.i!==0)Q.emptyPlot(q.p);M.sim(.05);gm.cut=false;return p.m>0;};`;
@@ -161,7 +161,7 @@ try {
   // ---- all crops, all soils ----
   await garden();
   const all = await ev(`${GROW}return ${JSON.stringify(CASES)}.map(([i,k,s])=>[0,1].map(saver=>grow(i,k,s,{saver})))`);
-  ok('every crop in every soil that takes it was grown', [new Set(CASES.map(c => c[1])).size, CASES.length, all.flat().every(r => r.refills > 0 && r.s < 3000)], [7, 25, true]);
+  ok('every crop in every soil that takes it was grown', [new Set(CASES.map(c => c[1])).size, CASES.length, all.flat().every(r => r.refills > 0 && r.s < 3000)], [8, 29, true]);
   ok('without it a refill is 1 water', all.filter(([a]) => Math.abs(a.used - a.refills) > 1e-6).length, 0);
   ok('with it a refill is 0.75 water', all.filter(([, b]) => Math.abs(b.used - b.refills * .75) > 1e-6).length, 0);
   ok('time, refills, power and health stay the same', all.filter(([a, b]) => ['s', 'refills', 'lamp', 'pipe', 'h'].some(k => a[k] !== b[k])).length, 0);

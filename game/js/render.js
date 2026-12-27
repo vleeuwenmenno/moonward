@@ -8,7 +8,7 @@ import { BELTS, podOff, wired, ALL, MCOL, PAL, SPR, asObj, busyWith, cache, capO
 import { BIKE, BTN, BX, BY, CABLE, CENT, COT, CRATE, DIRS, DX, DY, FURNACE, GRINDER, ITEMS, LAB, MELT, NIGHT, O2GEN, PAD0, PADZ, PLOT, PRESS, padX, padY, PRINT, RUG, SHELF, T, TANK, TERM, WRECK, ahead, anchor, baseC, darkC, earthC, gxOf, gyOf, hill, inRoom, indoors, item, nightC, nodeUnder, rigNode, rigPatch, onFloor, owned, slab, tileKey, tileRect, wallAhead, wallPoint, wallRect, landerHere, rocketDown, cableLen, mid, nodeAt, obj, plugs, reach, topOf } from './world.js';
 import { CAT, FLY, GRACE, P, beacons, burning, lift, leftOf, lowAir, nodeLeft, rectOf, riding, rocketBack, trouble, wilt } from './sim.js';
 import { CH, area, chunkAt, node, nodesIn, obsIn, stone } from './terrain.js';
-import { fruitStage, growSpots, grownUp, isLight, LIGHT_R, lightCovers, lampOn, plantAtRest, isPlanter, paintPlanter, paintSupport, spots } from './plots.js';
+import { fruitStage, growSpots, grownUp, isFarmer, isLight, isPicker, isSower, LIGHT_R, lightCovers, within, lampOn, plantAtRest, isPlanter, paintPlanter, paintSupport, spots } from './plots.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade, layPlan, pipeNodes } from './input.js';
@@ -18,6 +18,7 @@ import { doorLamps, ghostRoom } from './base-art.js';
 import { rangeBoxes } from './rooms.js';
 import { paintRelief } from './heightmap.js';
 import { drawOre, oreGlints } from './ore-art.js';
+import { drawWheat } from './kitchen-art.js';
 import { drawBit, drawPiece, drawBelt } from './belt-art.js';
 import { isPiece, joins, mate, shape, tierOf } from './belts.js';
 
@@ -90,8 +91,9 @@ if(f>1)for(const [x,y] of [[-3,-6],[1,-5]]){const [a,c,d]=f>2?['#7d4bc2','#d3b0f
 // what a first crop shows for its growth: leaves, then flowers, green fruit and ripe fruit
 const firstFruit=g=>g>=1?3:g>.8?2:g>.6?1:0;
 // the plants in a bed or planter, at these places; n sets them apart from their neighbours
-export function drawCrop(r,p,at,n){const thin=r.w===8&&!['lettuce','herbs','carrot','tomato','grapes'].includes(p.c)?1:0; // keeps plants that lean right between the rims of a planter 8 wide
+export function drawCrop(r,p,at,n){const thin=r.w===8&&!['lettuce','herbs','carrot','tomato','grapes','wheat'].includes(p.c)&&p.x!=='wheat'?1:0; // keeps plants that lean right between the rims of a planter 8 wide
 if(p.s)for(const [ox,oy] of at)paintSupport(R,r.x+ox,r.y+oy);
+if(p.x==='wheat'){for(const [ox,oy] of at)drawWheat((x,y,w,h,c)=>R(r.x+ox+x,r.y+oy+y,w,h,c),-1);return;}
 if(p.x){for(const [ox,oy] of at){const x=r.x+ox-thin,y=r.y+oy;R(x,y-3,1,4,'#6e5230');R(x+1,y-4,2,1,'#6e5230');R(x+3,y-3,1,2,'#8a6a3f');R(x-2,y,3,1,'#8a6a3f');R(x+1,y+1,3,1,'#5a4229');}return;}
 if(!p.c)return;
 // plant food: a few pale grains around the stem, until the harvest
@@ -100,6 +102,7 @@ const s=p.g>=1?3:p.g>.6?2:p.g>.25?1:0,t=Math.ceil((1-(p.h??1))*5)/5,b=p.g>=1&&!t
 for(const [ox,oy] of at){const x=0,y=0;g.save();g.translate(r.x+ox-thin,r.y+oy);if(t){g.transform(1,0,-.35*t,1,0,0);g.scale(1+.15*t,1-.4*t);}
 if(p.c==='herbs'&&(s||grownUp(p)))drawHerbs(Q,grownUp(p)?fruitStage(p):s,b);
 else if(p.c==='carrot'&&s)drawCarrot(Q,s,b);
+else if(p.c==='wheat')drawWheat(Q,s,b);
 else if(p.c==='tomato'||p.c==='grapes'){const v=grownUp(p)?2:Math.min(s,2),f=grownUp(p)?fruitStage(p):firstFruit(p.g);p.c==='tomato'?drawTomato(Q,v,f,b,p.s):drawGrapes(Q,v,f,b);}
 // a grown up strawberry plant keeps its full leaves, and shows flowers and pale fruit before the red ones
 else if(grownUp(p)){const f=fruitStage(p);Q(x-3,y-4,7,5,'#3f8a45');Q(x-2,y-5,5,2,'#6ab957');Q(x-3,y-3,1,1,'#6ab957');Q(x+3,y-2,1,1,'#357a3d');
@@ -247,6 +250,10 @@ import {isRecycler,recyclerWorks} from './recycler.js';
 import {hasLink,linksOf,moving,netOf,online} from './datanet.js';
 import {paintCrate} from './salvage.js';
 import {isXMach,paintXMachine} from './machines.js';
+import {PICK_R,pickerState} from './picker.js';
+import {paintAutomationRange,paintPicker} from './farm-automation-art.js';
+import {SOW_R,sowerState} from './sower.js';
+import {paintSower} from './sower-art.js';
 export function lightServing(o, active) {
   return !!o.id && !gm.lampsOff && gm.pace>0 && !(gm.arr && gm.arrD.id==='g'+o.id)
     && active.some(q=>lightCovers(o,plantAtRest(q)));
@@ -274,22 +281,31 @@ export function paintGrowLight({x,y}, on) {
   }
 }
 
-export function lightPreview(o, ok) {
-  const [x,y]=mid(o), radius=LIGHT_R;
+export const pickerPreview=(o,ok)=>automationPreview(o,ok,PICK_R);
+export const sowerPreview=(o,ok)=>automationPreview(o,ok,SOW_R);
+function automationPreview(o,ok,radius){
+  const covered=paintAutomationRange(o,R,spots().map(q=>q.r),radius);
+  outline(o,ok?'#9df08a':'#ff7468');
+  return covered;
+}
+export const lightPreview=(o,ok)=>reachPreview(o,ok,LIGHT_R,'#ffe1f6');
+// the reach of a thing that is being placed or moved: a dotted circle, and corners around every growing place whose middle is in it
+export function reachPreview(o, ok, radius, colour) {
+  const [x,y]=mid(o);
   for(let i=0;i<96;i++){
     const a=i*Math.PI/48;
-    R(x+radius*Math.cos(a),y+radius*Math.sin(a),1,1,'#ffe1f6d9');
+    R(x+radius*Math.cos(a),y+radius*Math.sin(a),1,1,colour+'d9');
   }
-  for(const {r} of spots())if(lightCovers(o,r)){
+  for(const {r} of spots())if(within(o,r,radius)){
     for(const dx of [0,r.w-1])for(const dy of [0,r.h-1]){
-      R(r.x+dx-(dx?2:0),r.y+dy,3,1,'#ffe1f6');
-      R(r.x+dx,r.y+dy-(dy?2:0),1,3,'#ffe1f6');
+      R(r.x+dx-(dx?2:0),r.y+dy,3,1,colour);
+      R(r.x+dx,r.y+dy-(dy?2:0),1,3,colour);
     }
   }
   outline(o,ok?'#9df08a':'#ff7468');
 }
 
-export function drawObj(o,onLight=false){if(isLight(o)){paintGrowLight(o,onLight);return;}if(o.k==='garage'){paintGarage(o,g,R);return;}if(isChest(o)){paintChest(o,g);return;}if(isPlanter(o)){drawPlanter(o);return;}if(isData(o)){paintData(o,R,!!o.id&&online(netOf(o)),gm.clock);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}if(isRecycler(o)){paintRecycler(o,R,{active:!!o.id&&recyclerWorks(o),blackout:gm.lampsOff,clock:gm.clock});return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
+export function drawObj(o,onLight=false){if(isLight(o)){paintGrowLight(o,onLight);return;}if(o.k==='garage'){paintGarage(o,g,R);return;}if(isChest(o)){paintChest(o,g);return;}if(isPlanter(o)){drawPlanter(o);return;}if(isData(o)){paintData(o,R,!!o.id&&online(netOf(o)),gm.clock);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(isPicker(o)){paintPicker(o,R,o.id?pickerState(o):{});return;}if(isSower(o)){paintSower(o,R,o.id?sowerState(o):{});return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}if(isRecycler(o)){paintRecycler(o,R,{active:!!o.id&&recyclerWorks(o),blackout:gm.lampsOff,clock:gm.clock});return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
 if(o.k==='rtg'){const w=o.w,h=o.h+6,t=y-6;R(x+1,y+o.h-1,w,2,'#4b456366');for(let i=0;i<w;i+=4)R(x+i,t+1,2,h-3,'#6d6886');R(x+3,t-2,w-6,h,'#3a344f');R(x+3,t-2,w-6,2,'#c5bfd2');const p=Math.sin(gm.clock*2+x)>0;for(let j=t+2;j<t+h-4;j+=3)R(x+5,j,w-10,2,p?'#ffb347':'#e08a3a');R(x+w/2-1,t-4,2,2,on?'#8bd66f':'#ef6f5b');R(x+4,y+o.h-3,w-8,2,'#ffe08a');for(let i=x+5;i<x+w-5;i+=4)R(i,y+o.h-3,2,2,'#2d2a3d');return;}
 if(o.big&&o.k==='solar'){R(x+8,y+20,3,5,'#6d6886');R(x+29,y+20,3,5,'#6d6886');R(x,y,40,21,'#d5d8e5');R(x+1,y+1,38,19,'#28497f');for(let k=5;k<38;k+=6)R(x+k,y+1,1,19,'#6d9fcb');R(x+1,y+7,38,1,'#6d9fcb');R(x+1,y+13,38,1,'#6d9fcb');if(daylight()>.5&&(o.dust||0)<.5)R(x+3+(gm.clock*4+x|0)%33,y+2,2,4,'#cfeeff');for(let k=0;k<(o.dust||0)*170;k++)R(x+1+(k*37)%38,y+1+(k*53+(k/38|0)*5)%19,k%3?1:2,1,k%2?'#a9a1b8':'#c3bacd');R(x+19,y+21,2,2,on?'#8bd66f':'#ef6f5b');return;}
 if(o.k==='bat'){drawBat(o,on);return;}if(o.k==='shelter'){shelterDraw(o);return;}
@@ -329,7 +345,7 @@ if(gm.arrD.id==='new'){g.globalAlpha=.65;if(isPiece(gm.NEW.k)){const k=tileKey(r
 {const l=linkOf(gm.arrD.id);if(l){drawRange(l,'#b48cff');for(const w of linksOf('g'+l.id)){const q=obj(w.find(i=>i!=='g'+l.id));if(q)outline(q,cableLen(...w)<=CABLE?'#b48cff':'#ff7468');}}}
 const o=gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id);if(isData(o)){drawRange(o,'#b48cff');const [x,y]=mid(o),id=gm.arrD.id;for(const q of dataObjs())if(q!==o&&Math.hypot(mid(q)[0]-x,mid(q)[1]-y)<=CABLE&&(id==='new'||linksOf(id).length<1||hasLink(id,'g'+q.id)))outline(q,'#b48cff');}
 if(o&&plugs(o)&&!isData(o)){const l=reach(o,gm.arrD.id),from=o.k==='pole'?[o.x+3,o.y-12]:[o.x+(o.w>>1),o.y+5];drawRange(o);for(const [id] of l)if(id!=='base')outline(obj(id),'#9df08a');if(l.length&&gm.arrD.id==='new')drawWire(from,l[0][0]==='base'?wallPoint(...mid(o)):anchor(l[0][0],'base'),'#9df08a');}
-if(!isLight(r))outline(r,c);}
+if(!isLight(r)&&!isFarmer(r))outline(r,c);}
 
 
 
@@ -519,7 +535,7 @@ drawFlow();
 if(gm.S.landed)drawDark(dl);
 g.globalCompositeOperation='lighter';const f=1+Math.sin(gm.clock*2.2)*.02;if(!gm.lampsOff){if(busyWith('centrifuge'))glow(CENT.x+8,CENT.y,22,'#8be04a',.2+.25*ni);if(owned('furnace')&&busyWith('furnace'))glow(FURNACE.x+9,FURNACE.y+6,28,'#ff8a3d',.25+.25*ni);for(const m of gm.S.wall)if(m.k==='window'){const r=wallRect(m.k,m.at),[dx,dy]=DIRS[m.at[2]];glow(r.x+r.w/2+dx*8,r.y+r.h/2+dy*8,18,'#ffc46b',.4*ni);}for(const [x,y] of gm.S.rooms)glow(BX+x*T+28,BY+y*T+28,50*f,'#ff9a45',.05+.2*ni);if(!gm.S.lockOff)glow(gm.LK.ex+gm.LK.dx*10,gm.LK.ey+gm.LK.dy*10,34,'#ffb766',.3*ni);for(const o of litLights)glow(o.x+4,o.y-5,16,'#f483df',.24*ni);for(const {r,t} of active)glow(r.x+r.w/2,r.y+r.h/2-1,t.shallow?12:18,'#d65bd0',.2*ni);}for(const o of ores)if(o.k==='uranium')glow(o.x+8,o.y+5,16,'#8be04a',.12+.22*ni);for(const o of gm.S.objs)if(o.k==='bat'&&o.e>=1)glow(o.x+o.w/2,o.y+4,o.big?20:15,batCol(o,wired('g'+o.id)),.28*ni);for(const o of gm.S.objs)if(o.k==='rtg')glow(o.x+o.w/2,o.y,o.big?26:18,'#ff9a45',.12+.25*ni);buggyLights(glow,ni);if(!gm.lampsOff)doorLamps(glow,ni);if(!indoors(P.x,P.y))glow(P.x,P.y-9,34,'#ffe0a0',.36*ni);if(burning()){const h=lift();glow(padX(),padY(166)-h,46,'#ffb257',.3+.3*ni+Math.random()*.08);if(h<80)glow(padX(),padY(168),70,'#ff8a3d',(.14+.22*ni)*(1-h/80));}else if(Math.sin(gm.clock*3)>0)glow(padX(),padY(166),14,'#ff6a55',.3*ni);g.globalCompositeOperation='source-over';
 plotSigns();
-if(gm.arr){const o=item(gm.arrD.id);if(isLight(o))lightPreview(o,gm.arrD.ok);}
+if(gm.arr){const o=item(gm.arrD.id);if(isLight(o))lightPreview(o,gm.arrD.ok);if(isPicker(o))pickerPreview(o,gm.arrD.ok);if(isSower(o))sowerPreview(o,gm.arrD.ok);}
 if(!gm.mapOn){drawSky(ni);drawTall(ni);shipSky(ni);}g.restore();if(gm.mapOn)return;homeSign();guideArrow();drawFade();}
 
 // out of air: the edges close in on the astronaut, then all goes black. Slow at first, so there is time to find the way

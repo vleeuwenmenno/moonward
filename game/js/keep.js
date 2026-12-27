@@ -36,9 +36,10 @@ export const keepsOn = c => { const seen = new Set(); return gm.S.keep.filter(q 
 const kindOf = on => procOf(on) ? on : XDEF[obj(on)?.k]?.base;
 const powered = o => !o.on.startsWith('g') || gm.LINK.has(o.on);
 
-// can this machine take the material now, or as soon as it has finished what is in it?
+// can this machine take the material now, or as soon as it has finished what is in it? Half a batch of something else that was put
+// in by hand never finishes. What came from the storage (got) goes back there by itself, see strayOne() in mach-link.js
 const able = (o, m, mat) => !!m.make[mat] && powered(o) && !outFull(m.out, m.make[mat])
-  && (fitN(mat, m.box) + (m.inv[mat] || 0) >= m.need || Object.keys(m.inv).every(k => !m.inv[k] || !!m.make[k] && !outFull(m.out, m.make[k])));
+  && (fitN(mat, m.box) + (m.inv[mat] || 0) >= m.need || Object.keys(m.inv).every(k => !m.inv[k] || !!m.make[k] && !outFull(m.out, m.make[k]) && m.inv[k] % m.need <= (o.got[k] || 0)));
 
 // ---------- what is there and what is coming ----------
 function survey(c) {
@@ -56,9 +57,10 @@ function survey(c) {
       if (forKeep(w) || !w && !m.s.loop) for (const k in o.got) add(have, k, o.got[k]);
       else if (w && (o.send || w.ask)) add(inc, madeOf(w.id), w.n * batch(w.id));
     } else for (const k in m.make) {
-      // with Auto-store off only the batches with something from the storage in them go there, and those are made first
-      const n = m.inv[k] || 0, whole = Math.floor(n / m.need);
-      add(inc, m.make[k], o.send ? whole : Math.min(whole, Math.ceil((o.got[k] || 0) / m.need)));
+      // with Auto-store off only the batches with something from the storage in them go there. What was put in by hand is used
+      // first, see machineDone(), so the batches that are made of that alone stay in the machine
+      const n = m.inv[k] || 0, whole = Math.floor(n / m.need), own = n - Math.min(n, o.got[k] || 0);
+      add(inc, m.make[k], o.send ? whole : whole - Math.floor(own / m.need));
       // half a batch that waits in a machine, whoever put it there: only that machine can use it
       if (n % m.need && !o.feed && able(o, m, k)) (parts[k] ??= []).push(n % m.need);
     }

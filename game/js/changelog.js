@@ -4,6 +4,44 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 216, notes: [
+    ['fix', 'What you put in a machine yourself is used before what came from the storage, so nothing odd blocks the next recipe.'],
+    ['fix', 'With Auto-store off, Keep in stock leaves everything made only from your own crops or powder in the machine.'],
+  ] },
+  { v: 215, notes: [
+    ['new', 'A Kitchen turns 2 strawberries, grapes, tomatoes or wheat into jam, juice, sauce or flour. Research it after Strawberries.'],
+    ['new', 'Your rocket also takes food from the kitchen, which sells for more than the crops in it.'],
+    ['better', 'A machine with half a batch in it tells you what it still needs.'],
+  ] },
+  { v: 214, notes: [
+    ['new', 'Wheat, a cheap crop for every bed, planter and pot. The project Wheat is in the Farming research, after Potatoes.'],
+  ] },
+  { v: 213, notes: [
+    ['better', 'Prepared wheat and kitchen artwork without changing how the game plays.'],
+  ] },
+  { v: 212, notes: [
+    ['fix', 'With the whole research tree in view, every tier keeps its name on small phones and on phones on their side.'],
+    ['fix', 'The names of the two benches above the research tree are never cut off.'],
+  ] },
+  { v: 211, notes: [
+    ['better', 'The automatic sower shows its reach as you place it and sends seeds to each planting spot.'],
+  ] },
+  { v: 210, notes: [
+    ['new', 'Study Automatic sower after Automatic picker and print a machine that plants the crop you choose in empty places around it.'],
+    ['new', 'A sower spends no credits: one harvested crop, put in by hand or by an input hatch, is enough for 3 plants.'],
+    ['better', 'The switch in the menu of a bed or planter is now called Automatic work and counts for pickers and sowers alike.'],
+  ] },
+  { v: 209, notes: [
+    ['better', 'The automatic picker shows its reach while you place it and moves its claw as it harvests.'],
+  ] },
+  { v: 208, notes: [
+    ['better', 'Prepared pictures for the automatic picker and planter, with no change to play yet.'],
+  ] },
+  { v: 207, notes: [
+    ['new', 'Study Automatic picker after Potatoes and Hatches and print a machine that harvests the ripe plants around it.'],
+    ['new', 'Take the picked crops out by hand, or put an output hatch against the picker and let a belt carry them away.'],
+    ['new', 'Switch automatic picking off in the menu of a bed or planter, and it stays off after a harvest, clearing or planting.'],
+  ] },
   { v: 206, notes: [
     ['better', 'The button Plant food for a growing shelf shows that it takes 2, also on a phone.'],
   ] },

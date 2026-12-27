@@ -80,6 +80,50 @@ try {
       return [keys.length,Object.values(farmSprites).every(rows=>rows.length===8&&rows.every(row=>row.length===8&&[...row].every(c=>c==='.'||D.PAL[c]))),counts,growth,sheet.clientWidth<=innerWidth];
     `),[4,true,[2,4],[4,4],true]);
     await shot(mobile?'f5-phone':'f5-desktop');
+    ok('automation icons, cycle, stoppage and range at '+width,await ev(`
+      const {automationSprites,paintPicker,paintSower,paintAutomationRange}=await import('/js/farm-automation-art.js');
+      const {paintWaterTray}=await import('/js/farm-art.js');
+      const sheet=document.createElement('canvas'), ctx=sheet.getContext('2d');
+      sheet.width=184;sheet.height=288;
+      sheet.style.cssText='image-rendering:pixelated;width:'+184*Math.floor(Math.min(innerWidth/184,innerHeight/288))+'px';
+      document.body.lastElementChild.replaceChildren(sheet);
+      const R=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+      R(0,0,184,288,'#201c33');
+      if(D.SPR.picker!==automationSprites.picker) throw Error('picker icon');
+      if(D.SPR.sower!==automationSprites.sower) throw Error('sower icon');
+      ctx.imageSmoothingEnabled=false;
+      const valid=Object.values(automationSprites).every(rows=>rows.length===8&&rows.every(row=>row.length===8&&[...row].every(c=>c==='.'||D.PAL[c])));
+      const states=[{}, {active:true,clock:.5}, {active:true,clock:2.5}, {blocked:true,active:true}, {blackout:true,active:true,blocked:true}];
+      const distinct=[paintPicker,paintSower].map((paint,j)=>{
+        const y=12+j*28;
+        ctx.drawImage(D.spr(j?'sower':'picker'),8,y,16,16);
+        const frame=(state,x=36)=>{
+          R(x,y,16,16,'#787592');
+          paint({x,y,w:16,h:16},(a,b,w,h,c)=>{
+            if(a<x||b<y||a+w>x+16||b+h>y+16) throw Error('outside footprint');
+            R(a,b,w,h,c);
+          },state);
+          return ctx.getImageData(x,y,16,16).data.join();
+        };
+        if(frame(states[1])!==frame({active:true,clock:4.5})) throw Error('cycle');
+        for(const state of [states[0],...states.slice(3)])
+          if(frame(state)!==frame({...state,clock:2})) throw Error('motion while stopped');
+        return new Set(states.map((s,i)=>frame(s,36+i*30))).size;
+      });
+      const r={x:84,y:168,w:16,h:16};
+      for(let x=4;x<180;x+=16) for(let y=72;y<280;y+=16) {
+        R(x,y,16,16,'#55536f'); R(x,y,15,15,'#64627d');
+      }
+      const beds=[[-60,0],[61,0],[36,-48],[-36,-49],[0,36],[0,76]].map(([dx,dy],i)=>{
+        const w=i%2?16:24,h=i%2?24:16;
+        return {x:92+dx-w/2,y:176+dy-h/2,w,h};
+      });
+      beds.forEach(b=>paintWaterTray(b,R));
+      paintPicker(r,R);
+      const hits=paintAutomationRange(r,R,beds);
+      return [valid,distinct,hits.map(b=>beds.indexOf(b)),sheet.clientWidth<=innerWidth];
+    `),[true,[5,5],[0,2,4],true]);
+    await shot(mobile?'f6-phone':'f6-desktop');
   }
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }

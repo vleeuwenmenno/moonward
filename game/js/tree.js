@@ -9,7 +9,7 @@ import { benchBox, benchOK, benchStep, hasAI, installAI, labLeft, needsAI, labRa
 const CW=156,CH=92,TILE=50,PADL=34,PADT=30,GAP=26,STEP=24,SEP=48,HEAD=62; // STEP and SEP: extra room between two tiers, and at the line between the benches
 const TIERS=[1,2,3,4],TINT=['','#86cf62','#8fdcf2','#d8ccff','#ffe08a'],SHORT={sci1:'Field',sci2:'Tech',sci3:'Advanced',sci4:'Deep space'};
 export const BRANCH={Farming:'#86cf62',Industry:'#ff9a5a',Power:'#ffd36e',Logistics:'#74c0f0',Base:'#c59af0',Digital:'#7d8bff'};
-export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',compost:'xcompost',brush:'gear',screens:'wterm',digital:'dterm',dataio:'din',asks:'xprinter',stock:'silo',density4:'disk4f',density16:'disk16f',density64:'disk64f'}[i]||i);
+export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',compost:'xcompost',kitchen:'xkitchen',brush:'gear',screens:'wterm',digital:'dterm',dataio:'din',asks:'xprinter',stock:'silo',density4:'disk4f',density16:'disk16f',density64:'disk64f'}[i]||i);
 
 // Where every project stands. Each tier has columns of its own, one for each step a project comes after others of the same tier, and each branch has rows of its own.
 // A line leaves a project, changes rows in the lane right behind it and then follows the row of the project it leads to. That stretch of the row is kept free,
@@ -52,11 +52,15 @@ const M={x:0,y:0,z:1,fresh:true,open:false,side:'',bench:false,tier:0}; // fresh
 function place(){const b=$('treebox'),w=b.clientWidth,h=b.clientHeight,l=layout();if(!w)return;const p=popSize(),fit=(v,s,full,more)=>{const mid=(full-s)/2,a=full<=s?mid:-20,b=full<=s?mid:full-s+20;return clamp(v,a-more,b+more);}; // an open popup may push the tree past its edge
 M.x=fit(M.x,w/M.z,l.w,M.open?p.w/M.z:0);const top=HEAD/M.z;M.y=fit(M.y+top,h/M.z-top,l.h,M.open?p.h/M.z:0)-top;$('tree').style.transform=`scale(${M.z}) translate(${-M.x}px,${-M.y}px)`;halves(w);putPop();}
 
+const NARROW=40; // the least width of a tier header: room for its name and two icons
 // the columns of the tiers with their packs, the line before Tier 3 and the names of the two benches. They keep their size while the tree zooms and stay on the screen while it moves
 function halves(w){
   const X=v=>Math.round((v-M.x)*M.z),l=layout(),x=X(l.sep),span=(e,a,b,min,full=230)=>{const p=Math.max(0,a),r=Math.min(w,b);e.style.left=p+'px';e.style.width=Math.max(0,r-p)+'px';e.classList.toggle('tight',r-p<full);e.style.visibility=r-p<min?'hidden':'';};
-  $('treesep').style.left=x+'px';span($('treebasic'),0,x,84);span($('treeadv'),x,w,100,330);
-  l.zones.forEach((z,i)=>{const a=i?X(z.x):0,b=i===3?w:X(z.to);span($('treetiers').children[i],a,b,42);span($('treetints').children[i],a,b,1);});
+  $('treesep').style.left=x+'px';span($('treebasic'),0,x,88);span($('treeadv'),x,w,113,330); // each only where its whole name fits
+  const at=[0,...l.zones.slice(1).map(z=>X(z.x)),w],cut=[...at];
+  // a column that is narrower than its header, as on a phone on its side with the whole tree in view, borrows the same bit from both neighbours. The tint keeps the real width
+  for(const i of [1,2]){const d=Math.ceil((NARROW-at[i+1]+at[i])/2);if(d>0&&at[i]-d>=0&&at[i+1]+d<=w){cut[i]-=d;cut[i+1]+=d;}}
+  l.zones.forEach((z,i)=>{span($('treetiers').children[i],cut[i],cut[i+1],NARROW);span($('treetints').children[i],at[i],at[i+1],1);});
   const e=$('tiertip'),t=$('treetiers').children[M.tier-1];
   if(!t||t.style.visibility)M.tier=0;
   e.classList.toggle('on',M.tier>0);

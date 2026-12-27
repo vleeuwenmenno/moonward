@@ -82,8 +82,8 @@ const calm=()=>{S.power=S.core=20;gm.cut=false;S.air=S.bar=S.setbar=1;gm.genOn=f
 const grow=(i,k,s,l,v,t=540)=>{set(l,v);for(const q of Q.spots()){Object.assign(Q.emptyPlot(q.p),{l:1,d:q.i===i?1:0});delete q.p.s;}if(s)Q.spot(i).p.s=1;const p=Q.spot(i).p,over=Q.lightsOver(Q.spot(i)).length;p.c=k;let used=0,refills=0,lamp=0,pipe=0,n=0,uneven=0;S.tankw={wtank:12,g50:12};
 for(;p.g<1&&n<9000;n++){S.t=t;calm();if(S.tankw.wtank<6)S.tankw={wtank:12,g50:12};const w=H.waterIn(W.tanks()),m=p.m;M.sim(.125);used+=w-H.waterIn(W.tanks());if(p.m>m)refills++;lamp+=(gm.wants.lamps||0)*.125;pipe+=(gm.wants.drip||0)*.125;if(Math.abs(S.tankw.wtank-S.tankw.g50)>1e-9)uneven++;}
 return {over,s:n/8,refills,h:p.h??1,pipe,lamp,used,uneven};};`;
-// seven crops in every soil where they fit: [place, crop, support]
-const CASES = ['lettuce', 'potato', 'strawberry', 'herbs', 'carrot', 'tomato', 'grapes'].flatMap(k => [0, 'g3', 'g5', 'g4'].filter(i => i !== 'g4' || !['potato', 'carrot', 'grapes'].includes(k)).map(i => [i, k, k === 'grapes' || k === 'tomato' && i === 'g3' ? 1 : 0]));
+// eight crops in every soil where they fit: [place, crop, support]
+const CASES = ['lettuce', 'potato', 'strawberry', 'herbs', 'carrot', 'tomato', 'grapes', 'wheat'].flatMap(k => [0, 'g3', 'g5', 'g4'].filter(i => i !== 'g4' || !['potato', 'carrot', 'grapes'].includes(k)).map(i => [i, k, k === 'grapes' || k === 'tomato' && i === 'g3' ? 1 : 0]));
 const near = (a, b, by = 1e-6) => Math.abs(a - b) <= by, two = v => Math.round(v * 100) / 100;
 
 try {
@@ -93,7 +93,7 @@ try {
   // ---- all crops, all soils, at night: neither, the light, the saver, both ----
   await garden();
   const all = await ev(`${BOTH}return ${JSON.stringify(CASES)}.map(([i,k,s])=>[[0,0],[1,0],[0,1],[1,1]].map(([l,v])=>grow(i,k,s,l,v)))`), bad = f => CASES.filter((c, n) => !f(...all[n])).map(c => c.join(' '));
-  ok('all 25 crops and places were grown at night, and the light really reached each of them', [CASES.length, bad((a, l, w, b) => [a, l, w, b].every(r => r.refills > 0 && r.lamp > 0 && r.s < 1100) && !a.over && !w.over && l.over === 1 && b.over === 1)], [25, []]);
+  ok('all 29 crops and places were grown at night, and the light really reached each of them', [CASES.length, bad((a, l, w, b) => [a, l, w, b].every(r => r.refills > 0 && r.lamp > 0 && r.s < 1100) && !a.over && !w.over && l.over === 1 && b.over === 1)], [29, []]);
   ok('time, number of refills, health and drip power are the same in all four', bad((a, ...o) => o.every(r => ['s', 'refills', 'h', 'pipe'].every(k => r[k] === a[k]))), []);
   ok('the lamps take 60% with the light, whether or not there is a Water saver', bad((a, l, w, b) => near(l.lamp, a.lamp * .6) && w.lamp === a.lamp && b.lamp === l.lamp), []);
   ok('a refill takes 1 water or 0.75, whether or not there is a light', bad((a, l, w, b) => near(a.used, a.refills) && near(l.used, l.refills) && near(w.used, w.refills * .75) && near(b.used, b.refills * .75)), []);
@@ -120,7 +120,7 @@ try {
   // ---- a growing shelf: two plants, one plot ----
   await shelves();
   const SHELF = ['lettuce', 'strawberry', 'herbs', 'tomato'].flatMap(k => ['g6', 'g7'].map(i => [i, k])), grown = await ev(`${BOTH}return ${JSON.stringify(SHELF)}.map(([i,k])=>[[0,0],[1,0],[0,1],[1,1]].map(([l,v])=>grow(i,k,0,l,v)))`), off = f => SHELF.filter((c, n) => !f(...grown[n])).map(c => c.join(' '));
-  ok('every crop that fits a growing shelf was grown on a flat and a turned one, and the light reached it', [await ev(`const Q=await import('/js/plots.js');return D.KEYS.filter(k=>!Q.cropWhy(Q.SOIL.gshelf,k)).sort()`), off((a, l, w, b) => [a, l, w, b].every(r => r.refills > 0 && r.lamp > 0 && r.s < 1100) && !a.over && !w.over && l.over === 1 && b.over === 1)], [['herbs', 'lettuce', 'strawberry', 'tomato'], []]);
+  ok('every crop that fits a growing shelf was grown on a flat and a turned one, and the light reached it', [await ev(`const Q=await import('/js/plots.js');return D.KEYS.filter(k=>!Q.cropWhy(Q.SOIL.gshelf,k)).sort()`), off((a, l, w, b) => [a, l, w, b].every(r => r.refills > 0 && r.lamp > 0 && r.s < 1100) && !a.over && !w.over && l.over === 1 && b.over === 1)], [['herbs', 'lettuce', 'strawberry', 'tomato', 'wheat'], []]);
   ok('time, number of refills, health and drip power are the same in all four', off((a, ...o) => o.every(r => ['s', 'refills', 'h', 'pipe'].every(k => r[k] === a[k]))), []);
   ok('the lamps of both plants take 60% with the light', off((a, l, w, b) => near(l.lamp, a.lamp * .6) && w.lamp === a.lamp && b.lamp === l.lamp), []);
   ok('a refill is 2 water, or 1.5 with the Water saver, and joined tanks stay level', off((a, l, w, b) => [a, l].every(r => near(r.used, r.refills * 2)) && [w, b].every(r => near(r.used, r.refills * 1.5)) && [a, l, w, b].every(r => !r.uneven)), []);

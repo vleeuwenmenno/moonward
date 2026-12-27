@@ -100,11 +100,12 @@ export function printDone(s, j) {
   const o = j.send && printLink(s), k = madeOf(j.id);
   if (o) (o.due ??= {})[k] = (o.due[k] || 0) + batch(j.id);
 }
-// A machine that is no printer has used n of k and finished one piece. What came from the storage goes first, and what was put
-// in by hand or by a hatch fills up the rest of the batch. So got is never more than what is really in the machine.
-// A piece with anything from the storage in it was made for keep.js and goes to the storage
-export function machineDone(on, k, n, made) {
-  const o = linkOf(on), used = Math.min(o?.got[k] || 0, n);
+// A machine that is no printer has used a batch of k and finished one piece. What was put in by hand or by a hatch goes first, so
+// it never stays behind as half a batch that nobody asked for, and what came from the storage fills up the rest. What is left
+// of that can still go back. got is never more than what is really in the machine.
+// A piece with anything from the storage in it was made for keep.js and goes to the storage. survey() in keep.js counts the same way
+export function machineDone(on, k, made) {
+  const o = linkOf(on), used = o?.got[k] ? Math.max(0, o.got[k] - (side(o)?.inv[k] || 0)) : 0;
   if (used < 1) return;
   if (!(o.got[k] -= used)) delete o.got[k];
   (o.due ??= {})[made] = (o.due[made] || 0) + 1;
@@ -195,8 +196,8 @@ function strayOne(o, m, c) {
 }
 function sendOne(o, m, c) {
   if (strayOne(o, m, c)) return true;
-  // what a terminal asked for goes to the storage also with Auto-store off
-  const k = Object.keys(o.due || {}).find(i => m.out[i] > 0) || o.send && Object.keys(m.out).find(i => m.out[i] > 0 && canStore(i));
+  // what a terminal asked for goes to the storage also with Auto-store off, and no more than that: the rest is the player's
+  const k = Object.keys(o.due || {}).find(i => o.due[i] > 0 && m.out[i] > 0) || o.send && Object.keys(m.out).find(i => m.out[i] > 0 && canStore(i));
   if (!k || store(c, k, 1) < 1) return false;
   if (o.due?.[k]) o.due[k]--;
   if (!--m.out[k]) delete m.out[k];
