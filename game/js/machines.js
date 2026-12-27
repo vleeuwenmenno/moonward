@@ -1,8 +1,9 @@
 // js/machines.js - independent production machines with their own inventories
 import { gm } from './state.js';
-import { BOX, GEAR, ITEMN, KEYS, MACH, RECIPES, STK, anyItem, elsewhere, fitN, known, lvl, usedCells } from './data.js';
+import { BOX, GEAR, ITEMN, KEYS, MACH, RECIPES, SEEDS_PER, STK, anyItem, elsewhere, fitN, known, lvl, seedOf, usedCells } from './data.js';
 import { outFull } from './belts.js';
 import { paintCompost } from './farm-art.js';
+import { paintSeedTable } from './seed-art.js';
 import { machineDone, orderPrint, printDone, printStarted, wanted } from './mach-link.js';
 export const XDEF={
  xfurnace:{base:'furnace',name:'Furnace',kw:3,t:8,need:1,get make(){return MACH.furnace.make},inOK:k=>['iron','copper','qsand','silicon'].includes(k)},
@@ -10,8 +11,11 @@ export const XDEF={
  xpress:{base:'press',name:'Press',kw:4,t:10,need:1,get make(){return MACH.press.make},inOK:k=>k==='tipow'||k==='uenr'},
  xcentrifuge:{base:'centrifuge',name:'Centrifuge',kw:6,t:15,need:2,get make(){return MACH.centrifuge.make},inOK:k=>k==='upow'},
  xprinter:{base:'printer',name:'3D printer',kw:72,t:8,need:1,make:{},inOK:k=>anyItem(k)},
- xcompost:{base:'compost',name:'Compost bin',kw:1,t:10,need:2,pick:'crop',get make(){return Object.fromEntries(KEYS.map(k=>[k,'plantfood']))},takes:'the crop you choose, 2 at a time',inOK:k=>KEYS.includes(k)}
+ xcompost:{base:'compost',name:'Compost bin',kw:1,t:10,need:2,pick:'crop',get make(){return Object.fromEntries(KEYS.map(k=>[k,'plantfood']))},takes:'the crop you choose, 2 at a time',inOK:k=>KEYS.includes(k)},
+ xseed:{base:'seed',name:'Seed table',kw:1,t:8,need:1,get gives(){return SEEDS_PER},get make(){return Object.fromEntries(KEYS.map(k=>[k,seedOf(k)]))},takes:'any crop, one at a time',inOK:k=>KEYS.includes(k)}
 };
+// gives: how many products one piece of work makes, when that is not 1. They come out together, so a machine only finishes when there is room for all of them. Ask givesOf(XDEF, MACH or procOf() entry)
+export const givesOf=d=>d.gives||1;
 // pick: this machine only takes the material the player chose in it (o.pick), and nothing at all before that. The word says what there is to choose.
 // So ask makes(o) and takes(o, k) about a machine that stands somewhere, and make and inOK only about the kind
 export const makes=o=>{const d=XDEF[o.k];return !d.pick?d.make:o.pick&&d.make[o.pick]?{[o.pick]:d.make[o.pick]}:{};};
@@ -48,7 +52,7 @@ export const ensureXMachines=()=>{for(const o of gm.S.objs||[])if(isXMach(o))ens
 export const currentXM=()=>gm.S.objs.find(o=>o.id===gm.xmId&&isXMach(o));
 export const xInputBox=o=>inKey(o.id),xOutputBox=o=>outKey(o.id);
 export function busyX(o){ensureX(o);if(!isXMach(o))return false;if(o.k==='xprinter')return !!o.job;const def=XDEF[o.k];return Object.keys(o.inv).find(k=>o.inv[k]>=(def.need||1)&&def.make[k]&&takes(o,k))||false;}
-export function tickXMachines(dt){for(const o of gm.S.objs){if(!isXMach(o)||!gm.LINK.has('g'+o.id)||gm.lampsOff)continue;ensureX(o);if(o.k==='xprinter'){if(o.job){const j=o.job;j.t-=dt;if(j.t<=0){const r=RECIPES.find(a=>a[0]===j.id);if(r){const made=r[0]==='beds'?'bed':r[0];if(outFull(o.out,made,STK[r[0]]||1)){j.t=0;continue;}o.out[made]=(o.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;}printDone(o,j);j.done=(j.done||0)+1;if(j.done>=(j.n||1))o.job=null;else j.t+=XDEF.xprinter.t;}}}else{const def=XDEF[o.k],k=busyX(o);if(!k){if(!Object.values(o.inv).some(v=>v>0))o.prog=0;continue;}o.prog=Math.min(1,(o.prog||0)+dt/def.t);if(o.prog>=1){if(outFull(o.out,def.make[k]))continue;o.prog=0;o.inv[k]-=(def.need||1);if(o.inv[k]<=0)delete o.inv[k];o.out[def.make[k]]=(o.out[def.make[k]]||0)+1;machineDone('g'+o.id,k,def.need||1,def.make[k]);}}}}
+export function tickXMachines(dt){for(const o of gm.S.objs){if(!isXMach(o)||!gm.LINK.has('g'+o.id)||gm.lampsOff)continue;ensureX(o);if(o.k==='xprinter'){if(o.job){const j=o.job;j.t-=dt;if(j.t<=0){const r=RECIPES.find(a=>a[0]===j.id);if(r){const made=r[0]==='beds'?'bed':r[0];if(outFull(o.out,made,STK[r[0]]||1)){j.t=0;continue;}o.out[made]=(o.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;}printDone(o,j);j.done=(j.done||0)+1;if(j.done>=(j.n||1))o.job=null;else j.t+=XDEF.xprinter.t;}}}else{const def=XDEF[o.k],k=busyX(o);if(!k){if(!Object.values(o.inv).some(v=>v>0))o.prog=0;continue;}o.prog=Math.min(1,(o.prog||0)+dt/def.t);if(o.prog>=1){if(outFull(o.out,def.make[k],givesOf(def)))continue;o.prog=0;o.inv[k]-=(def.need||1);if(o.inv[k]<=0)delete o.inv[k];o.out[def.make[k]]=(o.out[def.make[k]]||0)+givesOf(def);machineDone('g'+o.id,k,def.need||1,def.make[k],givesOf(def));}}}}
 export const xRecipeFor=o=>printRecipe(o.recipe);
 export function printRecipe(id){if(!id)return null;const r=RECIPES.find(a=>a[0]===id);if(!r||!known(id))return null;const l=lvl(id);if(l>=r[3].length)return null;return {r,id,cost:r[3][l],l};}
 export function startPrint(s,q,n=1,auto=false){if(s.job||!q||elsewhere(q.id,s))return false;
@@ -72,5 +76,6 @@ export function paintXMachine(o,R){const x=o.x,y=o.y,w=o.w,h=o.h,on=gm.LINK.has(
  else if(o.k==='xpress'){R(x+1,y+4,w-2,h-4,'#6e6180');R(x+2,y+3,w-4,h-5,'#877a9a');R(x,y,w,3,'#c5bdd3');R(x+3,y+5,w-6,2,'#363043');R(x+w/2-2,y+4,4,run?5+(flick?1:0):4,'#b8bdd1');R(x+4,y+9,w-8,2,'#2f2940');R(x+2,y+2,2,2,run?'#8bd66f':on?'#ffc46b':'#ef6f5b');}
  else if(o.k==='xcentrifuge'){R(x+2,y+2,w-4,h-3,'#8f8ba5');R(x+3,y+1,w-6,h-4,'#b7b2ca');R(x+4,y+3,w-8,4,'#2d3654');const q=run?Math.sin(gm.clock*14+x):0;R(x+w/2-3+Math.round(q*2),y+4,3,2,'#8fdcf2');R(x+w/2+1-Math.round(q*2),y+4,2,2,'#ffe08a');R(x+2,y+9,w-4,3,'#5f5a75');R(x+2,y+2,2,2,run?'#8bd66f':on?'#ffc46b':'#ef6f5b');}
  else if(o.k==='xcompost')paintCompost(o,R,{active:run&&o.prog<1,blackout:gm.lampsOff,clock:gm.clock});
+ else if(o.k==='xseed')paintSeedTable(o,R,{active:run&&o.prog<1,blackout:gm.lampsOff,clock:gm.clock});
  else {R(x+1,y+4,w-2,h-4,'#46507a');R(x+2,y+3,w-4,h-5,'#5d6b9a');R(x,y,w,3,'#d9e0ef');R(x+3,y+6,w-6,5,'#11182a');R(x+4,y+7,Math.max(1,Math.round((w-8)*p)),3,run?'#ffc46b':'#6bd38a');R(x+2,y+2,2,2,o.job&&!gm.lampsOff?'#ffc46b':on?'#8bd66f':'#ef6f5b');R(x+w-5,y-2,3,5,'#c5cddb');}
 }

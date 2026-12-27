@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 189, notes: [
+    ['new', 'Print a Seed table with the project Collect seeds: it turns 1 crop into 3 seeds in 8 seconds for 1 kW.'],
+    ['new', 'A Seed table works with hatches and data links, and Keep in stock can keep seeds ready for you.'],
+  ] },
   { v: 188, notes: [
     ['new', 'Study Collect seeds after Potatoes and take 3 seeds from a ripe plant instead of its crop, or 6 from a growing shelf.'],
     ['new', 'Planting by hand uses matching seeds from your backpack first, and the seed bar shows how many you have left.'],
