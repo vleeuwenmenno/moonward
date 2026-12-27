@@ -6,7 +6,7 @@ import { sfx } from './audio.js';
 import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, posOf, rebuild, regrid, relayout, rmAt, rmRect, roomId, setBench, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, lockWhy, rocketDown, tanks, stretch, rigPatch, topOf, turnBed, turns } from './world.js';
 import { save } from './save.js';
 import { isFarmer, isGarden, isLight, isCart, isPicker, isSower, spot, spots } from './plots.js';
-import { cartHome, carts } from './farmcart.js';
+import { cartHome, carts, holdFloor } from './farmcart.js';
 import { roomItem, roomOf } from './rooms.js';
 import { fitTurn, shapeBar, shapeGhost, turnRoom } from './rooms-ui.js';
 import { node, nodesIn } from './terrain.js';
@@ -40,13 +40,13 @@ export function placeFurn(k){if(!inBase()){no('Go inside the base to set it up')
 if(k!=='bed'&&owned(id)){no('One is already set up');return;}
 // a compact research station of an older farm is tried wide first and then as it was, so it can always go back where it came from; any other one is wide
 const old=id==='lab'&&gm.S.labWide===0?[LAB.x,LAB.y]:null;if(id==='lab')setBench(1);flags(id,1);let found=false;const why=lockWhy(()=>{found=findSpot(id);if(!found&&old){setBench(0);found=findSpot(id);}return found;});if(!found){flags(id,0);rebuild();no(why?'The free places left would lock you in':'Make some room in the base first');return;}
-const r=ITEMS[id];gm.S.pos[id]=posOf(id);gm.S.bag[k]--;relayout();startMove(id);if(!gm.arr)return;gm.arrD.unpack=k;gm.arrD.compact=old;look2(r,id);}
+const r=ITEMS[id];gm.S.pos[id]=posOf(id);gm.S.bag[k]--;relayout();startMove(id,true);if(!gm.arr)return;gm.arrD.unpack=k;gm.arrD.compact=old;look2(r,id);}
 
 export function placeDoor(){if(!gm.S.lockOff){no('The base already has an airlock');return;}const all=[];for(const [x,y] of gm.S.rooms)for(const z in DIRS)all.push([x,y,z]);const far=l=>Math.hypot(geo(l).ex-P.x,geo(l).ey-P.y),spot=all.sort((a,b)=>far(a)-far(b)).find(fitsLock);if(!spot){no('No free outer wall for the airlock');return;}
-gm.S.lock=spot;gm.S.lockOff=0;gm.S.bag.door--;relayout();startMove('lock');if(!gm.arr){gm.S.lockOff=1;gm.S.bag.door++;relayout();return;}gm.arrD.door=true;look2(item('lock'),'lock');}
+gm.S.lock=spot;gm.S.lockOff=0;gm.S.bag.door--;relayout();startMove('lock',true);if(!gm.arr){gm.S.lockOff=1;gm.S.bag.door++;relayout();return;}gm.arrD.door=true;look2(item('lock'),'lock');}
 
 export function placeWall(k){if(!inBase()){no('Go inside the base first');return;}const all=[];for(const [x,y] of gm.S.rooms)for(const z in DIRS)all.push([x,y,z]);const far=a=>{const r=wallRect(k,a);return Math.hypot(r.x+r.w/2-P.x,r.y+r.h/2-P.y);},at=all.sort((a,b)=>far(a)-far(b)).find(a=>mountOK(k,a));if(!at){no('No free outer wall for that');return;}
-const m={id:gm.S.nid++,k,at};gm.S.wall.push(m);gm.S.bag[k]--;startMove('w'+m.id);if(!gm.arr)return;gm.arrD.fresh=k;look2(item(gm.arrD.id),gm.arrD.id);}
+const m={id:gm.S.nid++,k,at};gm.S.wall.push(m);gm.S.bag[k]--;startMove('w'+m.id,true);if(!gm.arr)return;gm.arrD.fresh=k;look2(item(gm.arrD.id),gm.arrD.id);}
 
 import { isChest } from './chests.js';
 import { dataObjs, isData, passive } from './digital.js';
@@ -65,7 +65,7 @@ export const pipeNodes=()=>[...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks()
 // the free place for a planter or grow light that is closest to the astronaut, lying flat if it can
 function nearSpot(k){const l=[],px=Math.round(P.x/4)*4,py=Math.round(P.y/4)*4;for(let v=-112;v<=112;v+=4)for(let u=-112;u<=112;u+=4)l.push([u,v]);l.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
 const [w,h]=SIZE[k];for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]])for(const [u,v] of l){const r={k,x:px+u-a/2,y:py+v-b/2,w:a,h:b};if(rectDist(r,P.x,P.y)>=4&&fitsOut(r))return r;}return null;}
-export function startPlace(k){if(!gm.S.bag[k]||gm.arr)return;if(WALLK[k]){placeWall(k);return;}if(k==='door'){placeDoor();return;}
+export function startPlace(k){if(!gm.S.bag[k]||gm.arr)return;holdFloor();if(WALLK[k]){placeWall(k);return;}if(k==='door'){placeDoor();return;}
 if(k==='pad'&&up(k)){no('One is already set up');return;}
 if(k==='aicomp'){if(up(k)){no('One is already set up');return;}if(!owned('lab')){no('Place a research station first');return;}panel(null);addTask({k:'lab'});return;} // you choose its slot at the bench
 if(INST.includes(k)&&noGhost(k)){if(up(k)){no('One is already set up');return;}if(!fitsNow(k)){no(`Install ${AFTER[k][1]} first`);return;}gm.S.bag[k]--;gm.S.up[k]=1;relayout();sfx('buy');float(ITEMN[k]+' installed',P.x,P.y-26,'#c9f29b');save();hud();return;}
@@ -90,7 +90,8 @@ export function placeAt(k,x,y){const cam=[gm.camX,gm.camY];startPlace(k);if(!gm.
 // the pointer that brought the icon here now drags its ghost, until release
 export function holdGhost(e){const [x,y]=pos(e);gm.arrD.drag=true;gm.arrD.sx=(x-gm.camX)/gm.VW;gm.arrD.sy=(y-gm.camY)/gm.VH;$('ctx').style.display='none';if(e.pointerType==='touch')pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId);}catch(z){}}
 
-export function startMove(id){const r=item(id);if(!r)return;if(gm.arr&&id!=='new')endMove(false);gm.lay=null;if(id==='lock'&&(P.lock||inLock(P.x,P.y))){no('Step out of the airlock first');return;}if(id==='pad'&&padBusy()){no(padBusy());return;}closeSeeds();gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','missions','sorter','digital','garage','trunk','dev'])if(p!=='dev'||!pinned())$(p).classList.remove('on');gm.arr=true;if(r.k==='orerig')rigPatch(r);gm.arrD={patch:r.a,at:mountOf(id)&&mountOf(id).at,id,x:r.x,y:r.y,w:r.w,h:r.h,ok:true,drag:false,ox:0,oy:0};if(isData(r)||linkOf(id))relinkData();cv.style.cursor='grab';
+// unpacked: it comes out of the backpack and is on the ground already, so startPlace() has kept the floor from before
+export function startMove(id,unpacked){const r=item(id);if(!r)return;if(gm.arr&&id!=='new')endMove(false);gm.lay=null;if(id==='lock'&&(P.lock||inLock(P.x,P.y))){no('Step out of the airlock first');return;}if(id==='pad'&&padBusy()){no(padBusy());return;}closeSeeds();gm.wire=null;hideCtx();P.queue=[];P.cur=null;P.path=[];for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','missions','sorter','digital','garage','trunk','dev'])if(p!=='dev'||!pinned())$(p).classList.remove('on');if(!unpacked)holdFloor();gm.arr=true;if(r.k==='orerig')rigPatch(r);gm.arrD={patch:r.a,at:mountOf(id)&&mountOf(id).at,id,x:r.x,y:r.y,w:r.w,h:r.h,ok:true,drag:false,ox:0,oy:0};if(isData(r)||linkOf(id))relinkData();cv.style.cursor='grab';
 $('ctx').innerHTML='<button class="nope" data-mv="0" aria-label="Cancel move">✕</button>'+(turns(id)||id==='new'&&isPiece(gm.NEW.k)?'<button data-mv="turn" aria-label="Turn it">↻</button>':'')+'<button class="yes" data-mv="1" aria-label="Confirm move">✓</button>';shapeBar();placeCtx(id);sfx('tap');hud();}
 
 export function endMove(keep){const d=gm.arrD,at=d&&d.dev&&{...item(d.id)};finishMove(keep);if(at&&gm.arrD!==d)devPlaced(d,keep,at);}

@@ -57,7 +57,7 @@ function takes(o, p) {
 
 // ---------- the floor ----------
 // Every cell of 8 units where the astronaut could stand too, indoors and not in the airlock. The rover drives from the middle of one cell to the middle of the next, never slantwise, so it cannot cut through a corner or a wall.
-// While something is being moved the floor stays as it was: the ghost is not there yet.
+// While something is being moved the floor stays as it was: the ghost is not there yet. holdFloor() makes sure that this is the floor at the start of the move.
 const ID = 65536, HALF = 32768, cell = (i, j) => (i + HALF) * ID + j + HALF, cellOf = (x, y) => cell(Math.floor(x / TL), Math.floor(y / TL));
 const ij = c => [Math.floor(c / ID) - HALF, c % ID - HALF], middle = c => { const [i, j] = ij(c); return [i * TL + 4, j * TL + 4]; };
 const around = c => DX.map((_, d) => c + DX[d] * ID + DY[d]);
@@ -69,6 +69,8 @@ function look() {
     if (cellAt(x, y) === 2 && !inLock(x, y) && !blk(Math.floor(x / TL), Math.floor(y / TL))) cells.add(cellOf(x, y));
   floor = { S: gm.S, v: gm.gridV, cells, ways: new Map() };
 }
+// Called right before something is moved or unpacked. What was put down since the last step counts, or the rover would drive through it until the next move is over
+export function holdFloor() { if (carts().length) look(); }
 // The cells from which the rover reaches a picker, and those from which it can drive straight onto its dock
 const beside = r => [...floor.cells].filter(c => rectDist(r, ...middle(c)) < 9);
 const gates = r => beside(r).filter(c => { const [x, y] = middle(c); return x > r.x && x < r.x + r.w || y > r.y && y < r.y + r.h; });

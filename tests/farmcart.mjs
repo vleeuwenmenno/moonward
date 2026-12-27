@@ -206,6 +206,14 @@ try {
   await base({ lettuce: 8 }, { rooms: NINE, lock: [6, 4, 'W'], more: `S.objs=[];${chest(11, X0 + 96, Y0 + 96)}${dock(9, X0 + 76, Y0 + 76)}${picker(10, X0 + 76, Y0 + 8, { lettuce: 8 })}` });
   ok('only its own rim counts as dock: under a pot against the dock it is pushed aside to free floor', await cart(`${RIM}const r=[];for(const [x,y,u,v] of [[84,92,84,94],[84,68,84,70],[92,76,94,78],[68,76,70,78]]){S.objs=S.objs.filter(q=>q.id<40);S.objs.push({id:40,k:'pot',x:${X0}+x,y:${Y0}+y,w:8,h:8,plot:{c:null,g:0,m:0}});W.relayout();Object.assign(o.cart,{do:'home',x:${X0}+u,y:${Y0}+v});const s=!!W.solidAt(o.cart.x,o.cart.y);go(.05,{power:0});r.push([s,legal(o)&&!W.solidAt(o.cart.x,o.cart.y)]);}return r`), Array(4).fill([true, true]));
 
+  // ---- one move right after another ----
+  // a row of pots with two gaps. A pot goes into the gap the rover is heading for, and the next thing is picked up before any time has passed
+  const gaps = `for(const i of [0,1,3,4,6])S.objs.push({id:40+i,k:'pot',x:${EX - 8},y:${Y0}+i*8,w:8,h:8,plot:{c:null,g:0,m:0}});S.objs.push({id:50,k:'pot',x:${X0 + 40},y:${Y0 + 40},w:8,h:8,plot:{c:null,g:0,m:0}},{id:51,k:'pot',x:${EX + 40},y:${Y0 + 44},w:8,h:8,plot:{c:null,g:0,m:0}});S.nid=60;W.relayout();`;
+  for (const [name, next, end] of [['Move on something else', `I.startMove('g51');I.dragItem(gm.arrD.x+4,gm.arrD.y);`, 'false'], ['a new pot from the backpack', `S.bag.pot=1;I.startPlace('pot');`, 'false'], ['a window from the backpack', `S.bag.window=1;I.startPlace('window');`, 'false'], ['Move, and Move again without an answer', `I.startMove('g51');I.dragItem(gm.arrD.x+4,gm.arrD.y);I.startMove('g50');`, 'true']]) {
+    await base({ lettuce: 8 }, { more: gaps });
+    ok(`the gap ahead is closed, then ${name}: the rover takes the other gap at once`, await cart(`${RIM}go(20,{stop:()=>o.cart.do==='go'&&o.cart.x>o.x+18});const a=[o.cart.x<${EX - 8},put('g50',${EX - 8},${Y0 + 16})];${next}a.push(!!gm.arr);let bad=0;go(30,{stop:()=>box.items.lettuce,each:()=>{if(!legal(o))bad++;}});a.push(!!gm.arr,bad,box.items.lettuce);I.endMove(${end});return a`), [true, true, true, true, 0, 8]);
+  }
+
   // ---- the window ----
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'finger' : 'mouse';
