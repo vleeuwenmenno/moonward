@@ -13,7 +13,7 @@ import { gm } from './state.js';
 import { ITEMN, MACH, RECIPES, STK, canStore, fitN, known } from './data.js';
 import { obj } from './world.js';
 import { outFull } from './belts.js';
-import { XDEF, printRecipe, procOf, procs } from './machines.js';
+import { XDEF, givesOf, printRecipe, procOf, procs } from './machines.js';
 import { netOf, offWhy, online } from './datanet.js';
 import { side } from './mach-link.js';
 import { askable, batch, canTake, dropAsk, forKeep, madeOf, outstanding } from './requests.js';
@@ -31,15 +31,15 @@ const machineFor = k => (froms ??= FROMM())[k];
 // what a target can be set for: anything a machine makes, and what a printer can print more than once. What only a loose machine
 // makes is not on the list before the research for that machine
 export const keepable = () => [...Object.keys(froms ??= FROMM()).filter(k => MACH[froms[k][0]] || known('x' + froms[k][0])), ...askable().filter(id => STK[id]).map(madeOf)];
-export const stepOf = k => machineFor(k) ? 1 : batch(k);
+export const stepOf = k => machineFor(k) ? givesOf(procOf(machineFor(k)[0])) : batch(k);
 export const keepsOn = c => { const seen = new Set(); return gm.S.keep.filter(q => netOf(obj(q.at) || {}) === c && !seen.has(q.k) && seen.add(q.k)); };
 const kindOf = on => procOf(on) ? on : XDEF[obj(on)?.k]?.base;
 const powered = o => !o.on.startsWith('g') || gm.LINK.has(o.on);
 
 // can this machine take the material now, or as soon as it has finished what is in it? Half a batch of something else that was put
 // in by hand never finishes. What came from the storage (got) goes back there by itself, see strayOne() in mach-link.js
-const able = (o, m, mat) => !!m.make[mat] && powered(o) && !outFull(m.out, m.make[mat])
-  && (fitN(mat, m.box) + (m.inv[mat] || 0) >= m.need || Object.keys(m.inv).every(k => !m.inv[k] || !!m.make[k] && !outFull(m.out, m.make[k]) && m.inv[k] % m.need <= (o.got[k] || 0)));
+const able = (o, m, mat) => !!m.make[mat] && powered(o) && !outFull(m.out, m.make[mat], m.gives)
+  && (fitN(mat, m.box) + (m.inv[mat] || 0) >= m.need || Object.keys(m.inv).every(k => !m.inv[k] || !!m.make[k] && !outFull(m.out, m.make[k], m.gives) && m.inv[k] % m.need <= (o.got[k] || 0)));
 
 // ---------- what is there and what is coming ----------
 function survey(c) {
@@ -60,7 +60,7 @@ function survey(c) {
       // with Auto-store off only the batches with something from the storage in them go there. What was put in by hand is used
       // first, see machineDone(), so the batches that are made of that alone stay in the machine
       const n = m.inv[k] || 0, whole = Math.floor(n / m.need), own = n - Math.min(n, o.got[k] || 0);
-      add(inc, m.make[k], o.send ? whole : whole - Math.floor(own / m.need));
+      add(inc, m.make[k], (o.send ? whole : whole - Math.floor(own / m.need)) * m.gives);
       // half a batch that waits in a machine, whoever put it there: only that machine can use it
       if (n % m.need && !o.feed && able(o, m, k)) (parts[k] ??= []).push(n % m.need);
     }
@@ -110,7 +110,7 @@ function plan(c) {
       if (!mat) return no(`Choose a ${procOf(f[0]).pick} in the ${called(f[0])}`);
       if (!l.some(({ o }) => !o.feed || o.feed === mat)) return no(`Every ${called(f[0])} is set to keep making something else`);
       if (!l.some(({ o, m }) => !o.feed && able(o, m, mat))) return l.some(({ o, m }) => !o.feed && powered(o)) ? no(`Every ${called(f[0])} is full. Take something out`) : no(`No ${called(f[0])} with power`);
-      return { cost: { [mat]: f[2] }, n: 1, kind: f[0], mat, mats, need: f[2] };
+      return { cost: { [mat]: f[2] }, n: givesOf(procOf(f[0])), kind: f[0], mat, mats, need: f[2] };
     }
     const id = recipeOf(k);
     if (!id) return no(`No ${low(k)} in storage`);

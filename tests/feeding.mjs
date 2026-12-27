@@ -90,7 +90,7 @@ try {
 
   // ---- the soil keeps what it is ----
   await garden({ c: 'lettuce', g: .3, m: 1, f: 1 });
-  ok('plant food for each plant: 2 on a shelf, 1 everywhere else', await ev(`const Q=await import('/js/plots.js');return Object.keys(Q.SOIL).map(k=>[k,Q.foodFor(Q.SOIL[k])===Q.manyOf(Q.SOIL[k])&&Q.foodFor(Q.SOIL[k])])`), [['bed', 1], ['slim', 1], ['pot', 1], ['deepbed', 1], ['gshelf', 2], ['watertray', 1]]);
+  ok('plant food for each plant: 2 on a shelf, 1 everywhere else', await ev(`const Q=await import('/js/plots.js');return Object.keys(Q.SOIL).map(k=>[k,Q.foodFor(Q.SOIL[k])===Q.manyOf(Q.SOIL[k])&&Q.foodFor(Q.SOIL[k])])`), [['bed', 1], ['slim', 1], ['pot', 1], ['deepbed', 1], ['treebed', 1], ['gshelf', 2], ['watertray', 1]]);
   ok('a soil with plant food only gets fed, and stays the same object', await ev(`const Q=await import('/js/plots.js');return ['g6','g3'].map(i=>{const q=Q.spot(i),k=W.obj(i).k;return [JSON.stringify(q.t)===JSON.stringify({...Q.SOIL[k],fed:Q.FED}),q.t===Q.spots().find(s=>s.i===i).t,Q.manyOf(q.t),Q.selfWaters(q)];})`), [[true, true, 2, true], [true, true, 1, true]]);
 
   // ---- given by hand ----

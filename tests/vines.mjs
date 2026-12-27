@@ -95,7 +95,7 @@ try {
   await cdp('Runtime.enable'); await cdp('Page.enable'); await screen(1440, 900, false);
   await load(); await click('[data-m="view:new"]'); await click('[data-m="new:1"]'); await zoom(2);
   // ---- the numbers and the projects ----
-  ok('they are the sixth and seventh crop, so the older ones keep their keys', await ev(`const B=await import('/js/seed-bar.js');return D.KEYS.map(k=>k+B.seedKey(k)).join(' ')`), 'lettuce1 potato2 strawberry3 herbs4 carrot5 tomato6 grapes7 wheat8');
+  ok('they are the sixth and seventh crop, so the older ones keep their keys', await ev(`const B=await import('/js/seed-bar.js');return D.KEYS.map(k=>k+B.seedKey(k)).join(' ')`), 'lettuce1 potato2 strawberry3 herbs4 carrot5 tomato6 grapes7 wheat8 apple9');
   ok('price, sale, first harvest and every next one', await ev(`return ['tomato','grapes'].map(k=>{const c=D.CROPS[k];return [c.cost,c.sell,c.time,c.again];})`), [[15, 26, 240, 240], [40, 72, 600, 480]]);
   ok('Tomatoes is Tier 2 after Potatoes, Grapes is Tier 3 after Tomatoes and Strawberries, 4 packs of each kind', await ev(`return ['tomato','grapes'].map(k=>[D.TECH[k][0],D.TECH[k][1],D.TECH[k][3],D.costOf(k),D.TECH[k][5]])`), [['Farming', 2, ['potato'], { sci1: 4, sci2: 4 }, 'Tomatoes'], ['Farming', 3, ['tomato', 'strawberry'], { sci2: 4, sci3: 4 }, 'Grapes']]);
   ok('both are optional: nothing else asks for them', await ev(`const G=await import('/js/guide.js'),V2=['tomato','grapes','support'];return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].some(n=>V2.includes(n))),Object.keys(D.GATE).filter(k=>D.gatesOf(k).some(n=>V2.includes(n))),D.RECIPES.filter(r=>r[3].some(c=>V2.some(k=>c[k]))).length,G.MI.filter(m=>/tomato|grape|plant support/i.test(m.map(String).join())).length]`), [['grapes'], ['support'], 0, 0]);

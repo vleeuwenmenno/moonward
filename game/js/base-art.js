@@ -1,8 +1,9 @@
 // js/base-art.js - Little Moon Farm: paints the base: walls, floors, doorways, and the shade at night
 import { gm } from './state.js';
 import { BX, BY, DX, DY, NIGHT, T, baseC, darkC, nightC, slab } from './world.js';
-import { isTube, join, newRoom, roomOf, shapeDepth, shapeOf } from './rooms.js';
+import { isTube, join, newRooms, roomOf, shapeDepth, shapeOf } from './rooms.js';
 import { FLOORS, floorOf } from './floors.js';
+import { domePixel } from './orchard-art.js';
 
 const LIGHT = [232, 240, 248], BLUE = [116, 142, 172], DARK = [74, 66, 96], LEAF = [82, 126, 84];
 const mul = (c, f) => c.map(v => v * f);
@@ -58,6 +59,7 @@ function paintRoom(s, X, Y, floor, set) {
   for (let v = 0; v < T; v++) for (let u = 0; u < T; u++) {
     const d = shapeDepth(s, u + .5, v + .5), x = X + u, y = Y + v;
     if (d < 0) continue;
+    if (s.kind === 'bigdome') { set(x, y, domePixel(s.turn, u, v, d, at(x, y, false))); continue; }
     if (d < 7) { set(x, y, wall(s, u + .5, v + .5, d, x, y)); continue; }
     let c = at(x, y, u === 0 || v === 0);
     if (s.glass) c = mul(c, roof(s, u + .5, v + .5, x, y));
@@ -177,13 +179,23 @@ export function shapePic(kind, turn = 0) {
 }
 // the ghost: the room as it will be, with an arrow at every open end, green where it joins the base
 export function ghostRoom(g, o) {
-  const r = newRoom({ ...o, kind: o.k }, Math.floor((o.x - BX + 1) / T), Math.floor((o.y - BY + 1) / T)), next = i => roomOf(r[0] + DX[i], r[1] + DY[i]);
-  const corner = i => { const j = (i + 1) % 4, a = next(i), b = next(j), d = roomOf(r[0] + DX[i] + DX[j], r[1] + DY[i] + DY[j]); return !!d && join(a, d, j) === 2 && join(b, d, i) === 2; };
+  const l = newRooms({ ...o, kind: o.k }, Math.floor((o.x - BX + 1) / T), Math.floor((o.y - BY + 1) / T));
+  // the quarters of a dome are neighbours of each other before they are built
+  const at = (x, y) => l.find(q => q[0] === x && q[1] === y) || roomOf(x, y);
+  l.map(r => ghostPart(g, r, at)).forEach((s, i) => arrows(g, l[i], s));
+}
+function ghostPart(g, r, at) {
+  const X = BX + r[0] * T, Y = BY + r[1] * T, next = i => at(r[0] + DX[i], r[1] + DY[i]);
+  const corner = i => { const j = (i + 1) % 4, a = next(i), b = next(j), d = at(r[0] + DX[i] + DX[j], r[1] + DY[i] + DY[j]); return !!d && join(a, d, j) === 2 && join(b, d, i) === 2; };
   const s = shapeOf(r, next, corner); s.near = [0, 1, 2, 3].map(i => isTube(next(i)?.[2]));
-  g.drawImage(picture(s, floorOf(r), o.x, o.y), o.x - PAD, o.y - PAD);
+  g.drawImage(picture(s, floorOf(r), X, Y), X - PAD, Y - PAD);
+  return s;
+}
+function arrows(g, r, s) {
+  const X = BX + r[0] * T, Y = BY + r[1] * T;
   g.globalAlpha = 1;
-  for (let i = 0; i < 4; i++) if (s.open[i]) {
-    const n = 3 - Math.round((Math.sin(gm.clock * 4) + 1) / 2), cx = o.x + 28 + DX[i] * (24 - n), cy = o.y + 28 + DY[i] * (24 - n);
+  for (let i = 0; i < 4; i++) if (s.open[i] && s.c[i] !== 2) {
+    const n = 3 - Math.round((Math.sin(gm.clock * 4) + 1) / 2), cx = X + 28 + DX[i] * (24 - n), cy = Y + 28 + DY[i] * (24 - n);
     for (const [grow, col] of [[1, '#211b35'], [0, s.c[i] ? '#9df08a' : '#fff3c0']]) { g.fillStyle = col; for (let k = -grow; k < 4 + grow; k++) { const w = Math.min(4, 4 - k) + grow, x = cx + DX[i] * k, y = cy + DY[i] * k; DX[i] ? g.fillRect(x, y - w, 1, w * 2) : g.fillRect(x - w, y, w * 2, 1); } }
   }
 }

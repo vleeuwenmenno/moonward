@@ -65,7 +65,7 @@ const garden = (more = '') => farm([[6, 4], [7, 4]], [6, 4, 'W'], `for(let i=0;i
   S.objs.push({id:8,k:'pot',big:0,x:${X0 + 40},y:${Y0 + 40},w:8,h:8,e:0,dust:0,plot:{c:null,g:0,m:0}},{id:9,k:'slim',big:0,x:${X0 + 64},y:${Y0 + 40},w:24,h:8,e:0,dust:0,plot:{c:null,g:0,m:0}});S.nid=20;W.relayout();
   Object.assign(S.up,{potato:1,strawberry:1});Object.assign(M.P,{x:${X0 + 48},y:${Y0 + 34}});document.querySelector('#guide').classList.remove('on');${more}`);
 // crops that do not exist yet, only for this test
-const NEW = [['bean', 'Climbing bean'], ['radish', 'Radish'], ['pumpkin', 'Pumpkin', 1], ['mint', 'Mint']];
+const NEW = [['bean', 'Climbing bean'], ['radish', 'Radish'], ['pumpkin', 'Pumpkin', 1]];
 const synthetic = () => ev(`for(const [k,n,deep] of ${JSON.stringify(NEW)}){D.CROPS[k]={n,cost:20,sell:60,time:300,...(deep?{deep}:{})};D.KEYS.push(k);D.SPR[k]=D.SPR[D.KEYS.indexOf(k)%2?'strawberry':'lettuce'];}`);
 const own = n => ev(`D.KEYS.forEach((k,i)=>{S.up[k]=i<${n}?1:0;});S.seed='lettuce';U.hud();`);
 const screen = (width, height, mobile) => Promise.all([cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }), cdp('Emulation.setTouchEmulationEnabled', { enabled: mobile })]).then(() => sleep(120));
@@ -221,7 +221,7 @@ try {
   await ev(`document.querySelector('[data-seeds]').focus()`); const enter = async () => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(60); };
   await enter(); const f1 = await ev(`return document.activeElement.dataset.seed`); await ev(`document.querySelector('#tray [data-seed="tomato"]').focus();U.hud()`); await enter();
   ok('the keyboard opens the tray, chooses and returns to the button', [f1, await ev(`return [S.seed,'seeds' in document.activeElement.dataset]`), await tray()], ['lettuce', ['tomato', true], SHUT]);
-  await ev(`document.activeElement.blur()`); await key('0'); ok('the tenth crop has key 0', await ev('return S.seed'), 'radish');
+  await ev(`document.activeElement.blur()`); await key('0'); ok('the crop after the apples has key 0', await ev('return S.seed'), 'bean');
   ok('each crop says where it does not fit', await ev(`B.toggleSeeds();const r=['herbs','carrot'].map(k=>document.querySelector('#tray [data-seed='+k+'] em')?.textContent||'');B.closeSeeds();return r`), ['Good in pots', 'Not in pots']);
 
   // ---- the first tap on a button works, also when it closes the tray ----
@@ -262,8 +262,8 @@ try {
     await screen(w, h, true); await holding(what); await tap('[data-seeds]'); await shot(`held-${what}-${w}x${h}`);
     const inside = () => ev(`const top=document.querySelector('#top').getBoundingClientRect().bottom,r=[];let y=top;for(const e of document.querySelector('#dock').children){if(!e.offsetParent||!e.innerHTML)continue;const b=e.getBoundingClientRect();if(b.left<0||b.right>innerWidth+.5||b.bottom>innerHeight+.5||b.top<y-.5)r.push([e.id,b.top,b.bottom,y]);y=b.bottom;}return r`);
     const open = await inside(), row = await ev(`const t=document.querySelector('#tray'),b=t.querySelector('button');return [t.clientHeight>=b.offsetHeight+14,b.offsetHeight>=44]`);
-    await tap('#tray [data-seed="mint"]');
-    ok(`${w}x${h}, ${what}: tray, buttons and bar fit, and the last seed can be chosen`, [open, row, await inside(), await ev(`return S.seed`)], [[], [true, true], [], 'mint']);
+    await tap('#tray [data-seed="pumpkin"]');
+    ok(`${w}x${h}, ${what}: tray, buttons and bar fit, and the last seed can be chosen`, [open, row, await inside(), await ev(`return S.seed`)], [[], [true, true], [], 'pumpkin']);
     await drop();
   }
 

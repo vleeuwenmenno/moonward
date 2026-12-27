@@ -1,12 +1,13 @@
 // js/recycler.js - Little Moon Farm: the Water recycler. It gives back part of the water that plants really took from the tanks it is piped to.
 // What it caught and did not give back yet is o.pend on the object; that water is in no tank. Every drop is in one place: a tank, o.pend, or gm.S.recw while no recycler stands
 import { gm } from './state.js';
-import { addWater, capIn, pipeline, refillWater, supplyAt, supplyOf, waterIn } from './water.js';
-import { manyOf, pumpOn, spots, useOf } from './plots.js';
+import { addWater, capIn, drink, pipeline, supplyAt, supplyOf, waterIn } from './water.js';
+import { fastPart } from './breeding.js';
+import { atHome, manyOf, pumpOn, slowOf, spots } from './plots.js';
 
 // share: how much of the water comes back, however many recyclers there are. For each of them, rate: water given back per second, so 2 seconds for a plant that took 1. hold: the most it keeps at once. kw: only while it works
 export const RECYCLE = { share: .4, rate: .2, hold: 8, kw: 2 };
-// So much water taken at once fills one recycler: hold / share = 20. That is only the size of the buffer and no promise. It is empty again after 40 seconds, and plants can take more before that: with plant food a water tray drinks every 38.4 seconds and roots in a deep bed every 36,
+// So much water taken at once fills one recycler: hold / share = 20. That is only the size of the buffer and no promise. It is empty again after 40 seconds, and plants can take more before that: with plant food a water tray drinks every 38.4 seconds and roots in a deep bed every 36, and with every step of faster breeding every 32.6 and 30.6,
 // a new crop starts with dry soil, so fed lettuce in a glass tray takes 1 about every 19 seconds by day, and by hand a player can water as often as they like.
 // So the advice is one recycler for every ADVICE water, which also covers quick harvests. Nothing covers watering by hand all the time, so no text may say that a number is always enough
 export const ADVICE = 10;
@@ -36,6 +37,7 @@ function groups() {
 const groupOf = id => groups().of.get(id);
 
 // Takes n water out of supply s for plants. Every way of watering plants goes through here, and nothing else does.
+// n already holds the Water saver and breeding, see drink() in water.js: nothing here may count them again
 export function waterPlants(s, n) {
   const took = Math.min(n, waterIn(s)), g = powered() && groupOf(s[0]);
   addWater(s, -n);
@@ -91,9 +93,9 @@ export function recycleLoad() {
   const { list } = groups(), load = new Map(list.map(g => [g, { units: g.units.length, wait: Math.min(roomIn(g.s), g.units.reduce((a, o) => a + (o.pend || 0), 0)) / RECYCLE.rate, flow: 0 }]));
   if (list.length) for (const q of spots()) {
     const { p, t } = q;
-    if (!p.c || p.g >= 1 || !pumpOn(q)) continue;
-    const s = supplyAt(q, refillWater() * manyOf(t)), l = s && load.get(groupOf(s[0]));
-    if (l) l.flow += refillWater() * useOf(t, p.c) / 60 * RECYCLE.share / RECYCLE.rate;
+    if (!p.c || p.g >= 1 || !pumpOn(q) || !atHome(q)) continue; // a tree outside a dome takes no water
+    const n = drink(q, true), s = supplyAt(q, n), l = s && load.get(groupOf(s[0]));
+    if (l) l.flow += n / slowOf(t, p.c) / 60 * RECYCLE.share / RECYCLE.rate;
   }
   return [...load.values()];
 }
@@ -103,15 +105,16 @@ export const waitAfter = (l, step, f) => Math.max(0, Math.min(l.units * RECYCLE.
 
 export const recyclerWorks = o => powered() && o.pend > TINY && !!groupOf('g' + o.id) && roomIn(groupOf('g' + o.id).s) > TINY;
 export const recyclerState = o => !supplyOf('g' + o.id).length ? 'Needs a pipe to a water tank' : !powered() ? 'No power' : recyclerWorks(o) ? 'Recycling' : isFull(o) ? 'Full, waits for room in the tank' : o.pend > 0 ? 'Waits for room in the tank' : 'Waits until plants get water';
-// how many plants drink from these tanks and how many recyclers we advise for them. need goes by the water they take at once: by a pump refillWater(), so the Water saver helps there, and by hand 1. A ripe plant counts too, because the next one takes its place. Null without a tank
+// how many plants drink from these tanks and how many recyclers we advise for them. need goes by the water they take at once: drink(), so less water from breeding always helps, and the Water saver only where a pump waters.
+// Faster growth from breeding makes them take that water sooner, so it is divided by fastPart(). That is only for this advice: waterPlants() gives back 40% of what was really taken, however fast it goes. A ripe plant counts too, because the next one takes its place. Null without a tank
 export function recyclerFit(o) {
   const g = groupOf('g' + o.id);
   if (!g) return null;
   let plants = 0, water = 0;
   for (const q of spots()) {
-    if (!q.p.c) continue;
-    const many = manyOf(q.t), n = (pumpOn(q) ? refillWater() : 1) * many, s = supplyAt(q, n) || supplyAt(q, 0);
-    if (s && groupOf(s[0]) === g) { plants += many; water += n; }
+    if (!q.p.c || !atHome(q)) continue;
+    const many = manyOf(q.t), n = drink(q, pumpOn(q)), s = supplyAt(q, n) || supplyAt(q, 0);
+    if (s && groupOf(s[0]) === g) { plants += many; water += n / fastPart(q.p.c); }
   }
   return { units: g.units.length, plants, need: Math.max(1, Math.ceil(water / ADVICE - TINY)) };
 }

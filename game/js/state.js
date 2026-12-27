@@ -22,6 +22,7 @@ export const gm = {
   KM: new Map(),
   RM: new Set(),
   SH: new Map(), // the shape of every room and tube, see rooms.js
+  CUT: null, // the squares that are cut off from the main part of the base, only in a damaged save, see cutRooms() in rooms.js
   LK: undefined,
   LINK: new Set(['base']),
   podNet: null, // the shelter's own network while no cable joins it to the rooms

@@ -13,7 +13,7 @@ import { gm } from './state.js';
 import { BOX, ITEMN, MACH, RECIPES, STK, canStore, elsewhere, fitN } from './data.js';
 import { HOME, ITEMS, item, obj, owned } from './world.js';
 import { outFull } from './belts.js';
-import { XDEF, ensureX, isXMach, loopRecipe, makes, printRecipe, procOf, xInputBox } from './machines.js';
+import { XDEF, ensureX, givesOf, isXMach, loopRecipe, makes, printRecipe, procOf, xInputBox } from './machines.js';
 import { batch, madeOf, outstanding, repairAsks, requeue, stopAsk } from './requests.js';
 import { linksOf, netOf, offWhy, online, relinkData, store, take } from './datanet.js';
 
@@ -34,12 +34,12 @@ export const printLink = s => s === gm.S ? linkOf('print') : s.id && s.k === 'xp
 export function side(o) {
   const S = gm.S;
   if (o.on === 'print') return { s: S, inv: S.mat, out: S.out, box: 'stock' };
-  if (MACH[o.on]) { const M = MACH[o.on]; return { inv: S[M.in], out: S[M.out], box: M.box, make: M.make, need: M.need || 1 }; }
+  if (MACH[o.on]) { const M = MACH[o.on]; return { inv: S[M.in], out: S[M.out], box: M.box, make: M.make, need: M.need || 1, gives: givesOf(M) }; }
   const m = obj(o.on);
   if (!m) return null;
   ensureX(m);
   const d = XDEF[m.k];
-  return { s: m.k === 'xprinter' ? m : null, inv: m.inv, out: m.out, box: xInputBox(m), make: makes(m), need: d.need, pick: m.pick };
+  return { s: m.k === 'xprinter' ? m : null, inv: m.inv, out: m.out, box: xInputBox(m), make: makes(m), need: d.need, gives: givesOf(d), pick: m.pick };
 }
 // what a link can keep a machine supplied with: [material, product], or nothing for a printer
 export const feeds = on => { const o = obj(on), m = MACH[on] ? MACH[on].make : isXMach(o) ? makes(o) : {}; return Object.entries(m); };
@@ -100,15 +100,15 @@ export function printDone(s, j) {
   const o = j.send && printLink(s), k = madeOf(j.id);
   if (o) (o.due ??= {})[k] = (o.due[k] || 0) + batch(j.id);
 }
-// A machine that is no printer has used a batch of k and finished one piece. What was put in by hand or by a hatch goes first, so
+// A machine that is no printer has used a batch of k and finished its work: gives pieces of made. What was put in by hand or by a hatch goes first, so
 // it never stays behind as half a batch that nobody asked for, and what came from the storage fills up the rest. What is left
 // of that can still go back. got is never more than what is really in the machine.
 // A piece with anything from the storage in it was made for keep.js and goes to the storage. survey() in keep.js counts the same way
-export function machineDone(on, k, made) {
+export function machineDone(on, k, made, gives = 1) {
   const o = linkOf(on), used = o?.got[k] ? Math.max(0, o.got[k] - (side(o)?.inv[k] || 0)) : 0;
   if (used < 1) return;
   if (!(o.got[k] -= used)) delete o.got[k];
-  (o.due ??= {})[made] = (o.due[made] || 0) + 1;
+  (o.due ??= {})[made] = (o.due[made] || 0) + gives;
 }
 // what came from the storage and was not used goes back at once, as far as there is room. The rest follows later, see strayOne()
 export function sendBack(o) {
@@ -162,7 +162,7 @@ function needs(o, m) {
     return q ? lacks(q, m.inv) : [];
   }
   const f = o.feed || o.auto?.n > 0 && o.auto.k;
-  return f && m.make[f] && (m.inv[f] || 0) < 2 * m.need && !outFull(m.out, m.make[f]) ? [f] : [];
+  return f && m.make[f] && (m.inv[f] || 0) < 2 * m.need && !outFull(m.out, m.make[f], m.gives) ? [f] : [];
 }
 // How many of k there are to fetch. What runs by itself leaves alone what orders and requests still need, or neither gets finished
 function there(o, c, k) {

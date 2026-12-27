@@ -93,7 +93,7 @@ try {
   await load(); await click('[data-m="view:new"]'); await click('[data-m="new:1"]'); await zoom(2);
 
   // ---- the numbers and the project ----
-  ok('carrots are the fifth crop, so the older ones keep their keys', await ev(`const B=await import('/js/seed-bar.js');return D.KEYS.map(k=>[k,B.seedKey(k)])`), [['lettuce', '1'], ['potato', '2'], ['strawberry', '3'], ['herbs', '4'], ['carrot', '5'], ['tomato', '6'], ['grapes', '7'], ['wheat', '8']]);
+  ok('carrots are the fifth crop, so the older ones keep their keys', await ev(`const B=await import('/js/seed-bar.js');return D.KEYS.map(k=>[k,B.seedKey(k)])`), [['lettuce', '1'], ['potato', '2'], ['strawberry', '3'], ['herbs', '4'], ['carrot', '5'], ['tomato', '6'], ['grapes', '7'], ['wheat', '8'], ['apple', '9']]);
   ok('4 coins, sells for 13, one harvest after 90 s', await ev(`const c=D.CROPS.carrot;return [c.cost,c.sell,c.time,c.again]`), [4, 13, 90, null]);
   ok('the project: Tier 2 after Potatoes, 3 field and 3 tech packs', await ev(`const t=D.TECH.carrot;return [t[0],t[1],t[3],D.costOf('carrot'),t[5]]`), ['Farming', 2, ['potato'], { sci1: 3, sci2: 3 }, 'Root vegetables']);
   ok('it is optional: no other project, recipe or mission asks for it', await ev(`const G=await import('/js/guide.js');return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('carrot')),Object.keys(D.GATE).filter(k=>D.gatesOf(k).includes('carrot')),D.RECIPES.filter(r=>r[3].some(c=>c.carrot||c.deepbed)).map(r=>r[0]),G.MI.filter(m=>/carrot|deep.?bed|root veg/i.test(m.map(String).join())).length]`), [[], ['deepbed'], [], 0]);

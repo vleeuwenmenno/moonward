@@ -154,6 +154,25 @@ try {
   await screen(1440, 900, false); await zoom(2);
   await garden({ 0: RIPE('tomato') }); ok('at the very last moment too: a job that ends just after the picker does nothing', await pk(`delete S.off.wtank;S.pos.wtank=[${X0 + 8},${Y0 + 4}];W.applyPos();W.relayout();S.tankw={wtank:12};q(0).m=.3;const t={k:'plot',i:0};M.addTask(t);M.P.queue=[];const a=M.begin(t);go(4.05);M.finish(t);return [a,M.begin(t),full(S.bag),full(o.out),S.tankw.wtank]`), [.35, 0, {}, { tomato: 1 }, 12]);
 
+  // ---- a press on the bed that a picker has just emptied, while the harvest for it still waits ----
+  // only the press itself: the astronaut is busy with something that never ends
+  const poke = async finger => { await ev(`gm.paused=false;const r=W.item('p0');gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y+r.h/2-gm.VH/2;`); const [x, y] = await ev(`const r=W.item('p0');return [r.x+r.w/2,r.y+r.h/2]`), p = await spot(x, y); if (finger) { await touch('touchStart', p); await touch('touchEnd'); } else { await mouse('mousePressed', p); await mouse('mouseReleased', p); } await sleep(40); await ev(`gm.paused=true`); };
+  const jobs = `[M.P.cur,...M.P.queue].filter(Boolean).filter(t=>t.k==='plot').map(t=>[t.i,t.seed])`;
+  for (const finger of [false, true]) {
+    await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const who = finger ? 'finger' : 'mouse';
+    for (const again of [false, true]) {
+      await garden({ 0: RIPE('lettuce') }, `S.st.plant=0;S.seed='potato';S.cr=20;Object.assign(M.P,{cur:{k:'solar',i:99},need:1e9,act:0});`);
+      await poke(finger); ok(`${who}: the press on the ripe plant is a harvest that waits`, await pk(`return ${jobs}`), [[0, null]]);
+      await pk(`go(4.05)`);
+      if (again) { await poke(finger); ok('the picker was first, and a new press on the empty bed turns the same job into planting', await pk(`return [full(o.out),q(0).c,${jobs},S.cr]`), [{ lettuce: 1 }, null, [[0, 'potato']], 20]); }
+      await ev(`gm.paused=false;M.P.cur=null;M.P.need=0`); await done();
+      ok(again ? 'it plants the chosen crop, once and for one price' : 'without a new press the old harvest plants nothing and costs nothing', await pk(`return [q(0).c,S.cr,full(S.bag),full(o.out),S.st.plant]`), again ? ['potato', 15, {}, { lettuce: 1 }, 1] : [null, 20, {}, { lettuce: 1 }, 0]);
+    }
+  }
+  await screen(1440, 900, false); await zoom(2);
+  await garden({ 0: RIPE('lettuce') }); ok('also when the astronaut was already busy with the harvest, and with the seed of the last press', await pk(`S.cr=20;S.st.plant=0;S.seed='potato';const t={k:'plot',i:0};M.addTask(t);M.P.queue=[];M.P.cur=t;const a=M.begin(t);go(4.05);M.addTask({k:'plot',i:0});S.seed='carrot';M.addTask({k:'plot',i:0});M.P.cur=null;const n=M.P.queue.length;M.finish(t);return [a,n,q(0).c,S.cr,full(o.out)]`), [.35, 0, 'carrot', 16, { lettuce: 1 }]);
+  await garden({ 0: RIPE('lettuce') }); ok('a drag that goes on over the emptied bed is not a new press', await pk(`S.cr=20;S.seed='potato';gm.swept.clear();I.sweep({k:'plot',i:0});go(4.05);I.sweep({k:'plot',i:0});return [${jobs},S.cr]`), [[[0, null]], 20]);
+
   // ---- the switch on a growing place ----
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'finger' : 'mouse';
@@ -210,13 +229,15 @@ try {
   ok('it is no processor for data links and Keep in stock, and its crops count as things you have', await pk(`const L=await import('/js/mach-link.js'),X=await import('/js/machines.js');o.out={potato:5};S.bag={};return [L.canLink('g9'),X.isXMach(o),X.procs().includes('picker'),D.made('potato')]`), [false, false, false, 5]);
 
   // ---- picture and words ----
-  await garden({ 0: RIPE('lettuce') }); ok('the picture is told what it does', await pk(`const s=()=>{const {active,blocked,blackout,progress}=K.pickerState(o);return [active,blocked,blackout,Math.round(progress*100)];},l=[];go(2);l.push(s());go(1,{power:0});l.push(s());o.out={potato:512};go(1);l.push(s());o.out={};q(0).a=0;go(1);l.push(s());return l`), [[true, false, false, 50], [false, false, true, 50], [false, true, false, 50], [false, false, false, 0]]);
+  // the game itself runs on between two evaluations, so it is paused and the work starts at 0 again
+  await garden({ 0: RIPE('lettuce') }); await ev(`gm.paused=true`); ok('the picture is told what it does', await pk(`const s=()=>{const {active,blocked,blackout,progress}=K.pickerState(o);return [active,blocked,blackout,Math.round(progress*100)];},l=[];o.prog=0;go(2);l.push(s());go(1,{power:0});l.push(s());o.out={potato:512};go(1);l.push(s());o.out={};q(0).a=0;go(1);l.push(s());return l`), [[true, false, false, 50], [false, false, true, 50], [false, true, false, 50], [false, false, false, 0]]);
   ok('the claw follows powered work and holds its position through a stop', await pk(`
     const {paintPicker}=await import('/js/farm-automation-art.js');
     const arm=state=>{const calls=[];paintPicker(o,(x,y,w,h,c)=>{if(y===o.y)calls.push(x)},state);return calls[0]};
     const half={active:true,progress:.5};
     return [arm(half)!==arm({active:true,progress:.1}),...[{clock:3},{blackout:true},{blocked:true}].map(s=>arm({...half,...s})===arm(half))]`), [true,true,true,true]);
   ok('its ghost marks the places in reach', await pk(`return (await import('/js/render.js')).pickerPreview(o,true).length`), 4);
+  await ev(`gm.paused=false`);
   await garden({ 0: RIPE('lettuce') });
   ok('only live harvests send particles to the claw', await pk(`gm.parts=[];M.catchUp(5);const away=[o.out.lettuce,gm.parts.length];Object.assign(q(0),{c:'lettuce',g:1,m:1});go(4);return [...away,o.out.lettuce,gm.parts.filter(p=>p.c==='#ffe08a').length]`), [1,0,2,1]);
   for (const phone of [false, true]) {

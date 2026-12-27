@@ -253,8 +253,8 @@ try {
   }
   // what is shown is what is paid: with enough, with too little for two lettuces, with nothing, and with too little for the crop
   for (const [w, h, finger] of [[320, 568, true], [390, 844, true], [568, 320, true], [1440, 900, false]]) for (const [k, cr, near, says, left, c] of [
-    ['lettuce', 200, '2 for 4', '2 × Lettuce, 4 coins', 196, 'lettuce'], ['lettuce', 4, '2 for 4', '2 × Lettuce, 4 coins', 0, 'lettuce'], ['lettuce', 3, '2 free', '2 × Lettuce, free', 3, 'lettuce'], ['lettuce', 0, '2 free', '2 × Lettuce, free', 0, 'lettuce'],
-    ['tomato', 200, '2 for 30', '2 × Tomato, 30 coins', 170, 'tomato'], ['tomato', 20, '2 for 30', '2 × Tomato, needs 30 coins', 20, null], ['potato', 200, null, 'Potato, does not fit', 200, null], ['carrot', 200, null, 'Carrot, does not fit', 200, null], ['grapes', 200, null, 'Grapes, does not fit', 200, null]]) {
+    ['lettuce', 200, '2 for 4', '2 × Lettuce, costs 4 coins', 196, 'lettuce'], ['lettuce', 4, '2 for 4', '2 × Lettuce, costs 4 coins', 0, 'lettuce'], ['lettuce', 3, '2 free', '2 × Lettuce, free', 3, 'lettuce'], ['lettuce', 0, '2 free', '2 × Lettuce, free', 0, 'lettuce'],
+    ['tomato', 200, '2 for 30', '2 × Tomato, costs 30 coins', 170, 'tomato'], ['tomato', 20, '2 for 30', '2 × Tomato, needs 30 coins', 20, null], ['potato', 200, null, 'Potato, does not fit', 200, null], ['carrot', 200, null, 'Carrot, does not fit', 200, null], ['grapes', 200, null, 'Grapes, does not fit', 200, null]]) {
     await two(w, h, finger); await garden({}, `gm.touchy=${finger};S.cr=${cr}`); const press1 = finger ? tap : click;
     if (await ev(`return !!document.querySelector('[data-seeds]')`)) await press1('[data-seeds]'); await press1(`#tray.on [data-seed="${k}"],#seeds [data-seed="${k}"]`);
     const chosen = await ev(`const e=document.querySelector('#seeds .on'),t=e.querySelector('.forshelf');return [t?.innerText??null,!!t?.classList.contains('poor')]`), cut = await bad('#bar button');
@@ -262,7 +262,29 @@ try {
     await press('g3', finger); const after = [await ev(`return S.cr`), (await plot('g3')).c];
     ok(`${w}x${h}, ${k} with ${cr} coins: bar and menu tell the total, and one press pays just that`, [chosen, cut, info.includes('Seeds ' + says) || info, fit, after], [[near, near !== null && left === cr && c === null], [], true, [true, true], [left, c]]);
   }
-  await two(390, 844, true); await garden({}, `gm.touchy=true`); await menu('g3', true); await ev(`(await import('/js/seed-bar.js')).pickSeed('herbs')`); ok('the menu follows another choice of seed', (await text('#cstat')).includes('2 × Herbs, 12 coins')); await ev(`U.hideCtx()`);
+  // seeds in the backpack go first, coins only for the plants that are left. Bar, hint, screen reader and menu say it, and a press takes just that
+  for (const [w, h, finger] of [[320, 568, true], [390, 844, true], [568, 320, true], [1440, 900, false]]) for (const [k, item, have, cr, near, hint, said, says, cost, used, poor] of [
+    ['lettuce', 'seedLettuce', 5, 200, '2 seeds', 'A growing shelf takes 2 seeds from your backpack', 'uses 2 seeds', '2 × Lettuce, uses 2 seeds', 0, 2, false],
+    ['tomato', 'seedTomato', 2, 0, '2 seeds', 'A growing shelf takes 2 seeds from your backpack', 'uses 2 seeds', '2 × Tomato, uses 2 seeds', 0, 2, false],
+    ['tomato', 'seedTomato', 1, 200, '2 for 15', 'A growing shelf takes 2 seeds: 1 from your backpack, 1 for 15', 'uses 1 seed and costs 15 coins', '2 × Tomato, uses 1 seed and costs 15 coins', 15, 1, false],
+    ['tomato', 'seedTomato', 1, 14, '2 for 15', 'A growing shelf takes 2 seeds: 1 from your backpack, 1 for 15', 'uses 1 seed and costs 15 coins', '2 × Tomato, needs 15 coins', 0, 0, true],
+    ['lettuce', 'seedLettuce', 1, 1, '1 seed', 'A growing shelf takes 2 seeds: 1 from your backpack, 1 free', 'uses 1 seed, the rest is free', '2 × Lettuce, uses 1 seed, the rest is free', 0, 1, false]]) {
+    await two(w, h, finger); await garden({}, `gm.touchy=${finger};S.seed='${k}';S.cr=${cr};S.bag={${item}:${have}}`); const press1 = finger ? tap : click;
+    const shown = await ev(`const t=document.querySelector('#seeds .on .forshelf');return [t.innerText,t.classList.contains('poor')]`), cut = await bad('#bar button'), label = await ev(`return document.querySelector('[data-seeds]')?.getAttribute('aria-label')??null`);
+    if (label !== null) await press1('[data-seeds]'); await shot(`seeds-shelf-${w}-${k}-${have}-${cr}`); const b = `#${label === null ? 'seeds' : 'tray'} [data-seed="${k}"]`;
+    const title = await ev(`return document.querySelector('${b}').title`), tray = label === null ? [] : await bad('#tray button'); await ev(`(await import('/js/seed-bar.js')).closeSeeds()`);
+    const menu3 = await ev(`return U.statsOf('g3').rows.find(r=>r&&r[0]==='Seeds')[1]`); await press('g3', finger);
+    ok(`${w}x${h}, ${k} with ${have} seed${have > 1 ? 's' : ''} and ${cr} coins: the shelf counts the seeds first`, [shown, cut, tray, title.includes(hint + '. ') || title, label === null || label.includes(`, 2 on a growing shelf ${said}. Choose another`) || label, menu3, await ev(`return [S.cr,S.bag.${item}||0]`)], [[near, poor], [], [], true, true, says, [cr - cost, have - used]]);
+  }
+  await two(1440, 900, false); await garden({}, `S.seed='tomato';S.cr=40;S.bag={seedTomato:3};S.plots[0]={c:null,g:0,m:0};gm.paused=true;`);
+  ok('what already waits its turn is taken off first', await ev(`const l=()=>{U.hud();const t=document.querySelector('#seeds .on .forshelf');return [t.innerText,t.classList.contains('poor')]},r=[l()];M.P.queue.push({k:'plot',i:'g3',seed:'tomato'});r.push(l());M.P.queue=[];S.cr=14;S.bag={seedTomato:3};M.P.queue.push({k:'plot',i:'g3',seed:'tomato'});r.push(l());M.P.queue=[];gm.paused=false;return r`), [['2 seeds', false], ['2 for 15', false], ['2 for 15', true]]);
+  
+for (const [have, near, says, left, rest] of [[1, '2 for 15', 'uses 1 seed and costs 15 coins', 185, 0], [2, '2 seeds', 'uses 2 seeds', 200, 0], [3, '2 seeds', 'uses 2 seeds', 200, 1]]) {
+    await two(390, 844, true); await garden({}, `gm.touchy=true;S.seed='tomato';S.bag={seedTomato:${have}}`); const shown = await ev(`return document.querySelector('#seeds .on .forshelf')?.innerText??null`);
+    await menu('g3', true); const info = await text('#cstat'); await ev(`U.hideCtx()`); await press('g3', true);
+    ok(`with ${have} tomato seed${have > 1 ? 's' : ''} only the plants that are left cost coins, in the bar, the menu and for real`, [shown, info.includes(`2 × Tomato, ${says}`), await ev(`return [S.cr,S.bag.seedTomato||0]`), (await plot('g3')).c], [near, true, [left, rest], 'tomato']);
+  }
+  await two(390, 844, true); await garden({}, `gm.touchy=true`); await menu('g3', true); await ev(`(await import('/js/seed-bar.js')).pickSeed('herbs')`); ok('the menu follows another choice of seed', (await text('#cstat')).includes('2 × Herbs, costs 12 coins')); await ev(`U.hideCtx()`);
   await garden({}, `gm.touchy=true;S.cr=3`); ok('a screen reader hears both prices', await ev(`return document.querySelector('[data-seeds]').getAttribute('aria-label')`), 'Seed: Lettuce, 2 coins, 2 on a growing shelf free. Choose another');
   for (const [who, w, h, finger] of [['desktop', 1440, 900, false], ['phone', 390, 844, true]]) {
     await screen(w, h, finger); await garden(); await ev(`U.panel('help')`); const read = async id => { await ev(`(await import('/js/field-guide.js')).guideCmd('open:${id}');U.hud()`); await sleep(40); return text('#helppage'); };

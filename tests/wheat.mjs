@@ -97,7 +97,7 @@ try {
   await load(); await click('[data-m="view:new"]'); await click('[data-m="new:1"]');
 
   // ---------- definition ----------
-  ok('wheat is the eighth crop, so the older ones keep their keys', await ev(`const B=await import('/js/seed-bar.js');return D.KEYS.map(k=>k+B.seedKey(k))`), ['lettuce1', 'potato2', 'strawberry3', 'herbs4', 'carrot5', 'tomato6', 'grapes7', 'wheat8']);
+  ok('wheat is the eighth crop, so the older ones keep their keys, and apples come after it', await ev(`const B=await import('/js/seed-bar.js');return D.KEYS.map(k=>k+B.seedKey(k))`), ['lettuce1', 'potato2', 'strawberry3', 'herbs4', 'carrot5', 'tomato6', 'grapes7', 'wheat8', 'apple9']);
   ok('a seed is 3 coins, a harvest 14, in 150 seconds, once', await ev(`return D.CROPS.wheat`), { n: 'Wheat', cost: 3, sell: 14, time: 150 });
   ok('Tier 2 after Potatoes, 3 field and 3 tech packs', await ev(`const t=D.TECH.wheat;return [t[0],t[1],t[3],D.costOf('wheat'),t[5]]`), ['Farming', 2, ['potato'], { sci1: 3, sci2: 3 }, 'Wheat']);
   ok('no mission, recipe or other project needs it', await ev(`return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('wheat')),D.RECIPES.filter(r=>r[3].some(c=>c.wheat)).length,D.GOALS?D.GOALS.filter(g=>JSON.stringify(g).includes('wheat')).length:0]`), [[], 0, 0]);
@@ -132,7 +132,7 @@ try {
   for (const [name, i, sec] of [['garden bed', 0, 150], ['slim planter', 'g3', 225], ['pot', 'g4', 300], ['deep bed', 'g5', 150]]) {
     await garden({ c: 'wheat', m: 1 }); ok(`${name}: ${sec} s`, await ev(RUN + `return ripe(Q.spot(${JSON.stringify(i)}).p)`), sec);
   }
-  ok('no soil refuses wheat', await ev(`const Q=await import('/js/plots.js');return Object.keys(Q.SOIL).filter(t=>Q.cropWhy(Q.SOIL[t],'wheat'))`), []);
+  ok('only the tree bed refuses wheat', await ev(`const Q=await import('/js/plots.js');return Object.keys(Q.SOIL).filter(t=>Q.cropWhy(Q.SOIL[t],'wheat'))`), ['treebed']);
 
   // ---------- away, and withering ----------
   await garden({ c: 'wheat', g: 0, m: 1 }); ok('away: one watering brings it 60 seconds on', await ev(`S.t=60;S.up.drip=0;M.catchUp(100);return Math.round(S.plots[0].g*100)/100`), .4);
