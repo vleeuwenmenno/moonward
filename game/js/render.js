@@ -8,7 +8,8 @@ import { BELTS, podOff, wired, ALL, MCOL, PAL, SPR, asObj, busyWith, cache, capO
 import { BIKE, BTN, BX, BY, CABLE, CENT, COT, CRATE, DIRS, DX, DY, FURNACE, GRINDER, ITEMS, LAB, MELT, NIGHT, O2GEN, PAD0, PADZ, PLOT, PRESS, padX, padY, PRINT, RUG, SHELF, T, TANK, TERM, WRECK, ahead, anchor, baseC, darkC, earthC, gxOf, gyOf, hill, inRoom, indoors, item, nightC, nodeUnder, rigNode, rigPatch, onFloor, owned, slab, tileKey, tileRect, wallAhead, wallPoint, wallRect, landerHere, rocketDown, cableLen, mid, nodeAt, obj, plugs, reach, topOf } from './world.js';
 import { CAT, FLY, GRACE, P, beacons, burning, lift, leftOf, lowAir, nodeLeft, rectOf, riding, rocketBack, trouble, wilt } from './sim.js';
 import { CH, area, chunkAt, node, nodesIn, obsIn, stone } from './terrain.js';
-import { fruitStage, growSpots, grownUp, isFarmer, isLight, isPicker, isSower, LIGHT_R, lightCovers, within, lampOn, plantAtRest, isPlanter, paintPlanter, paintSupport, spots } from './plots.js';
+import { fruitStage, growSpots, grownUp, isFarmer, isLight, isCart, isPc, isPicker, isSower, LIGHT_R, lightCovers, within, lampOn, plantAtRest, isPlanter, paintPlanter, paintSupport, spots, treeStage } from './plots.js';
+import { paintTreeBed } from './orchard-art.js';
 import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade, layPlan, pipeNodes } from './input.js';
@@ -60,7 +61,7 @@ export function drawPlot(i){const r=PLOT(i),p=gm.S.plots[i];if(!owned('p'+i))ret
 const {w:W0,h:H0}=r,side=H0>W0?1:0;R(r.x-1,r.y+H0-1,W0+2,3,'#5f3d35');R(r.x-1,r.y-1,W0+2,H0+1,'#c98d58');R(r.x-1,r.y-1,W0+2,1,'#edb87c');R(r.x+1,r.y+1,W0-2,H0-3,p.m>0?'#4c3330':'#7b5644');for(let k=3;k<H0-4;k+=4)R(r.x+3,r.y+k,W0-6,1,p.m>0?'#3c2829':'#684738');
 drawCrop(r,p,GROW[side],i);}
 // a planter that is still a ghost has no crop yet
-function drawPlanter(o){paintPlanter(o,R);if(o.plot)drawCrop(o,o.plot,growSpots(o),o.id);}
+function drawPlanter(o){if(o.k==='treebed'){paintTreeBed(o,R,{stage:treeStage(o.plot),wet:o.plot?.m>0});if(o.plot)sparkle(o,o.plot,o.id);return;}paintPlanter(o,R);if(o.plot)drawCrop(o,o.plot,growSpots(o),o.id);}
 // upright stems in blue-green, 5 wide, unlike the round leaves of the other crops. 0 just cut: short stems with pale tops, 1 young shoots, 2 full leaves, 3 ripe: in blossom
 function drawHerbs(Q,v,b){const D='#2f6b5a',M='#3fae8c',L='#a8f0d4';
 if(v===0){for(const [x,h] of [[-2,2],[0,3],[2,2]]){Q(x,1-h,1,h,D);Q(x,-h,1,1,'#eef2b8');}Q(-1,0,1,1,M);Q(1,0,1,1,M);return;}
@@ -114,7 +115,9 @@ else if(p.c==='lettuce'){if(s===3)g.drawImage(sprWilt('lettuce',t),x-4,y-6+b);el
 else if(p.c==='potato'){const h=s*2+2;Q(x,y-h+1,1,h,'#3d7e40');Q(x-3,y-h+1,3,2,'#5ba350');Q(x+1,y-h,3,2,'#6fb95a');if(s>1)Q(x-2,y-h-1,3,2,'#6fb95a');if(s===3){Q(x-1,y-h-2+b,2,2,'#f3e3ff');Q(x-3,y,4,2,'#d9a968');Q(x+1,y+1,3,2,'#b98a50');}}
 else{Q(x-3,y-s-1,7,s+2,'#3f8a45');Q(x-2,y-s-2,5,2,'#6ab957');if(s===2)Q(x+1,y-1,1,1,'#ffffff');if(s===3){Q(x-3,y-1+b,2,3,'#e24a52');Q(x+2,y-2+b,2,3,'#e24a52');Q(x,y+b,2,2,'#ff7d78');}}
 g.restore();}
-if(p.g>=1&&Math.sin(gm.clock*4+n*2)>.5){const q=(gm.clock*2+n|0)%3;const x=r.x+(r.w>16?5+q*7:r.w>8?3+q*5:1+q*3);R(x,r.y-3,1,3,'#fff3b0');R(x-1,r.y-2,3,1,'#fff3b0');}}
+sparkle(r,p,n);}
+// something is ripe here
+function sparkle(r,p,n){if(p.g>=1&&Math.sin(gm.clock*4+n*2)>.5){const q=(gm.clock*2+n|0)%3;const x=r.x+(r.w>16?5+q*7:r.w>8?3+q*5:1+q*3);R(x,r.y-3,1,3,'#fff3b0');R(x-1,r.y-2,3,1,'#fff3b0');}}
 
 export const wiltC={};
 export function sprWilt(k,t){if(!t)return spr(k);const id=k+'~'+t;if(cache[id])return cache[id];const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');SPR[k].forEach((r,j)=>[...r].forEach((q,i)=>{if(PAL[q]){x.fillStyle=wilt(PAL[q],t);x.fillRect(i,j,1,1);}}));return cache[id]=c;}
@@ -254,6 +257,11 @@ import {PICK_R,pickerState} from './picker.js';
 import {paintAutomationRange,paintPicker} from './farm-automation-art.js';
 import {SOW_R,sowerState} from './sower.js';
 import {paintSower} from './sower-art.js';
+import {paintBreeder} from './seed-art.js';
+import {inUse,isBreeder} from './breeding.js';
+import {pcState,sowersOf} from './farmpc.js';
+import {HUE,cargoHues,cartHome,cartState,chestsBeside} from './farmcart.js';
+import {paintDock,paintFarmcart,paintFarmpc} from './farmcart-art.js';
 export function lightServing(o, active) {
   return !!o.id && !gm.lampsOff && gm.pace>0 && !(gm.arr && gm.arrD.id==='g'+o.id)
     && active.some(q=>lightCovers(o,plantAtRest(q)));
@@ -288,6 +296,13 @@ function automationPreview(o,ok,radius){
   outline(o,ok?'#9df08a':'#ff7468');
   return covered;
 }
+// a rover on its way stands on its own place in the drawing order; r: its top left. On its dock it is drawn with the dock
+function drawCart(o,r,s){paintFarmcart(r,R,{...s,heading:o.cart?.h??1,load:cargoHues(o),clock:gm.clock});}
+const rover=o=>[o.cart.y+4,smooth(o.cart,()=>drawCart(o,{x:Math.round(o.cart.x)-8,y:Math.round(o.cart.y)-8},cartState(o)))];
+// the dock that is being placed or moved: corners in yellow around the chests it can use
+export function cartPreview(o,ok){const l=chestsBeside(o);for(const c of l)outline(c,'#ffe08a');outline(o,ok?'#9df08a':'#ff7468');return l;}
+// the computer that is being placed or moved: corners in yellow around its sowers
+export function pcPreview(o,ok){const l=o.id?sowersOf(o):[];for(const s of l)outline(s,'#ffe08a');outline(o,ok?'#9df08a':'#ff7468');return l;}
 export const lightPreview=(o,ok)=>reachPreview(o,ok,LIGHT_R,'#ffe1f6');
 // the reach of a thing that is being placed or moved: a dotted circle, and corners around every growing place whose middle is in it
 export function reachPreview(o, ok, radius, colour) {
@@ -305,7 +320,7 @@ export function reachPreview(o, ok, radius, colour) {
   outline(o,ok?'#9df08a':'#ff7468');
 }
 
-export function drawObj(o,onLight=false){if(isLight(o)){paintGrowLight(o,onLight);return;}if(o.k==='garage'){paintGarage(o,g,R);return;}if(isChest(o)){paintChest(o,g);return;}if(isPlanter(o)){drawPlanter(o);return;}if(isData(o)){paintData(o,R,!!o.id&&online(netOf(o)),gm.clock);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(isPicker(o)){paintPicker(o,R,o.id?pickerState(o):{});return;}if(isSower(o)){paintSower(o,R,o.id?sowerState(o):{});return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}if(isRecycler(o)){paintRecycler(o,R,{active:!!o.id&&recyclerWorks(o),blackout:gm.lampsOff,clock:gm.clock});return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
+export function drawObj(o,onLight=false){if(isLight(o)){paintGrowLight(o,onLight);return;}if(o.k==='garage'){paintGarage(o,g,R);return;}if(isChest(o)){paintChest(o,g);return;}if(isPlanter(o)){drawPlanter(o);return;}if(isData(o)){paintData(o,R,!!o.id&&online(netOf(o)),gm.clock);return;}if(isXMach(o)){paintXMachine(o,R);return;}if(isPicker(o)){paintPicker(o,R,o.id?pickerState(o):{});return;}if(isBreeder(o)){R(o.x+1,o.y+15,14,2,'#1d183044');paintBreeder(o,R,{active:inUse(o),clock:gm.clock});return;}if(isSower(o)){paintSower(o,R,o.id?sowerState(o):{});return;}if(isCart(o)){const s=o.id?cartState(o):{docked:true};paintDock(o,R,s);if(s.docked)drawCart(o,o,s);return;}if(isPc(o)){const s=o.id?pcState(o):{};paintFarmpc(o,R,{...s,crop:s.crop&&(HUE[s.crop]||'#ffe08a')});return;}if(o.k==='wtank'){tankDraw(o,'g'+o.id);return;}if(isRecycler(o)){paintRecycler(o,R,{active:!!o.id&&recyclerWorks(o),blackout:gm.lampsOff,clock:gm.clock});return;}const {x,y}=o,on=o.id&&wired('g'+o.id);
 if(o.k==='rtg'){const w=o.w,h=o.h+6,t=y-6;R(x+1,y+o.h-1,w,2,'#4b456366');for(let i=0;i<w;i+=4)R(x+i,t+1,2,h-3,'#6d6886');R(x+3,t-2,w-6,h,'#3a344f');R(x+3,t-2,w-6,2,'#c5bfd2');const p=Math.sin(gm.clock*2+x)>0;for(let j=t+2;j<t+h-4;j+=3)R(x+5,j,w-10,2,p?'#ffb347':'#e08a3a');R(x+w/2-1,t-4,2,2,on?'#8bd66f':'#ef6f5b');R(x+4,y+o.h-3,w-8,2,'#ffe08a');for(let i=x+5;i<x+w-5;i+=4)R(i,y+o.h-3,2,2,'#2d2a3d');return;}
 if(o.big&&o.k==='solar'){R(x+8,y+20,3,5,'#6d6886');R(x+29,y+20,3,5,'#6d6886');R(x,y,40,21,'#d5d8e5');R(x+1,y+1,38,19,'#28497f');for(let k=5;k<38;k+=6)R(x+k,y+1,1,19,'#6d9fcb');R(x+1,y+7,38,1,'#6d9fcb');R(x+1,y+13,38,1,'#6d9fcb');if(daylight()>.5&&(o.dust||0)<.5)R(x+3+(gm.clock*4+x|0)%33,y+2,2,4,'#cfeeff');for(let k=0;k<(o.dust||0)*170;k++)R(x+1+(k*37)%38,y+1+(k*53+(k/38|0)*5)%19,k%3?1:2,1,k%2?'#a9a1b8':'#c3bacd');R(x+19,y+21,2,2,on?'#8bd66f':'#ef6f5b');return;}
 if(o.k==='bat'){drawBat(o,on);return;}if(o.k==='shelter'){shelterDraw(o);return;}
@@ -345,7 +360,7 @@ if(gm.arrD.id==='new'){g.globalAlpha=.65;if(isPiece(gm.NEW.k)){const k=tileKey(r
 {const l=linkOf(gm.arrD.id);if(l){drawRange(l,'#b48cff');for(const w of linksOf('g'+l.id)){const q=obj(w.find(i=>i!=='g'+l.id));if(q)outline(q,cableLen(...w)<=CABLE?'#b48cff':'#ff7468');}}}
 const o=gm.arrD.id==='new'?gm.NEW:obj(gm.arrD.id);if(isData(o)){drawRange(o,'#b48cff');const [x,y]=mid(o),id=gm.arrD.id;for(const q of dataObjs())if(q!==o&&Math.hypot(mid(q)[0]-x,mid(q)[1]-y)<=CABLE&&(id==='new'||linksOf(id).length<1||hasLink(id,'g'+q.id)))outline(q,'#b48cff');}
 if(o&&plugs(o)&&!isData(o)){const l=reach(o,gm.arrD.id),from=o.k==='pole'?[o.x+3,o.y-12]:[o.x+(o.w>>1),o.y+5];drawRange(o);for(const [id] of l)if(id!=='base')outline(obj(id),'#9df08a');if(l.length&&gm.arrD.id==='new')drawWire(from,l[0][0]==='base'?wallPoint(...mid(o)):anchor(l[0][0],'base'),'#9df08a');}
-if(!isLight(r)&&!isFarmer(r))outline(r,c);}
+if(!isLight(r)&&!isFarmer(r)&&!isBreeder(r))outline(r,c);}
 
 
 
@@ -521,7 +536,7 @@ if(!gm.S.lockOff)airlock();
 if(up('lights'))for(let i=0;i<13;i++){const x=70+i*11,y=86+Math.round(Math.sin(i*Math.PI/3)**2*4);R(x,y-2,1,2,'#4d3b4e');const c=['#ffd36e','#ff9b7a','#9fe2c0','#c5a7f0'][i%4];R(x-1,y,3,3,c);if(Math.sin(gm.clock*1.4+i)>-.2)glow(x,y+1,10,c,.12+.23*ni);}
 drawBelts();drawPipes();drawWires();
 for(const o of gm.S.objs)if(isLight(o)&&lightServing(o,active))litLights.add(o);
-const list=[];for(let i=0;i<12;i++)list.push([PLOT(i).y+PLOT(i).h-2,()=>drawPlot(i)]);for(const o of gm.S.objs)list.push([o.y+o.h,()=>drawObj(o,litLights.has(o))]);for(const b of rocks)list.push([b.y+b.h,()=>{const s=stone(b);g.drawImage(s.c,b.x-1,b.y-s.up);}]);for(const c of gm.S.salv)list.push([c.y+c.h,()=>paintCrate(c,R)]);list.push([riding()?BIKE.y+13:P.y,P.in||!gm.S.stepped?()=>{}:riding()?astro:smooth(P,astro)],...(up('pad')&&rocketDown()?[[padY(166),shifted(tower)],[padY(162),shifted(ship)]]:[]),[190,shipHere],...[['melt',26,melter],['furnace',14,furnaceDraw],['grinder',14,grinderDraw],['wtank',16,()=>tankDraw()],['o2gen',14,o2Draw],['press',14,pressDraw],['centrifuge',14,centDraw],['cot',14,cot],['shelf',12,shelf],['bike',12,bike],['print',14,printer],['term',14,terminal]].filter(a=>owned(a[0])).map(a=>[ITEMS[a[0]].y+a[1],a[2]]),[LAB.y+14,labDraw],...(up('pad')?[[BTN.y+9,()=>button()]]:[]));if(up('cat'))list.push([CAT.y,smooth(CAT,cat)]);if(gm.S.buggy)list.push([gm.S.buggy.y,smooth(gm.S.buggy,()=>paintBuggy(g))]);list.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());
+const list=[];for(let i=0;i<12;i++)list.push([PLOT(i).y+PLOT(i).h-2,()=>drawPlot(i)]);for(const o of gm.S.objs){list.push([o.y+o.h,()=>drawObj(o,litLights.has(o))]);if(isCart(o)&&o.cart&&!cartHome(o))list.push(rover(o));}for(const b of rocks)list.push([b.y+b.h,()=>{const s=stone(b);g.drawImage(s.c,b.x-1,b.y-s.up);}]);for(const c of gm.S.salv)list.push([c.y+c.h,()=>paintCrate(c,R)]);list.push([riding()?BIKE.y+13:P.y,P.in||!gm.S.stepped?()=>{}:riding()?astro:smooth(P,astro)],...(up('pad')&&rocketDown()?[[padY(166),shifted(tower)],[padY(162),shifted(ship)]]:[]),[190,shipHere],...[['melt',26,melter],['furnace',14,furnaceDraw],['grinder',14,grinderDraw],['wtank',16,()=>tankDraw()],['o2gen',14,o2Draw],['press',14,pressDraw],['centrifuge',14,centDraw],['cot',14,cot],['shelf',12,shelf],['bike',12,bike],['print',14,printer],['term',14,terminal]].filter(a=>owned(a[0])).map(a=>[ITEMS[a[0]].y+a[1],a[2]]),[LAB.y+14,labDraw],...(up('pad')?[[BTN.y+9,()=>button()]]:[]));if(up('cat'))list.push([CAT.y,smooth(CAT,cat)]);if(gm.S.buggy)list.push([gm.S.buggy.y,smooth(gm.S.buggy,()=>paintBuggy(g))]);list.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());
 }
 arrange();
 shifted(drawSmoke)();
@@ -535,7 +550,7 @@ drawFlow();
 if(gm.S.landed)drawDark(dl);
 g.globalCompositeOperation='lighter';const f=1+Math.sin(gm.clock*2.2)*.02;if(!gm.lampsOff){if(busyWith('centrifuge'))glow(CENT.x+8,CENT.y,22,'#8be04a',.2+.25*ni);if(owned('furnace')&&busyWith('furnace'))glow(FURNACE.x+9,FURNACE.y+6,28,'#ff8a3d',.25+.25*ni);for(const m of gm.S.wall)if(m.k==='window'){const r=wallRect(m.k,m.at),[dx,dy]=DIRS[m.at[2]];glow(r.x+r.w/2+dx*8,r.y+r.h/2+dy*8,18,'#ffc46b',.4*ni);}for(const [x,y] of gm.S.rooms)glow(BX+x*T+28,BY+y*T+28,50*f,'#ff9a45',.05+.2*ni);if(!gm.S.lockOff)glow(gm.LK.ex+gm.LK.dx*10,gm.LK.ey+gm.LK.dy*10,34,'#ffb766',.3*ni);for(const o of litLights)glow(o.x+4,o.y-5,16,'#f483df',.24*ni);for(const {r,t} of active)glow(r.x+r.w/2,r.y+r.h/2-1,t.shallow?12:18,'#d65bd0',.2*ni);}for(const o of ores)if(o.k==='uranium')glow(o.x+8,o.y+5,16,'#8be04a',.12+.22*ni);for(const o of gm.S.objs)if(o.k==='bat'&&o.e>=1)glow(o.x+o.w/2,o.y+4,o.big?20:15,batCol(o,wired('g'+o.id)),.28*ni);for(const o of gm.S.objs)if(o.k==='rtg')glow(o.x+o.w/2,o.y,o.big?26:18,'#ff9a45',.12+.25*ni);buggyLights(glow,ni);if(!gm.lampsOff)doorLamps(glow,ni);if(!indoors(P.x,P.y))glow(P.x,P.y-9,34,'#ffe0a0',.36*ni);if(burning()){const h=lift();glow(padX(),padY(166)-h,46,'#ffb257',.3+.3*ni+Math.random()*.08);if(h<80)glow(padX(),padY(168),70,'#ff8a3d',(.14+.22*ni)*(1-h/80));}else if(Math.sin(gm.clock*3)>0)glow(padX(),padY(166),14,'#ff6a55',.3*ni);g.globalCompositeOperation='source-over';
 plotSigns();
-if(gm.arr){const o=item(gm.arrD.id);if(isLight(o))lightPreview(o,gm.arrD.ok);if(isPicker(o))pickerPreview(o,gm.arrD.ok);if(isSower(o))sowerPreview(o,gm.arrD.ok);}
+if(gm.arr){const o=item(gm.arrD.id);if(isLight(o))lightPreview(o,gm.arrD.ok);if(isPicker(o))pickerPreview(o,gm.arrD.ok);if(isSower(o))sowerPreview(o,gm.arrD.ok);if(isCart(o))cartPreview(o,gm.arrD.ok);if(isPc(o))pcPreview(o,gm.arrD.ok);}
 if(!gm.mapOn){drawSky(ni);drawTall(ni);shipSky(ni);}g.restore();if(gm.mapOn)return;homeSign();guideArrow();drawFade();}
 
 // out of air: the edges close in on the astronaut, then all goes black. Slow at first, so there is time to find the way

@@ -1,4 +1,4 @@
-// The Water recycler, in headless Chromium: project, print, place and pipe by mouse and finger, what comes back for which water, joined, separate and full tanks, more than one, big farms with 30, 36 and 60 water trays, quick harvests in glass with plant food, watering early by hand, speed, power, being away, moving, saving and words.
+// The Water recycler, in headless Chromium: project, print, place and pipe by mouse and finger, what comes back for which water, joined, separate and full tanks, more than one, big farms with 30, 36 and 60 water trays, quick harvests in glass with plant food, watering early by hand, speed, power, being away, moving, saving and words, and all of it together with the Breeding table.
 // node tests/recycler.mjs [screenshot folder]
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -175,7 +175,7 @@ try {
     S.nid=200;S.pipes=[['wtank','g50'],['g50','g51'],['g51','g52']];for(let i=0;i<${units};i++)S.pipes.push([['wtank','g50','g51','g52'][i%4],'g'+(20+i)]);S.tankw={wtank:40,g50:40,g51:40,g52:40};gm.paused=true;W.relayout();${more}`);
   // work(s, dt): time passes while the plants never ripen and the tanks never run dry or full. took counts from the plants, back from the tanks, so neither trusts the recycler
   const WORK = `${KIT}const work=(s,dt,p=20)=>{const l=S.objs.filter(o=>o.k==='watertray'),all=W.tanks();let took=0,put=0,kwh=0,most=0;const w0=H.waterIn(all);for(let i=0;i<Math.round(s/dt);i++){calm(p);for(const o of l){if(o.plot.g>.8)o.plot.g=.1;o.was=o.plot.m;}
-    const w=H.waterIn(all);if(w<60){H.addWater(all,80);put+=80;}else if(w>150){H.addWater(all,-60);put-=60;}M.sim(dt);for(const o of l){if(o.plot.m>o.was)took+=H.refillWater();delete o.was;}kwh+=(gm.draws.recycle||0)*dt;most=Math.max(most,Math.round((gm.draws.recycle||0)*60));}
+    const w=H.waterIn(all);if(w<60){H.addWater(all,80);put+=80;}else if(w>150){H.addWater(all,-60);put-=60;}M.sim(dt);for(const o of l){if(o.plot.m>o.was)took+=H.drink({t:Q.SOIL[o.k],p:o.plot},true);delete o.was;}kwh+=(gm.draws.recycle||0)*dt;most=Math.max(most,Math.round((gm.draws.recycle||0)*60));}
     return {took,back:H.waterIn(all)-w0-put+took,wait:C.recyclers().reduce((a,o)=>a+(o.pend||0),0),kwh,most};},part=r=>+((r.back+r.wait)/r.took).toFixed(6);`;
   await fleet(30, 2);
   ok('30 trays that drink at once: two recyclers catch all 12, one only 8', [await ev(`${WORK}const r=work(.05,.05);return [r.took,r3(r.wait),pend(20),pend(21)]`), await fleet(30, 1).then(() => ev(`${WORK}const r=work(.05,.05);return [r.took,r3(r.wait)]`))], [[30, 12, 6, 6], [30, 8]]);
@@ -194,7 +194,7 @@ try {
     for(let i=0;i<Math.round(s/dt);i++){const t=S.t;calm();S.t=day?60:t;for(const o of l){if(o.plot.g>=1){M.reap('g'+o.id);S.cr=1e4;S.seed=crop;if(!o.plot.c)M.plantAt('g'+o.id,crop);if(f)o.plot.f=1;crops++;}}
       const w=H.waterIn(all);if(w<60){H.addWater(all,80);put+=80;}else if(w>150){H.addWater(all,-60);put-=60;}
       if(early&&i&&i%Math.round(early/dt)===0)for(const o of l)if(o.plot.g<1){const x=H.waterIn(all);M.finish({k:'plot',i:'g'+o.id,seed:null});took+=x-H.waterIn(all);hands++;}
-      for(const o of l)o.was=o.plot.m;M.sim(dt);for(const o of l){if(o.plot.m>o.was)took+=H.refillWater();delete o.was;}if(C.recyclers().some(o=>/lost/.test(C.fullText(o))))lost=1;}
+      for(const o of l)o.was=o.plot.m;M.sim(dt);for(const o of l){if(o.plot.m>o.was)took+=H.drink({t:Q.SOIL[o.k],p:o.plot},true);delete o.was;}if(C.recyclers().some(o=>/lost/.test(C.fullText(o))))lost=1;}
     const back=H.waterIn(all)-w0-put+took,wait=C.recyclers().reduce((a,o)=>a+(o.pend||0),0);return {part:+((back+wait)/took).toFixed(4),crops:crops/l.length,took,lost,hands,need:C.recyclerFit(G(20)).need};};`;
   const PLANTS = (kind, glass, saver) => `S.cr=1e4;S.up.drip=1;S.up.drip2=${saver};S.up.potato=S.up.carrot=1;S.objs.forEach(o=>{if(o.plot)o.k='${kind}';});${glass ? `S.rooms.forEach(r=>r[2]='green');` : ''}W.relayout();`;
   ok('the rooms of the next checks are glass', await fleet(1, 1, PLANTS('watertray', 1, 0)).then(() => ev(`return D.inGreen('g100')`)));
@@ -212,6 +212,42 @@ try {
   ok('watering early by hand takes 1 each time, also with the Water saver: every 30 s one recycler loses a little, every 10 s more than half, and it says it was full', [early[0].part > .35 && early[0].part < .4, early[0].hands > 100, early[1].part < .2, early[1].lost], [true, true, true, 1]);
   ok('the Water saver only counts for plants that a pump waters', await fleet(13, 1, PLANTS('watertray', 0, 1)).then(() => ev(`${KIT}const a=C.recyclerFit(G(20)).need;S.objs.forEach(o=>{if(o.plot)o.plot.d=0;});return [a,C.recyclerFit(G(20)).need]`)), [1, 2]);
   await ev(`S.up.drip2=0`);
+  // ---- together with the Breeding table, the Water saver, plant food and glass ----
+  // every soil by hand and by a pump at levels 0, 1 and 3: what leaves the tank, and 40% of exactly that comes back, for one plant and for the two on a shelf. The numbers are written out here, so nothing asks drink()
+  const soils = { bed: 0, slim: 'g3', pot: 'g4', deepbed: 'g5', gshelf: 'g6', watertray: 'g7' };
+  await field(`S.objs.push({id:6,k:'gshelf',big:0,x:${X0 + 60},y:${Y0 + 28},w:24,h:8,e:0,dust:0,plot:{c:null,g:0,m:0}},{id:7,k:'watertray',big:0,x:${X0 + 84},y:${Y0 + 26},w:24,h:16,e:0,dust:0,plot:{c:null,g:0,m:0}});W.relayout();`);
+  for (const [soil, id] of Object.entries(soils)) {
+    const many = soil === 'gshelf' ? 2 : 1, want = [], got = [];
+    for (const [level, left] of [[0, 1], [1, .92], [3, .76]]) for (const [how, saver] of [['hand', 0], ['hand', 1], ['pump', 0], ['pump', 1]]) for (const fed of [0, 1]) {
+      const took = +(many * left * (how === 'pump' && saver ? .75 : 1)).toFixed(2), i = JSON.stringify(id);
+      want.push([took, +(took * .4).toFixed(6), +(6 - took * .6).toFixed(6), 0, 1]);
+      got.push(await ev(`${KIT}bare();S.st.water=0;S.breed=${level ? `{lettuce:{water:${level},fast:${level}}}` : '{}'};S.up.drip2=${saver};S.up.drip=${how === 'pump' ? 1 : 0};S.tankw={wtank:6};delete G(20).pend;const p=Q.spot(${i}).p;Object.assign(p,{c:'lettuce',g:.1,m:0,h:1${fed ? ',f:1' : ''}});calm();
+        if(${how === 'pump'})M.sim(.05);else{S.up.drip=0;p.d=0;M.finish({k:'plot',i:${i},seed:null});}const a=[r3(6-lvl('wtank')),pend(20)],m=p.m>.99?1:0;p.d=0;go(6);return [...a,lvl('wtank'),pend(20),m]`));
+    }
+    ok(`${soil}: levels 0, 1 and 3, by hand and by a pump, with and without the Water saver and plant food: 40% of what really left the tank, once`, got, want);
+  }
+  ok('too little for the smaller amount: nothing is taken or given back, by hand and by a pump, and just enough works', await ev(`${KIT}const l=[];S.breed={lettuce:{water:3}};for(const [i,n] of [[0,1],['g6',2],['g7',1]])for(const pump of [0,1])for(const less of [.01,0]){bare();S.up.drip=S.up.drip2=pump;const need=n*(pump?.57:.76);S.tankw={wtank:need-less};delete G(20).pend;const p=Q.spot(i).p;Object.assign(p,{c:'lettuce',g:.1,m:0,h:1,d:pump});calm();if(pump)M.sim(.05);else M.finish({k:'plot',i,seed:null});l.push([p.m>.99,Math.abs(lvl('wtank')-(less?need-less:0))<1e-6,Math.abs(pend(20)-(less?0:need*.4))<1e-6]);}return l`), Array(6).fill([[false, true, true], [true, true, true]]).flat());
+  ok('and a press goes through the whole task: walked to, poured and given back once', await ev(`${KIT}bare();S.up.drip=S.up.drip2=0;S.breed={lettuce:{water:3}};S.tankw={wtank:6};S.st.water=0;delete G(20).pend;Object.assign(Q.spot('g6').p,{c:'lettuce',g:.1,m:.2,h:1});M.addTask({k:'plot',i:'g6'});for(let i=0;i<400&&(M.P.cur||M.P.queue.length);i++){calm();M.update(.05);}go(8);return [S.st.water,lvl('wtank'),pend(20)]`), [1, 6 - 1.52 * .6, 0].map(v => +v.toFixed(6)));
+  // 60 for the minute that soil lasts, 0.4 comes back at 0.2 a second. 1.5 for a shelf, 0.8 for a tray and for plant food, 0.85 for three levels of faster growth
+  ok('the forecast expects the real amount at the real pace', await ev(`${KIT}const f=(i,v,food)=>{bare();S.up.drip=1;S.up.drip2=v;S.tankw={wtank:9};delete G(20).pend;Object.assign(Q.spot(i).p,{c:'lettuce',g:.1,m:.5,h:1,...food?{f:1}:{}});return +C.recycleLoad()[0].flow.toFixed(5);},l=[];for(const b of [{},{fast:1,water:1},{fast:3,water:3}]){S.breed={lettuce:b};l.push([f(0,0,0),f('g6',1,0),f('g7',1,1)]);}return l`),
+    [[1, 1, 1], [.92, .92, .95], [.76, .76, .85]].map(([water, saved, fast]) => [water / fast, Math.round(1.5 * saved * 100) / 100 / 1.5 / fast, Math.round(.75 * saved * 100) / 100 / .64 / fast].map(v => +(v / 60 * 2).toFixed(5))));
+  ok('what was bred into another crop changes nothing in the forecast', await ev(`${KIT}bare();S.up.drip=1;S.up.drip2=0;S.breed={potato:{fast:3,water:3}};S.tankw={wtank:9};Object.assign(Q.spot(0).p,{c:'lettuce',g:.1,m:.5});const a=r3(C.recycleLoad()[0].flow);S.up.drip=0;S.breed={};return a`), +(2 / 60).toFixed(6));
+  for (const level of [1, 3]) for (const dt of [.05, 1]) {
+    const breed = `S.breed={lettuce:{fast:${level},water:${level}}};`;
+    await fleet(10, 1, PLANTS('watertray', 1, 1) + breed); const tray = await ev(`${CYCLES}return cycles(600,${dt},{crop:'lettuce',f:1})`);
+    await fleet(10, 2, PLANTS('gshelf', 1, 0) + breed + `S.objs.forEach(o=>{if(o.plot)o.h=8;});W.relayout();`); const shelf = await ev(`${CYCLES}return cycles(600,${dt},{crop:'lettuce',f:1})`);
+    ok(`level ${level}, fed lettuce in glass, harvested and planted again, steps of ${dt} s: trays with the Water saver and shelves without get back 40%, never more`, [tray, shelf].map(r => [r.part >= .38 && r.part <= .4, r.crops >= 5]), [[true, true], [true, true]]);
+  }
+  ok('the advice goes by what crops take now, by hand and by a pump', await fleet(13, 1, PLANTS('watertray', 0, 0) + 'S.breed={};').then(() => ev(`${KIT}const f=b=>{S.breed=b;return C.recyclerFit(G(20)).need;},a=[f({}),f({lettuce:{water:3}})];S.objs.forEach(o=>{if(o.plot)o.plot.d=0;});S.up.drip2=1;return [...a,f({}),f({lettuce:{water:3}}),f({lettuce:{fast:3}})]`)), [2, 1, 2, 1, 2]);
+  { const l = []; for (const breed of ['{}', '{lettuce:{fast:3,water:3}}']) { await fleet(36, 2, `S.breed=${breed};S.objs.push({id:80,k:'bat',big:1,x:${X0 - 60},y:${Y0},w:16,h:16,e:0,dust:0});S.wires=[['g80','base']];S.objs.forEach((o,i)=>{if(o.plot){o.plot.m=(i*37%36)/36;o.plot.l=0;}});W.relayout();`);
+      l.push(await ev(`${WORK}work(100,.05);const full=()=>{S.t=60;S.power=110;W.sync();gm.cut=false;};full();M.sim(.05);full();const f=M.forecast().off;let t=0;for(;gm.pace>=.99&&t<690;t+=.05){S.air=S.bar=S.setbar=1;gm.genOn=false;for(const o of S.objs)if(o.plot?.g>.8)o.plot.g=.1;M.sim(.05);}return [f,t]`)); }
+    console.log('     forecast and real, before and after breeding:', JSON.stringify(l)); ok('the power forecast of a big farm still comes true with improved crops', l.map(([f, t]) => Math.abs(f - t) <= 4), [true, true]); }
+  { const farmed = away => field(`S.up.drip=S.up.drip2=1;S.breed={potato:{fast:3,water:3},herbs:{fast:1,water:1}};S.tankw={wtank:9};`).then(() => ev(`${KIT}bare();Object.assign(Q.spot(0).p,{c:'potato',g:0,m:0,h:1});Object.assign(Q.spot('g3').p,{c:'herbs',g:0,m:0,h:1});S.t=30;const step=()=>{S.power=S.core=20;gm.cut=false;S.air=S.bar=S.setbar=1;gm.genOn=false;};step();const first=H.drink(Q.spot(0),true)+H.drink(Q.spot('g3'),true);if(${away})M.catchUp(40);else for(let i=0;i<800;i++){step();M.sim(.05);}return [r3(first),lvl('wtank'),pend(20)]`)), want = [1.26, +(9 - 1.26 * .6).toFixed(6), 0];
+    ok('40 seconds away give back the same as 40 seconds at home', [await farmed(false), await farmed(true)], [want, want]); }
+  await field(`S.breed={};S.recw=2.5;S.sowLeft={lettuce:2};S.objs=S.objs.filter(o=>!o.plot);W.relayout();`);
+  ok('a new recycler gets the water that waits and a new sower the crops that were left, each its own', await ev(`for(const [kind,x] of [['sower',${X0 + 60}],['wrecycle',${X0 + 84}]]){S.bag={[kind]:1};M.finish({k:'build',kind,x,y:${Y0 + 30},w:16,h:16,i:'x'});}const [s,r]=S.objs.slice(-2);return [s.k,s.left,s.pend??0,r.k,r.pend,r.left??0,'recw' in S,'sowLeft' in S]`), ['sower', { lettuce: 2 }, 0, 'wrecycle', 2.5, 0, false, false]);
+  await ev(`S.breed={};S.up.drip=S.up.drip2=0;delete S.recw;delete S.sowLeft`);
+
   // the melter and fed plants on the same tanks: the ice, the plants and the recyclers move every drop exactly once
   await fleet(20, 2, `S.objs.forEach(o=>{if(o.plot)o.plot.f=1;});delete S.off.melt;S.pos.melt=[${X0 + 56 * 4 + 44},${Y0 + 56 + 32}];W.applyPos();S.pipes.push(['g52','melt']);S.tankw={wtank:10,g50:10,g51:10,g52:10};W.relayout();`);
   ok('a melter that works all the time takes nothing from the 40% while the tanks have room', await ev(`${KIT}const l=S.objs.filter(o=>o.plot),s=sum();let took=0;S.ice=70;S.melt=0;for(let i=0;i<270*20;i++){calm();for(const o of l){if(o.plot.g>.8)o.plot.g=.1;o.was=o.plot.m;}M.sim(.05);for(const o of l){if(o.plot.m>o.was)took++;delete o.was;}}return [took>=140,S.ice<=4,H.waterIn(W.tanks())<192,r3(sum()-s-(70-S.ice)*2+took*.6)]`), [true, true, true, 0]);

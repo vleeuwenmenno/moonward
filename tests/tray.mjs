@@ -204,7 +204,7 @@ try {
   await garden({}, `S.tech.gshelf=1;S.tech.watertray=0;S.objs=[];W.relayout()`); ok('only what the player can have', await hint('potato'), 'No pot or shelf');
   for (const [w, h] of [[320, 568], [568, 320], [390, 844], [667, 375]]) {
     await screen(w, h, true); await garden({}, `gm.touchy=true;S.tech.gshelf=1;S.objs.push({id:7,k:'gshelf',big:0,x:${X0 + 60},y:${Y0 + 26},w:24,h:8,e:0,dust:0,plot:{c:null,g:0,m:0}});W.relayout()`); await sleep(60); await tap('[data-seeds]'); await shot(`hint-${w}`);
-    ok(`${w}x${h}: that hint and the prices of a shelf fit, on one line where the screen is low`, await ev(`return [...document.querySelectorAll('#tray button')].flatMap(b=>{const r=b.getBoundingClientRect(),e=b.querySelector('em'),deep=['potato','carrot'].includes(b.dataset.seed);return r.left<0||r.right>innerWidth||b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1||deep&&e.innerText!=='No pot/shelf/tray'||e&&e.offsetHeight>(deep&&innerWidth<360?27:16)||!!b.querySelector('.forshelf')===(deep||b.dataset.seed==='grapes')?[b.dataset.seed]:[];})`), []);
+    ok(`${w}x${h}: that hint and the prices of a shelf fit, on one line where the screen is low`, await ev(`return [...document.querySelectorAll('#tray button')].flatMap(b=>{const r=b.getBoundingClientRect(),e=b.querySelector('em'),deep=['potato','carrot'].includes(b.dataset.seed);return r.left<0||r.right>innerWidth||b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1||deep&&e.innerText!=='No pot/shelf/tray'||e&&e.offsetHeight>(deep&&innerWidth<360?27:16)||!!b.querySelector('.forshelf')===(deep||['grapes','apple'].includes(b.dataset.seed))?[b.dataset.seed]:[];})`), []);
     await ev(`(await import('/js/seed-bar.js')).closeSeeds()`);
   }
   await two(1440, 900, false);

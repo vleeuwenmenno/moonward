@@ -74,7 +74,7 @@ const cost=D.RECIPES.find(r=>r[0]==='solar')[3][0],all=k=>(items[k]||0)+(S.mat[k
 const comp = net + `S.objs.push({id:4,k:'dterm',x:500,y:344,w:16,h:12},{id:7,k:'xkitchen',x:440,y:304,w:16,h:16});S.mlinks.push(K.newLink(13,'g7'));S.dataLinks.push(['g11','g13'],['g4','g13']);S.asks=[];S.keep=[];S.tech.stock=S.tech.asks=S.tech.kitchen=1;W.relayout();sim(.1);const t=S.objs[3],kit=S.objs[4],b=S.mlinks[2],Z=await import('/js/keep.js'),Bt=await import('/js/belts.js'),set=(k,n)=>Z.setKeep(t,k,n),say=()=>S.keep.map(q=>gm.keepSay.get(q.id).t);`;
 const alone = comp + `S.mlinks=[];S.dataLinks=[];W.relayout();`;
 const MAKE = [['strawberry', 'jam', 105], ['grapes', 'juice', 180], ['tomato', 'sauce', 65], ['wheat', 'flour', 36]];
-const PRICE = { lettuce: 6, potato: 16, strawberry: 42, herbs: 8, carrot: 13, tomato: 26, grapes: 72, wheat: 14, jam: 105, juice: 180, sauce: 65, flour: 36 };
+const PRICE = { lettuce: 6, potato: 16, strawberry: 42, herbs: 8, carrot: 13, tomato: 26, grapes: 72, wheat: 14, apple: 28, jam: 105, juice: 180, sauce: 65, flour: 36 };
 // a landing pad with a rocket on it, and the astronaut beside it
 const pad = (more = '') => farm(ROOMS, WALL, `S.up.pad=1;delete S.off.pad;S.rocket='pad';S.pos.pad=[232,456];W.applyPos();W.relayout();S.hold={};S.holdInv=[];S.pad=S.go=S.flying=S.buy=0;S.crate=0;S.cr=10;S.st.sold=0;gm.RK={s:'idle',t:0};Object.assign(M.P,{x:260,y:440,suit:4});${more}`);
 
@@ -89,7 +89,7 @@ try {
   ok('nothing else in the game needs it, or its food', await ev(`const l=['kitchen','xkitchen',...Object.keys(D.FOODS)];return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].some(i=>l.includes(i))),D.RECIPES.filter(r=>r[3].some(c=>l.some(i=>c[i]))).map(r=>r[0])]`), [[], []]);
   ok('3 kW, 10 seconds, 2 for 1', await ev(`const d=(await import('/js/machines.js')).XDEF.xkitchen;return [d.kw,d.t,d.need,d.make]`), [3, 10, 2, Object.fromEntries(MAKE.map(m => m.slice(0, 2)))]);
   ok('it and its food have a sprite and a name, and food can be stored', await ev(`return ['xkitchen',...Object.keys(D.FOODS)].map(k=>[!!D.SPR[k],D.ITEMN[k],D.canStore(k)])`), [[true, 'Kitchen', true], [true, 'Strawberry jam', true], [true, 'Grape juice', true], [true, 'Tomato sauce', true], [true, 'Wheat flour', true]]);
-  ok('Earth buys every crop and every food, each for its price, and nothing else', await ev(`return [Object.fromEntries(D.SELLS.map(k=>[k,D.sellOf(k)])),D.ALL.filter(k=>D.BOX.hold.ok(k)).length,D.sellOf('ironbar'),D.sellOf('plantfood')]`), [PRICE, 12, 0, 0]);
+  ok('Earth buys every crop and every food, each for its price, and nothing else', await ev(`return [Object.fromEntries(D.SELLS.map(k=>[k,D.sellOf(k)])),D.ALL.filter(k=>D.BOX.hold.ok(k)).length,D.sellOf('ironbar'),D.sellOf('plantfood')]`), [PRICE, 13, 0, 0]);
   ok('food is no crop: it cannot be planted or composted', await ev(`const X=await import('/js/machines.js');return Object.keys(D.FOODS).filter(k=>D.KEYS.includes(k)||X.XDEF.xcompost.inOK(k))`), []);
 
   // ---------- on its own ----------
@@ -133,8 +133,8 @@ try {
   // ---------- selling ----------
   await pad(`S.bag={${Object.keys(PRICE).map((k, i) => `${k}:${i % 3 + 1}`).join(',')},ironbar:5,plantfood:2}`);
   const all = Object.keys(PRICE).reduce((a, k, i) => a + PRICE[k] * (i % 3 + 1), 0);
-  ok('the pad takes every crop and every food aboard, for exactly its price, and leaves the rest', await ev(`M.addTask({k:'pad'});run(20,()=>S.pad);return [S.pad,S.st.sold,S.hold,D.SELLS.filter(k=>S.bag[k]),S.bag.ironbar,S.bag.plantfood]`), [all, 24, Object.fromEntries(Object.keys(PRICE).map((k, i) => [k, i % 3 + 1])), [], 5, 2]);
-  ok('pressing it again counts nothing twice', await ev(`M.addTask({k:'pad'});run(5);return [S.pad,S.st.sold]`), [all, 24]);
+  ok('the pad takes every crop and every food aboard, for exactly its price, and leaves the rest', await ev(`M.addTask({k:'pad'});run(20,()=>S.pad);return [S.pad,S.st.sold,S.hold,D.SELLS.filter(k=>S.bag[k]),S.bag.ironbar,S.bag.plantfood]`), [all, 25, Object.fromEntries(Object.keys(PRICE).map((k, i) => [k, i % 3 + 1])), [], 5, 2]);
+  ok('pressing it again counts nothing twice', await ev(`M.addTask({k:'pad'});run(5);return [S.pad,S.st.sold]`), [all, 25]);
   ok('the rocket pays when it lands, once', await ev(`S.go=1;run(3);const a=[S.cr,S.pad,S.flying];run(20);const c=[S.cr,S.pad,S.flying,gm.RK.s,Object.values(S.hold).some(v=>v>0)];run(25);return [a,c,S.cr]`), [[10, 0, all], [10 + all, 0, 0, 'idle', false], 10 + all]);
   for (const [, f, price] of MAKE) {
     await pad(`S.bag={${f}:7}`);

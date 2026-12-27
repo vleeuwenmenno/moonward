@@ -6,7 +6,7 @@ import { gm } from './state.js';
 import { CROPS, ITEMN } from './data.js';
 import { SLOTS, outFull, roomFor } from './belts.js';
 import { bindOut } from './machines.js';
-import { atRest, autoOn, isPicker, manyOf, plantAtRest, spots, within } from './plots.js';
+import { atRest, autoOn, isPicker, manyOf, plantAtRest, spots, within, yieldOf } from './plots.js';
 import { reap } from './sim.js';
 import { pickFx } from './picker-art.js';
 
@@ -20,8 +20,8 @@ export const pickCovers = (o, plant) => within(o, plant, PICK_R);
 // something that is being moved still counts where it stood, until it is put down
 const reaches = (o, q) => pickCovers(atRest('g' + o.id, o), plantAtRest(q));
 const isRipe = q => !!q.p.c && q.p.g >= 1;
-// room for the whole harvest, so a growing shelf gives both its plants or none
-const fits = (o, q) => !outFull(o.out, q.p.c, manyOf(q.t));
+// room for the whole harvest, so a growing shelf gives both its plants or none, and an apple tree all its apples
+const fits = (o, q) => !outFull(o.out, q.p.c, yieldOf(q.t, q.p.c));
 
 // What every picker does now: picker -> { q: the place it is harvesting or null, full: something ripe waits, but there is no room for it }.
 // A place goes to one picker only. The one that has worked longest on its harvest chooses first, so nobody takes over work that is half done
@@ -47,7 +47,7 @@ export function tickPickers(dt) {
     o.prog = (o.prog || 0) + dt;
     if (o.prog < PICK_S - 1e-9) continue;
     if (!isRipe(q) || !fits(o, q)) continue; // not possible within one step of the simulation, but a plant is never picked twice
-    const n = manyOf(q.t), k = reap(q);
+    const n = yieldOf(q.t, q.p.c), k = reap(q); // first the number: reap() can empty the place
     o.out[k] = (o.out[k] || 0) + n;
     o.prog = Math.max(0, o.prog - PICK_S);
     if (!gm.away) pickFx(o, q, k, n);

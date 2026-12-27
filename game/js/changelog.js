@@ -4,6 +4,113 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 249, notes: [
+    ['better', 'Wheat has its own seeds and works with the Seed table, the Breeding table, the Farm rover and the Farm computer.'],
+    ['fix', 'A Farm computer and a Water recycler no longer count an apple tree that stands outside a large glass dome.'],
+    ['fix', 'With more projects in the research tree, every tier keeps its name on a small phone on its side.'],
+    ['fix', 'A Water recycler inside a damaged large glass dome no longer stops the repair of that dome.'],
+  ] },
+  { v: 248, notes: [
+    ['fix', 'On a small phone the name Advanced bench above the research tree is no longer cut off while you move the tree.'],
+  ] },
+  { v: 247, notes: [
+    ['better', 'Made a check of the automatic picker exact again; nothing plays differently.'],
+  ] },
+  { v: 246, notes: [
+    ['fix', 'The Farm rover no longer drives through something you just put in its way when you move the next thing at once.'],
+  ] },
+  { v: 245, notes: [
+    ['fix', 'The Farm rover gets off its dock and back on it wherever you put the dock, also to the north and west.'],
+  ] },
+  { v: 244, notes: [
+    ['better', 'The project Farm rover now comes after both the Automatic sower and the Large glass dome.'],
+    ['fix', 'The Farm rover steps aside instead of jumping to its dock when a window or room beside a round wall is taken away.'],
+    ['fix', 'On a phone the names of tiers and benches above the research tree stay in view and are not cut off.'],
+  ] },
+  { v: 243, notes: [
+    ['fix', 'The Farm rover fits between beds on narrow paths.'],
+  ] },
+  { v: 242, notes: [
+    ['fix', 'The price for a growing shelf in the seed bar counts the seeds you carry and what is already waiting to be planted.'],
+    ['better', 'A water recycler gives back 40% of what improved crops really take, and its advice and the power forecast count that too.'],
+  ] },
+  { v: 241, notes: [
+    ['new', 'Take seeds from a ripe apple tree: 9 seeds instead of 3 apples, and one seed or one plant food is enough for a tree.'],
+    ['better', 'With seeds in your backpack, the price for a growing shelf only counts what coins still have to pay.'],
+  ] },
+  { v: 240, notes: [
+    ['better', 'A Farm computer counts all three apples of a tree, so to keep 12 apples its sowers plant four trees.'],
+  ] },
+  { v: 239, notes: [
+    ['better', 'The Farm rover, and so the Farm computer after it, now also needs the project Large glass dome.'],
+  ] },
+  { v: 238, notes: [
+    ['better', 'The window of a sower on a Farm computer says that what a hatch brings is opened at once and cannot be taken back.'],
+  ] },
+  { v: 237, notes: [
+    ['better', 'Take all, Add all and the crops to choose from in the window of an Automatic sower are bigger, so a finger finds them easily.'],
+  ] },
+  { v: 236, notes: [
+    ['better', 'Sowers of a Farm computer plant from seeds too, put in by hand or brought by a belt: a seed is enough for 1 plant.'],
+    ['better', 'A sower that you disconnect keeps what is in both its slots, and names what has to come out before it can go on.'],
+    ['better', 'The Field Guide tells that plants that bear again can fill all places of a Farm computer until you clear one.'],
+  ] },
+  { v: 235, notes: [
+    ['new', 'Study Farm computer after Farm rover, a Tier 4 project, and set how many of up to 6 crops you always want to keep.'],
+    ['new', 'Connect the Automatic sowers that may listen to it: they plant what you are short of, the top crop first, and stop when there is enough.'],
+  ] },
+  { v: 234, notes: [
+    ['new', 'Study Farm rover after Automatic sower, a Tier 4 project, and print a rover that brings crops from your pickers to a chest.'],
+    ['new', 'The rover carries up to 8 crops a trip over the floor of your base, without belts, and waits when its way or chest is blocked.'],
+  ] },
+  { v: 233, notes: [
+    ['better', 'Prepared pictures for a farm cart and computer for later use.'],
+  ] },
+  { v: 232, notes: [
+    ['new', 'Study Breeding (Tier 3, after Collect seeds and Composting) and print a Breeding table to improve a crop for good.'],
+    ['new', 'One step takes 8 of that crop and 2 plant food, only after you say yes: 5% less growing time or 8% less water, 3 steps of each.'],
+  ] },
+  { v: 231, notes: [
+    ['new', 'Print a Seed table with the project Collect seeds: it turns 1 crop into 3 seeds in 8 seconds for 1 kW.'],
+    ['new', 'A Seed table works with hatches and data links, and Keep in stock can keep seeds ready for you.'],
+  ] },
+  { v: 230, notes: [
+    ['new', 'Study Collect seeds after Potatoes and take 3 seeds from a ripe plant instead of its crop, or 6 from a growing shelf.'],
+    ['new', 'Planting by hand uses matching seeds from your backpack first, and the seed bar shows how many you have left.'],
+    ['new', 'An Automatic sower also takes seeds, one for each plant, next to the crop itself.'],
+  ] },
+  { v: 229, notes: [
+    ['fix', 'When a picker empties a bed you were on your way to harvest, pressing that bed again plants your chosen crop.'],
+  ] },
+  { v: 228, notes: [
+    ['better', 'Prepared seed packet and table artwork without changing how the game plays.'],
+  ] },
+  { v: 227, notes: [
+    ['fix', 'With more farm projects in the research tree, a small phone still shows the name of every tier when you zoom out.'],
+  ] },
+  { v: 226, notes: [
+    ['fix', 'The automatic sower keeps its crops when a tree bed stands outside a large glass dome, and tells you to move the bed.'],
+  ] },
+  { v: 225, notes: [
+    ['fix', 'The automatic picker puts all three apples of a tree in its output, and leaves them on the tree until there is room for all.'],
+  ] },
+  { v: 224, notes: [
+    ['fix', 'When a damaged large glass dome is lost, you no longer start in a room without a way back to the airlock.'],
+    ['fix', 'Rooms that are cut off no longer stop you from building, moving things out of them or picking those rooms up.'],
+    ['fix', 'A long message after a repair now scrolls on a small screen, so its button can always be reached.'],
+  ] },
+  { v: 223, notes: [
+    ['new', 'Research the Orchard and print a tree bed for your large glass dome. One apple tree gives three apples at every harvest.'],
+  ] },
+  { v: 222, notes: [
+    ['fix', 'Repairing a large glass dome in a damaged save no longer guesses missing parts or builds over things that stand outside.'],
+  ] },
+  { v: 221, notes: [
+    ['new', 'Research and print a large glass dome: one round space, two rooms wide and two rooms deep, where beds and planters grow 50% faster by day.'],
+  ] },
+  { v: 220, notes: [
+    ['better', 'Prepared artwork for a large glass dome, apple trees and seed packets without changing how the game plays.'],
+  ] },
   { v: 219, notes: [
     ['better', 'Added checks of plant food together with the grow light, the Water saver and the Water recycler; the game is the same.'],
   ] },

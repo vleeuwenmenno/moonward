@@ -6,10 +6,10 @@ import { sfx } from './audio.js';
 import { hud } from './ui.js';
 import { benchBox, benchOK, benchStep, hasAI, installAI, labLeft, needsAI, labRate, packTier, powerNote, studySecs, studyTime, tierPacks } from './bench.js';
 
-const CW=156,CH=92,TILE=50,PADL=34,PADT=30,GAP=26,STEP=24,SEP=48,HEAD=62; // STEP and SEP: extra room between two tiers, and at the line between the benches
+const CW=156,CH=92,TILE=50,PADL=34,PADT=30,GAP=26,STEP=72,SEP=48,HEAD=62; // STEP and SEP: extra room between two tiers, enough for the names of narrow tiers on a phone on its side, and at the line between the benches
 const TIERS=[1,2,3,4],TINT=['','#86cf62','#8fdcf2','#d8ccff','#ffe08a'],SHORT={sci1:'Field',sci2:'Tech',sci3:'Advanced',sci4:'Deep space'};
 export const BRANCH={Farming:'#86cf62',Industry:'#ff9a5a',Power:'#ffd36e',Logistics:'#74c0f0',Base:'#c59af0',Digital:'#7d8bff'};
-export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',compost:'xcompost',kitchen:'xkitchen',brush:'gear',screens:'wterm',digital:'dterm',dataio:'din',asks:'xprinter',stock:'silo',density4:'disk4f',density16:'disk16f',density64:'disk64f'}[i]||i);
+export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',compost:'xcompost',kitchen:'xkitchen',brush:'gear',apple:'orchard',screens:'wterm',digital:'dterm',dataio:'din',asks:'xprinter',stock:'silo',density4:'disk4f',density16:'disk16f',density64:'disk64f'}[i]||i);
 
 // Where every project stands. Each tier has columns of its own, one for each step a project comes after others of the same tier, and each branch has rows of its own.
 // A line leaves a project, changes rows in the lane right behind it and then follows the row of the project it leads to. That stretch of the row is kept free,
@@ -57,6 +57,7 @@ const NARROW=40; // the least width of a tier header: room for its name and two 
 function halves(w){
   const X=v=>Math.round((v-M.x)*M.z),l=layout(),x=X(l.sep),span=(e,a,b,min,full=230)=>{const p=Math.max(0,a),r=Math.min(w,b);e.style.left=p+'px';e.style.width=Math.max(0,r-p)+'px';e.classList.toggle('tight',r-p<full);e.style.visibility=r-p<min?'hidden':'';};
   $('treesep').style.left=x+'px';span($('treebasic'),0,x,88);span($('treeadv'),x,w,113,330); // each only where its whole name fits
+  for(const e of [$('treebasic'),$('treeadv')])if(e.scrollWidth>e.clientWidth)e.style.visibility='hidden'; // and with another font: a name that does not fit is left out, never cut off
   const at=[0,...l.zones.slice(1).map(z=>X(z.x)),w],cut=[...at];
   // a column that is narrower than its header, as on a phone on its side with the whole tree in view, borrows the same bit from both neighbours. The tint keeps the real width
   for(const i of [1,2]){const d=Math.ceil((NARROW-at[i+1]+at[i])/2);if(d>0&&at[i]-d>=0&&at[i+1]+d<=w){cut[i]-=d;cut[i+1]+=d;}}

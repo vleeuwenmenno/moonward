@@ -125,9 +125,9 @@ try {
   // ---- filters, and the page beside the list ----
   await ev(`S.tech={};S.mat={};S.bag={};U.hud()`); await click(cat('Recipes'));
   ok('Recipes shows every recipe and nothing else', await ev(`const l=[...document.querySelectorAll('#helplist .fgrow')].map(b=>b.dataset.x.slice(8));return [l.length===D.RECIPES.length,l.every(i=>i.startsWith('rec:')),document.querySelector('${cat('Recipes')}').getAttribute('aria-pressed'),document.querySelector('#helpq').placeholder]`), [true, true, 'true', 'Search recipes…']);
-  for (const [c, kinds] of [['Parts', ['mat']], ['Crops', ['crop']], ['Guides', ['gd', 'how', 'les']], ['Research', ['tech']]]) { await click(cat(c)); ok(`${c} shows its own pages`, [...new Set((await rowIds()).map(i => i.split(':')[0]))].sort(), kinds); }
+  for (const [c, kinds] of [['Parts', ['mat']], ['Crops', ['crop', 'mat']], ['Guides', ['gd', 'how', 'les']], ['Research', ['tech']]]) { await click(cat(c)); ok(`${c} shows its own pages`, [...new Set((await rowIds()).map(i => i.split(':')[0]))].sort(), kinds); }
   await click(cat('Recipes')); await type('iron plate'); ok('a search stays inside the filter', (await rowIds()).every(i => i.startsWith('rec:')));
-  await type('strawberry'); await click(cat('Crops')); ok('another filter keeps the words', [await ev(`return document.querySelector('#helpq').value`), await rowIds(), await title()], ['strawberry', ['crop:strawberry'], 'Strawberry']);
+  await type('strawberry'); await click(cat('Crops')); ok('another filter keeps the words', [await ev(`return document.querySelector('#helpq').value`), await rowIds(), await title()], ['strawberry', ['crop:strawberry', 'mat:seedStrawberry'], 'Strawberry']);
   await type('uranium'); await click('#helplist [data-x="fg:cat:All"]'); ok('nothing in this filter: search everywhere', (await title()), 'Uranium');
   await type(''); await click(cat('Recipes')); await click(open('rec:solar')); await shot('desktop-recipes');
   ok('a recipe has its cost, time and energy from the game', await ev(`const p=document.querySelector('#helppage');return [p.querySelector('.fgstats').textContent,[...p.querySelectorAll('.fgmats button')].map(b=>b.textContent.trim()),p.querySelector('.fghero em').textContent]`), ['8 s per print9.6 kWh', ['Iron plate × 2', 'Silicon wafer × 3'], 'Missing']);
