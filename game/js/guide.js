@@ -2,7 +2,7 @@
 import { gm } from './state.js';
 import { $, clamp, setHTML } from './core.js';
 import { seedKey } from './seed-bar.js';
-import { AFTER, fitsNow, unreleased, wired, CROPS, CYCLE, DAY, FURNI, PACKS, GATE, gatesOf, ITEMN, KEYS, MACH, ORES, RECIPES, RGRP, TECH, airMax, beds, costOf, daylight, have, ic, known, lvl, openTech, recIcon, recipeName, seedCost, up } from './data.js';
+import { AFTER, fitsNow, unreleased, wired, CROPS, CYCLE, DAY, FURNI, PACKS, GATE, gatesOf, ITEMN, KEYS, MACH, ORES, RECIPES, RGRP, TECH, airMax, beds, costOf, daylight, have, ic, known, lvl, openTech, recIcon, recipeName, seedCost, up, sellOf, severalOf } from './data.js';
 import { procOf } from './machines.js';
 import { SOIL, spots } from './plots.js';
 import { benchOK, needsAI, packTier, projectKW, kwhText, labRate, studySecs } from './bench.js';
@@ -149,6 +149,7 @@ export const LES=[
 ['support','Farming','support','Tomatoes, grapes and plant supports','Tomatoes and grapes stay after a harvest and bear again. Print a Plant support and carry it in your backpack. Then {right-click|press and hold} a garden bed, deep bed or slim planter and choose Add support. It takes no floor, moves and turns with the bed, and stays when you clear the plant. Tomatoes grow anywhere, also in a pot, but a fifth faster with a support. Grapes only grow with one. Take support gives it back, but not while grapes grow on it.',['tomato','support'],0,['grapes']],
 ['glight','Farming','glight','Shared grow light','Place it inside your base with Build, between your plants. It needs no cable. At night the grow lamps of all beds and planters within a little more than one room use 40% less power. Plants still need their own lamp switched on, and grow as fast as before. A second light over the same plant adds nothing. {Right-click|Press and hold} the light to see how many plants it reaches and what it saves.',['glight']],
 ['compost','Farming','xcompost','Making plant food','Print a Compost bin and place it inside your base with Build. {Click|Tap} it, choose the crop it may use, and put some in: 2 of them become 1 plant food. It never takes another crop. Carry the plant food in your backpack, {right-click|press and hold} a bed or planter where something grows and choose Plant food. The plant then takes a fifth less time until its harvest, for the same water and power. A growing shelf needs 2, one for each plant. For the next harvest you can give some again.',['compost','xcompost','plantfood']],
+['kitchen','Farming','xkitchen','Cooking','Print a Kitchen and place it inside your base with Build. {Click|Tap} it and put in strawberries, grapes, tomatoes or wheat: 2 of one kind become jam, juice, sauce or flour. It works on one kind at a time. Carry the food to your rocket, where it sells for more than the crops it was made from. You never need it to go on.',['kitchen','xkitchen','jam','juice','sauce','flour']],
 ['drip','Farming','drip','Drip irrigation','Print it and install it from Build. It waters every bed and planter from the tank, so keep the ice coming. {Right-click|Press and hold} one to switch it off there.',['drip']],
 ['drip2','Farming','drip2','Water saver','A Water saver lets drip irrigation take 0.75 water for each refill instead of 1. Install drip irrigation first. Then print one Water saver, carry it in your backpack and install it from Build. It stays for good and works for every bed and planter at once. {Right-click|Press and hold} a bed or planter to see if it is working. A growing shelf takes 1.5 at once instead of 2, for both its plants. Watering by hand takes as much as before.',['drip2']],
 ['green','Farming','green','Greenhouse','Snaps on like a room. Beds and planters inside it grow 50% faster by day.',['green']],
@@ -171,7 +172,7 @@ export const LES=[
 ['dterm','Storage','dterm','Storage terminal','{Click|Tap} it to see everything on the drives. Type to search. {Drag items across, or Shift-click a stack|Tap an item and press Take, or drag it to your backpack. Tap a backpack item and press Store}. Everything you can carry goes in, also machines and gear. Only a drive with a number stays out. Without power you cannot reach any of it.',['dterm']],
 ['din','Storage','din','Import port','Place it inside, join it to your data network, and lead a belt to it. The belt ends in an input hatch that points into the port. It takes one item a second. {Click|Tap} the port to choose what it takes in. Anything else waits on the belt.',['din']],
 ['dout','Storage','dout','Export port','Place it inside, join it to your data network, and put an output hatch against it, pointing away. {Click|Tap} the port and choose what comes out: nothing leaves until you do. It gives one item a second at most.',['dout']],
-['dlink','Storage','dlink','Data link','Open the window of a printer, furnace, grinder, press, centrifuge or compost bin and press Install. Then join it to your data network with a data cable. A printer fetches what it lacks after you press Print. For other machines, choose what to keep making. Finished items go to the storage, unless you switch Auto-store off.',['dlink']],
+['dlink','Storage','dlink','Data link','Open the window of a printer, furnace, grinder, press, centrifuge, compost bin or kitchen and press Install. Then join it to your data network with a data cable. A printer fetches what it lacks after you press Print. For other machines, choose what to keep making. Finished items go to the storage, unless you switch Auto-store off.',['dlink']],
 ['asks','Storage','xprinter','Print requests','{Click|Tap} a storage terminal and open the Make tab. Choose what you want and press Make. A 3D printer with a data link on the same network takes the materials from the storage, prints it and sends it back.',['dterm','dlink']],
 ['stock','Storage','silo','Keep in stock','{Click|Tap} a storage terminal and open the Keep tab. Choose an item and press + until the amount is right. When the storage holds less, machines with a data link make more, and the plates and other parts too. Leave a furnace on Nothing, so it can make whatever is needed.',['dterm','dlink']],
 ['hatch','Automation','hout','Hatches','An output hatch takes items out of a machine or chest and puts them on a belt. An input hatch does the opposite. Place them against the edge, and turn them with {R|↻}. When a machine is full, the line waits. Nothing is lost.',['hin','hout']],
@@ -214,7 +215,7 @@ const d=X!==x?(x>X?0:2):Y!==y?(y>Y?1:3):1;for(let i=-1;i<12;i++)row(i,i<3?7:i<4?
 // ---------- the pages of the Field Guide: guides, recipes, research, materials, crops and missions. field-guide.js shows them ----------
 export const escH=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export const SEC={guide:'Step-by-step guides',rec:'Recipes',tech:'Research projects',mat:'Ores and parts',crop:'Crops',mis:'Missions'};
-const TIC=i=>ic(i==='autop'?'printer':i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i==='digital'?'dterm':i==='dataio'?'din':i==='asks'?'xprinter':i==='stock'?'silo':i==='compost'?'xcompost':i.startsWith('density')?i.replace('density','disk')+'f':i);
+const TIC=i=>ic(i==='autop'?'printer':i==='hatch'?'hout':i==='routes'?'split':i==='sorting'?'sort':i==='beds'?'bed':i==='brush'?'gear':i==='screens'?'wterm':i==='digital'?'dterm':i==='dataio'?'din':i==='asks'?'xprinter':i==='stock'?'silo':i==='compost'?'xcompost':i==='kitchen'?'xkitchen':i.startsWith('density')?i.replace('density','disk')+'f':i);
 // materials as rows that open their own page; 'bed' and the like have no page under their own name
 const hPageId=k=>RECIPES.some(r=>r[0]===k)?'rec:'+k:KEYS.includes(k)?'crop:'+k:'mat:'+k;
 const hCost=c=>`<div class="fgmats">${Object.keys(c).map(k=>pageLink(hPageId(k),ic(k),ITEMN[k],'× '+c[k])).join('')}</div>`;
@@ -232,9 +233,9 @@ const GD=[
 'Load crops. {Click|Tap} the landing pad to load every crop in your backpack and open the launch console. {Click|Tap} the rocket itself to climb in as well: that also refills your suit. The console also shows the value of the load.',
 'Launch. Press the red LAUNCH button in the console, or the small red button beside the pad. The rocket lifts off and is back about 17 seconds later with your coins, which are paid when it lands.',
 'Shop orders. The shop terminal also needs the Landing pad research. Print it (2 iron plates, 2 wafers), place it inside the base and {click|tap} it. Orders also launch the rocket, so they can only be placed while it is on the pad. Orders and gear come back with it; gear is left in a crate beside the pad, which you {click|tap} to unpack.']},
-{t:'Trading with your own rocket',k:'rocket trade launch sell crops coins shop order crate load hold',s:[
+{t:'Trading with your own rocket',k:'rocket trade launch sell crops food coins shop order crate load hold',s:[
 'Build a landing pad after recycling the lander (see the page Landing pad after the lander is recycled).',
-'{Click|Tap} the pad to load every crop in your backpack and open the launch console. In the console you can drag crops into the hold yourself, or press Load all.',
+'{Click|Tap} the pad to load every crop and all food in your backpack and open the launch console. In the console you can drag them into the hold yourself, or press Load all.',
 'Press the red LAUNCH button, or the small red button beside the pad. The trip takes about 17 seconds and you are paid when the rocket lands.',
 'You can order at the shop terminal while the rocket is on the pad. Ordering sends it off; the order comes back with it, and gear is left in a crate beside the pad.']}];
 
@@ -252,7 +253,8 @@ return [
 ['upow',`1 uranium → ${Gh} → 1 uranium powder. The centrifuge takes 2 at a time.`],
 ['uenr',`2 uranium powder → ${Ch}, 2 powder into 1 → 1 enriched uranium. Press it into a fuel pellet.`],
 ['pellet',`2 uranium → 2 uranium powder (${Gh} each) → ${Ch}, 2 powder into 1 → 1 enriched uranium → ${Ph} → 1 fuel pellet. Fuel for RTGs.`],
-['plantfood',`2 of one crop → Compost bin, ${procOf('compost').t} s, ${procOf('compost').kw} kW → 1 plant food. Choose Plant food in the menu of a bed or planter where something grows: the plant takes a fifth less time until its harvest.`]];}
+['plantfood',`2 of one crop → Compost bin, ${procOf('compost').t} s, ${procOf('compost').kw} kW → 1 plant food. Choose Plant food in the menu of a bed or planter where something grows: the plant takes a fifth less time until its harvest.`],
+...Object.entries(procOf('kitchen').make).map(([c,f])=>[f,`2 ${severalOf(c)} → Kitchen, ${procOf('kitchen').t} s, ${procOf('kitchen').kw} kW → 1 ${ITEMN[f].toLowerCase()}. Sells for ${sellOf(f)} coins, and the 2 crops for ${2*sellOf(c)}. Load it into your rocket like a crop.`])];}
 
 // which science packs a crop is for
 const packs=k=>{const l=PACKS.filter(p=>RECIPES.some(r=>r[0]===p&&r[3].some(c=>c[k]))).map(p=>ITEMN[p]);return l.length?`<p>Needed for research: ${l.join(' and ')}.</p>`:'';};
