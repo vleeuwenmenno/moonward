@@ -4,6 +4,11 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 183, notes: [
+    ['new', 'Study Automatic picker after Potatoes and Hatches and print a machine that harvests the ripe plants around it.'],
+    ['new', 'Take the picked crops out by hand, or put an output hatch against the picker and let a belt carry them away.'],
+    ['new', 'Switch automatic picking off in the menu of a bed or planter, and it stays off after a harvest, clearing or planting.'],
+  ] },
   { v: 182, notes: [
     ['new', 'Plant food works on a growing shelf and a water tray too; a shelf takes 2, one for each plant.'],
   ] },

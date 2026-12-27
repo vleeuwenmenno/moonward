@@ -29,13 +29,18 @@ export const isXKey=k=>Object.hasOwn(XDEF,k),isXMach=o=>!!o&&isXKey(o.k),xBase=k
 export const procOf=base=>MACH[base]||(base==='printer'?undefined:XDEF['x'+base]);
 export const procs=()=>[...Object.keys(MACH),...Object.values(XDEF).map(d=>d.base).filter(b=>!MACH[b]&&procOf(b))];
 const inKey=id=>'xmi'+id,outKey=id=>'xmo'+id;
+// a grid of slots for one side of a machine: S[key] is the layout, which is kept in the machine itself
+const layout=(key,o,target)=>{const d=Object.getOwnPropertyDescriptor(gm.S,key);if(!d||d.get)Object.defineProperty(gm.S,key,{get:()=>o[target]||(o[target]=[]),set:v=>{o[target]=v},configurable:true});};
+const outBox=(key,o)=>({owner:o,o:()=>o.out,l:key,w:()=>4,n:()=>Math.max(8,Math.ceil(usedCells(o.out,'x')/4)*4),ok:()=>false});
+// only the output slots, for something that has no input, such as the Automatic picker
+export function bindOut(o){o.out??={};o.outList??=[];const key=outKey(o.id);if(BOX[key]?.owner===o&&Object.hasOwn(gm.S,key))return;layout(key,o,'outList');BOX[key]=outBox(key,o);}
 export function ensureX(o){if(!isXMach(o))return;
  o.inv??={};o.out??={};o.inList??=[];o.outList??=[];o.prog??=0;if(o.k==='xprinter'){o.job??=null;o.recipe??=null;}
  if(BOX[inKey(o.id)]?.owner===o&&Object.hasOwn(gm.S,inKey(o.id)))return;const def=XDEF[o.k],keys=[inKey(o.id),outKey(o.id)];
- for(const [key,target] of [[keys[0],'inList'],[keys[1],'outList']]){const d=Object.getOwnPropertyDescriptor(gm.S,key);if(!d||d.get){Object.defineProperty(gm.S,key,{get:()=>o[target]||(o[target]=[]),set:v=>{o[target]=v},configurable:true});}}
+ for(const [key,target] of [[keys[0],'inList'],[keys[1],'outList']])layout(key,o,target);
  const inW=o.k==='xprinter'?2:1,inN=o.k==='xprinter'?8:1;
  BOX[keys[0]]={owner:o,o:()=>o.inv,l:keys[0],w:()=>inW,n:()=>inN,ok:k=>takes(o,k)};
- BOX[keys[1]]={o:()=>o.out,l:keys[1],w:()=>4,n:()=>Math.max(8,Math.ceil(usedCells(o.out,'x')/4)*4),ok:()=>false};
+ BOX[keys[1]]=outBox(keys[1],o);
 }
 export const ensureXMachines=()=>{for(const o of gm.S.objs||[])if(isXMach(o))ensureX(o);};
 export const currentXM=()=>gm.S.objs.find(o=>o.id===gm.xmId&&isXMach(o));

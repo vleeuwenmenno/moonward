@@ -42,6 +42,10 @@ export const selfWaters = q => !!(q.t.auto || up('drip'));
 export const pumpOn = q => selfWaters(q) && !!mode(q.p.d ?? 1);
 // does the player call it a bed? The others are planters
 export const bedLike = t => t.name.endsWith('bed');
+// May automatic farm machines work at this place? p.a = 0 says no and missing means yes. It belongs to the place and not to the plant: emptyPlot() and reap() leave it alone, like the switches for lamp and drip irrigation.
+// The picker asks it before a harvest, and a machine that sows has to ask it too
+export const autoOn = p => p.a !== 0;
+export const flipAuto = p => { if (autoOn(p)) p.a = 0; else delete p.a; };
 export const PLANTERS = ['slim', 'pot', 'deepbed', 'gshelf', 'watertray'], isPlanter = o => !!o && PLANTERS.includes(o.k);
 export const newPlot = () => ({ c: null, g: 0, m: 0 });
 // a damaged save can hold something else here. A list is no plot either: JSON leaves out what is written on it, so a crop in it is gone after the next save
@@ -78,12 +82,15 @@ export function spots() {
 // One is enough: more lights over the same plant change nothing. Growth, water, drip irrigation and the switches do not look at it
 export const LIGHT_R = 60, LIGHT_CUT = .4;
 export const isLight = o => o?.k === 'glight';
-// what stands between the plants: indoors only, without a cable, and kept when you pass out
-export const isGarden = o => isPlanter(o) || isLight(o);
+// the Automatic picker, see picker.js
+// isGarden: what stands between the plants, indoors only, without a cable, and kept when you pass out
+export const isPicker = o => o?.k === 'picker';
+export const isGarden = o => isPlanter(o) || isLight(o) || isPicker(o);
 // both are { x, y, w, h }, also a ghost
-export const lightCovers = (light, plant) => Math.hypot(light.x + light.w / 2 - plant.x - plant.w / 2, light.y + light.h / 2 - plant.y - plant.h / 2) <= LIGHT_R;
+export const within = (a, b, reach) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) <= reach; // middle to middle
+export const lightCovers = (light, plant) => within(light, plant, LIGHT_R);
 // something that is being moved still counts where it stood, until it is put down
-const atRest = (id, r) => gm.arrD?.id === id ? gm.arrD : r;
+export const atRest = (id, r) => gm.arrD?.id === id ? gm.arrD : r;
 const bedId = i => typeof i === 'number' ? 'p' + i : i;
 export const lights = () => gm.S.objs.filter(isLight).map(o => ({ id: 'g' + o.id, r: atRest('g' + o.id, o) }));
 // the lights that reach growing place q, the oldest first
@@ -122,8 +129,8 @@ export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way
 // '3 beds are', '1 planter is'
 export const count = l => { const n = l.length, w = l.every(s => bedLike(s.t)) ? 'bed' : l.some(s => bedLike(s.t)) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${bedLike(l[0].t) ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
 
-// a count of harvests only belongs to a plant that stays, a support stands there or not, and plant food only works on a plant
-export const cleanCount = p => { if (p && p.f !== undefined && !(p.f === 1 && Object.hasOwn(CROPS, p.c))) delete p.f; if (p && p.s !== undefined && p.s !== 1) delete p.s; if (p && p.n !== undefined && !(Object.hasOwn(CROPS, p.c) && CROPS[p.c].again && Number.isSafeInteger(p.n) && p.n > 0)) delete p.n; };
+// a count of harvests only belongs to a plant that stays, a support stands there or not, plant food only works on a plant, and automatic work is off (0) or not mentioned
+export const cleanCount = p => { if (p && p.f !== undefined && !(p.f === 1 && Object.hasOwn(CROPS, p.c))) delete p.f; if (p && p.s !== undefined && p.s !== 1) delete p.s; if (p && p.a !== undefined && p.a !== 0) delete p.a; if (p && p.n !== undefined && !(Object.hasOwn(CROPS, p.c) && CROPS[p.c].again && Number.isSafeInteger(p.n) && p.n > 0)) delete p.n; };
 // what a save says about planters: a damaged crop is taken out, the planter stays
 export function cleanPlanters(things) {
   const num = (v, d, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, crop = k => typeof k === 'string' && Object.hasOwn(CROPS, k) ? k : null;
