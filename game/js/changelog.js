@@ -4,6 +4,20 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 203, notes: [
+    ['fix', 'An empty compost bin takes another crop, also when your backpack is too full.'],
+  ] },
+  { v: 202, notes: [
+    ['fix', 'Plant food is no longer in the Keep list of a storage terminal before you have studied Composting.'],
+  ] },
+  { v: 201, notes: [
+    ['fix', 'Keep in stock goes on with another crop when two compost bins each hold only half a batch.'],
+    ['fix', 'Keep in stock sets every crop apart that a long first target needs, also from bins with different crops.'],
+  ] },
+  { v: 200, notes: [
+    ['fix', 'Keep in stock no longer makes a crop or powder out of nothing when you put part of the batch in the machine yourself.'],
+    ['fix', 'With Auto-store off, half a batch that you put in a machine is now used for Keep in stock, and the result goes to the storage.'],
+  ] },
   { v: 199, notes: [
     ['better', 'Made the checks of the grow light and the water recycler steadier; the game is the same.'],
   ] },

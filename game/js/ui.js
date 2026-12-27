@@ -262,8 +262,8 @@ const picks=o=>{const d=XMETA[o.k];return d.pick?Object.keys(d.make).filter(k=>k
 const pickRow=o=>XMETA[o.k].pick?`<div class="cap"><span>Use only this ${XMETA[o.k].pick}</span></div><div class="cats">${['',...picks(o)].map(k=>`<button class="${(o.pick||'')===k?'on':''}" data-x="xpick:${k}" aria-pressed="${(o.pick||'')===k}">${k?ic(k)+ITEMN[k]:'Nothing'}</button>`).join('')}</div>`:'';
 // another choice first gives back what is still inside, and switches Keep making off, so nothing is used that was not meant
 function setPick(o,k){if(!XMETA[o.k].pick||(o.pick||'')===k||k&&!picks(o).includes(k))return;const b=xInputBox(o),l=linkOf('g'+o.id);if(gm.hand?.b===b)gm.hand=null;
-if(!bagFits(o.inv)){sfx('no');say('Make room in your backpack for what is inside');return;}
-for(const i of Object.keys(o.inv)){xfer(b,'bag',i,o.inv[i]);delete o.inv[i];}
+const inside=Object.keys(o.inv).filter(i=>o.inv[i]>0);if(inside.length&&!bagFits(o.inv)){sfx('no');say('Make room in your backpack for what is inside');return;}
+for(const i of inside){xfer(b,'bag',i,o.inv[i]);delete o.inv[i];}
 if(k)o.pick=k;else delete o.pick;o.prog=0;if(l){delete l.feed;delete l.auto;}sfx('switch');save();hud();}
 
 function xMachPanel(o){ensureX(o);const def=XMETA[o.k],inB=xInputBox(o),outB=xOutputBox(o),busy=!!busyX(o),on=gm.LINK.has('g'+o.id);$('mtitle').textContent=def.name+' #'+o.id;

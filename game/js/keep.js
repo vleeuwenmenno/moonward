@@ -10,7 +10,7 @@
 //   press or centrifuge becomes auto on its link (mach-link.js): the material and how many to fetch.
 // gm.keepSay has a line about each target for the window: number of the target -> {t, on}.
 import { gm } from './state.js';
-import { ITEMN, RECIPES, STK, canStore, fitN } from './data.js';
+import { ITEMN, MACH, RECIPES, STK, canStore, fitN, known } from './data.js';
 import { obj } from './world.js';
 import { outFull } from './belts.js';
 import { XDEF, printRecipe, procOf, procs } from './machines.js';
@@ -28,8 +28,9 @@ const FROMM = () => { const l = {}; for (const id of procs()) { const M = procOf
 const called = id => XDEF['x' + id].name.toLowerCase();
 let froms = null;
 const machineFor = k => (froms ??= FROMM())[k];
-// what a target can be set for: anything a machine makes, and what a printer can print more than once
-export const keepable = () => [...Object.keys(froms ??= FROMM()), ...askable().filter(id => STK[id]).map(madeOf)];
+// what a target can be set for: anything a machine makes, and what a printer can print more than once. What only a loose machine
+// makes is not on the list before the research for that machine
+export const keepable = () => [...Object.keys(froms ??= FROMM()).filter(k => MACH[froms[k][0]] || known('x' + froms[k][0])), ...askable().filter(id => STK[id]).map(madeOf)];
 export const stepOf = k => machineFor(k) ? 1 : batch(k);
 export const keepsOn = c => { const seen = new Set(); return gm.S.keep.filter(q => netOf(obj(q.at) || {}) === c && !seen.has(q.k) && seen.add(q.k)); };
 const kindOf = on => procOf(on) ? on : XDEF[obj(on)?.k]?.base;
@@ -55,9 +56,10 @@ function survey(c) {
       if (forKeep(w) || !w && !m.s.loop) for (const k in o.got) add(have, k, o.got[k]);
       else if (w && (o.send || w.ask)) add(inc, madeOf(w.id), w.n * batch(w.id));
     } else for (const k in m.make) {
-      const n = o.send ? m.inv[k] || 0 : o.got[k] || 0;
-      add(inc, m.make[k], Math.floor(n / m.need));
-      // half a batch that waits in a machine: only that machine can use it
+      // with Auto-store off only the batches with something from the storage in them go there, and those are made first
+      const n = m.inv[k] || 0, whole = Math.floor(n / m.need);
+      add(inc, m.make[k], o.send ? whole : Math.min(whole, Math.ceil((o.got[k] || 0) / m.need)));
+      // half a batch that waits in a machine, whoever put it there: only that machine can use it
       if (n % m.need && !o.feed && able(o, m, k)) (parts[k] ??= []).push(n % m.need);
     }
   }
@@ -75,11 +77,26 @@ function plan(c) {
   const set = (l, k, v) => { log.push([l, k, l[k]]); l[k] = v; };
   let steps = [], why = '';
   const no = t => { why ||= t; return false; };
-  // the material for a machine with a choice: only one that the player chose in a machine that is free. With several, the first one there is enough of
-  function chosen(l, need) {
-    const free = l.filter(({ o, m }) => m.pick && !o.feed && able(o, m, m.pick)), some = k => (have[k] || 0) + (parts[k] || []).reduce((a, b) => a + b, 0);
-    if (!free.length && l.some(({ o, m }) => !m.pick && !o.feed)) return null;
-    return (free.find(({ m }) => some(m.pick) >= need) || free[0] || l.find(({ m }) => m.pick))?.m.pick;
+  // the materials for a machine with a choice: only what the player chose in the machines that are free, in the order of those machines
+  function chosen(l) {
+    const free = l.filter(({ o, m }) => m.pick && !o.feed && able(o, m, m.pick));
+    if (free.length) return [...new Set(free.map(({ m }) => m.pick))];
+    const any = !l.some(({ o, m }) => !m.pick && !o.feed) && l.find(({ m }) => m.pick);
+    return any ? [any.m.pick] : [];
+  }
+  // How many whole batches of this material there are now. Half a batch in a machine only counts with what is still missing in
+  // that same machine, because two halves in two machines are not a batch
+  function batches(mat, need) {
+    let left = have[mat] || 0, n = 0;
+    for (const p of parts[mat] || []) if (need - p <= left) { left -= need - p; n++; }
+    return n + Math.floor(left / need);
+  }
+  // divides batches over the materials there is a choice of: [way, number]. What there is not enough for falls to the first one
+  function split(w, times) {
+    const l = [], use = (mat, n) => { if (n > 0) { l.push([{ ...w, cost: { [mat]: w.need }, mat }, n]); times -= n; } };
+    for (const mat of w.mats) use(mat, Math.min(times, batches(mat, w.need)));
+    use(w.mats[0], times);
+    return l;
   }
   // how one batch of k is made: {cost, n} and the machine or recipe, or a reason why it is not
   function way(k) {
@@ -87,11 +104,11 @@ function plan(c) {
     if (f) {
       const l = kinds.get(f[0]);
       if (!l) return no(`No ${called(f[0])} with a data link for ${low(k)}`);
-      const mat = f[1] ?? chosen(l, f[2]);
+      const mats = f[1] ? [f[1]] : chosen(l), mat = mats[0];
       if (!mat) return no(`Choose a ${procOf(f[0]).pick} in the ${called(f[0])}`);
       if (!l.some(({ o }) => !o.feed || o.feed === mat)) return no(`Every ${called(f[0])} is set to keep making something else`);
       if (!l.some(({ o, m }) => !o.feed && able(o, m, mat))) return l.some(({ o, m }) => !o.feed && powered(o)) ? no(`Every ${called(f[0])} is full. Take something out`) : no(`No ${called(f[0])} with power`);
-      return { cost: { [mat]: f[2] }, n: 1, kind: f[0], mat, need: f[2] };
+      return { cost: { [mat]: f[2] }, n: 1, kind: f[0], mat, mats, need: f[2] };
     }
     const id = recipeOf(k);
     if (!id) return no(`No ${low(k)} in storage`);
@@ -119,16 +136,18 @@ function plan(c) {
     const w = way(k);
     if (!w) return 0;
     const times = Math.ceil(n / w.n);
-    let ready = true;
-    for (const i in w.cost) {
-      let a = w.cost[i] * times;
-      const p = w.kind && parts[i];
-      if (p?.length) { const u = p.slice(0, times); a -= u.reduce((x, y) => x + y, 0); set(parts, i, p.slice(u.length)); }
-      const r = a ? need(i, a, [...path, k]) : 2;
-      if (!r) return 0;
-      if (r < 2) ready = false;
+    for (const [v, t] of w.mats?.length > 1 ? split(w, times) : [[w, times]]) {
+      let ready = true;
+      for (const i in v.cost) {
+        let a = v.cost[i] * t;
+        const p = v.kind && parts[i];
+        if (p?.length) { const u = p.slice(0, t); a -= u.reduce((x, y) => x + y, 0); set(parts, i, p.slice(u.length)); }
+        const r = a ? need(i, a, [...path, k]) : 2;
+        if (!r) return 0;
+        if (r < 2) ready = false;
+      }
+      steps.push([v, ready, t]);
     }
-    steps.push([w, ready, times]);
     return w.n * times;
   }
   const say = new Map(), asks = [], runs = new Map();
