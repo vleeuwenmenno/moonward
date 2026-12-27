@@ -14,7 +14,7 @@ gm.mus=gm.AC.createGain();gm.sfxG=gm.AC.createGain();const lp=gm.AC.createBiquad
 gm.noiseB=gm.AC.createBuffer(1,gm.AC.sampleRate*2,gm.AC.sampleRate);const nd=gm.noiseB.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
 const ir=gm.AC.createBuffer(2,gm.AC.sampleRate*2.6,gm.AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3.2);}
 gm.wet=gm.AC.createConvolver();gm.wet.buffer=ir;const wg=gm.AC.createGain();wg.gain.value=.24;gm.wet.connect(wg);wg.connect(gm.mus);
-const cb=gm.AC.createBuffer(1,gm.AC.sampleRate*5,gm.AC.sampleRate),cd=cb.getChannelData(0);for(let i=0;i<70;i++){const p=Math.random()*(cd.length-60)|0,v=rnd(.1,.5);for(let k=0;k<30;k++)cd[p+k]=(Math.random()*2-1)*v*(1-k/30);}const cs=gm.AC.createBufferSource(),cg=gm.AC.createGain();cs.buffer=cb;cs.loop=true;cg.gain.value=.05;cs.connect(cg);cg.connect(gm.mus);cs.start();
+const cb=gm.AC.createBuffer(1,gm.AC.sampleRate*5,gm.AC.sampleRate),cd=cb.getChannelData(0);for(let i=0;i<70;i++){const p=Math.random()*(cd.length-60)|0,v=rnd(.1,.5);for(let k=0;k<30;k++)cd[p+k]=(Math.random()*2-1)*v*(1-k/30);}const cs=gm.AC.createBufferSource(),cg=gm.AC.createGain();cs.buffer=cb;cs.loop=true;cg.gain.value=.012;cs.connect(cg);cg.connect(gm.mus);cs.start();
 vol();setInterval(schedule,90);}
 
 export function vol(){if(!gm.AC)return;if(gm.S.ma||!gm.S.sv)gm.introRocket=null;gm.mus.gain.setTargetAtTime(gm.S.ma||gm.S.mm?0:gm.S.mv*.75,gm.AC.currentTime,.05);gm.sfxG.gain.setTargetAtTime(gm.S.ma?0:gm.S.sv*.7,gm.AC.currentTime,.05);}
@@ -28,42 +28,140 @@ export const mf=m=>440*Math.pow(2,(m-69)/12);
 // Each track: tempo, eight chords (bass first), melody notes, and how it is played.
 export const TRACKS={
 in:[
-{name:'Warm Lamps',bpm:74,swing:.16,lead:'triangle',drums:'lofi',chance:.36,notes:[72,74,76,79,81,84],prog:[[41,57,60,64,67],[40,55,59,62,67],[38,57,60,65,69],[36,55,59,64,67],[41,57,60,64,69],[43,57,60,62,65],[40,55,59,62,64],[45,55,60,64,67]]},
-{name:'Seedlings',bpm:82,swing:.12,lead:'sine',drums:'soft',chance:.42,notes:[74,76,78,81,83,86],prog:[[38,57,61,66,69],[43,59,62,66,69],[40,59,62,67,71],[45,57,61,64,67],[38,57,61,66,69],[35,57,62,66,69],[43,59,62,66,71],[45,59,61,64,69]]},
-{name:'Night Shift Tea',bpm:66,swing:.2,lead:'triangle',drums:'brush',chance:.3,notes:[70,72,75,77,79,82],prog:[[39,55,58,62,65],[44,55,60,63,67],[41,56,60,63,67],[46,56,58,62,65],[39,55,58,62,67],[36,55,58,63,65],[41,56,60,63,65],[46,53,56,62,65]]},
-{name:'Greenhouse Waltz',bpm:90,swing:0,meter:6,lead:'sine',drums:'waltz',chance:.34,notes:[71,74,76,78,81,83],prog:[[43,59,62,66,69],[36,59,64,67,71],[45,60,64,67,71],[38,57,60,66,69],[40,59,62,67,71],[36,60,64,67,71],[45,60,64,67,69],[38,57,62,66,72]]}],
+{name:'Warm Lamps',bpm:74,swing:.16,color:'felt',drums:'lofi',
+ lines:[[[0,2],[3,4],[5,3],[9,1],[12,2]],[[1,0],[4,2],[7,4],[10,3],[14,1]]],
+ notes:[72,74,76,79,81,84],prog:[[41,57,60,64,67],[40,55,59,62,67],[38,57,60,65,69],[36,55,59,64,67],[41,57,60,64,69],[43,57,60,62,65],[40,55,59,62,64],[45,55,60,64,67]]},
+{name:'Seedlings',bpm:82,swing:.12,color:'wood',drums:'soft',
+ lines:[[[1,1],[3,3],[4,2],[8,0],[11,1],[13,3]],[[0,4],[3,3],[6,1],[10,2],[12,0]]],
+ notes:[74,76,78,81,83,86],prog:[[38,57,61,66,69],[43,59,62,66,69],[40,59,62,67,71],[45,57,61,64,67],[38,57,61,66,69],[35,57,62,66,69],[43,59,62,66,71],[45,59,61,64,69]]},
+{name:'Night Shift Tea',bpm:66,swing:.2,color:'reed',drums:'brush',
+ lines:[[[2,3],[5,2],[8,4],[13,1]],[[0,2],[4,1],[7,0],[11,3],[14,2]]],
+ notes:[70,72,75,77,79,82],prog:[[39,55,58,62,65],[44,55,60,63,67],[41,56,60,63,67],[46,56,58,62,65],[39,55,58,62,67],[36,55,58,63,65],[41,56,60,63,65],[46,53,56,62,65]]},
+{name:'Greenhouse Waltz',bpm:90,swing:0,meter:6,color:'felt',drums:'waltz',
+ lines:[[[0,1],[2,3],[5,4],[7,2],[10,1]],[[1,0],[4,2],[6,4],[9,3],[11,1]]],
+ notes:[71,74,76,78,81,83],prog:[[43,59,62,66,69],[36,59,64,67,71],[45,60,64,67,71],[38,57,60,66,69],[40,59,62,67,71],[36,60,64,67,71],[45,60,64,67,69],[38,57,62,66,72]]}],
 out:[
-{name:'Regolith',bpm:56,swing:0,lead:'sine',drums:'none',chance:.2,notes:[76,79,81,83,86,88],prog:[[33,57,60,64,71],[29,57,60,64,67],[36,55,62,64,67],[31,55,59,62,69],[33,57,60,64,71],[29,57,64,67,72],[26,57,60,65,69],[28,55,59,62,66]]},
-{name:'Earthrise',bpm:60,swing:0,lead:'triangle',drums:'pulse',chance:.24,notes:[72,77,79,81,84,89],prog:[[29,57,60,65,69],[36,55,60,64,67],[34,58,62,65,69],[29,57,60,65,72],[26,57,62,65,69],[34,58,62,65,70],[31,58,62,65,67],[36,55,58,64,67]]},
-{name:'Far Side',bpm:50,swing:0,lead:'sine',drums:'none',chance:.16,notes:[73,75,78,80,82,85],prog:[[30,58,61,65,68],[35,58,63,66,70],[32,56,59,63,66],[25,56,61,65,68],[30,58,61,65,70],[27,58,61,63,66],[35,59,63,66,70],[37,56,59,65,68]]}]};
+{name:'Regolith',bpm:56,swing:0,color:'veil',drums:'none',
+ lines:[[[2,2],[7,0],[12,1]],[[0,3],[5,2],[11,0]]],
+ notes:[76,79,81,83,86,88],prog:[[33,57,60,64,71],[29,57,60,64,67],[36,55,62,64,67],[31,55,59,62,69],[33,57,60,64,71],[29,57,64,67,72],[26,57,60,65,69],[28,55,59,62,66]]},
+{name:'Earthrise',bpm:60,swing:0,color:'felt',drums:'pulse',
+ lines:[[[0,1],[3,3],[7,2],[10,0]],[[2,2],[6,4],[9,3],[14,1]]],
+ notes:[72,77,79,81,84,89],prog:[[29,57,60,65,69],[36,55,60,64,67],[34,58,62,65,69],[29,57,60,65,72],[26,57,62,65,69],[34,58,62,65,70],[31,58,62,65,67],[36,55,58,64,67]]},
+{name:'Far Side',bpm:50,swing:0,color:'reed',drums:'none',
+ lines:[[[3,3],[9,1],[13,2]],[[1,0],[6,2],[12,1]]],
+ notes:[73,75,78,80,82,85],prog:[[30,58,61,65,68],[35,58,63,66,70],[32,56,59,63,66],[25,56,61,65,68],[30,58,61,65,70],[27,58,61,63,66],[35,59,63,66,70],[37,56,59,65,68]]}]};
 
 // two decks, indoors and out: both keep playing while one fades into the other
 export const DECKS={};
 
 export function deck(w){if(DECKS[w])return DECKS[w];const gain=gm.AC.createGain();gain.gain.value=0;gain.connect(gm.mus);const send=gm.AC.createGain();send.gain.value=1;send.connect(gm.wet);const sendG=gm.AC.createGain();sendG.gain.value=0;send.disconnect();send.connect(sendG);sendG.connect(gm.wet);
-return DECKS[w]={gain,send,sendG,i:Math.random()*TRACKS[w].length|0,step:0,next:0,motif:[]};}
+return DECKS[w]={gain,send,sendG,i:Math.random()*TRACKS[w].length|0,step:0,next:0};}
 
-export function newMotif(d,T){let p=2;d.motif=[];for(let i=0;i<16;i++){if(Math.random()<T.chance*(d===DECKS.in?.5:1)){p=clamp(p+(Math.random()*5|0)-2,0,T.notes.length-1);d.motif.push(T.notes[p]);}else d.motif.push(0);}}
+// Harmonic partials, shared across voices. The bass stays centered and dry.
+const colors={
+  felt:[1,.27,.105,.035,.014], wood:[1,.12,.24,.025,.04],
+  reed:[1,.19,.11,.06,.02,.012], veil:[1,.14,.04], bass:[1,.36,.12,.045]
+};
+const waves=new WeakMap();
+function voice(d,color,n,t,len,v,attack,pan=0,cents=0){
+  const ac=gm.AC,o=ac.createOscillator(),a=ac.createGain();
+  let bank=waves.get(ac);
+  if(!bank)waves.set(ac,bank={});
+  if(!bank[color]){
+    const partials=[0,...colors[color]];
+    bank[color]=ac.createPeriodicWave(new Float32Array(partials.length),new Float32Array(partials));
+  }
+  o.setPeriodicWave(bank[color]);
+  o.frequency.value=mf(n);
+  o.detune.value=cents;
+  const peak=v*rnd(.91,1.05);
+  a.gain.setValueAtTime(0,t);
+  a.gain.linearRampToValueAtTime(peak,t+attack);
+  a.gain.exponentialRampToValueAtTime(peak*.32,t+attack+(len-attack)*.42);
+  a.gain.exponentialRampToValueAtTime(.0001,t+len);
+  a.gain.linearRampToValueAtTime(0,t+len+.025);
+  o.connect(a);
+  let output=a;
+  if(pan && ac.createStereoPanner){
+    output=ac.createStereoPanner();
+    output.pan.value=pan;
+    a.connect(output);
+  }
+  output.connect(d.gain);
+  if(color!=='bass')output.connect(d.send);
+  o.start(t);
+  o.stop(t+len+.03);
+}
 
-export function note(d,f,t,len,v,type,att,air){const o=gm.AC.createOscillator(),a=gm.AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(v,t+att);a.gain.exponentialRampToValueAtTime(.0001,t+Math.max(len,att+.02));o.connect(a);a.connect(d.gain);if(air)a.connect(d.send);o.start(t);o.stop(t+len+.05);}
+// Two short lines per piece, written as eighth-note offsets and scale degrees.
+// Answer the opening in a different register, leave a verse to the accompaniment,
+// then return with a shorter cadence. Each line has room for a pickup.
+function phrase(d,T,bar,k,pass,out,night,t,e,v){
+  if(pass===2 || (night && bar%4===3))return;
+  const line=T.lines[(Math.floor(bar/2)+pass)%2];
+  const at=(bar%2)*(T.meter||8)+k;
+  const index=line.findIndex(([beat])=>beat===at);
+  if(index<0 || (pass===3 && index%2 && bar>=4))return;
+  const degree=line[index][1];
+  const pitch=T.notes[degree]-12+(bar>=4 && pass===1 && degree<2?12:0);
+  const level=v*(index===0?1:.82)*(pitch>72?.76:1);
+  voice(d,T.color,pitch,t,e*(out?5:3.1),level,out?.19:.035,.19);
+  if(out && index===line.length-1)
+    voice(d,'veil',pitch,t+e*1.55,e*4,level*.29,.28,-.42);
+}
 
-export function playStep(d,w,night){const T=TRACKS[w][d.i],m=T.meter||8,out=w==='out',e=60/(T.bpm-(night?8:0))/2,b=(d.step/m|0)%8,k=d.step%m,t=d.next+(k%2?e*T.swing:0),c=T.prog[b],half=m===6?3:5;
-if(d.step%(m*8)===0)newMotif(d,T);
-if(out){ // long, slow pads and a deep drone: lots of space between the notes
-if(k===0){c.slice(1).forEach((n,i)=>{note(d,mf(n),t+i*.14,e*11,.026,'sine',1.3,true);note(d,mf(n)*1.004,t+i*.14,e*10,.011,'triangle',1.6,true);});note(d,mf(c[0]),t,e*10,.11,'sine',.8,false);note(d,mf(c[0]+12),t,e*9,.03,'triangle',1.2,false);}
-if(T.drums==='pulse'&&(k===0||k===4)){note(d,mf(c[0]+24),t,e*1.6,.035,'sine',.02,true);}}
-else{
-if(k===0||(k===half&&!night))c.slice(1).forEach((n,i)=>{const s=t+i*.025;note(d,mf(n),s,e*(k?2.6:6),k?.028:.05,'sine',.02,true);});
-if(k===0)note(d,mf(c[0]),t,e*3.4,.15,'triangle',.02,true);if(k===half)note(d,mf(c[0]),t,e*1.8,.085,'triangle',.02,true);
-if(!night){const kick=()=>tone(115,t,.22,.17,'sine',d.gain,44),snap=v=>hiss(t,.13,v,1500,'bandpass',d.gain),hat=v=>hiss(t,.045,v,5200,'highpass',d.gain);
-if(T.drums==='lofi'){if(k===0||k===5)kick();if(k===2||k===6)snap(.036);hat(k%2?.012:.007);}
-if(T.drums==='soft'){if(k===0||k===3||k===6)kick();if(k===4)snap(.028);if(k%2)hat(.011);}
-if(T.drums==='brush'){if(k===0)kick();if(k===2||k===6)hiss(t,.3,.018,1100,'bandpass',d.gain);hat(.004);}
-if(T.drums==='waltz'){if(k===0)kick();if(k===2||k===4)snap(.022);hat(k%2?.009:.005);}}
-else if(k===4)hiss(t,.4,.01,900,'bandpass',d.gain);}
-const n=d.motif[d.step%16];if(n&&(d.step/(m*4)|0)%3!==2&&(!night||Math.random()<.65)){if(out){note(d,mf(n),t,e*7,.028,T.lead,.08,true);note(d,mf(n),t+e*1.5,e*5,.009,'sine',.1,true);}else{note(d,mf(n-12),t,e*3.6,.03,'sine',.05,true);}}
-d.step++;d.next+=e;
-if(d.step>=m*8*4){d.i=(d.i+1+(Math.random()*(TRACKS[w].length-1)|0))%TRACKS[w].length;d.step=0;d.next+=e*4;}} // a breath, then another track
+export function playStep(d,w,night){
+  const T=TRACKS[w][d.i],m=T.meter||8,out=w==='out',e=30/(T.bpm-(night?8:0));
+  const bar=Math.floor(d.step/m)%8,k=d.step%m,pass=Math.floor(d.step/(8*m));
+  const t=d.next+(k%2?e*T.swing:0),c=T.prog[bar];
+  const v=(night?.78:1)*[.93,1,.82,.96][pass]*(bar===7?.82:1);
+  if(out){
+    if(!k){
+      voice(d,'bass',c[0],t,e*10,.073*v,.72);
+      for(let i=1;i<c.length;i++){
+        const start=t+i*.105,pan=(i%2?1:-1)*.34;
+        voice(d,'veil',c[i],start,e*11,.022*v,1.08,pan);
+        voice(d,'reed',c[i],start+.13,e*10,.009*v,1.36,-pan,i%2?5:-5);
+      }
+    }
+    if(T.drums==='pulse' && (!k || (k===4 && !night)))
+      voice(d,'wood',c[0]+24,t,e*2,.021*v,.065,-.1);
+    if(pass===2 && k===3 && bar%2===0)
+      voice(d,'felt',c[3],t,e*6,.026*v,.14,.28);
+  }else{
+    const waltz=m===6,answer=waltz?4:(bar%2?5:6);
+    if(!k){
+      voice(d,'bass',c[0],t,e*4.6,.096*v,.035);
+      if(!night && bar!==7)tone(91,t,.31,.075*v,'sine',d.gain,49,.015);
+    }
+    if(!k || (k===answer && !night && bar%4!==3)){
+      const notes=c.slice(1);
+      if((pass+bar)%2)notes.reverse();
+      if(k)notes.length=2;
+      notes.forEach((n,i)=>voice(d,'felt',n,t+i*(waltz?.042:.024),e*(k?2.8:5),
+        (k?.016:.029)*v,.033,(i-1.5)*.19));
+    }
+    if(!night && k===answer && bar%2===0)
+      voice(d,'bass',c[0]+7,t,e*1.9,.042*v,.04);
+    if(!night && bar!==7){
+      const brush=T.drums==='brush';
+      if(k===2 || k===(waltz?4:6))
+        hiss(t,brush?.36:.18,(brush?.014:.019)*v,brush?820:1150,'bandpass',d.gain);
+      if(T.drums==='soft' && k===3)
+        voice(d,'wood',c[2],t,e*2,.017*v,.025,-.32);
+      if(T.drums==='lofi' && k===5 && bar%2===0)
+        tone(83,t,.23,.045*v,'sine',d.gain,48,.014);
+    }
+  }
+  phrase(d,T,bar,k,pass,out,night,t,e,v*(out?.026:.036));
+  d.step++;
+  d.next+=e;
+  if(d.step>=m*8*4){
+    d.i=(d.i+1+Math.floor(Math.random()*(TRACKS[w].length-1)))%TRACKS[w].length;
+    d.step=0;
+    d.next+=e*4;
+  }
+}
 
 export function schedule(){if(!gm.AC||gm.AC.state!=='running')return;const t=gm.AC.currentTime,night=daylight()<.5;
 // cross over once you are through the airlock, not while standing in it
