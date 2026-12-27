@@ -7,7 +7,7 @@ import { CABLE } from './world.js';
 import { save } from './save.js';
 import { bagFits, give, hud, isOn, panel, say } from './ui.js';
 import { paintGas, paintGasPipe, paintPort } from './gas-art.js';
-import { GAS, GASDEV, currentGas, cutPipes, fillText, flowText, gasDevs, gasFill, gasIn, gasMix, gasNet, isGasTank, isLoose, isPump, isValve, keptGas, mixRows, mixText, otherPort, pctText, pipeLen, portAt, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, sameNet, setGas, unitText, wouldMix } from './gas.js';
+import { GAS, GASDEV, agreed, currentGas, cutPipes, fillText, flowText, gasDevs, gasFill, gasIn, gasMix, gasNet, isGasTank, isLoose, isPump, isValve, keptGas, mixRows, mixText, otherPort, pctText, pipeLen, portAt, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, sameNet, setGas, turnMix, unitText } from './gas.js';
 
 const upper = t => t[0].toUpperCase() + t.slice(1), slow = () => gm.pace < .995 && !gm.lampsOff ? ', slower on low power' : '';
 const joinedTanks = port => gasNet(port).tanks.length;
@@ -24,8 +24,8 @@ function portRows(o) {
       + l.map(w => { const q = otherPort(w, id); return `<div class="item gaslink"><div>${upper(portName(q))}</div><button data-x="gasCut:${p.id}:${q}" aria-label="Remove the pipe to ${portName(q)}">Remove</button></div>`; }).join('');
   }).join('') + (gm.S.bag.gpipe > 0 ? '' : '<p class="note">Bring gas pipes to connect it.</p>');
 }
-const valveNote = o => { const [a, b] = portsOf(o), w = !o.on && wouldMix(a, b); return w ? `Opening it mixes ${w}. Nothing separates them again yet.` : ''; };
-const pumpNote = o => { const [a, b] = portsOf(o), w = wouldMix(a, b); return w ? `It adds to what is there: this mixes ${w}. Nothing separates them again yet.` : ''; };
+const mixNote = (o, mix) => !mix || isValve(o) && o.on ? '' : `${isValve(o) ? 'Opening it mixes' : 'It adds to what is there: this mixes'} ${mix.text}. Nothing separates them again yet.`;
+let shown = null; // { id, ok }: the machine in the window and the mixture its note warns for. Pressing its button agrees to that and no more
 
 export function gasPanel(o) {
   const [a, b] = portsOf(o), said = gm.clock - gm.sayT < 4 && gm.sayTx ? `<p class="bsay" role="status">${gm.sayTx}</p>` : '';
@@ -35,17 +35,20 @@ export function gasPanel(o) {
     setHTML($('mstat'), meter(a) + (n > 1 ? `<p>This tank: ${amountText(own, GASDEV[o.k].cap)}.</p>` : ''));
     setHTML($('minv'), `<div class="cap"><span>Gas in this tank</span></div>${contents(o.gas || {})}`);
   } else {
-    const on = !!o.on, note = isValve(o) ? valveNote(o) : pumpNote(o), side = (p, n) => `<div class="cap"><span>${n}</span></div>${meter(p)}${gasNet(p).cap ? `<p class="note">${mixText(gasMix(gasNet(p)))}</p>` : ''}`;
+    const on = !!o.on, mix = turnMix(o), note = mixNote(o, mix), side = (p, n) => `<div class="cap"><span>${n}</span></div>${meter(p)}${gasNet(p).cap ? `<p class="note">${mixText(gasMix(gasNet(p)))}</p>` : ''}`;
+    shown = { id: o.id, ok: mix?.ok || new Map() };
     setHTML($('mstat'), `<p>${isValve(o) ? on ? 'Open: both sides are one network' : 'Closed: the two sides are apart' : pumpState(o) + (pumpWorks(o) ? `, ${GAS.kw} kW${slow()}` : '')}</p><button class="go gasgo" data-x="gasFlip" aria-pressed="${on}">${isValve(o) ? on ? 'Close the valve' : 'Open the valve' : on ? 'Switch the pump off' : 'Switch the pump on'}</button>${note ? `<p class="gasnote">${note}</p>` : ''}`);
     setHTML($('minv'), `<div class="gassides"><div>${side(a, isPump(o) ? 'Inlet' : 'Left side')}</div><div>${side(b, isPump(o) ? 'Outlet' : 'Right side')}</div></div>`);
   }
   setHTML($('mout'), `<div class="cap"><span>Gas pipes</span></div>${portRows(o)}${said}`);
 }
 
-// switches a valve or pump. From its menu, a valve that would mix gases opens its window first, where the warning is
-export function flipGas(o, warned) {
+// Switches a valve or pump. ok: what its window warned for. From its menu there is none, so one that would mix gases opens its window first.
+// With a warning that is out of date it stays as it is, and the window shows the new one
+export function flipGas(o, ok) {
   if (!o || isGasTank(o)) return;
-  if (!warned && !o.on && (isValve(o) ? valveNote(o) : pumpNote(o))) { gm.xmId = o.id; panel(null); panel('machine'); return; }
+  const mix = o.on ? null : turnMix(o);
+  if (!agreed(ok, mix)) { if (ok) say(`This now mixes ${mix.text}. Press again to agree`); else { gm.xmId = o.id; panel(null); panel('machine'); } return; }
   setGas(o, !o.on); sfx('switch'); save(); hud();
 }
 export function gasCmd(v) {
@@ -53,7 +56,7 @@ export function gasCmd(v) {
   if (!['gasFlip', 'gasAdd', 'gasCut'].includes(a)) return false;
   const o = currentGas();
   if (!o || !isOn('machine')) return true;
-  if (a === 'gasFlip') { flipGas(o, true); return true; }
+  if (a === 'gasFlip') { flipGas(o, shown?.id === o.id ? shown.ok : new Map()); return true; }
   const id = portId(o, p);
   if (!portOf(id)) return true;
   if (a === 'gasAdd') { if (!(gm.S.bag.gpipe > 0)) { say('No gas pipe in your backpack'); return true; } panel(null); gm.wire = { a: id, gas: 1 }; sfx('tap'); hud(); return true; }

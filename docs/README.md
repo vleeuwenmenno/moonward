@@ -1,6 +1,6 @@
 # Little Moon Farm | Plans and roadmap
 
-Status of 28 December 2026, game version 262. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
+Status of 28 December 2026, game version 263. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
 
 ## How to read the plans
 

@@ -171,6 +171,62 @@ try {
   await lab(dev(1, 'gtank', 8, 14, { gas: { h2: 100 } }) + dev(3, 'gtank', 56, 14, { gas: { o2: 100 } }), [], `S.bag={gpipe:2};gm.wire={a:'g1:io',gas:1}`);
   ok('a pipe that would mix gases asks for a second press', await gas(`document.querySelectorAll('.float').forEach(e=>e.remove());const at=G.portAt('g3:io');I.act(...at);const a=[M.P.cur?.k||null,M.P.queue.length,[...document.querySelectorAll('.float')].some(e=>/^Mixes hydrogen with oxygen/.test(e.textContent))];I.act(...at);run(10,()=>S.gasPipes.length);return [...a,S.gasPipes.length,has(1)]`), [null, 0, true, 1, { h2: 50, o2: 50 }]);
 
+  // ---- agreeing to a mixture: asked for what really mixes, also behind running pumps, and looked at again when the pipe is laid ----
+  const T = (id, x, g) => dev(id, 'gtank', x, 14, g ? { gas: g } : {}), PU = (id, x, on = 1) => dev(id, 'gpump', x, 34, on ? { on: 1 } : {}), VA = (id, x, on) => dev(id, 'gvalve', x, 36, on ? { on: 1 } : {});
+  // go to ports by pressing them, with 5 pipes in the backpack. warn: the last warning. lay: until nobody walks any more. pipes: how many are laid and how many are left
+  const HAND = `const press=(...l)=>{for(const p of l)I.act(...G.portAt(p));},warn=()=>[...document.querySelectorAll('.float')].map(e=>e.textContent).filter(t=>/mixes/i.test(t)).at(-1)||'',clear=()=>document.querySelectorAll('.float').forEach(e=>e.remove()),
+    lay=()=>run(30,()=>!M.P.cur&&!M.P.queue.length),pipes=()=>[S.gasPipes.length,S.bag.gpipe||0];clear();S.bag={gpipe:5};gm.wire={a:null,gas:1};`;
+  const HO = 'hydrogen with oxygen', three = (l, m, r) => T(1, 8, l) + T(2, 40, m) + T(3, 72, r);
+  await lab(three({ h2: 60 }, null, { o2: 60 }));
+  ok('two pipes one after the other: the second counts the first, and asks', await gas(`${HAND}press('g1:io','g2:io','g2:io','g3:io');const a=[warn(),M.P.queue.length+!!M.P.cur];lay();return [...a,pipes(),all(),has(3)]`), [`Mixes ${HO}. Click again to join`, 1, [1, 4], { h2: 60, o2: 60 }, { o2: 60 }]);
+  await lab(three({ h2: 60 }, null, { o2: 60 }));
+  ok('pressed again, both are laid', await gas(`${HAND}press('g1:io','g2:io','g2:io','g3:io','g3:io');lay();return [pipes(),has(2),all()]`), [[2, 3], { h2: 40 / 2, o2: 20 }, { h2: 60, o2: 60 }]);
+  await lab(three({ h2: 60 }, null, { h2: 30 })); ok('the same gas twice asks nothing', await gas(`${HAND}press('g1:io','g2:io','g2:io','g3:io');lay();return [warn(),pipes(),has(2)]`), ['', [2, 3], { h2: 30 }]);
+  await lab(three({ h2: 40, o2: 20 }, null, null)); ok('a mixture that is there already may go to empty tanks', await gas(`${HAND}press('g1:io','g2:io','g2:io','g3:io');lay();return [warn(),pipes(),all()]`), ['', [2, 3], { h2: 40, o2: 20 }]);
+  await lab(three(null, null, { o2: 60 }));
+  ok('gas that came while walking stops the pipe, which stays in the backpack', await gas(`${HAND}press('g2:io','g3:io');G.addGas('g2:io',{h2:50});lay();const a=[warn(),pipes(),has(2),has(3)];clear();press('g2:io','g3:io');const b=[warn(),pipes()];press('g3:io');lay();return [a,b,pipes(),all()]`),
+    [[`Now mixes ${HO}. Connect it again to agree`, [0, 5], { h2: 50 }, { o2: 60 }], [`Mixes ${HO}. Click again to join`, [0, 5]], [1, 4], { h2: 50, o2: 60 }]);
+  await lab(three(null, { h2: 50 }, { o2: 60 }));
+  ok('agreed to two gases is not agreed to three', await gas(`${HAND}press('g2:io','g3:io','g3:io');G.addGas('g3:io',{co2:5});lay();return [warn(),pipes(),all()]`), [`Now mixes hydrogen with carbon dioxide and oxygen. Connect it again to agree`, [0, 5], { co2: 5, h2: 50, o2: 60 }]);
+  await lab(three(null, { h2: 50 }, { o2: 60 }));
+  ok('and when nothing mixes any more, the pipe is laid', await gas(`${HAND}press('g2:io','g3:io','g3:io');G.takeGas('g3:io',60);lay();return [warn(),pipes(),all()].slice(1)`), [[1, 4], { h2: 50 }]);
+  await lab(three(null, { h2: 50 }, { o2: 60 }));
+  ok('one yes is for one pipe: cut and joined again it asks again', await gas(`${HAND}press('g2:io','g3:io','g3:io');lay();G.cutPipes(S.gasPipes);o(2).gas={h2:50};o(3).gas={o2:60};clear();press('g2:io','g3:io');return [warn(),M.P.queue.length+!!M.P.cur,S.gasPipes.length]`), [`Mixes ${HO}. Click again to join`, 0, 0]);
+  // hydrogen, then an empty inlet of a running pump with oxygen behind it
+  const FEED = T(1, 8, { h2: 60 }) + PU(2, 40) + T(3, 72, { o2: 20 }), FED = [['g2:out', 'g3:io']];
+  await lab(FEED, FED); ok('a pipe to the inlet of a running pump asks for the oxygen behind it', await gas(`${HAND}press('g1:io','g2:in');const a=[warn(),pipes()];go(5);const b=has(3);press('g2:in');lay();o(1).gas={h2:60};o(3).gas={o2:20};go(10);return [...a,b,pipes(),has(1),has(3)]`), [`Mixes ${HO}. Click again to join`, [1, 5], { o2: 20 }, [2, 4], { h2: 40 }, { h2: 20, o2: 20 }]);
+  await lab(T(1, 8, { h2: 60 }) + PU(2, 40, 0) + T(3, 72, { o2: 20 }), FED); ok('a pump that is off asks when it goes on, not at the pipe', await gas(`${HAND}press('g1:io','g2:in');lay();const a=[warn(),pipes()];U.use('g2','gasFlip');U.hud();return [...a,!!o(2).on,document.querySelector('.gasnote')?.textContent,has(3)]`), ['', [2, 4], false, `It adds to what is there: this mixes ${HO}. Nothing separates them again yet.`, { o2: 20 }]);
+  await ev(`U.panel(null)`);
+  await lab(T(1, 8, { h2: 60 }) + PU(2, 40, 0) + T(3, 72, { o2: 20 }), FED); ok('the pump went on while walking: the pipe is not laid', await gas(`${HAND}press('g1:io','g2:in');G.setGas(o(2),1);lay();return [warn(),pipes(),has(3)]`), [`Now mixes ${HO}. Connect it again to agree`, [1, 5], { o2: 20 }]);
+  // a valve in front of such a pump
+  const GATE = T(1, 4, { h2: 60 }) + VA(2, 24) + PU(3, 44) + T(4, 72, { o2: 20 }), GP = [['g1:io', 'g2:a'], ['g2:b', 'g3:in'], ['g3:out', 'g4:io']];
+  await lab(GATE, GP); ok('a valve that feeds a running pump warns first', await gas(`U.use('g2','gasFlip');U.hud();go(5);return [!!o(2).on,document.querySelector('.gasnote')?.textContent,has(4)]`), [false, `Opening it mixes ${HO}. Nothing separates them again yet.`, { o2: 20 }]);
+  await click('[data-x="gasFlip"]'); ok('and opens after that', await gas(`const a=!!o(2).on;o(1).gas={h2:60};o(4).gas={o2:20};go(10);return [a,has(4),all()]`), [true, { h2: 20, o2: 20 }, { h2: 60, o2: 20 }]); await ev(`U.panel(null)`);
+  await lab(GATE, GP); ok('the window agrees only to what it showed', await gas(`U.use('g2','gasFlip');U.hud();o(4).gas={co2:20};document.querySelector('[data-x="gasFlip"]').click();const a=[!!o(2).on,document.querySelector('.gasnote').textContent,document.querySelector('.bsay')?.textContent];document.querySelector('[data-x="gasFlip"]').click();const b=!!o(2).on;U.panel(null);return [...a,b]`),
+    [false, 'Opening it mixes hydrogen with carbon dioxide. Nothing separates them again yet.', 'This now mixes hydrogen with carbon dioxide. Press again to agree', true]);
+  await lab(T(1, 4) + VA(2, 24) + PU(3, 44) + T(4, 72, { o2: 20 }), GP); ok('also when its window showed no warning yet', await gas(`gm.xmId=2;U.panel('machine');U.hud();const n=!!document.querySelector('.gasnote');G.addGas('g1:io',{h2:9});document.querySelector('[data-x="gasFlip"]').click();const a=!!o(2).on;U.panel(null);return [n,a,all()]`), [false, false, { h2: 9, o2: 20 }]);
+  // longer chains, forks and loops. what: the words for a pipe (two ports) or for switching a machine on, or null
+  const what = async (things, pipes, ask) => { await lab(things, pipes); return gas(`const before=JSON.stringify(S.objs),m=${Array.isArray(ask) ? `G.joinMix(...${JSON.stringify(ask)})` : `G.turnMix(o(${ask}))`};return [m&&m.text,JSON.stringify(S.objs)===before]`); };
+  const ROW = [['g2:out', 'g3:io'], ['g3:io', 'g4:in'], ['g4:out', 'g5:io']], row = (first, last, on = 1) => T(1, 4, first) + PU(2, 20) + T(3, 40) + PU(4, 60, on) + T(5, 80, last);
+  ok('two running pumps in a row are followed to the end', await what(row({ h2: 9 }, { o2: 9 }), ROW, ['g1:io', 'g2:in']), [HO, true]);
+  ok('a pump that is off ends the row', await what(row({ h2: 9 }, { o2: 9 }, 0), ROW, ['g1:io', 'g2:in']), [null, true]);
+  ok('switching it on is then what mixes', await what(row({ h2: 9 }, { o2: 9 }, 0), [['g1:io', 'g2:in'], ...ROW], 4), [HO, true]);
+  ok('the last pump may be switched on while the gas is still two tanks away', await what(row({ h2: 9 }, { h2: 9 }, 0), [['g1:io', 'g2:in'], ...ROW], 4), [null, true]);
+  ok('a running pump only takes gas away from its inlet', await what(T(1, 4, { h2: 9 }) + PU(2, 20) + T(3, 40, { o2: 9 }), [['g1:io', 'g2:in']], ['g2:out', 'g3:io']), [HO, true]);
+  ok('an empty inlet with oxygen behind the pump asks for hydrogen', await what(T(1, 4) + PU(2, 20) + T(3, 40, { o2: 9 }) + T(4, 60, { h2: 9 }), [['g1:io', 'g2:in'], ['g2:out', 'g3:io']], ['g4:io', 'g1:io']), ['oxygen with hydrogen', true]);
+  ok('the same gas behind the pump asks nothing', await what(T(1, 4, { h2: 9 }) + PU(2, 20) + T(3, 40) + T(4, 60, { h2: 9 }), [['g1:io', 'g2:in'], ['g2:out', 'g3:io']], ['g4:io', 'g3:io']), [null, true]);
+  const RING = [['g1:io', 'g2:in'], ['g2:out', 'g3:io'], ['g3:io', 'g4:in'], ['g4:out', 'g1:io']], ring = (a, b, more, on = 1) => T(1, 4, a) + PU(2, 20) + T(3, 40, b) + PU(4, 60, on) + T(5, 80, more);
+  ok('pumps in a loop end, and a gas that joins them mixes', await what(ring({ h2: 9 }, null, { o2: 9 }), RING, ['g5:io', 'g3:io']), [HO, true]);
+  ok('the same gas may join a loop', await what(ring({ h2: 9 }, null, { h2: 9 }), RING, ['g5:io', 'g3:io']), [null, true]);
+  ok('closing a loop with one gas is fine', await what(ring({ h2: 9 }, null, null, 0), RING, 4), [null, true]);
+  ok('closing a loop with two is not', await what(ring(null, { o2: 9 }, null, 0) + T(6, 98, { h2: 9 }) + PU(7, 98), [...RING, ['g6:io', 'g7:in'], ['g7:out', 'g5:io'], ['g5:io', 'g1:io']], 4), ['oxygen with hydrogen', true]);
+  await lab(T(1, 4, { h2: 9 }) + PU(2, 20) + T(3, 40) + PU(4, 60) + T(5, 80) + T(6, 98, { o2: 9 }), [['g1:io', 'g2:in'], ['g2:out', 'g3:io'], ['g1:io', 'g4:in'], ['g4:out', 'g5:io']]);
+  ok('gas does not run back through a pump: the inlet and the other branch stay clean', await gas(`return [...G.joinMix('g6:io','g5:io').ok]`), [[5, ['h2', 'o2']], [6, ['h2', 'o2']]]);
+  ok('an empty tank behind a mixture that is being made asks nothing', await what(T(1, 4, { h2: 9 }) + PU(2, 20) + T(3, 40, { o2: 9 }) + T(4, 60), [['g1:io', 'g2:in'], ['g2:out', 'g3:io']], ['g3:io', 'g4:io']), [null, true]);
+  ok('more hydrogen for a pump that mixes it does ask', await what(T(1, 4, { h2: 9 }) + PU(2, 20) + T(3, 40, { o2: 9 }) + T(4, 60, { h2: 9 }), [['g1:io', 'g2:in'], ['g2:out', 'g3:io']], ['g4:io', 'g1:io']), [HO, true]);
+  ok('one empty tank behind two running pumps with other gases asks', await what(T(1, 4, { h2: 9 }) + PU(2, 20) + T(3, 40, { o2: 9 }) + PU(4, 60) + T(5, 80), [['g1:io', 'g2:in'], ['g3:io', 'g4:in'], ['g2:out', 'g4:out']], ['g4:out', 'g5:io']), [HO, true]);
+  await lab(ring({ h2: 60 }, { o2: 30 }), RING); ok('a loop that runs keeps every unit', await gas(`go(60);return all()`), { h2: 60, o2: 30 });
+
   // ---- the pump ----
   const PUMP = [['g1:io', 'g2:in'], ['g2:out', 'g3:io']], pumped = (l, r, on = 1) => lab(dev(1, 'gtank', 8, 14, { gas: l }) + dev(2, 'gpump', 32, 20, on ? { on: 1 } : {}) + dev(3, 'gtank', 60, 14, r ? { gas: r } : {}), PUMP);
   await pumped({ h2: 60, o2: 20 }, { co2: 20 }, 0);

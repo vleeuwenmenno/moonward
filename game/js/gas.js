@@ -60,11 +60,15 @@ let known = null;
 function nets() {
   const { objs, gasPipes } = gm.S, k = known;
   if (k && k.link === gm.LINK && k.objs === objs && k.pipes === gasPipes && k.nObjs === objs.length && k.nPipes === gasPipes.length) return k;
-  const next = new Map(), own = new Map(), tanks = new Map(), of = new Map(), pumps = [], loose = new Set(longPipes()), join = (a, b) => { if (next.has(a) && next.has(b)) { next.get(a).push(b); next.get(b).push(a); } };
-  for (const o of objs) if (isGasDev(o)) {
+  return known = { link: gm.LINK, objs, pipes: gasPipes, nObjs: objs.length, nPipes: gasPipes.length, ...build(gasPipes, new Set(longPipes())) };
+}
+// the networks these pipes make. isOn says which valves are open, so a change can be looked at before it is made
+function build(gasPipes, loose, isOn = o => o.on) {
+  const next = new Map(), own = new Map(), tanks = new Map(), of = new Map(), pumps = [], join = (a, b) => { if (next.has(a) && next.has(b)) { next.get(a).push(b); next.get(b).push(a); } };
+  for (const o of gm.S.objs) if (isGasDev(o)) {
     const d = GASDEV[o.k], id = p => portId(o, p);
     for (const p of d.ports) { next.set(id(p.id), []); own.set(id(p.id), { o, p }); }
-    for (const l of d.joins?.(o) || []) for (const p of l.slice(1)) join(id(l[0]), id(p));
+    for (const l of d.joins?.({ ...o, on: isOn(o) }) || []) for (const p of l.slice(1)) join(id(l[0]), id(p));
     if (d.cap) tanks.set(id(d.store || d.ports[0].id), { o, cap: d.cap });
     if (isPump(o)) pumps.push({ o, a: id('in'), b: id('out') });
   }
@@ -77,7 +81,7 @@ function nets() {
       for (const r of next.get(q)) if (!of.has(r)) { of.set(r, n); n.ports.push(r); }
     }
   }
-  return known = { link: gm.LINK, objs, pipes: gasPipes, nObjs: objs.length, nPipes: gasPipes.length, of, pumps, loose, own };
+  return { of, pumps, loose, own };
 }
 // the network behind a port, or null
 export const gasNet = port => nets().of.get(port) || null;
@@ -176,13 +180,48 @@ export const hasGasPipe = (a, b) => gm.S.gasPipes.some(l => l.includes(a) && l.i
 export const pipesOn = o => gm.S.gasPipes.filter(l => l.some(p => portObj(p) === o));
 export const otherPort = (l, port) => l[0] === port ? l[1] : l[0];
 export const gasWhy = (a, b) => !portOf(a) || !portOf(b) ? 'That is gone' : portObj(a) === portObj(b) ? 'Choose another machine' : hasGasPipe(a, b) ? 'Already connected' : pipeLen(a, b) > CABLE ? 'Too far. Place it closer, or a valve in between' : '';
-// What would mix when these two become one network, in words, or ''. Equal gases may join without a warning
-export function wouldMix(a, b) {
-  const A = gasNet(a), B = gasNet(b);
-  if (!A || !B || A === B) return '';
-  const [x, y] = [A, B].map(n => Object.entries(gasMix(n)).filter(e => e[1] > .01).map(e => e[0]).sort());
-  return !x.length || !y.length || x.join() === y.join() ? '' : `${kindsText(x)} with ${kindsText(y)}`;
+// ---------- what a change would mix ----------
+// Where all gas ends up once the pumps that are on have done their work, with these pipes added and this valve or pump (turn) on or off. Power and full tanks do not
+// count, they can change by themselves. Nor does a pipe that is too long while its machine is moved: it may fit again. For every network with tanks:
+// own: the gases in it now, to: itself and every network its gas can reach, end: the gases that will be in it. Pumps may go round in a loop
+function outcome(pipes, turn, on) {
+  const isOn = o => o === turn ? on : !!o.on, { of, pumps } = build([...gm.S.gasPipes, ...pipes], new Set(), isOn);
+  const all = new Set([...of.values()].filter(n => n.cap)), next = new Map(), own = new Map(), to = new Map(), end = new Map();
+  for (const n of all) { const m = gasMix(n); own.set(n, Object.keys(m).filter(k => m[k] > .01).sort()); next.set(n, []); end.set(n, new Set()); }
+  for (const { o, a, b } of pumps) if (isOn(o) && all.has(of.get(a)) && all.has(of.get(b))) next.get(of.get(a)).push(of.get(b));
+  for (const n of all) {
+    const l = new Set([n]);
+    for (const q of l) for (const r of next.get(q)) l.add(r); // a Set also visits what is added on the way, and each only once
+    to.set(n, l);
+    for (const q of l) for (const k of own.get(n)) end.get(q).add(k);
+  }
+  for (const n of all) end.set(n, [...end.get(n)].sort());
+  return { of, all, own, to, end };
 }
+// What mixes in the outcome now that did not mix in was: null, or { text, ok }. ok: the gases that end up together, for every tank by id. It is what the player agrees to
+function mixing(was, now) {
+  const at = n => now.of.get(n.ports[0]), parts = new Map([...now.all].map(n => [n, []])), ok = new Map(), text = new Map();
+  for (const d of was.all) parts.get(at(d)).push(d);
+  for (const c of was.all) if (was.own.get(c).length) for (const D of now.to.get(at(c))) {
+    const mine = was.own.get(c), end = now.end.get(D), key = end.join();
+    if (key === mine.join()) continue;
+    for (const d of parts.get(D)) {
+      const old = was.end.get(d).join(), went = was.to.get(c);
+      if (went.has(d) && old === key) continue;
+      // this mixture was made already, or was going to be, and only spreads to an empty tank or to more of the same
+      if ((!old || old === key) && [...went].some(n => was.end.get(n).join() === key && now.to.get(at(n)).has(D))) continue;
+      for (const { o } of d.tanks) ok.set(o.id, end);
+      if (!text.has(key)) text.set(key, `${kindsText(mine)} with ${kindsText(end.filter(k => !mine.includes(k)))}`);
+    }
+  }
+  return ok.size ? { ok, text: [...text.values()].join(', and ') } : null;
+}
+// what a pipe between two ports mixes, here or behind the pumps that are on. waiting: pipes that come first
+export const joinMix = (a, b, waiting = []) => mixing(outcome(waiting), outcome([...waiting, [a, b]]));
+// what a valve or pump mixes by being on
+export const turnMix = o => mixing(outcome([], o, false), outcome([], o, true));
+// Is everything that mixes now part of what the player agreed to (ok)? Ask again right before the change: gas may have moved since
+export const agreed = (ok, mix) => !mix || !!ok && [...mix.ok].every(([id, l]) => l.every(k => ok.get(id)?.includes(k)));
 const kindsText = l => l.map(k => gasInfo(k).n.toLowerCase()).join(' and ');
 export function joinPorts(a, b) { gm.S.gasPipes.push([a, b]); settleGas(); }
 // takes these pipes away. Gas stays in the tanks as it stood. Returns how many pipes that were

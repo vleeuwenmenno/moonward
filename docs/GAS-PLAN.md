@@ -141,7 +141,7 @@ A phase is done when all of these are true, together with its own list:
 - Pipes, valves and pumps hold no gas, as recommended.
 - A tank that is picked up keeps its own share for the next tank of that size, instead of pushing it into the network or asking. Nothing is ever released, also when there is no room elsewhere.
 
-There is no separate gauge to build: every tank, valve and pump has one in its window. A pipe or valve that would mix gases warns first, because nothing separates them before G3. Until G2 there is no gas in the game, so only test farms can use the tanks.
+There is no separate gauge to build: every tank, valve and pump has one in its window. A pipe, valve or pump that would mix gases, there or behind running pumps, warns first, because nothing separates them before G3. Until G2 there is no gas in the game, so only test farms can use the tanks.
 
 **Checks:** joining, splitting and joining again keeps the exact total. A closed valve holds for 8 hours. Two gases meeting give a mixture with the right shares. Gas and water pipes never join. Moving a tank too far away leaves a loose pipe, as cables do. A large network does not slow down drawing on a phone.
 
