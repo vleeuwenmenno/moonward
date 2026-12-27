@@ -4,6 +4,12 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 185, notes: [
+    ['better', 'The automatic picker shows its reach while you place it and moves its claw as it harvests.'],
+  ] },
+  { v: 184, notes: [
+    ['better', 'Prepared pictures for the automatic picker and planter, with no change to play yet.'],
+  ] },
   { v: 183, notes: [
     ['new', 'Study Automatic picker after Potatoes and Hatches and print a machine that harvests the ripe plants around it.'],
     ['new', 'Take the picked crops out by hand, or put an output hatch against the picker and let a belt carry them away.'],

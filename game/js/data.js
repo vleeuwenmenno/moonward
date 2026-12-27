@@ -4,6 +4,7 @@ import { chestBox } from './chests.js';
 import { currentCrate } from './salvage.js';
 import { artOf, driveName, isDrive } from './digital.js';
 import { isGarden, spot, supports } from './plots.js';
+import { automationSprites } from './farm-automation-art.js';
 import { farmSprites } from './farm-art.js';
 import { gm } from './state.js';
 import { T, gxOf, gyOf, owned } from './world.js';
@@ -94,7 +95,7 @@ export function daylight(at=gm.S.t){const t=at%CYCLE;if(t<20)return .5+t/40;if(t
 export const PAL={'q':'#f0a8d0','Q':'#fff0f8','s':'#8f7ad6','S':'#d8ccff','e':'#3fae8c','E':'#a8f0d4','t':'#9aa3c4','T':'#ffffff','u':'#7acb3e','U':'#e2ffb0','k':'#8a7f86','K':'#c0b4b6','j':'#554c5c','g':'#4f9a4a','G':'#86cf62','f':'#5b3f9e','d':'#2f6b3d','b':'#b07a45','B':'#d9a968','n':'#7a5030','r':'#d8434e','R':'#ff7d78','y':'#ffe08a','w':'#fff6e0','c':'#8fdcf2','C':'#4aa3d8','l':'#d9f7ff','o':'#ffb347','O':'#d97b2d'};
 
 export const SPR={
-xcompost:farmSprites.xcompost,picker:farmSprites.xcompost, /* temporary, see picker-art.js */ plantfood:farmSprites.plantfood,
+xcompost:farmSprites.xcompost,picker:automationSprites.picker, plantfood:farmSprites.plantfood,
 factory:['.KKKKKK.','KyyyyyyK','KyKKKKyK','KyyoyyKK','KyyKKyyK','KyyyyyyK','.kkkkkk.','..k..k..'],
 xfurnace:['..kkkk..','..k..k..','KKKKKKKK','KjjjjjjK','KjoyyojK','KjOooOjK','KKKKKKKK','.k....k.'],
 xgrinder:['.KKKKKK.','..KQqK..','...KK...','wwwwwwww','wjKjjKjw','wjjKKjjw','wwwwwwww','.k....k.'],

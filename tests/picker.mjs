@@ -104,7 +104,7 @@ try {
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'finger' : 'mouse';
     await farm(ROOMS, WALL, `S.tech={beds:1,potato:1,hatch:1,picker:1};S.bag={picker:1};S.les={};U.panel('build')`); await hit('#build [data-place="picker"]');
-    ok(`${who}: Build finds a free place`, await ev(`return [gm.NEW?.k,gm.arrD?.ok]`), ['picker', true]); await shot(`place-${who}`);
+    ok(`${who}: Build finds a free place`, await ev(`return [gm.NEW?.k,gm.arrD?.ok]`), ['picker', true]); await zoom(1); await sleep(80); await shot(`place-${who}`); await zoom(finger ? 1.6 : 2);
     await hit('[data-mv="0"]'); ok('✕ keeps it in the backpack', await ev(`return [S.objs.length,S.bag.picker]`), [0, 1]);
     await ev(`I.startPlace('picker')`); await hit('[data-mv="1"]'); await done(); ok('✓ sets it up, and its lesson comes', await ev(`return [S.objs.map(o=>[o.k,o.w,o.h]),S.bag.picker,!!S.les.picker]`), [[['picker', 16, 16]], 0, true]);
     const id = await ev(`return 'g'+S.objs[0].id`); await ev(`S.objs[0].out={lettuce:2}`); await menu(id, finger); await hit('#ctx [data-cmd="take"]'); await done(); ok('with crops in it, it stays', [await ev(`return [S.objs.length,S.bag.picker]`), (await floats()).at(-1)].flat(), [1, 0, 'Take the crops out first']);
@@ -210,7 +210,22 @@ try {
 
   // ---- picture and words ----
   await garden({ 0: RIPE('lettuce') }); ok('the picture is told what it does', await pk(`const s=()=>{const {active,blocked,blackout,progress}=K.pickerState(o);return [active,blocked,blackout,Math.round(progress*100)];},l=[];go(2);l.push(s());go(1,{power:0});l.push(s());o.out={potato:512};go(1);l.push(s());o.out={};q(0).a=0;go(1);l.push(s());return l`), [[true, false, false, 50], [false, false, true, 50], [false, true, false, 50], [false, false, false, 0]]);
-  ok('its ghost marks the places in reach', await pk(`const R=await import('/js/render.js'),A=await import('/js/picker-art.js'),c=document.querySelector('#c').getContext('2d'),fill=c.fillRect;let n=0;c.fillRect=function(x,y,w,h){if(this.fillStyle===A.PICK_REACH&&w===3)n++;return fill.call(this,x,y,w,h);};try{R.reachPreview(o,true,K.PICK_R,A.PICK_REACH);}finally{delete c.fillRect;}return n/4`), 4);
+  ok('the claw follows powered work and holds its position through a stop', await pk(`
+    const {paintPicker}=await import('/js/farm-automation-art.js');
+    const arm=state=>{const calls=[];paintPicker(o,(x,y,w,h,c)=>{if(y===o.y)calls.push(x)},state);return calls[0]};
+    const half={active:true,progress:.5};
+    return [arm(half)!==arm({active:true,progress:.1}),...[{clock:3},{blackout:true},{blocked:true}].map(s=>arm({...half,...s})===arm(half))]`), [true,true,true,true]);
+  ok('its ghost marks the places in reach', await pk(`return (await import('/js/render.js')).pickerPreview(o,true).length`), 4);
+  await garden({ 0: RIPE('lettuce') });
+  ok('only live harvests send particles to the claw', await pk(`gm.parts=[];M.catchUp(5);const away=[o.out.lettuce,gm.parts.length];Object.assign(q(0),{c:'lettuce',g:1,m:1});go(4);return [...away,o.out.lettuce,gm.parts.filter(p=>p.c==='#ffe08a').length]`), [1,0,2,1]);
+  for (const phone of [false, true]) {
+    await screen(phone ? 390 : 1440, phone ? 844 : 900, phone); await zoom(1);
+    await garden({ 0: RIPE('lettuce') });
+    for (const [name, step] of [['active','go(2)'],['blackout','go(1,{power:0})'],['blocked','o.out={potato:512};go(1)'],['harvest','o.out={};go(2)']]) {
+      await pk(`${step};gm.panned=true;gm.camX=o.x+8-gm.VW/2;gm.camY=o.y+8-gm.VH/2;(await import('/js/render.js')).draw()`);
+      await shot(name+'-'+(phone?'phone':'desktop'));
+    }
+  }
   await garden({ 0: RIPE('lettuce') }); await ev(`S.power=S.core=20;M.sim(.05);U.panel('power')`); ok('the power window names it', /Automatic pickers.*2$|Automatic pickers picking, 2 kW each 2 /.test(await text('#pinfo'))); await ev(`U.panel(null)`);
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'phone' : 'desktop';

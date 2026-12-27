@@ -320,7 +320,7 @@ Groundwork for the farm machines. The compost bin (`xcompost`, see below) is the
 - **The switch belongs to the place and is meant for every automatic farm machine:** `p.a = 0` on the crop record is off, missing is on. Read it with `autoOn(p)` and change it with `flipAuto(p)`, both in plots.js. `emptyPlot()`, `reap()` and `plantAt()` leave it alone. A machine that sows has to ask `autoOn()` too, and give the switch in `menuHTML()` and its row in `statsOf()` a wider name than Automatic picking. The switch only shows when `knowsAuto()`.
 - **Belts:** `pickerPort()` is what `portAt()` finds: hatches take crops out, and `noIn` keeps input hatches away.
 - **Save:** v:7. `cleanPickers()` repairs `out`, `outList`, `prog` and the size, `cleanCount()` the switch. An older copy of the game does not know the picker, so do not go back with such a farm.
-- **Picture: temporary.** The icon and `paintPicker()` borrow the compost bin. `js/picker-art.js` has all that new artwork needs: `paintPicker(o, R, {active, blocked, blackout, progress, clock})`, the colour of the reach `PICK_REACH`, and `pickFx(o, q, crop, n)` for the moment of a harvest. The preview while placing is `reachPreview()` in render.js, which the grow light uses too.
+- The picker icon, claw and range use farm-automation-art.js. The claw follows powered progress, and pickFx sends particles to it only during live play. Sower art remains fixture-only.
 - Test: `node tests/picker.mjs [screenshot folder]`. **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, and the balance in a full playthrough.
 
 ### Parked until farming and research are complete
