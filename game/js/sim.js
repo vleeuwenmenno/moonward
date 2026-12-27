@@ -7,7 +7,7 @@ import { sfx } from './audio.js';
 import {newRoom, spotIn} from './rooms.js';
 import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, blk, cableLen, clearNode, cross, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
 import { bedLike, count, cropWhy, emptyPlot, grownUp, growTime, isPlanter, lampOn, lampUse, lights, manyOf, newPlot, plantWhy, pumpOn, slowOf, spot, spots, useOf } from './plots.js';
-import { RECYCLE, isRecycler, recycle, recycleAhead, recycleUse, recyclerState, recycling, takePend, waterPlants } from './recycler.js';
+import { RECYCLE, busyIn, isRecycler, recycle, recycleLoad, recycleUse, recyclerState, recycling, takePend, waitAfter, waterPlants } from './recycler.js';
 import { node } from './terrain.js';
 import { restorePlace, save } from './save.js';
 import {currentXM,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
@@ -138,7 +138,7 @@ if(shLoop&&!gm.podNet)pending.push([gm.S.sh,shLoop]);
 for(const o of gm.S.objs)if(o.k==='xprinter'&&o.loop&&!wanted(o)&&gm.LINK.has('g'+o.id)){ensureX(o);const q=readyLoop(o);if(q)pending.push([o,q]);}
 const rigs=rigsDigging(),mining=rigs.filter(o=>gm.LINK.has('g'+o.id));const rigKW=l=>l.reduce((a,o)=>a+RIG[o.k].kw,0)/60;if(mining.length)d.miner=rigKW(mining);if(!gm.away)d.room=lightUse();const works=q=>!(q>=1);d.print=1.2*(printJobs().length+pending.length); // finished work that waits for room uses no power
 for(const id in MACH)if(busyWith(id)&&works(gm.S.prog[id]))d[id]=MACH[id].kw/60;if(!gm.podNet&&busyWith('furnace',gm.S.sh)&&works(gm.S.sh.prog.furnace))d.furnace=(d.furnace||0)+MACH.furnace.kw/60;for(const o of gm.S.objs)if(isXMach(o)&&gm.LINK.has('g'+o.id)&&o.k!=='xprinter'&&busyX(o)&&works(o.prog)){const b=xBase(o.k);d[b]=(d[b]||0)+XDEFS[o.k].kw/60;}if(gm.S.res)d.lab=labKW()/60;{let n=0;for(const k in gm.S.hat)if(smartAt(k))n++;if(n)d.sort=n*SORT_KW/60;}{const n=dataDemand().kw;if(n)d.data=n/60;}
-const melting=piped('melt','wtank')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt');if(melting)d.melt=.1;const rec=recycling();if(rec.length)d.recycle=recycleUse(rec,dt);sunCharge(dt);const bug=chargeNeed(),bugKW=bug?bug.kw/60:0,bugBase=bug&&gm.LINK.has(bug.id),bugPod=bug&&!!gm.podNet&&gm.podNet.includes(bug.id);if(bugBase)d.buggy=bugKW;
+const melting=piped('melt','wtank')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt');if(melting)d.melt=.1;const rec=recycling(dt);if(rec.length)d.recycle=recycleUse(rec,dt);sunCharge(dt);const bug=chargeNeed(),bugKW=bug?bug.kw/60:0,bugBase=bug&&gm.LINK.has(bug.id),bugPod=bug&&!!gm.podNet&&gm.podNet.includes(bug.id);if(bugBase)d.buggy=bugKW;
 const use=Object.values(d).reduce((a,b)=>a+b,0),ls=gm.away?0:lifeUse()+(gm.genOn?O2KW/60:0);gm.litBeds=lit;
 let gen=0;for(const o of gm.S.objs)if(o.k==='solar'){o.dust=up('brush')?0:Math.min(1,o.dust+dt/1500);if(gm.LINK.has('g'+o.id))gen+=genOf(o,dl);}
 gen+=rtgNow();
@@ -334,10 +334,10 @@ if(gm.intro>=6){gm.S.landed=1;gm.S.blasted=1;P.x=108;P.y=155;relayout();float('T
 export const PEDAL=.2,pedalling=()=>riding()?PEDAL:0;
 
 // job: a research project {t, kw} that has not started, to see how it would go. lab in the answer is the seconds until the running project or this one is done; null when the power does not allow it within a day
-export function forecast(job){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,shared=lights(),lamps=spots().filter(({p})=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).reduce((a,q)=>a+lampUse(q,shared),0),fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.drip||0)+(d.data||0)+recycleAhead(),step=2;let wet=recycling().reduce((a,j)=>a+j.secs,0);let melt=gm.S.ice*4,left=gm.S.res?labSecs():job?job.t:0,lab=null;const labUse=(gm.S.res?labKW():job?job.kw:0)/60,prints=printJobs().map(j=>jobLeft(j));
+export function forecast(job){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,shared=lights(),lamps=spots().filter(({p})=>p.c&&p.g<1&&p.m>0&&(p.l??1)===1).reduce((a,q)=>a+lampUse(q,shared),0),fixed=Object.keys(MACH).reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.drip||0)+(d.data||0),step=2;const wet=recycleLoad();let melt=gm.S.ice*4,left=gm.S.res?labSecs():job?job.t:0,lab=null;const labUse=(gm.S.res?labKW():job?job.kw:0)/60,prints=printJobs().map(j=>jobLeft(j));
 let e=gm.S.power,off=null,stopped=gm.cut;
-for(let t=0;t<CYCLE;t+=step){const dl=daylight(gm.S.t+t),gen=suns*sunOn(dl)+rt,use=fixed+lamps*(1-dl)+(melt>0?d.melt||0:0)+1.2*prints.filter(s=>s>0).length+(left>0?labUse*Math.min(1,left/step):0)+RECYCLE.kw/60*Math.min(1,wet/step);
-const air=lifeUse()+o2avg(),f=paceFor(e,gen-air,use,step,stopped);stopped=f<=0;if(f<.99&&off===null)off=t;melt-=step*f;wet=Math.max(0,wet-step*f);if(left>0){if(left<=step*f)lab=t+left/f;left-=step*f;}prints.forEach((s,i)=>{prints[i]=s-step*f;});
+for(let t=0;t<CYCLE;t+=step){const dl=daylight(gm.S.t+t),gen=suns*sunOn(dl)+rt,use=fixed+lamps*(1-dl)+(melt>0?d.melt||0:0)+1.2*prints.filter(s=>s>0).length+(left>0?labUse*Math.min(1,left/step):0)+RECYCLE.kw/60*wet.reduce((a,l)=>a+busyIn(l,step),0);
+const air=lifeUse()+o2avg(),f=paceFor(e,gen-air,use,step,stopped);stopped=f<=0;if(f<.99&&off===null)off=t;melt-=step*f;for(const l of wet)l.wait=waitAfter(l,step,f);if(left>0){if(left<=step*f)lab=t+left/f;left-=step*f;}prints.forEach((s,i)=>{prints[i]=s-step*f;});
 e=Math.min(powerCap(),e+(gen-use*f-air)*step);if(e<=0)return{off:off===null?t:off,dead:t,lab};}
 return{off,dead:null,lab};}
 

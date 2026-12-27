@@ -1,4 +1,4 @@
-// The Water recycler, in headless Chromium: project, print, place and pipe by mouse and finger, what comes back for which water, joined, separate and full tanks, more than one, power, being away, moving, saving and words.
+// The Water recycler, in headless Chromium: project, print, place and pipe by mouse and finger, what comes back for which water, joined, separate and full tanks, more than one, big farms with 30, 36 and 60 water trays, speed, power, being away, moving, saving and words.
 // node tests/recycler.mjs [screenshot folder]
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -113,13 +113,13 @@ try {
     await ev(`gm.wire=null;document.querySelectorAll('.float').forEach(e=>e.remove());U.hud()`); await on(id); ok('a press on it says how it is doing', await ev(`run(20,()=>[...document.querySelectorAll('.float')].some(e=>/Waits/.test(e.textContent)));return [...document.querySelectorAll('.float')].some(e=>e.textContent==='Waits until plants get water')`));
     await menu(id, finger); const says = async () => { await ev('U.hud()'); return text('#cstat'); };
     const idle = await says(); await ev(`W.obj('${id}').pend=2`); const busy = await says(); await shot(`menu-${who}`);
-    ok(`${who}: the menu shows status, power and water`, [/Waits until plants get water/.test(idle), /0 kW/.test(idle), /Recycling/.test(busy), /2 kW/.test(busy), /2 water/.test(busy), /6\/12/.test(busy)], [true, true, true, true, true, true]);
+    ok(`${who}: the menu shows status, power and water`, [/Waits until plants get water/.test(idle), /0 kW/.test(idle), /Recycling/.test(busy), /2 kW/.test(busy), /2\/8 water/.test(busy), /6\/12/.test(busy), /Up to 40%/.test(busy), /Recyclers 1, enough/.test(busy)], [true, true, true, true, true, true, true, true]);
     ok('and fits on the screen', await ev(`const r=document.querySelector('#ctx').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight`));
     ok('the tank says what it is piped to', await ev(`return U.statsOf('wtank').rows.find(r=>r[0]==='Piped to')[1]`), 'Water recycler');
     await ev(`U.hideCtx();S.les.wrecycle=2;U.panel('help')`); if (finger && await ev(`return !!document.querySelector('#helpback')?.offsetParent`)) await tap('#helpback');
     await ev(`const q=document.querySelector('#helpq');q.value='water recycler';q.dispatchEvent(new Event('input'));U.hud()`); ok(`${who}, Field Guide: search finds lesson, recipe and project`, await ev(`return [...document.querySelectorAll('.fgrow')].slice(0,3).map(e=>e.dataset.x.slice(8)).sort()`), ['les:wrecycle', 'rec:wrecycle', 'tech:wrecycle']);
-    await hit('[data-x="fg:open:les:wrecycle"]'); await shot(`guide-${who}`); const lesson = await text('#helppage'); ok('the lesson is written for this device', [lesson.includes(finger ? 'Press and hold' : 'Right-click'), lesson.includes('40%'), /undefined|NaN|[{}|]/.test(lesson)], [true, true, false]);
-    ok('recipe and topics give the same numbers', await ev(`const l=Object.values((await import('/js/guide.js')).helpBook()).flat(),f=i=>l.find(e=>e.id===i).h.replace(/<[^>]*>/g,' ');return [f('rec:wrecycle').includes('0.4 for a plant that took 1, or 0.3'),f('rec:wrecycle').includes('2 s and 2 kW'),f('how:What uses power').includes('2 kW while it gives water back'),f('how:Water and ice').includes('Gives back 40%'),/undefined|NaN/.test(f('rec:wrecycle'))]`), [true, true, true, true, false]);
+    await hit('[data-x="fg:open:les:wrecycle"]'); await shot(`guide-${who}`); const lesson = await text('#helppage'); ok('the lesson is written for this device', [lesson.includes(finger ? 'Press and hold' : 'Right-click'), /up to 40%.*enough for 20 plants.*pipe another recycler to the same tanks/.test(lesson), /undefined|NaN|[{}|]/.test(lesson)], [true, true, false]);
+    ok('recipe and topics give the same numbers', await ev(`const l=Object.values((await import('/js/guide.js')).helpBook()).flat(),f=i=>l.find(e=>e.id===i).h.replace(/<[^>]*>/g,' ');return [f('rec:wrecycle').includes('0.4 for a plant that took 1, or 0.3'),f('rec:wrecycle').includes('2 s and 2 kW'),f('how:What uses power').includes('2 kW each while it gives water back'),f('how:Water and ice').includes('Gives back up to 40% of what plants take, one for every 20 plants'),/undefined|NaN/.test(f('rec:wrecycle')),f('rec:wrecycle').includes('enough for 20 plants, or 26 with drip irrigation and the Water saver'),D.INFO.wrecycle.includes('up to 40%'),D.TECH.wrecycle[4].includes('up to 40%'),D.RECIPES.find(r=>r[0]==='wrecycle')[2].includes('about 20 plants')]`), [true, true, true, true, false, true, true, true, true]);
     await ev(`U.panel(null)`);
   }
   await screen(1440, 900, false); await zoom(2);
@@ -134,7 +134,7 @@ try {
   ok('a growing shelf counts both plants', [await drips(0, "'g6'"), await drips(1, "'g6'"), await ev(`${KIT}S.tankw={wtank:6};hand('g6');return [lvl('wtank'),pend(20)]`)], [[2, .8, 4.8, 0], [1.5, .6, 5.1, 0], [4, .8]]);
   ok('water for oxygen, melted ice and filling a tank do not count', await ev(`${KIT}bare();delete G(20).pend;S.tankw={wtank:9};delete S.off.o2gen;delete S.off.melt;S.pos.o2gen=[${X0 + 34},${Y0 + 14}];W.applyPos();S.pipes=[['wtank','g20'],['wtank','o2gen'],['wtank','melt']];W.relayout();for(let i=0;i<400;i++){S.t=60;S.power=S.core=20;S.bar=S.air=.6;M.sim(.05);}const a=9-lvl('wtank');S.ice=1;go(6);return [a>.5,S.ice,pend(20),'recycle' in gm.wants]`), [true, 0, 0, false]);
   await field(`S.objs.push({id:7,k:'watertray',big:0,x:${X0 + 60},y:${Y0 + 28},w:24,h:16,e:0,dust:0,plot:{c:'lettuce',g:.1,m:0,h:1}});W.relayout();S.up.drip=0;`);
-  ok('a water tray that waters itself counts too, also in the forecast', await ev(`${KIT}S.tankw={wtank:6};calm();const f=C.recycleAhead()>0;M.sim(.05);const a=[lvl('wtank'),pend(20)];go(5);return [f,...a,lvl('wtank'),pend(20)]`), [true, 5, .4, 5.4, 0]);
+  ok('a water tray that waters itself counts too, also in the forecast', await ev(`${KIT}S.tankw={wtank:6};calm();const f=C.recycleLoad()[0].flow>0;M.sim(.05);const a=[lvl('wtank'),pend(20)];go(5);return [f,...a,lvl('wtank'),pend(20)]`), [true, 5, .4, 5.4, 0]);
   await field();
   ok('a refused watering gives nothing', await ev(`${KIT}S.tankw={wtank:.5};const m=hand(0);go(3);return [m,lvl('wtank'),pend(20)]`), [.2, .5, 0]);
   await field(`S.pipes=[];W.relayout()`);
@@ -146,7 +146,8 @@ try {
   ok('joined tanks do, and stay level', await ev(`${KIT}S.pipes.push(['wtank','g50']);S.tankw={wtank:3,g50:3};W.relayout();hand(0);go(5);return [lvl('wtank'),lvl('g50'),pend(20)]`), [2.7, 2.7, 0]);
   ok('pipes through the recycler join two tanks as well', await ev(`${KIT}S.pipes=[['wtank','g20'],['g50','g20']];S.tankw={wtank:3,g50:3};W.relayout();hand(0);go(5);return [lvl('wtank'),lvl('g50')]`), [2.7, 2.7]);
   await field(R2 + `S.pipes.push(['wtank','g21']);W.relayout();`);
-  ok('two on the same tank still give back 40% once', await ev(`${KIT}hand(0);const a=[pend(20),pend(21),C.recyclerState(G(21))],e=go(5);return [...a,lvl('wtank'),e]`), [.4, 0, 'Not needed, another one does this', 5.4, +(4 / 60).toFixed(6)]);
+  ok('two on the same tank share it: 40% once, in half the time, for the same power', await ev(`${KIT}hand(0);const a=[pend(20),pend(21),C.recyclerState(G(21))],e=go(1.05);return [...a,lvl('wtank'),pend(20),pend(21),e]`), [.2, .2, 'Recycling', 5.4, 0, 0, +(4 / 60).toFixed(6)]);
+  ok('the emptiest one goes first, and one that is full passes the rest on', await ev(`${KIT}const f=(a,b)=>{S.tankw={wtank:6};G(20).pend=a;G(21).pend=b;hand(0);return [pend(20),pend(21),lvl('wtank')];};return [f(1,.5),f(.5,.6),f(8,7.9),f(7.9,7.9)]`), [[1, .9, 5], [.75, .75, 5], [8, 8, 5], [8, 8, 5]]);
   await field(T2 + R2 + `S.pipes.push(['g50','g21']);S.tankw={wtank:0,g50:6};W.relayout();`);
   ok('each on its own tank works for that tank alone', await ev(`${KIT}hand(0);const a=[pend(20),pend(21)];go(5);return [...a,lvl('wtank'),lvl('g50')]`), [0, .4, 0, 5.4]);
   await field();
@@ -164,7 +165,59 @@ try {
   ok('watering without power catches nothing, also not later', await ev(`${KIT}bare();S.tankw={wtank:6};calm(0);hand(0);const a=pend(20);go(5);return [a,lvl('wtank')]`), [0, 5]);
   ok('low power: slower, for the same energy', await ev(`${KIT}bare();S.tankw={wtank:6};calm();hand(0);let e=0,t=0,slow=1;for(;G(20).pend&&t<400;t+=.05){S.t=600;S.power=S.core=4;M.sim(.05);slow=Math.min(slow,gm.pace);e+=(gm.draws.recycle||0)*.05;}return [slow<.5&&slow>0,t>4,lvl('wtank'),Math.abs(e-4/60)<1e-4]`), [true, true, 5.4, true]);
   ok('the forecast counts water that waits', await ev(`${KIT}bare();S.objs=S.objs.filter(o=>!['solar','rtg'].includes(o.k));W.relayout();const f=p=>{if(p)G(20).pend=p;else delete G(20).pend;S.tankw={wtank:1};S.t=460;S.power=S.core=7.5;M.sim(.05);S.power=S.core=7.5;return M.forecast().off;},a=f(0),b=f(8);delete G(20).pend;return b>0&&(a===null||a>b+30)`));
-  ok('and the watering that drip irrigation will do', await ev(`${KIT}bare();S.up.drip=1;S.tankw={wtank:9};Object.assign(S.plots[0],{c:'lettuce',g:.1,m:.5});const a=C.recycleAhead(),d=()=>r3(a*60);const x=d();S.up.drip=0;return [x,r3(C.recycleAhead())]`), [+(2 / 60 * 2).toFixed(6), 0]);
+  ok('and the watering that drip irrigation will do', await ev(`${KIT}bare();S.up.drip=1;S.tankw={wtank:9};Object.assign(S.plots[0],{c:'lettuce',g:.1,m:.5});const a=r3(C.recycleLoad()[0].flow);S.up.drip=0;return [a,C.recycleLoad()[0].flow]`), [+(2 / 60).toFixed(6), 0]);
+
+  // ---- big farms ----
+  // n water trays with lettuce in ten rooms; these recyclers on four joined tanks of 48 in the last room
+  const fleet = (n, units, more = '') => farm(Array.from({ length: 11 }, (_, i) => [6 + i % 6, 4 + (i / 6 | 0)]), WALL, `delete S.off.wtank;S.pos.wtank=[${X0 + 56 * 4 + 8},${Y0 + 56 + 14}];W.applyPos();S.up.tank=2;S.up.drip2=0;
+    for(let i=0;i<3;i++)S.objs.push({id:50+i,k:'wtank',big:0,x:${X0 + 56 * 4 + 24}+i*16,y:${Y0 + 56 + 14},w:14,h:16,e:0,dust:0});for(let i=0;i<${units};i++)S.objs.push({id:20+i,k:'wrecycle',big:0,x:${X0 + 56 * 4 + 8}+i*18,y:${Y0 + 56 + 32},w:16,h:16,e:0,dust:0});
+    for(let i=0;i<${n};i++)S.objs.push({id:100+i,k:'watertray',big:0,x:${X0}+(i%5)*56+(i/5|0)%2*26,y:${Y0}+(i/30|0)*56+((i/10|0)%3)*17,w:24,h:16,e:0,dust:0,plot:{c:'lettuce',g:.1,m:0,h:1}});
+    S.nid=200;S.pipes=[['wtank','g50'],['g50','g51'],['g51','g52']];for(let i=0;i<${units};i++)S.pipes.push([['wtank','g50','g51','g52'][i%4],'g'+(20+i)]);S.tankw={wtank:40,g50:40,g51:40,g52:40};gm.paused=true;W.relayout();${more}`);
+  // work(s, dt): time passes while the plants never ripen and the tanks never run dry or full. took counts from the plants, back from the tanks, so neither trusts the recycler
+  const WORK = `${KIT}const work=(s,dt,p=20)=>{const l=S.objs.filter(o=>o.k==='watertray'),all=W.tanks();let took=0,put=0,kwh=0,most=0;const w0=H.waterIn(all);for(let i=0;i<Math.round(s/dt);i++){calm(p);for(const o of l){if(o.plot.g>.8)o.plot.g=.1;o.was=o.plot.m;}
+    const w=H.waterIn(all);if(w<60){H.addWater(all,80);put+=80;}else if(w>150){H.addWater(all,-60);put-=60;}M.sim(dt);for(const o of l){if(o.plot.m>o.was)took+=H.refillWater();delete o.was;}kwh+=(gm.draws.recycle||0)*dt;most=Math.max(most,Math.round((gm.draws.recycle||0)*60));}
+    return {took,back:H.waterIn(all)-w0-put+took,wait:C.recyclers().reduce((a,o)=>a+(o.pend||0),0),kwh,most};},part=r=>+((r.back+r.wait)/r.took).toFixed(6);`;
+  await fleet(30, 2);
+  ok('30 trays that drink at once: two recyclers catch all 12, one only 8', [await ev(`${WORK}const r=work(.05,.05);return [r.took,r3(r.wait),pend(20),pend(21)]`), await fleet(30, 1).then(() => ev(`${WORK}const r=work(.05,.05);return [r.took,r3(r.wait)]`))], [[30, 12, 6, 6], [30, 8]]);
+  await fleet(30, 2); ok('and all 12 are back in 30 seconds, at 0.2 a second each', await ev(`${WORK}work(.05,.05);const r=work(15,.05),s=work(15.1,.05);return [r3(r.back),r3(s.back),s.wait,r.most]`), [6, 6, 0, 4]);
+  const shares = [];
+  for (const trays of [36, 60]) for (const saver of [0, 1]) for (const mixed of [0, 1]) for (const dt of [.05, 1]) {
+    const units = Math.ceil(trays / 20), res = [];
+    for (const u of [1, units, units + 3]) { await fleet(trays, u, `S.up.drip2=${saver};${mixed ? `S.objs.filter(o=>o.k==='watertray').forEach((o,i)=>o.plot.m=(i*37%${trays})/${trays});` : ''}`); res.push(await ev(`${WORK}const r=work(600,${dt});return [part(r),Math.abs(r.kwh-r.back/.2*2/60)<1e-6,r.took>${trays * (saver ? 7 : 10)},r.most]`)); }
+    shares.push([trays, saver, mixed, dt, ...res.map(r => r[0])]);
+    ok(`${trays} trays for 10 minutes, ${mixed ? 'in turn' : 'at once'}, saver ${saver ? 'on' : 'off'}, steps of ${dt} s: ${units} give back 40%, ${units + 3} no more, one less`, [res[1][0], res[2][0], res[0][0] < .4 - 1e-3 || saver && mixed && trays === 36 && res[0][0] <= .4, res.map(r => r[1] && r[2]), res[1][3] <= units * 2], [.4, .4, true, [true, true, true], true]);
+  }
+  console.log('     part that comes back [trays, saver, in turn, step, with 1, enough, 3 more]:', JSON.stringify(shares));
+  await fleet(60, 3, `S.up.drip2=1;`);
+  ok('60 trays, low power, a blackout and power again: never more than 40%, and nothing caught in the dark', await ev(`${WORK}const a=work(100,.05),w=H.waterIn(W.tanks())+a.wait,b=work(60,.05,0),c=work(100,.05);return [part(a),b.took,r3(b.back),b.kwh,r3(H.waterIn(W.tanks())+c.wait)>0,(c.back+c.wait-b.wait)/c.took<=.4+1e-9]`), [.4, 0, 0, 0, true, true]);
+  await fleet(36, 2, `W.obj('g51').x=W.obj('g52').x=${X0 + 24};S.pipes=[['wtank','g50'],['g51','g52'],['wtank','g20'],['g51','g21']];W.relayout();`);
+  ok('two separate groups of tanks each get back 40% of their own water', await ev(`${WORK}const a=['wtank','g50'],b=['g51','g52'],f=l=>H.waterIn(l),x=f(a),y=f(b);calm();M.sim(.05);const u=x-f(a),v=y-f(b);return [r3(u+v),u>0&&v>0,r3(pend(20)-Math.min(8,u*.4)),r3(pend(21)-Math.min(8,v*.4))]`), [36, true, 0, 0]);
+  await fleet(60, 3); ok('new pipes, a pick up, a new place and a reload keep every drop', await ev(`${WORK}calm();M.sim(.05);const s=sum();S.pipes=S.pipes.filter(p=>!p.includes('g20'));W.relink();go(5);S.pipes.push(['g21','g20']);W.relink();const a=r3(C.recyclers().reduce((x,o)=>x+o.pend,0)+H.waterIn(W.tanks()));go(5);S.bag={};U.use('g21','take');go(5);const b=r3(sum()-s),n=S.recw;S.objs=S.objs.filter(o=>o.k!=='watertray');W.relayout();M.finish({k:'build',kind:'wrecycle',x:${X0 + 56 * 4 + 26},y:${Y0 + 56 + 32},w:16,h:16,i:'x'});const o=S.objs.at(-1);W.relayout();gm.S=V.merge(JSON.parse(JSON.stringify(S)));const T=gm.S,t=Object.values(T.tankw).reduce((x,y)=>x+y,0)+T.objs.reduce((x,y)=>x+(y.pend||0),0)+(T.recw||0);W.relayout();return [r3(a-s),b,n>0,o.k,r3(t-s)]`), [0, 0, true, 'wrecycle', 0]);
+  await fleet(30, 2, `delete S.off.melt;S.pos.melt=[${X0 + 56 * 4 + 40},${Y0 + 56 + 32}];W.applyPos();S.pipes.push(['g52','melt']);S.tankw={wtank:47.9,g50:47.9,g51:47.9,g52:47.9};S.objs.forEach(o=>{if(o.k==='watertray')o.plot.m=.5;});G=0;W.relayout();`.replace('G=0;', ''));
+  ok('melted ice and two recyclers share the last room, and the ice waits', await ev(`${WORK}G(20).pend=G(21).pend=3;S.ice=2;S.melt=0;const s=sum();go(10);const a=[r3(sum()-s),S.ice,r3(H.waterIn(W.tanks())),r3(pend(20)+pend(21))];S.objs.forEach(o=>{if(o.k==='watertray'){o.plot.m=0;}});const t=sum();go(12);return [...a,S.ice,r3(sum()-t-(2-S.ice)*2)]`), [0, 2, 192, 5.6, 0, -19.6]);
+  ok('the forecast of a big farm counts every recycler, and comes true', await (async () => { const l = []; for (const u of [0, 1, 2, 5]) { await fleet(36, u, `S.objs.push({id:80,k:'bat',big:1,x:${X0 - 60},y:${Y0},w:16,h:16,e:0,dust:0});S.wires=[['g80','base']];S.objs.forEach((o,i)=>{if(o.plot){o.plot.m=(i*37%36)/36;o.plot.l=0;}});W.relayout();`); l.push(await ev(`${WORK}work(100,.05);const full=()=>{S.t=60;S.power=110;W.sync();gm.cut=false;};full();M.sim(.05);full();const f=M.forecast().off;let t=0;for(;gm.pace>=.99&&t<690;t+=.05){S.air=S.bar=S.setbar=1;gm.genOn=false;for(const o of S.objs)if(o.plot?.g>.8)o.plot.g=.1;M.sim(.05);}return [f,t]`)); } return [l.every(([f, t]) => Math.abs(f - t) <= 4), l[1][0] < l[0][0], l[2][0] < l[1][0], Math.abs(l[3][0] - l[2][0]) <= 2, l]; })().then(r => { console.log('     forecast and real, without and with 1, 2 and 5:', JSON.stringify(r.pop())); return r; }), [true, true, true, true]);
+  // the menu says when to add one, by mouse and by finger
+  for (const finger of [false, true]) {
+    await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); await fleet(36, 1, `gm.touchy=${finger};Object.assign(M.P,{x:${X0 + 56 * 4 + 46},y:${Y0 + 56 + 44}});`);
+    await ev(`W.obj('g20').pend=8;gm.paused=false`); await menu('g20', finger); await ev('U.hud()'); const one = await text('#cstat'); await shot(`add-${finger ? 'phone' : 'desktop'}`);
+    await ev(`S.objs.push({id:21,k:'wrecycle',big:0,x:${X0 + 56 * 4 + 28},y:${Y0 + 56 + 32},w:16,h:16,e:0,dust:0});W.relayout();U.hud()`); const loose = await text('#cstat');
+    await ev(`S.pipes.push(['g20','g21']);W.relayout();U.hud()`); const two = await text('#cstat'); await ev(`S.up.drip2=1;S.objs=S.objs.filter(o=>o.id<126);W.relayout();U.hud()`);
+    ok(`${finger ? 'phone' : 'desktop'}: 36 plants need a second one, and it has to be piped`, [one, loose, two].map(t => t.match(/Plants here 36 Recyclers (\d, (add \d more|enough))/)?.[1]), ['1, add 1 more', '1, add 1 more', '2, enough']);
+    ok('nothing is cut off', await ev(`const r=document.querySelector('#ctx').getBoundingClientRect();return [r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,[...document.querySelectorAll('#cstat *')].some(e=>e.scrollWidth>e.clientWidth+1&&e.clientWidth)]`), [true, false]);
+    ok('26 plants with the Water saver need one', await ev(`return (await import('/js/recycler.js')).recyclerFit(W.obj('g20'))`), { units: 2, plants: 26, need: 1 });
+    ok('the tank counts them', await ev(`U.hideCtx();return U.statsOf('wtank').rows.find(r=>r[0]==='Piped to')[1]`), '2 water recyclers');
+  }
+  await screen(1440, 900, false); await zoom(2);
+  // speed: eight hours away, and a frame. The best of three, because other work on the computer only makes it slower
+  const best = async (u, code) => { let b = Infinity; for (let i = 0; i < 3; i++) { await fleet(60, u); b = Math.min(b, await ev(`${WORK}${code}`)); } return b; };
+  const HOURS = `const t0=performance.now();work(28800,1);return (performance.now()-t0)/1000`, FRAME = `const Z=await import('/js/render.js');gm.paused=false;gm.panned=true;gm.camX=${X0 + 56 * 4 + 28}-gm.VW/2;gm.camY=${Y0 + 56 + 28}-gm.VH/2;C.recyclers().forEach(o=>o.pend=8);const l=[];for(let i=0;i<600;i++){const t=performance.now();calm();M.sim(1/60);Z.drawPipes();for(const o of C.recyclers())Z.drawObj(o);l.push(performance.now()-t);}gm.paused=true;l.sort((a,b)=>a-b);return l[300]`;
+  const [h0, h3, f0, f8] = [await best(0, HOURS), await best(3, HOURS), await best(0, FRAME), await best(8, FRAME)];
+  console.log(`     eight hours with 60 trays: ${h0.toFixed(2)} s, with three recyclers ${h3.toFixed(2)} s. A frame: ${f0.toFixed(2)} ms, with eight ${f8.toFixed(2)} ms`);
+  ok('recyclers add little to coming back and to a frame', [h3 < h0 * 1.25 + .3, f8 - f0 < 1], [true, true]);
+  const live = +(process.env.LIVE_HOURS || 1); // LIVE_HOURS=8 plays all of it in small steps, which takes longer
+  ok(`eight hours in steps of a second and ${live} live, with 60 trays: 40% all the time`, [await fleet(60, 3).then(() => ev(`${WORK}return part(work(28800,1))`)), await fleet(60, 3).then(() => ev(`${WORK}return part(work(${live * 3600},.05))`))], [.4, .4]);
+  await fleet(60, 3); ok('eight hours away in one go: no more than 40%, and it is quick', await ev(`${WORK}S.power=S.core=20;S.objs.push({id:90,k:'rtg',big:1,x:${X0},y:${Y0 + 200},w:16,h:16,e:0,dust:0});const s=sum(),t0=performance.now();M.catchUp(28800);const sec=(performance.now()-t0)/1000;return [sum()<=s&&sum()>=0,C.recyclers().every(o=>!(o.pend>8)),sec<20]`), [true, true, true]);
+  await ev(`S.up.tank=S.up.drip2=0;delete S.recw`);
 
   // ---- offline the same as live ----
   const grow = (dt, away) => field(`S.up.drip=1;S.up.drip2=1;S.tankw={wtank:9};`).then(() => ev(`${KIT}bare();for(const q of Q.spots())Object.assign(q.p,{c:q.i==='g4'?'herbs':'potato',g:0,m:0,h:1});if(Q.spot('g4'))Q.emptyPlot(Q.spot('g4').p);const step=()=>{S.power=S.core=20;gm.cut=false;S.air=S.bar=S.setbar=1;gm.genOn=false;};S.t=30;step();if(${away}){M.catchUp(110);}else for(let i=0;i<110/${dt};i++){step();M.sim(${dt});}return [sum(),pend(20),lvl('wtank')]`));
