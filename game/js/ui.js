@@ -293,7 +293,9 @@ export const span=t=>t<120?`${t/60|0}:${String(Math.floor(t%60)).padStart(2,'0')
 export const perMin=v=>{const n=v*60,a=Math.abs(n);return(n<0?'−':'+')+(a<10?a.toFixed(1):Math.round(a));};
 export const watts=v=>{const w=v*60000;return w<1000?Math.round(w)+' W':(w<99500?(w/1000).toFixed(1):Math.round(w/1000))+' kW';};
 
-export function waterChip(){return atBase()&&tanks().length?`<span class="stat" title="Water in all tanks together">${ic('water')}<em>Base</em>${waterText(tanks())}</span>`:'';}
+// the amount at the top counts all tanks, but one refill never does: this says so as soon as there is more than one supply
+const apart=()=>{const l=supplies();return l.length>1?`${l.map(waterText).join(' + ')} in tanks that are not joined. One refill cannot combine them. `:'';};
+export function waterChip(){return atBase()&&tanks().length?`<span class="stat" title="Water in all tanks together. ${apart()}">${ic('water')}<em>${supplies().length>1?'All tanks':'Base'}</em>${waterText(tanks())}</span>`:'';}
 
 export function powerChip(){const n=hereNet();if(n){const f=netInfo(n);return`<span class="stat" title="The network next to you. It has no cable to the base.">${ic('power')}<em>${f.name}</em>${f.cap?`${f.home?mini(f.e/f.cap,f.e/f.cap<.25?'#ffb347':'#8bd66f'):''}${Math.floor(f.e)}/${f.cap} kWh${f.home?`<span class="left">${podState()}</span>`:f.e>=f.cap?' full':f.gen>.02?' charging':''}`:'no battery'}</span>`;}
 const [txt,warn]=powerState(),fl=gm.S.power/powerCap();return`<span class="stat${warn?' warn':''}" title="The network of the base">${ic('power')}<em>Base</em>${mini(fl,warn?'#ff7468':fl<.25?'#ffb347':'#8bd66f')}${Math.floor(gm.S.power)}/${powerCap()} kWh${txt?`<span class="left">${txt}</span>`:''}</span>`;}
@@ -334,7 +336,7 @@ if(back!==null)h+=gauge('rocket',ic('rocket'),'Rocket',1-back/FLY,'#ffb347','','
 
 export function gaugeCard(){const el=$('gcard');if(gm.gz==='rocket'&&rocketBack()===null)gm.gz=null;const on=phone()&&gm.started&&gm.gz&&!anyPanel();el.classList.toggle('on',!!on);if(!on)return;el.style.top=$('top').offsetHeight+'px';let h='';
 if(gm.gz==='coin')h=`<b>${Math.max(0,Math.floor(gm.S.cr-gm.owed))} coins</b><p>Sell crops with the rocket to earn more.</p>`;
-if(gm.gz==='water')h=`<b>Water ${waterText(tanks())}</b><p>${supplies().length>1?supplies().map(waterText).join(' + ')+' in tanks that are not joined. ':''}Oxygen and plants use it. Melt ice to get more.</p>`;
+if(gm.gz==='water')h=`<b>Water ${waterText(tanks())}</b><p>${apart()}Oxygen and plants use it. Melt ice to get more.</p>`;
 if(gm.gz==='power'){const n=hereNet();h=n?`<b>${netInfo(n).name}</b><p>${Math.floor(netInfo(n).e)}/${netInfo(n).cap} kWh.${netInfo(n).home?' '+podState()+'.':''} No cable to the base.</p>`:`<b>Power ${Math.floor(gm.S.power)}/${powerCap()} kWh</b><p>${perMin(gm.net+pedalling())} kW${powerState()[0]?'. '+powerState()[0]:''}</p>`;h+='<button data-power>Power overview</button>';}
 if(gm.gz==='air'||gm.gz==='base')h=`<b>Suit air ${mmss(gm.oxy)}</b><p>${gm.S.rooms.length?`Base pressure ${gm.S.bar.toFixed(2)} bar${gm.S.bar<.5?', too low to breathe':''}.`:'It refills in the shelter or the rocket.'}</p>${owned('o2gen')?'<button data-air>Air settings</button>':''}`;
 if(gm.gz==='clock')h=clockChip();if(gm.gz==='rocket')h=rocketChip();setHTML(el,h);}

@@ -14,7 +14,7 @@ export function pipeline(id){if(!placed(id))return[];const l=[id];for(const k of
 export const supplyOf=id=>{const all=tanks();return pipeline(id).filter(k=>all.includes(k));};
 export function supplies(){const l=[],seen=new Set();for(const t of tanks())if(!seen.has(t)){const s=supplyOf(t);s.forEach(k=>seen.add(k));l.push(s);}return l;}
 export const waterIn=s=>s.reduce((a,k)=>a+(gm.S.tankw[k]||0),0),capIn=s=>s.length*tankCap();
-// at most two decimals, for refills of 0.75. Never more than there is, with the same tolerance as hasWater(), so 0.75 on the screen is enough for a refill and 0.74 is not
+// at most two decimals, for refills of 0.75. Never more than there is, with the same tolerance as hasWater(), so 0.75 for one supply is enough for a refill and 0.74 is not. For the total of tanks that are not joined that does not hold: a refill comes out of one supply
 export const waterText=s=>`${Math.floor((waterIn(s)+1e-6)*100)/100}/${capIn(s)}`;
 export const fillOf=s=>s.length?Math.min(1,waterIn(s)/capIn(s)):0;
 export const hasRoom=(s,n)=>waterIn(s)+n<=capIn(s)+1e-6,hasWater=(s,n=1)=>s.length>0&&waterIn(s)>=n-1e-6;

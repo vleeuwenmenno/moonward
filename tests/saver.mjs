@@ -197,7 +197,24 @@ try {
     await ev(`gm.gz=null;U.hud()`);
   }
   await screen(1440, 900, false); await zoom(2);
-  ok('desktop: the amount is in the line at the top', await ev(`gm.touchy=false;U.hud();const e=[...document.querySelectorAll('#hud .stat')].find(e=>e.title.startsWith('Water')),r=e.getBoundingClientRect();return [e.textContent,r.right<=innerWidth]`), ['Base2.97/144', true]);
+  ok('desktop: the amount is in the line at the top', await ev(`gm.touchy=false;U.hud();const e=[...document.querySelectorAll('#hud .stat')].find(e=>e.title.startsWith('Water')),r=e.getBoundingClientRect();return [e.textContent,r.right<=innerWidth]`), ['All tanks2.97/144', true]);
+
+  // ---- a total that is enough while no supply is: 0.5 and 0.25 apart ----
+  const split = `S.up.tank=0;${tanks}S.tankw={wtank:.5,g50:.25};S.pipes=[];W.relayout();`;
+  await garden({}, split);
+  ok('0.5 and 0.25 apart show 0.75 in all and give no refill; joined they do', await ev(`${DRY}const all=()=>H.waterText(W.tanks()),a=[all(),one(),{...S.tankw}];S.pipes=[['wtank','g50']];W.relayout();return [...a,all(),one(),all()]`), ['0.75/24', false, { wtank: .5, g50: .25 }, '0.75/24', true, '0/24']);
+  for (const w of [1440, 620]) {
+    await screen(w, 900, false); await garden({}, `gm.touchy=false;${split}`);
+    ok(`${w} wide: the line at the top says it is a total, and its hint lists the supplies`, await ev(`const f=()=>{U.hud();const e=[...document.querySelectorAll('#hud .stat')].find(e=>e.title.startsWith('Water')),r=e.getBoundingClientRect();return [e.textContent,e.title.trim(),r.left>=0&&r.right<=innerWidth];};const a=f();S.pipes=[['wtank','g50']];W.relayout();return [a,f()]`),
+      [['All tanks0.75/24', 'Water in all tanks together. 0.5/12 + 0.25/12 in tanks that are not joined. One refill cannot combine them.', true], ['Base0.75/24', 'Water in all tanks together.', true]]);
+  }
+  for (const [w, h] of [[390, 844], [320, 568], [844, 390]]) {
+    await screen(w, h, true); await zoom(1.6); await garden({}, `gm.touchy=true;${split}`); await tap('[data-gz="water"]'); await shot(`apart-${w}`);
+    ok(`${w} by ${h}: so does the card, and it fits on the screen`, await ev(`U.hud();const e=document.querySelector('#gcard'),r=e.getBoundingClientRect();return [e.textContent.includes('Water 0.75/24'),e.textContent.includes('0.5/12 + 0.25/12 in tanks that are not joined. One refill cannot combine them.'),r.width>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&e.scrollWidth<=e.clientWidth]`), [true, true, true]);
+    await ev(`gm.gz=null;U.hud()`);
+  }
+  ok('the Field Guide says the same', await ev(`const G=await import('/js/guide.js'),l=Object.values(G.helpBook()).flat(),f=i=>l.find(e=>e.id===i).h;return [f('how:Water and ice').includes('0.5 in one tank and 0.25 in another without a pipe is not enough'),f('les:drip2').includes('One tank, or tanks joined by pipes, must hold all of it.')]`), [true, true]);
+  await screen(1440, 900, false); await zoom(2);
 
   // ---- switches and power ----
   await garden();

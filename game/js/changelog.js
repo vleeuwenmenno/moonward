@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 182, notes: [
+    ['better', 'The water display and Field Guide explain that one refill cannot add up water from tanks that are not joined.'],
+  ] },
   { v: 181, notes: [
     ['fix', 'The printer window opens again when a changed save is printing a part that does not fit yet.'],
   ] },
