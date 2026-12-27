@@ -1,3 +1,4 @@
+import { worldTakes } from './world-audio.js';
 import { workTakes } from './work-audio.js';
 
 // Duration in ms, peak before the effects bus, then contacts:
@@ -39,8 +40,8 @@ function render(ac, [ms,level,...hits], speed) {
 }
 
 const banks=new WeakMap();
-export function playCue(ac,out,key){
-  const cue=cues.get(key), work=workTakes.get(key);
+export function playCue(ac,out,key,rate=1){
+  const cue=cues.get(key), work=workTakes.get(key) || worldTakes.get(key);
   if(!cue && !work)return false;
   // Each key owns one voice, including a reserved one for warnings.
   let bank=banks.get(ac);
@@ -53,9 +54,22 @@ export function playCue(ac,out,key){
   const voice=ac.createBufferSource();
   const speed=.975+i*.025;
   voice.buffer=slot.takes[i]??=(cue ? render(ac,cue,speed) : work(ac,speed));
+  voice.playbackRate.value=rate;
+  slot.voice=voice;
   voice.connect(out);
-  voice.onended=()=>voice.disconnect();
+  voice.onended=()=>{voice.disconnect();if(slot.voice===voice)slot.voice=null;};
   voice.start();
-  slot.until=ac.currentTime+voice.buffer.duration;
+  slot.until=ac.currentTime+voice.buffer.duration/rate;
   return true;
+}
+
+export function stopCue(ac,key){
+  const slot=banks.get(ac)?.get(key);
+  if(!slot?.voice)return;
+  slot.voice.stop();
+  slot.voice=null;
+}
+
+export function stopWorld(ac){
+  for(const key of worldTakes.keys())stopCue(ac,key);
 }

@@ -1,3 +1,4 @@
+import { stopWorld } from './ui-audio.js';
 import {labFrame} from "./lab-audio.js";
 // js/main.js - Little Moon Farm: entry point: wires controls, runs the game loop and starts the game
 import { supplyOf, waterText } from './water.js';
@@ -179,11 +180,11 @@ size();
 gm.camX=camT();
 gm.camY=camTY();
 
-document.addEventListener('visibilitychange',()=>{if(document.hidden){gm.hideAt=Date.now();if(gm.started)save();if(gm.AC)gm.AC.suspend();}else{if(gm.AC)gm.AC.resume();const a=(Date.now()-gm.hideAt)/1000;gm.lastF=performance.now();if(gm.started&&gm.hideAt&&a>2){const l=catchUp(a);if(a>120)modal('Welcome back',l.length?l:['All quiet on the Moon.'],'Back to the farm');}gm.hideAt=0;}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){gm.hideAt=Date.now();if(gm.started)save();if(gm.AC){stopWorld(gm.AC);gm.AC.suspend();}}else{if(gm.AC)gm.AC.resume();const a=(Date.now()-gm.hideAt)/1000;gm.lastF=performance.now();if(gm.started&&gm.hideAt&&a>2){const l=catchUp(a);if(a>120)modal('Welcome back',l.length?l:['All quiet on the Moon.'],'Back to the farm');}gm.hideAt=0;}});
 
 window.addEventListener('pagehide',()=>{if(gm.started)save();});
 
-export function frame(n){let dt=Math.min((n-gm.lastF)/1000,.1);gm.lastF=n;const research=gm.S?.res,remaining=research?.t;if(gm.paused){dt=0;}else if(gm.started){if(dt>0)update(dt);gm.saveT+=dt;if(gm.saveT>(indoors(P.x,P.y)?10:4)){gm.saveT=0;save();}}else gm.clock+=dt;labFrame(research,remaining);zoomStep(dt);if(!gm.paused){melterSound(dt);printerSound(dt);}drawMap(dt);if(!gm.mapOn||gm.mapLive)draw();gm.hudT+=dt;if(gm.hudT>.2){gm.hudT=0;hud();}requestAnimationFrame(frame);}
+export function frame(n){let dt=Math.min((n-gm.lastF)/1000,.1);gm.lastF=n;const research=gm.S?.res,remaining=research?.t;if(gm.paused){dt=0;}else if(gm.started){if(dt>0)update(dt);gm.saveT+=dt;if(gm.saveT>(indoors(P.x,P.y)?10:4)){gm.saveT=0;save();}}else gm.clock+=dt;labFrame(research,remaining);zoomStep(dt);melterSound();printerSound();drawMap(dt);if(!gm.mapOn||gm.mapLive)draw();gm.hudT+=dt;if(gm.hudT>.2){gm.hudT=0;hud();}requestAnimationFrame(frame);}
 
 placeNew();
 [P,CAT].forEach(unstick);

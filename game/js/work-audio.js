@@ -2,7 +2,7 @@
 const rate=24000;
 const between=(a,b)=>a+Math.random()*(b-a);
 
-function render(ac, [ms,peak,gesture], speed){
+export function render(ac, [ms,peak,gesture], speed){
   const buffer=ac.createBuffer(1,ms*24,rate), data=buffer.getChannelData(0);
   // A band of friction with a soft attack and a falling pressure envelope.
   function rub(at,len,weight,low,high,attack=.2){
@@ -27,7 +27,7 @@ function render(ac, [ms,peak,gesture], speed){
       env*=fall;
     }
   }
-  gesture(rub,ring);
+  gesture(rub,ring,data,speed);
   let max=0;
   for(const v of data)max=Math.max(max,Math.abs(v));
   for(let i=0;i<data.length;i++)data[i]*=peak/max;

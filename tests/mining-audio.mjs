@@ -224,6 +224,74 @@ async function checkControls(work) {
   return {ended, peak:peak(data), levels:levels.slice(0,keys.length)};
 }
 
+async function checkWorld(){
+  const {gm}=await import('/js/state.js'), {fresh}=await import('/js/save.js');
+  const {P}=await import('/js/sim.js'), W=await import('/js/world.js');
+  gm.S=fresh();
+  Object.assign(gm,{started:true,paused:false,away:false,lampsOff:false,buggyV:90});
+  Object.assign(gm.S,{sv:1,ma:false,air:1,rooms:[[0,0],[0,1],[1,1],[2,1],[3,1]],ice:6,melt:.7,pipes:[['wtank','melt']],job:{}});
+  gm.S.up.printer=1;
+  gm.S.sw.melt=1;
+  delete gm.S.off.melt;
+  delete gm.S.off.wtank;
+  W.remap();
+  Object.assign(P,{x:71,y:169});
+  const {sfx,printerSound,melterSound}=await import('/js/audio.js');
+  const rate=48000, ctx=new OfflineAudioContext(1,rate*4,rate);
+  gm.AC=ctx;
+  gm.sfxG=ctx.createGain();
+  gm.sfxG.gain.value=.7;
+  gm.sfxG.connect(ctx.destination);
+  gm.noiseB=ctx.createBuffer(1,2*rate,rate);
+  const noise=gm.noiseB.getChannelData(0);
+  for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1;
+  Object.defineProperty(ctx,'state',{value:'running',writable:true});
+  const nodes=[], peak=data=>data.reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+  let ended=0, disconnected=0;
+  for(const method of ['createBufferSource','createOscillator']){
+    const make=ctx[method].bind(ctx);
+    ctx[method]=()=>{
+      const node=make(), disconnect=node.disconnect.bind(node);
+      node.disconnect=()=>{disconnected++;disconnect();};
+      nodes.push(node);
+      node.addEventListener('ended',()=>ended++);
+      return node;
+    };
+  }
+  const keys=['zip','helmet','door','motor','rocket','fall','impact','meow'];
+  const machines=()=>{printerSound();melterSound();};
+  const burst=()=>{keys.forEach(k=>sfx(k));sfx('coin');machines();};
+  for(const [obj,key,off] of [[gm.S,'ma',1],[gm.S,'sv',0],[gm,'paused',true],
+    [gm,'away',true],[ctx,'state','suspended']]){
+    const old=obj[key];obj[key]=off;burst();obj[key]=old;
+  }
+  Object.defineProperty(document,'hidden',{value:true,configurable:true});
+  burst();
+  delete document.hidden;
+  for(const [obj,key,off] of [[gm.S,'air',.49],[P,'x',800],[gm,'lampsOff',true],[gm,'started',false]]){
+    const old=obj[key];obj[key]=off;machines();obj[key]=old;
+  }
+  gm.S.pipes=[];melterSound();gm.S.pipes=[['wtank','melt']];
+  gm.S.tankw.wtank=12;melterSound();gm.S.tankw.wtank=0;
+  if(nodes.length)throw Error('Inactive effects started');
+  for(let i=0;i<100;i++)burst();
+  if(nodes.length!==10||nodes[3].playbackRate.value<=1)throw Error('World burst or motor speed');
+  const levels=nodes.map(n=>peak(n.buffer.getChannelData(0)));
+  if(levels.some(v=>!(v>.02&&v<.28)))throw Error('World levels');
+  for(let i=0;i<100;i++){gm.S.melt=i%2;melterSound();sfx('heart');sfx('air');sfx('thud');sfx('step');}
+  if(nodes.length!==20)throw Error('Drain or warning burst '+nodes.length);
+  const pause=ctx.suspend(.18),done=ctx.startRendering();
+  await pause;
+  if(!(gm.priG.gain.value>gm.melG.gain.value&&gm.melG.gain.value>0))throw Error('Distance');
+  gm.paused=true;machines();
+  await ctx.resume();
+  const data=(await done).getChannelData(0);
+  await new Promise(r=>setTimeout(r,80));
+  if(ended!==nodes.length||disconnected!==11||peak(data.slice(-rate))!==0||
+    !(peak(data)>.16&&peak(data)<1))throw Error('Cleanup or mix '+[ended,disconnected,peak(data)]);
+  return {ended,disconnected,levels,peak:peak(data)};
+}
+
 try {
   await cdp('Runtime.enable');
   await cdp('Page.enable');
@@ -262,6 +330,11 @@ try {
   });
   if (work.result.exceptionDetails) throw Error(work.result.exceptionDetails.exception.description);
   console.log('Work', work.result.result.value);
+  const world = await cdp('Runtime.evaluate', {
+    expression: '(' + checkWorld + ')()', awaitPromise: true, returnByValue: true
+  });
+  if (world.result.exceptionDetails) throw Error(world.result.exceptionDetails.exception.description);
+  console.log('World', world.result.result.value);
   assert.deepEqual(errors, []);
 } finally {
   ws.close();
