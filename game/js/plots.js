@@ -1,7 +1,8 @@
 // js/plots.js - Little Moon Farm: every place a crop grows. Garden beds p0 to p11 keep their crops in gm.S.plots; a planter carries its own crop, in o.plot
 import { gm } from './state.js';
 import { paintWaterTray } from './farm-art.js';
-import { CROPS, SIZE, beds, daylight, mode, known, owns, seedCost, up } from './data.js';
+import { CROPS, SIZE, beds, daylight, mode, known, owns, seedBill, up } from './data.js';
+import { fastPart, isBreeder } from './breeding.js';
 import { wholeInDome } from './rooms.js';
 import { PLOT, isBed, obj, owned } from './world.js';
 
@@ -34,8 +35,10 @@ export const foodWhy = (q, have) => !q.p.c ? 'Nothing grows here' : q.p.g >= 1 ?
 export const onVine = p => !!p.c && !!CROPS[p.c].vine;
 // how many supports stand on beds and planters. made() in data.js counts them too, so putting one up or taking it down never changes the total
 export const supports = () => gm.S.plots.filter(p => p.s).length + gm.S.objs.filter(o => o.plot?.s).length;
-// how many times as long crop k takes in this soil. A small crop is never slower than in a garden bed, but a faster soil helps it too. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
-export const slowOf = (t, k) => (k && CROPS[k].small ? Math.min(1, t.slow) : k && CROPS[k].deep && t.roots || t.slow) * (k && t.held && CROPS[k].held || 1) * (k && t.fed || 1);
+// how many times as long crop k takes in this soil, before breeding. Only for texts about the soils themselves: whatever grows asks slowOf()
+export const soilSlow = (t, k) => (k && CROPS[k].small ? Math.min(1, t.slow) : k && CROPS[k].deep && t.roots || t.slow) * (k && t.held && CROPS[k].held || 1) * (k && t.fed || 1);
+// The same with what the Breeding table reached for this crop (breeding.js). A small crop is never slower than in a garden bed, but a faster soil helps it too. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
+export const slowOf = (t, k) => soilSlow(t, k) * (k ? fastPart(k) : 1);
 // how many plants stand in this soil. A planting, a watering and a harvest count this many times, and never for only some of them
 export const manyOf = t => t.many || 1;
 // how many items one harvest of crop k gives in this soil. A tree is one plant, with one seed, one water and one lamp (manyOf), and still gives more than one apple.
@@ -70,7 +73,8 @@ export const nextOf = k => 'next ' + (CROPS[k].gives || 'fruit');
 export const fruitStage = p => p.g >= 1 ? 3 : p.g > .65 ? 2 : p.g > .3 ? 1 : 0;
 // the picture of a tree, for paintTreeBed(): undefined for an empty bed
 export const treeStage = p => !p ? undefined : p.x ? 'withered' : !p.c ? undefined : p.g >= 1 ? 'ripe' : grownUp(p) ? ['bare', 'leaf', 'blossom'][fruitStage(p)] : p.g > .6 ? 'blossom' : p.g > .25 ? 'leaf' : 'sapling';
-export const cropTime = k => `${CROPS[k].time} s${CROPS[k].again ? `, then every ${CROPS[k].again} s` : ''}`;
+// the time in a garden bed or tree bed, with breeding
+export const cropTime = k => { const s = n => +(n * fastPart(k)).toFixed(1) + ' s'; return s(CROPS[k].time) + (CROPS[k].again ? `, then every ${s(CROPS[k].again)}` : ''); };
 
 // one growing place: i is the number of a bed or the id of a planter ('g12'), r its ground, p its crop, t its soil. Null when it is not there (any more)
 export function spot(i) {
@@ -103,12 +107,15 @@ export const isLight = o => o?.k === 'glight';
 // isGarden: what stands between the plants, indoors only, without a cable, and kept when you pass out
 export const isPicker = o => o?.k === 'picker';
 export const isSower = o => o?.k === 'sower'; // the Automatic sower, see sower.js
-// the machines that work on the plants around them by themselves
-export const isFarmer = o => isPicker(o) || isSower(o);
-export const currentFarmer = () => gm.S.objs.find(o => o.id === gm.xmId && isFarmer(o));
+export const isCart = o => o?.k === 'farmcart'; // the Farm rover with its dock, see farmcart.js
+export const isPc = o => o?.k === 'farmpc'; // the Farm computer, see farmpc.js
+// the machines of the garden that work by themselves
+export const isFarmer = o => isPicker(o) || isSower(o) || isCart(o) || isPc(o);
+// the picker, sower or Breeding table whose window is open
+export const currentHelper = () => gm.S.objs.find(o => o.id === gm.xmId && (isFarmer(o) || isBreeder(o)));
 // the switch for automatic work on beds and planters only shows up once there is a machine for it
-export const knowsAuto = () => known('picker') || known('sower') || gm.S.objs.some(isFarmer);
-export const isGarden = o => isPlanter(o) || isLight(o) || isFarmer(o);
+export const knowsAuto = () => known('picker') || known('sower') || gm.S.objs.some(o => isPicker(o) || isSower(o));
+export const isGarden = o => isPlanter(o) || isLight(o) || isFarmer(o) || isBreeder(o);
 // both are { x, y, w, h }, also a ghost
 export const within = (a, b, reach) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) <= reach; // middle to middle
 export const lightCovers = (light, plant) => within(light, plant, LIGHT_R);
@@ -151,7 +158,7 @@ export function fitHint(k) {
 // why crop k cannot grow in place q, or '': the soil, and for a tree also the dome around it. Everything that plants asks this
 export const spotWhy = (q, k) => cropWhy(q.t, k) || (!atHome(q) ? 'Move this tree bed into a large glass dome first' : '');
 // why crop k cannot be planted here now, or ''
-export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way' : !owns(k) ? 'You do not have that seed yet' : spotWhy(q, k) || (gm.S.cr < seedCost(k, manyOf(q.t)) ? 'Not enough credits' : '');
+export const plantWhy = (q, k) => q.p.c || q.p.x ? 'Something else is in the way' : !owns(k) ? 'You do not have that seed yet' : spotWhy(q, k) || (gm.S.cr < seedBill(k, manyOf(q.t)).cost ? 'Not enough credits' : '');
 // '3 beds are', '1 planter is'
 export const count = l => { const n = l.length, w = l.every(s => bedLike(s.t)) ? 'bed' : l.some(s => bedLike(s.t)) ? 'bed or planter' : 'planter'; return n === 1 ? `1 ${bedLike(l[0].t) ? 'bed' : 'planter'} is` : `${n} ${w === 'bed or planter' ? 'beds and planters' : w + 's'} are`; };
 

@@ -4,6 +4,60 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 220, notes: [
+    ['new', 'Take seeds from a ripe apple tree: 9 seeds instead of 3 apples, and one seed or one plant food is enough for a tree.'],
+    ['better', 'With seeds in your backpack, the price for a growing shelf only counts what coins still have to pay.'],
+  ] },
+  { v: 219, notes: [
+    ['better', 'A Farm computer counts all three apples of a tree, so to keep 12 apples its sowers plant four trees.'],
+  ] },
+  { v: 218, notes: [
+    ['better', 'The Farm rover, and so the Farm computer after it, now also needs the project Large glass dome.'],
+  ] },
+  { v: 217, notes: [
+    ['better', 'The window of a sower on a Farm computer says that what a hatch brings is opened at once and cannot be taken back.'],
+  ] },
+  { v: 216, notes: [
+    ['better', 'Take all, Add all and the crops to choose from in the window of an Automatic sower are bigger, so a finger finds them easily.'],
+  ] },
+  { v: 215, notes: [
+    ['better', 'Sowers of a Farm computer plant from seeds too, put in by hand or brought by a belt: a seed is enough for 1 plant.'],
+    ['better', 'A sower that you disconnect keeps what is in both its slots, and names what has to come out before it can go on.'],
+    ['better', 'The Field Guide tells that plants that bear again can fill all places of a Farm computer until you clear one.'],
+  ] },
+  { v: 214, notes: [
+    ['new', 'Study Farm computer after Farm rover, a Tier 4 project, and set how many of up to 6 crops you always want to keep.'],
+    ['new', 'Connect the Automatic sowers that may listen to it: they plant what you are short of, the top crop first, and stop when there is enough.'],
+  ] },
+  { v: 213, notes: [
+    ['new', 'Study Farm rover after Automatic sower, a Tier 4 project, and print a rover that brings crops from your pickers to a chest.'],
+    ['new', 'The rover carries up to 8 crops a trip over the floor of your base, without belts, and waits when its way or chest is blocked.'],
+  ] },
+  { v: 212, notes: [
+    ['better', 'Prepared pictures for a farm cart and computer for later use.'],
+  ] },
+  { v: 211, notes: [
+    ['new', 'Study Breeding (Tier 3, after Collect seeds and Composting) and print a Breeding table to improve a crop for good.'],
+    ['new', 'One step takes 8 of that crop and 2 plant food, only after you say yes: 5% less growing time or 8% less water, 3 steps of each.'],
+  ] },
+  { v: 210, notes: [
+    ['new', 'Print a Seed table with the project Collect seeds: it turns 1 crop into 3 seeds in 8 seconds for 1 kW.'],
+    ['new', 'A Seed table works with hatches and data links, and Keep in stock can keep seeds ready for you.'],
+  ] },
+  { v: 209, notes: [
+    ['new', 'Study Collect seeds after Potatoes and take 3 seeds from a ripe plant instead of its crop, or 6 from a growing shelf.'],
+    ['new', 'Planting by hand uses matching seeds from your backpack first, and the seed bar shows how many you have left.'],
+    ['new', 'An Automatic sower also takes seeds, one for each plant, next to the crop itself.'],
+  ] },
+  { v: 208, notes: [
+    ['fix', 'When a picker empties a bed you were on your way to harvest, pressing that bed again plants your chosen crop.'],
+  ] },
+  { v: 207, notes: [
+    ['better', 'Prepared seed packet and table artwork without changing how the game plays.'],
+  ] },
+  { v: 206, notes: [
+    ['better', 'Prepared wheat and kitchen artwork without changing how the game plays.'],
+  ] },
   { v: 205, notes: [
     ['fix', 'With more farm projects in the research tree, a small phone still shows the name of every tier when you zoom out.'],
   ] },

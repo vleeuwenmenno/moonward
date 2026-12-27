@@ -13,7 +13,7 @@ import { gm } from './state.js';
 import { ITEMN, RECIPES, STK, canStore, fitN } from './data.js';
 import { obj } from './world.js';
 import { outFull } from './belts.js';
-import { XDEF, printRecipe, procOf, procs } from './machines.js';
+import { XDEF, givesOf, printRecipe, procOf, procs } from './machines.js';
 import { netOf, offWhy, online } from './datanet.js';
 import { side } from './mach-link.js';
 import { askable, batch, canTake, dropAsk, forKeep, madeOf, outstanding } from './requests.js';
@@ -30,14 +30,14 @@ let froms = null;
 const machineFor = k => (froms ??= FROMM())[k];
 // what a target can be set for: anything a machine makes, and what a printer can print more than once
 export const keepable = () => [...Object.keys(froms ??= FROMM()), ...askable().filter(id => STK[id]).map(madeOf)];
-export const stepOf = k => machineFor(k) ? 1 : batch(k);
+export const stepOf = k => machineFor(k) ? givesOf(procOf(machineFor(k)[0])) : batch(k);
 export const keepsOn = c => { const seen = new Set(); return gm.S.keep.filter(q => netOf(obj(q.at) || {}) === c && !seen.has(q.k) && seen.add(q.k)); };
 const kindOf = on => procOf(on) ? on : XDEF[obj(on)?.k]?.base;
 const powered = o => !o.on.startsWith('g') || gm.LINK.has(o.on);
 
 // can this machine take the material now, or as soon as it has finished what is in it?
-const able = (o, m, mat) => !!m.make[mat] && powered(o) && !outFull(m.out, m.make[mat])
-  && (fitN(mat, m.box) + (m.inv[mat] || 0) >= m.need || Object.keys(m.inv).every(k => !m.inv[k] || !!m.make[k] && !outFull(m.out, m.make[k])));
+const able = (o, m, mat) => !!m.make[mat] && powered(o) && !outFull(m.out, m.make[mat], m.gives)
+  && (fitN(mat, m.box) + (m.inv[mat] || 0) >= m.need || Object.keys(m.inv).every(k => !m.inv[k] || !!m.make[k] && !outFull(m.out, m.make[k], m.gives)));
 
 // ---------- what is there and what is coming ----------
 function survey(c) {
@@ -56,7 +56,7 @@ function survey(c) {
       else if (w && (o.send || w.ask)) add(inc, madeOf(w.id), w.n * batch(w.id));
     } else for (const k in m.make) {
       const n = o.send ? m.inv[k] || 0 : o.got[k] || 0;
-      add(inc, m.make[k], Math.floor(n / m.need));
+      add(inc, m.make[k], Math.floor(n / m.need) * m.gives);
       // half a batch that waits in a machine: only that machine can use it
       if (n % m.need && !o.feed && able(o, m, k)) (parts[k] ??= []).push(n % m.need);
     }
@@ -91,7 +91,7 @@ function plan(c) {
       if (!mat) return no(`Choose a ${procOf(f[0]).pick} in the ${called(f[0])}`);
       if (!l.some(({ o }) => !o.feed || o.feed === mat)) return no(`Every ${called(f[0])} is set to keep making something else`);
       if (!l.some(({ o, m }) => !o.feed && able(o, m, mat))) return l.some(({ o, m }) => !o.feed && powered(o)) ? no(`Every ${called(f[0])} is full. Take something out`) : no(`No ${called(f[0])} with power`);
-      return { cost: { [mat]: f[2] }, n: 1, kind: f[0], mat, need: f[2] };
+      return { cost: { [mat]: f[2] }, n: givesOf(procOf(f[0])), kind: f[0], mat, need: f[2] };
     }
     const id = recipeOf(k);
     if (!id) return no(`No ${low(k)} in storage`);
