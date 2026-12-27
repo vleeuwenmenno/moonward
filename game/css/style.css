@@ -383,3 +383,33 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 .dhead.winhead{margin:0 -12px 10px;color:#ffe08a;overflow-wrap:anywhere}
 .dhead.winhead b{font-size:21px}
 @media(max-height:400px) and (min-width:500px){#maptools{flex-direction:row;top:110px}#mapinfo{top:108px;max-width:min(300px,calc(100% - 240px))}}
+
+/* Settings */
+#settings{width:min(430px,calc(100% - 16px));max-height:calc(100% - 16px);scroll-padding-top:64px}
+#settings button,.mix button,#settings summary,.mix input,#speed input{min-height:44px}
+#settings h3{color:#ffd9a0;margin:12px 0 3px}
+.prefNav,.soundSwitch,.viewOpts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.prefNav{background:#151128;padding:4px;border-radius:9px}
+.prefNav button[aria-pressed=false]{border-color:transparent;background:transparent;color:#c9bedb;box-shadow:none}
+.prefNav button[aria-pressed=true]{border-color:#ffc46b;color:#ffe0a3}
+#settings .srow,.mix .srow{margin:0}
+.srow b{font-weight:400;min-width:42px;text-align:right;color:#ffe08a}
+.srow input{accent-color:#ffc46b;margin:0;cursor:pointer}
+#settings [data-pref],.mix [data-pref]{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 9px}
+[data-pref] b,.pbox [data-pref] b{font-weight:400;color:#b8abc9}
+[data-pref][aria-pressed=true] b{color:#9df08a}
+#settings .btnrow{margin-top:10px}
+#settings footer,.erase{display:flex;align-items:baseline;justify-content:space-between;border-top:1px solid #504467;margin-top:12px;color:#b8abc9;font-size:14px}
+#settings summary{cursor:pointer;line-height:44px}
+#settings footer{flex-wrap:wrap;padding-top:2px;margin-bottom:-8px}
+.erase{justify-content:flex-end;padding-top:12px}
+#settings textarea{width:100%;margin-top:6px}
+@media(max-width:420px){
+  #settings [data-pref],#settings .btnrow button,.prefNav button{font-size:14px;padding:4px}
+}
+@media(min-width:700px) and (max-height:540px){
+  #settings{width:min(770px,calc(100% - 16px))}
+  #playPrefs:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  #settings h3{margin-top:6px}
+  #settings .btnrow{margin-top:4px}
+}

@@ -161,7 +161,7 @@ try {
   // phone
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await load(); await start(3); await field();
-  await tap('#bset'); await tap('[data-q="more"]'); await tap('#devopen'); ok('phone: opens from Settings', await ev(`return [U.isOn('dev'),U.isOn('settings')]`), [true, false]);
+  await tap('#bset'); await tap('[data-q="more"]'); await tap('#settings summary'); await tap('#devopen'); ok('phone: opens from Settings', await ev(`return [U.isOn('dev'),U.isOn('settings')]`), [true, false]);
   if (!await ev(`return U.pinned()`)) await tap('[data-dev="pin"]');
   await ev(`const D2=await import('/js/ui.js');D2.winHome(document.querySelector('#dev'))`); await sleep(300); await shot('dev-phone');
   ok('phone: everything is big enough to tap and inside the screen', await ev(`return [...document.querySelectorAll('#dev button,#dev input')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.height<43.5||r.width<43.5||r.left<0||r.right>innerWidth;}).map(b=>b.outerHTML.slice(0,60))`), []);
