@@ -1,4 +1,4 @@
-// The Farm computer and the Farm rover together with seeds, the Seed table, breeding and the picker, in headless Chromium: seeds by hand and by hatch in a connected sower, disconnecting with other goods in its slots, blackouts, saving, jobs of the player, 8 hours of mixed seeds and crops, all headings of the rover, and windows on small screens.
+// The Farm computer and the Farm rover together with seeds, the Seed table, breeding and the picker, in headless Chromium: seeds by hand and by hatch in a connected sower, disconnecting with other goods in its slots, blackouts, saving, jobs of the player, 8 hours of mixed seeds and crops, all headings of the rover, and windows on small screens, also with 9 crops to choose from.
 // node tests/farm-seeds.mjs [screenshot folder]
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -9,10 +9,12 @@ import { extname, join, normalize } from 'node:path';
 
 const root = join(import.meta.dirname, '..', 'game'), shots = process.argv[2];
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+let nine = false; // the last part adds two crops to CROPS, as later versions will, without changing a file
 const server = http.createServer((q, r) => {
   try {
     const p = normalize(new URL(q.url, 'http://x').pathname), f = join(root, p === '/' ? 'index.html' : p);
-    const body = readFileSync(f);
+    let body = readFileSync(f);
+    if (nine && p === '/js/data.js') { const s = String(body), row = 'vine:1}};'; if (s.split(row).length !== 2) throw Error('CROPS has changed'); body = s.replace(row, "vine:1},wheat:{n:'Wheat',cost:3,sell:9,time:100},bean:{n:'Climbing bean',cost:20,sell:60,time:300}};"); }
     r.writeHead(200, { 'content-type': TYPE[extname(f)] || 'text/plain', 'cache-control': 'no-store' }).end(body);
   } catch { r.writeHead(404).end(); }
 });
@@ -154,7 +156,7 @@ try {
   for (const [w, h] of [[1440, 900], [390, 844], [568, 320], [320, 568]]) {
     const finger = w < 1000, hit = finger ? tap : click, who = `${w} by ${h}`; await screen(w, h, finger); await zoom(finger ? 1.6 : 2);
     await garden('lettuce', { potato: 4, seedHerbs: 7 }, { left: { potato: 1 }, more: pc([['potato', 1], ['herbs', 1]]) + `S.bag={iron:8};gm.touchy=${finger};` }); await press('g9', finger); await shot(`linked-${w}x${h}`);
-    const fits = () => ev(`U.hud();const p=document.querySelector('#machine'),r=p.getBoundingClientRect(),b=[...p.querySelectorAll('#mstat button,#minv button:not([data-cell]),#mout button')];return [p.classList.contains('on'),r.left>=0,r.right<=innerWidth+1,r.top>=0,r.bottom<=innerHeight+1,p.scrollWidth<=p.clientWidth+1,b.filter(e=>e.scrollWidth>e.clientWidth+1||${finger}&&e.getBoundingClientRect().height<(e.closest('.pcrow,.pcn')?43.5:e.closest('.cats')?39.5:24)).map(e=>e.textContent)]`), FITS = [true, true, true, true, true, true, []];
+    const fits = () => ev(`U.hud();const p=document.querySelector('#machine'),r=p.getBoundingClientRect(),b=[...p.querySelectorAll('#mstat button,#minv button:not([data-cell]),#mout button')];return [p.classList.contains('on'),r.left>=0,r.right<=innerWidth+1,r.top>=0,r.bottom<=innerHeight+1,p.scrollWidth<=p.clientWidth+1,b.filter(e=>e.scrollWidth>e.clientWidth+1||${finger}&&e.getBoundingClientRect().height<43.5).map(e=>e.textContent)]`), FITS = [true, true, true, true, true, true, []];
     ok(`${who}: the window of a connected sower fits`, await fits(), FITS);
     await hit('#machine [data-x="pcunlink:9"]'); ok('Disconnect keeps both slots', await sw(`go(9);return [o.pc??0,o.pick,full(o.inv),o.left]`), [0, 'lettuce', { potato: 4, seedHerbs: 7 }, { potato: 1 }]);
     ok('and it says what to take out', [(await text('#mstat')).includes('Take the potato out first'), await fits()], [true, FITS]); await shot(`unlinked-${w}x${h}`);
@@ -227,6 +229,39 @@ try {
 
   // ---- words ----
   await ev(`U.panel('help');U.doX('fg:go:how:Farm computer',1);U.hud()`); const words = await text('#helppage'); ok('the Field Guide tells what a seed is worth in a connected sower', [words.includes('a crop for 3 plants, a seed for one'), words.includes('Seeds, your backpack'), /undefined|NaN|[{}|]/.test(words)], [true, true, false]);
+
+  // ---- a finger in the window of the sower, with 9 crops: every target is 44 by 44, and a drag brings each one into view ----
+  nine = true; await load(); await ev(`D.SPR.wheat=D.SPR.lettuce;D.SPR.bean=D.SPR.strawberry;D.ITEMN.wheat='Wheat';D.ITEMN.bean='Climbing bean';document.querySelector('[data-m="play:1"]').click()`); await sleep(100); // their own names and pictures come with the crops
+  const TAKE = '#machine [data-x="xinbag"]', ADD = '#machine [data-x="xfeed"]', PICK = k => `#machine [data-x="xpick:${k}"]`;
+  // where a control is, and whether all of it can be seen and pressed: inside the window, below its title, with nothing over its corners
+  const seen = sel => ev(`const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;const r=e.getBoundingClientRect(),p=document.querySelector('#machine').getBoundingClientRect(),top=document.querySelector('#mtitle').getBoundingClientRect().bottom,on=(x,y)=>e.contains(document.elementFromPoint(x,y));
+    return {x:r.left+4,y:r.bottom-4,w:r.width,h:r.height,up:r.top<top,down:r.bottom>Math.min(p.bottom,innerHeight),free:r.left>=p.left&&r.right<=p.right&&[[4,4],[r.width-4,4],[4,r.height-4],[r.width-4,r.height-4],[r.width/2,r.height/2]].every(([x,y])=>on(r.left+x,r.top+y)),cut:e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1}`);
+  // a slow drag over the window with a finger, or the wheel of a mouse
+  const drag = async (finger, dy) => {
+    const p = await ev(`const p=document.querySelector('#machine').getBoundingClientRect(),t=document.querySelector('#mtitle').getBoundingClientRect().bottom,b=Math.min(p.bottom,innerHeight);return {x:p.left+7,y:(t+b)/2}`);
+    if (!finger) { await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: p.x, y: p.y, deltaX: 0, deltaY: -dy }); await sleep(150); return; }
+    await touch('touchStart', { x: p.x, y: p.y - dy / 2 }); for (let i = 1; i <= 8; i++) { await touch('touchMove', { x: p.x, y: p.y - dy / 2 + dy * i / 8 }); await sleep(16); } await sleep(80); await touch('touchEnd'); await sleep(80);
+  };
+  // brings a control into view as a player does and gives its place; null when that does not work
+  const reach = async (sel, finger) => { for (let i = 0; i < 30; i++) { const s = await seen(sel); if (!s) throw Error('missing ' + sel); if (!s.up && !s.down) return s; await drag(finger, s.up ? 70 : -70); } return null; };
+  const hitIt = async (sel, finger) => {
+    const s = await reach(sel, finger); if (!s) throw Error('out of reach ' + sel);
+    if (finger) { await touch('touchStart', s); await touch('touchEnd'); } else { await mouse('mousePressed', s); await mouse('mouseReleased', s); }
+    await sleep(80); return s.w >= 43.99 && s.h >= 43.99 && s.free && !s.cut; // pressed near a corner, not in the middle
+  };
+  const SCREENS = [[320, 568], [390, 844], [568, 320], [844, 390], [1440, 900]];
+  for (const [w, h] of SCREENS) {
+    const finger = w < 1000, who = `${w} by ${h}, 9 crops`; await screen(w, h, finger); await zoom(finger ? 1.6 : 2);
+    await garden('lettuce', { lettuce: 5, seedLettuce: 4 }, { crop: only(), left: { potato: 2 }, more: `S.bag={iron:8};gm.touchy=${finger};` }); await press('g9', finger); await shot(`nine-${w}x${h}`);
+    ok(`${who}: the window stays on the screen and only scrolls up and down`, await ev(`U.hud();const p=document.querySelector('#machine'),r=p.getBoundingClientRect();return [p.classList.contains('on'),r.left>=0,r.right<=innerWidth,r.top>=0,r.bottom<=innerHeight,p.scrollWidth<=p.clientWidth,p.querySelectorAll('[data-x^="xpick:"]').length]`), [true, true, true, true, true, true, 10]);
+    ok('Take all is 44 by 44, in reach and gives both slots back', [await hitIt(TAKE, finger), await sw(`return [full(o.inv),full(S.bag),o.left]`)], [true, [{}, { iron: 8, lettuce: 5, seedLettuce: 4 }, { potato: 2 }]]);
+    ok('Add all puts them in again', [await hitIt(ADD, finger), await sw(`return [full(o.inv),full(S.bag),o.left]`)], [true, [{ lettuce: 5, seedLettuce: 4 }, { iron: 8 }, { potato: 2 }]]); await hitIt(TAKE, finger);
+    const l = []; for (const k of ['bean', 'wheat', 'grapes', 'tomato', 'carrot', 'herbs', 'strawberry', 'potato', '', 'lettuce']) if (!await hitIt(PICK(k), finger) || await sw(`return o.pick||''`) !== k || !await ev(`return document.querySelector(${JSON.stringify(PICK(k))}).getAttribute('aria-pressed')==='true'`)) l.push(k || 'Nothing');
+    ok('each crop is 44 by 44, in reach and can be chosen', l, []);
+    if (finger) { const s = await reach(PICK('lettuce'), true), was = await ev(`return document.querySelector('#machine').scrollTop`); await touch('touchStart', s); for (let i = 1; i <= 8; i++) { await touch('touchMove', { x: s.x, y: s.y - i * 8 }); await sleep(16); } await touch('touchEnd'); await sleep(80); const max = await ev(`const p=document.querySelector('#machine');return [p.scrollTop,p.scrollHeight-p.clientHeight]`); ok('a drag that starts on a crop scrolls when there is more to see, and chooses nothing', [max[1] < 2 || max[0] > was || was >= max[1] - 1, await sw(`return o.pick`)], [true, 'lettuce']); }
+    ok('the last line can be read', !!await reach('#mout .note:last-child', finger)); await ev(`U.panel(null)`);
+  }
+  await screen(1440, 900, false); await zoom(2);
 
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }

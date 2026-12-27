@@ -350,3 +350,6 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 /* the Farm computer: rows with a name, a line about it and buttons for a finger */
 .pcrow{gap:6px;padding:5px 0}.pcrow div{min-width:0}.pcrow>button{min-width:44px;min-height:44px;flex:none}.pcrow>.pcsel{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:4px 8px;text-align:left}.pcrow .pcsel span{flex:1;min-width:0}.pcrow .pcsel b{float:right;font-weight:400;color:#c9f29b}.pcrow small.off{color:#ffc2b0}.pcrow.on .pcsel{border-color:#ffc46b;background:#3a2f55}
 .pcn{display:flex;gap:6px;margin:0 0 8px}.pcn button{flex:1;min-height:44px;padding:4px}#minv .cats button{min-height:44px}#minv .cats img{width:16px;height:16px;vertical-align:-3px;margin-right:4px;image-rendering:pixelated}
+
+/* the Automatic sower: Take all, Add all and the crops are big enough for a finger. The caps keep that height without a button, so the slots do not jump */
+#machine .sow .cap{min-height:44px}#machine .sow .cap button,#machine #mstat [data-x^="xpick:"]{min-width:44px;min-height:44px}

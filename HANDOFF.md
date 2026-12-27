@@ -337,6 +337,7 @@ Groundwork for the farm machines. The compost bin (`xcompost`, see below) is the
 - **Belts:** `sowerPort()` takes the chosen crop and its seeds only, up to one stack of 64 of each, and gives nothing back, so an output hatch has no use there. Another crop waits on the belt and holds up what is behind it; with more than one crop on a line use a sorter. The Field Guide says so.
 - **Save:** v:7. `cleanSowers()` repairs everything above. An older copy of the game does not know the sower, so do not go back with such a farm.
 - The sower uses the hopper and range in farm-automation-art.js. The seed follows powered progress and sowFx sends a trail to the bed during live play.
+- **Fingers:** Take all, Add all and the crop choices in its window are at least 44 by 44 (`.sow` and `xpick` in style.css). `tests/farm-seeds.mjs` presses them near a corner, after scrolling with a drag, with 9 crops (two made up) at 320 by 568, 390 by 844, 568 by 320 and 844 by 390, and with a mouse on a desktop.
 - Test: `node tests/sower.mjs [screenshot folder]`. It has a whole round of picker, splitter, sower and chest: 3520 harvested and planted in 8 hours, at home and away alike, checked for loss, and away worked out in about 0.3 s. **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, and the balance in a full playthrough.
 
 ### Parked until farming and research are complete
