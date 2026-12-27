@@ -137,6 +137,15 @@ try {
   };
   const finger = async p => { await touch('touchStart', [p.x, p.y]); await touch('touchEnd'); await sleep(80); }, pull = async p => { await touch('touchStart', [p.x, p.y]); for (let i = 1; i < 9; i++) await touch('touchMove', [p.x + (p.mid - p.x) * i / 8, p.y + (p.to - p.y) * i / 8]); await touch('touchEnd'); await sleep(60); };
   for (const [width, height] of [[390, 844], [320, 568]]) { await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }); await sleep(250); await header(`phone ${width}x${height}`, finger, pull); }
+  // a slow drag from Tier 1 to Tier 4 on the small phone: the names of the benches come and go as a whole, and every place has its tier
+  await ev(`S.res=null;const R=await import('/js/tree.js');R.closePop();R.closePop();R.treeZoom(.01);R.treeZoom(1.6)`); await touch('touchStart', [20, 250]); await touch('touchMove', [300, 250]); await touch('touchEnd'); await sleep(60);
+  const cut = []; let names = new Set(), widths = new Set();
+  for (let part = 0; part < 4; part++) {
+    await touch('touchStart', [300, 250]);
+    for (let x = 300; x > 20; x -= 4) { await touch('touchMove', [x, 250]); const [bad, seen, tiers, w] = await ev(`const l=[...document.querySelectorAll('.half')].filter(e=>!e.style.visibility);return [l.filter(e=>{const g=document.createRange();g.selectNodeContents(e.firstChild);const t=g.getBoundingClientRect(),r=e.getBoundingClientRect();return t.left<r.left+7||t.right>r.right-7;}).map(e=>e.textContent),l.map(e=>e.id),[...document.querySelectorAll('.tier')].filter(e=>!e.style.visibility).map(e=>e.dataset.tier),Math.round(document.querySelector('#treeadv').getBoundingClientRect().width)]`); if (bad.length || !tiers.length) cut.push([x, ...bad, ...tiers]); seen.forEach(i => names.add(i)); tiers.forEach(t => names.add(t)); if (w >= 100 && w < 112) widths.add(w); }
+    await touch('touchEnd'); await sleep(60);
+  }
+  ok('phone 320x568: no name of a bench is cut off while the tree moves, and all four tiers are named', [cut, [...names].sort(), widths.size > 0], [[], ['1', '2', '3', '4', 'treeadv', 'treebasic'], true]);
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(250);
   await header('mouse', async p => { await mouse('mousePressed', p); await mouse('mouseReleased', p); await sleep(80); }, async p => { await mouse('mousePressed', p); for (let i = 1; i < 9; i++) await mouse('mouseMoved', { x: p.x + (p.mid - p.x) * i / 8, y: p.y + (p.to - p.y) * i / 8 }); await mouse('mouseReleased', { x: p.mid, y: p.to }); await sleep(60); });
   ok('the keyboard names the packs too', await ev(`const R=await import('/js/tree.js');R.closePop();R.closePop();R.treeZoom(.01);document.querySelector('.tier[data-tier="4"]').click();return document.querySelector('#tiertip').textContent`), 'Tier 4Advanced packDeep space pack');
