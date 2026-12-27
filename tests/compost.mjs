@@ -198,6 +198,8 @@ try {
     ok('nothing is lost', await ev(`const o=S.objs[4];return [o.pick,Object.values(o.inv).filter(Boolean),S.bag.lettuce,o.prog,S.mlinks[2].feed??0]`), ['potato', [], 5, 0, 0]);
     await ev(`const o=S.objs[4];o.inv={potato:2};const f=Object.keys(D.ITEMN).filter(k=>D.STOCK.includes(k)).slice(0,60);S.inv=[];S.bag={};for(const k of f){if(k==='potato')continue;S.bag[k]=(D.STK[k]||64);}U.hud()`); await hit('[data-x="xpick:"]');
     ok('with a full backpack the choice stays', await ev(`const o=S.objs[4];return [o.pick,o.inv]`), ['potato', { potato: 2 }]);
+    await ev(`const o=S.objs[4];o.inv={};o.pick='potato';U.hud()`); await hit('[data-x="xpick:lettuce"]');
+    ok('an empty bin takes another choice, also with a backpack that is more than full', await ev(`const o=S.objs[4],n=D.usedCells(S.bag,'bag')>D.bagCap();return [n,o.pick,o.inv]`), [true, 'lettuce', {}]);
     await ev(`U.panel(null)`);
   }
   await screen(1440, 900, false); await zoom(2);
