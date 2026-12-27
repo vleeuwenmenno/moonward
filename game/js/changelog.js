@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 190, notes: [
+    ['new', 'Study Farm computer after Farm rover, a Tier 4 project, and set how many of up to 6 crops you always want to keep.'],
+    ['new', 'Connect the Automatic sowers that may listen to it: they plant what you are short of, the top crop first, and stop when there is enough.'],
+  ] },
   { v: 189, notes: [
     ['new', 'Study Farm rover after Automatic sower, a Tier 4 project, and print a rover that brings crops from your pickers to a chest.'],
     ['new', 'The rover carries up to 8 crops a trip over the floor of your base, without belts, and waits when its way or chest is blocked.'],

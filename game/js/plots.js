@@ -87,8 +87,9 @@ export const isLight = o => o?.k === 'glight';
 export const isPicker = o => o?.k === 'picker';
 export const isSower = o => o?.k === 'sower'; // the Automatic sower, see sower.js
 export const isCart = o => o?.k === 'farmcart'; // the Farm rover with its dock, see farmcart.js
+export const isPc = o => o?.k === 'farmpc'; // the Farm computer, see farmpc.js
 // the machines of the garden that work by themselves
-export const isFarmer = o => isPicker(o) || isSower(o) || isCart(o);
+export const isFarmer = o => isPicker(o) || isSower(o) || isCart(o) || isPc(o);
 export const currentFarmer = () => gm.S.objs.find(o => o.id === gm.xmId && isFarmer(o));
 // the switch for automatic work on beds and planters only shows up once there is a machine for it
 export const knowsAuto = () => known('picker') || known('sower') || gm.S.objs.some(o => isPicker(o) || isSower(o));

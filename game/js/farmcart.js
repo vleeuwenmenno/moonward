@@ -241,7 +241,7 @@ export function cartText(o) {
 }
 // '3 lettuce, 1 potato'
 export const cargoText = o => Object.keys(o.items || {}).filter(k => o.items[k] > 0).map(k => `${o.items[k]} ${CROPS[k].n.toLowerCase()}`).join(', ');
-const HUE = { lettuce: '#86cf62', potato: '#d9a968', strawberry: '#ff7d78', herbs: '#a8f0d4', carrot: '#ff9a3d', tomato: '#ef6f5b', grapes: '#b48cff' };
+export const HUE = { lettuce: '#86cf62', potato: '#d9a968', strawberry: '#ff7d78', herbs: '#a8f0d4', carrot: '#ff9a3d', tomato: '#ef6f5b', grapes: '#b48cff' };
 // one colour for each crop on board, for the picture
 export const cargoHues = o => Object.keys(o.items || {}).flatMap(k => Array(Math.max(0, o.items[k])).fill(HUE[k] || '#ffe08a')).slice(0, CART_LOAD);
 
