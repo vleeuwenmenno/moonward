@@ -4,6 +4,12 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 261, notes: [
+    ['fix', 'The oxygen generator slows down once the pressure is right, so it uses far less power and water.'],
+    ['fix', 'The warning about an empty battery now counts the oxygen generator the way it really runs.'],
+    ['fix', 'A base set to 0.5 bar now really stays at 0.5, so you can breathe there.'],
+    ['fix', 'With hardly any water or power left, the generator only makes the oxygen it can pay for.'],
+  ] },
   { v: 260, notes: [
     ['better', 'Wrote down the plans for gas, rockets and other worlds; the game itself plays the same.'],
   ] },

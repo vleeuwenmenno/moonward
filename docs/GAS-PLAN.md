@@ -153,11 +153,10 @@ A phase is done when all of these are true, together with its own list:
 
 **How it works.** Surplus means that the batteries are above a chosen level and more power comes in than goes out. Use two levels, such as on above 80% and off below 70%, so it does not flicker.
 
-**The generator that never stops matters here.** Today it takes 96 kWh and 36 water per cycle, see [the measurements](POWER-BALANCE.md#the-oxygen-generator). If stored oxygen replaces it, much of that waste disappears for players with G2 only, and it would look as if the electrolyser made free power. Settle the repair before balancing G2.
+**The generator no longer wastes power.** Since version 261 it holds 1 bar for 1.6 kWh and 0.6 water per room and cycle, see [the measurements](POWER-BALANCE.md#version-261-measured-again). Balance G2 against those numbers: stored oxygen saves little on a base that is already full.
 
 **Open**
 
-- Repair of the oxygen generator, see [recommendations](POWER-BALANCE.md#recommendations).
 - May hydrogen be released when its tank is full, so oxygen can go on? Recommendation: yes, as a clear switch that is off at first.
 - Does it work while away? Then stored oxygen must follow the rule that life support stands still.
 - One unit of stored oxygen in relation to one bar in a room.
@@ -450,7 +449,6 @@ Dedicated export flights and long-range flights are possible later. Times count 
 
 | Decision | Blocks |
 |---|---|
-| Repair of the oxygen generator | balance of G2 |
 | Pressure or only amount; may gas be released | G1, G2 |
 | When and where the slower furnace applies | G4 |
 | Recipes with several ingredients | G5 |

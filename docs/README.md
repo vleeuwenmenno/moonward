@@ -1,6 +1,6 @@
 # Little Moon Farm | Plans and roadmap
 
-Status of 27 December 2026, game version 259. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
+Status of 28 December 2026, game version 261. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
 
 ## How to read the plans
 
@@ -35,8 +35,8 @@ What the game does today is described in [HANDOFF.md](../HANDOFF.md), never here
 | Original procedural music | In development | [below](#music) |
 | G1 gas pipes and tanks | In development | [G1](GAS-PLAN.md#g1-gas-pipes-and-storage) |
 | G2 to G12 | Approved direction, not started | [GAS-PLAN.md](GAS-PLAN.md) |
-| Oxygen generator repair | Open, recommended before G2 | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |
-| Battery efficiency | Open, waits for the generator repair | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |
+| Oxygen generator repair | Shipped in version 261 | [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026), [measurements](POWER-BALANCE.md#version-261-measured-again) |
+| Battery efficiency | Open, needs a decision; the generator repair is done | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |
 | Travel beyond the Moon | Approved direction, after the industrial expansion | [SPACE-PLAN.md](SPACE-PLAN.md) |
 
 ### Farming F1 to F9
@@ -75,7 +75,6 @@ These come from [HANDOFF.md](../HANDOFF.md), which has the context. None of them
 
 **Decisions for the owner**
 
-- Repair the oxygen generator that never stops. Evidence is in [POWER-BALANCE.md](POWER-BALANCE.md).
 - Uranium stays manual, or ore rigs may mine it too.
 - Nine seeds from one ripe tree pay for nine new trees. That may be too generous.
 
