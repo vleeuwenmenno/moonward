@@ -4,6 +4,7 @@
 import { gm } from './state.js';
 import { BX, BY, DX, DY, T } from './world.js';
 import { FLOORS } from './floors.js';
+import { mendDomes } from './dome-repair.js';
 
 // sides are numbered like belts: 0 east, 1 south, 2 west, 3 north. A side is 'w' (wide open to a neighbour that is also wide),
 // 'n' (narrow: a doorway of three path cells) or closed. Written for turn 0; a turn is a quarter clockwise.
@@ -25,7 +26,10 @@ for (const [k, form, item, name] of [['gdome', 'dome', 'green', 'Round greenhous
 // The large glass dome is one item of two by two squares. It is saved as four rooms, its quarters, and the turn of a quarter says which one it is:
 // 0 north west, 1 north east, 2 south east, 3 south west. Quarters are only ever placed, picked up and given a floor together, see partsOf()
 KINDS.bigdome = { item: 'bigdome', name: 'Large glass dome', sides: 'wwnn', q: 56, turns: 4, glass: 1, size: 2 };
-const QX = [0, 1, 1, 0], QY = [0, 0, 1, 1];
+// What a repair makes of a quarter whose dome is lost, when a square greenhouse room would be in the way of something (dome-repair.js): the same curve in the
+// same corner, but a room by itself. It counts as a Greenhouse room and cannot be chosen while placing
+KINDS.gcut = { item: 'green', name: 'Greenhouse room', sides: 'wwnn', turns: 4, glass: 1, kept: 1 };
+export const QX = [0, 1, 1, 0], QY = [0, 0, 1, 1];
 export const LETTERS = ['E', 'S', 'W', 'N'];
 export const kindAt = r => KINDS[r[2]] ? r[2] : 'room', turnOf = r => (r[3] || 0) % 4;
 export const isTube = kind => ['tube', 'gtube'].includes(KINDS[kind]?.item);
@@ -49,7 +53,7 @@ export function wholeInDome(r) {
 export const roomName = r => kindAt(r) === 'room' ? 'Base room' : KINDS[kindAt(r)].name;
 export const roomOf = (x, y) => gm.S.rooms.find(r => r[0] === x && r[1] === y);
 // the shapes an item can be placed in
-export const shapesFor = item => Object.keys(KINDS).filter(k => KINDS[k].item === item && (!['room', 'green'].includes(item) || k === item || gm.S.tech.shapes));
+export const shapesFor = item => Object.keys(KINDS).filter(k => KINDS[k].item === item && !KINDS[k].kept && (!['room', 'green'].includes(item) || k === item || gm.S.tech.shapes));
 
 const side = (r, s) => KINDS[kindAt(r)].sides[(s - turnOf(r) + 4) % 4];
 // how two neighbours join: 0 not at all, 1 through a doorway, 2 as one space. b lies on side s of a
@@ -112,12 +116,12 @@ export function shapeOf(r, next, corner = () => false, flat = [0, 0, 0, 0]) {
   const form = k.form || kind, s = { kind, form, glass: k.glass, turn: t, tube: isTube(kind), open: [0, 1, 2, 3].map(i => side(r, i) !== '.'), c, flat, floor: r[4], arc: form === 'arc' ? t : -1 };
   s.full = [0, 1, 2, 3].map(i => c[i] === 2 && c[(i + 1) % 4] === 2 && corner(i));
   // a half round room is flat on one side and round on the opposite one
-  s.q = [0, 1, 2, 3].map(i => form === 'half' && ((i - t + 4) % 4) > 1 ? 28 : k.q || 0);
+  s.q = [0, 1, 2, 3].map(i => form === 'gcut' ? i === (t + 2) % 4 ? 56 : 8 : form === 'half' && ((i - t + 4) % 4) > 1 ? 28 : k.q || 0);
   s.g = cells(s);
   return s;
 }
 
-const ROUND = ['dome', 'half', 'bigdome']; // with open ground in the corners of their square
+const ROUND = ['dome', 'half', 'bigdome', 'gcut']; // with open ground in the corners of their square
 // what is on each of the 7 by 7 path cells: 0 open ground, 1 wall, 2 floor
 function cells(s) {
   const g = new Uint8Array(49), whole = !s.tube && !ROUND.includes(s.form), all = { ...s, c: s.c.map((c, i) => c || (s.open[i] ? 1 : 0)) };
@@ -128,9 +132,10 @@ function cells(s) {
   return g;
 }
 
-export function makeShapes(rooms) {
-  const at = new Map(rooms.map(r => [r[0] + ',' + r[1], r])), get = (x, y) => at.get(x + ',' + y), out = new Map(), hung = new Set(gm.S.wall.map(m => m.at.join()));
-  if (!gm.S.lockOff) hung.add(gm.S.lock.join());
+// hung: the sides where something hangs, as 'x,y,E'. Without it those of the farm that is open
+export function makeShapes(rooms, hung) {
+  const at = new Map(rooms.map(r => [r[0] + ',' + r[1], r])), get = (x, y) => at.get(x + ',' + y), out = new Map();
+  if (!hung) { hung = new Set(gm.S.wall.map(m => m.at.join())); if (!gm.S.lockOff) hung.add(gm.S.lock.join()); }
   for (const r of rooms) {
     const [x, y] = r, next = s => get(x + DX[s], y + DY[s]);
     const corner = i => { const j = (i + 1) % 4, a = next(i), b = next(j), d = get(x + DX[i] + DX[j], y + DY[i] + DY[j]); return !!d && join(a, d, j) === 2 && join(b, d, i) === 2; };
@@ -220,42 +225,19 @@ export function rangeBoxes([gx, gy]) {
 }
 
 // ---------- loading ----------
-// Makes every dome whole again, or takes it apart. free(x, y) says whether nothing from outside stands on a square, and fix(text) gets what the player should know.
-// A missing quarter comes back where its square is free: the dome is still one item. Where it is not, what is left turns into square greenhouse rooms,
-// which cover the same floor, so whatever stands there keeps its place. lost: the quarters whose turn could not be read
-function mendDomes(rooms, lost, free, fix) {
-  const left = new Set(rooms.filter(r => r[2] === 'bigdome')), at = (x, y) => rooms.find(r => r[0] === x && r[1] === y);
-  while (left.size) {
-    let best = null;
-    for (const r of left) for (let t = 0; t < 4; t++) {
-      const x = r[0] - QX[t], y = r[1] - QY[t], l = QX.map((q, i) => at(x + q, y + QY[i]));
-      if (l.some((p, i) => p ? !left.has(p) : !free(x + QX[i], y + QY[i]))) continue;
-      const good = l.filter((p, i) => p && !lost.has(p) && turnOf(p) === i).length, n = l.filter(Boolean).length, score = good * 10 + n;
-      if (!good && l.some(p => p && !lost.has(p))) continue; // a quarter that says where it belongs never moves to another dome
-      if (!best || score > best.score || score === best.score && (y - best.y || x - best.x) < 0) best = { score, x, y, l, n };
-    }
-    if (!best) break;
-    const floor = best.l.find(p => p?.[4])?.[4], now = QX.map((q, i) => packRoom(best.x + q, best.y + QY[i], 'bigdome', i, floor));
-    best.l.forEach((p, i) => { if (p) { left.delete(p); rooms.splice(rooms.indexOf(p), 1, now[i]); } });
-    best.l.forEach((p, i) => { if (!p) rooms.splice(Math.max(...now.map(q => rooms.indexOf(q))) + 1, 0, now[i]); });
-    if (best.n < 4) fix('A large glass dome missed a part and is whole again.');
-  }
-  for (const r of left) r.splice(2, 3, ...packRoom(0, 0, 'green', 0, r[4]).slice(2));
-  if (left.size) fix(`A large glass dome could not be repaired. What was left of it is now ${left.size === 1 ? 'a greenhouse room' : left.size + ' greenhouse rooms'}.`);
-}
-// what a save says about rooms, with everything the game does not know taken out
-export function cleanRooms(list, free = () => true, fix = () => {}) {
+// what a save says about rooms, with everything the game does not know taken out. s is the whole save, which tells what stands outside; fix(text) gets what the player should know
+export function cleanRooms(list, s = {}, fix = () => {}) {
   const seen = new Set(), rooms = [], odd = [], lost = new Set();
   for (const r of list) {
     if (!Array.isArray(r) || !Number.isInteger(r[0]) || !Number.isInteger(r[1]) || seen.has(r[0] + ',' + r[1])) continue;
     seen.add(r[0] + ',' + r[1]);
-    const kind = Object.hasOwn(KINDS, r[2]) ? r[2] : 'room', floor = Object.hasOwn(FLOORS, r[4]) ? r[4] : null, ok = Number.isInteger(r[3] ?? 0) && r[3] >= 0 && r[3] < KINDS[kind].turns;
+    const kind = Object.hasOwn(KINDS, r[2]) ? r[2] : 'room', floor = Object.hasOwn(FLOORS, r[4]) ? r[4] : null, ok = Number.isInteger(r[3] === null && kind === 'bigdome' ? NaN : r[3] ?? 0) && r[3] >= 0 && r[3] < KINDS[kind].turns;
     const n = packRoom(r[0], r[1], kind, ok ? r[3] : 0, floor);
     if (r[2] !== kind && n.length === 3) n.pop(); // plain square rooms from the first farms are just [x, y]
     if (!ok && r[3] !== undefined) { if (kind === 'bigdome') lost.add(n); else odd.push(n); }
     rooms.push(n);
   }
-  mendDomes(rooms, lost, free, fix);
+  mendDomes(rooms, lost, s, fix);
   // a piece whose turn was lost gets the turn that joins the most neighbours
   for (const r of odd) {
     const kind = kindAt(r), count = t => [0, 1, 2, 3].filter(s => { const b = rooms.find(q => q[0] === r[0] + DX[s] && q[1] === r[1] + DY[s]); return b && join([r[0], r[1], kind, t], b, s); }).length;
