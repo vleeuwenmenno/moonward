@@ -1,5 +1,5 @@
 // Gas engineering, in headless Chromium: project, print, place, pipe, valve and pump by mouse and finger, ports, pressure, mixtures, amounts that never change, splitting, moving, picking up, the pump with little and no power, time away, saving, old and damaged saves, words and pictures.
-// Real gas comes from tests/fixtures/gas-farm.mjs, because nothing in the game makes any yet.
+// Gas is put in the tanks here and in tests/fixtures/gas-farm.mjs, so this file needs no machine that makes any. Those are in tests/electro.mjs.
 // node tests/gas.mjs [screenshot folder]
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -81,7 +81,7 @@ try {
   // ---- project and recipes ----
   ok('Tier 2, nothing first, 4 field and 4 tech packs', await ev(`const t=D.TECH.gas;return [t[0],t[1],t[3],D.costOf('gas'),t[5]]`), ['Industry', 2, [], { sci1: 4, sci2: 4 }, 'Gas engineering']);
   const KINDS = ['gtank', 'gtankl', 'gvalve', 'gpump', 'gpipe'];
-  ok('optional: no mission, project or recipe asks for it', await ev(`const G=await import('/js/guide.js'),l=${JSON.stringify(KINDS)};return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('gas')),D.RECIPES.filter(r=>r[3].some(c=>l.some(k=>c[k]))).length,G.MI.filter(m=>/\\bgas\\b/i.test(m.map(String).join())).length]`), [[], 0, 0]);
+  ok('optional: no mission or recipe asks for it, and only Electrolysis comes after it', await ev(`const G=await import('/js/guide.js'),l=${JSON.stringify(KINDS)};return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('gas')),D.RECIPES.filter(r=>r[3].some(c=>l.some(k=>c[k]))).length,G.MI.filter(m=>/\\bgas\\b/i.test(m.map(String).join())).length]`), [['electro'], 0, 0]);
   ok('every table knows the five things, and they wait for the project', await ev(`return ${JSON.stringify(KINDS)}.filter(k=>!(D.ITEMN[k]&&D.INFO[k]&&D.SPR[k]?.length===8&&D.SPR[k].every(l=>l.length===8)&&D.STK[k]&&D.RGRP.find(g=>g[0]==='Gas')[1].includes(k)&&D.gatesOf(k).join()==='gas'&&!D.known(k)&&(k==='gpipe'||D.SIZE[k]&&D.PART[k]&&D.canPlace(k))))`), []);
   ok('they are made of early materials only', await ev(`return [...new Set(D.RECIPES.filter(r=>${JSON.stringify(KINDS)}.includes(r[0])).flatMap(r=>Object.keys(r[3][0])))].sort()`), ['copperbar', 'ironbar', 'wafer']);
   ok('a new farm has none of it', await ev(`const f=V.fresh();return [f.v,f.gasPipes,f.gasKept,JSON.stringify(f.bag).includes('g')&&Object.keys(f.bag).some(k=>${JSON.stringify(KINDS)}.includes(k))]`), [7, [], [], false]);
@@ -108,7 +108,7 @@ try {
     ok('the large tank stands outside and the rest inside', await ev(`return [${Y0 + 90},${Y0 + 24}].map(y=>${JSON.stringify(KINDS.slice(0, 4))}.filter(k=>W.fitsOut({k,x:${X0 + 60},y,w:D.SIZE[k][0],h:D.SIZE[k][1]})))`), [['gtankl'], ['gtank', 'gvalve', 'gpump']]);
     // gas pipe in hand: press the ports
     const port = async id => { await ev(`const G=await import('/js/gas.js'),[x,y]=G.portAt('${id}');gm.panned=true;gm.camX=x-gm.VW/2;gm.camY=y-gm.VH/2;gm.ptr=null`); await sleep(60); await press(await spot(...await ev(`const G=await import('/js/gas.js');const [x,y]=G.portAt('${id}');return [x+1,y+1]`)), finger); };
-    await hit('#bbuild'); await hit('[data-gpipe]'); ok(`${who}: the text asks for a port`, await text('#goal'), `${finger ? 'Tap' : 'Click'} a port of a gas tank, valve or pump.`);
+    await hit('#bbuild'); await hit('[data-gpipe]'); ok(`${who}: the text asks for a port`, await text('#goal'), `${finger ? 'Tap' : 'Click'} a port of a gas tank or gas machine.`);
     await port(ids.gtank + ':io'); await shot(`ports-${who}`);
     ok(`${who}: the start is named`, /^From the tank port of gas tank #\d+\. Now (tap|click) the port it should go to\.$/i.test(await text('#goal')));
     await port(ids.gvalve + ':a'); await ev(`run(20,()=>S.gasPipes.length>0)`);
@@ -136,11 +136,11 @@ try {
     await ev(`U.hideCtx();S.les.gas=2;U.panel('help')`); if (finger && await ev(`return !!document.querySelector('#helpback')?.offsetParent`)) await tap('#helpback');
     await ev(`const q=document.querySelector('#helpq');q.value='gas tank';q.dispatchEvent(new Event('input'));U.hud()`);
     await hit('[data-x="fg:open:les:gas"]'); await shot(`guide-${who}`); const lesson = await text('#helppage');
-    ok(`${who}: the lesson is honest and written for this device`, [/No machine makes gas yet/.test(lesson), lesson.includes(finger ? 'tap two ports' : 'click two ports'), /undefined|NaN|[{}|]/.test(lesson)], [true, true, false]);
+    ok(`${who}: the lesson says where gas comes from and is written for this device`, [/An electrolyser makes them/.test(lesson), lesson.includes(finger ? 'tap two ports' : 'click two ports'), /undefined|NaN|[{}|]/.test(lesson)], [true, true, false]);
     await ev(`U.panel(null)`);
   }
   await screen(1440, 900, false); await zoom(2);
-  ok('the topic, recipes and power list give the same numbers', await ev(`const l=Object.values((await import('/js/guide.js')).helpBook()).flat(),f=i=>l.find(e=>e.id===i).h.replace(/<[^>]*>/g,' ');const t=f('how:Gas tanks, pipes and pumps');return [t.includes('100 units, one port. It stands inside'),t.includes('500 units, one port. It stands outside'),t.includes('2 units a second, 1.5 kW'),/hydrogen \\(H2\\), oxygen \\(O2\\), carbon dioxide \\(CO2\\)/.test(t),t.includes('No machine makes gas yet'),f('how:What uses power').includes('1.5 kW, only while it moves gas'),f('rec:gtankl').includes('Holds 500 units'),f('rec:gpipe').includes('One print gives 4'),l.some(e=>/undefined|NaN/.test(e.h)&&/gas/i.test(e.h))]`), [true, true, true, true, true, true, true, true, false]);
+  ok('the topic, recipes and power list give the same numbers', await ev(`const l=Object.values((await import('/js/guide.js')).helpBook()).flat(),f=i=>l.find(e=>e.id===i).h.replace(/<[^>]*>/g,' ');const t=f('how:Gas tanks, pipes and pumps');return [t.includes('100 units, one port. It stands inside'),t.includes('500 units, one port. It stands outside'),t.includes('2 units a second, 1.5 kW'),/hydrogen \\(H2\\), oxygen \\(O2\\), carbon dioxide \\(CO2\\)/.test(t),/An\\s+Electrolyser\\s+makes hydrogen and oxygen/.test(t),f('how:What uses power').includes('1.5 kW, only while it moves gas'),f('rec:gtankl').includes('Holds 500 units'),f('rec:gpipe').includes('One print gives 4'),l.some(e=>/undefined|NaN/.test(e.h)&&/gas/i.test(e.h))]`), [true, true, true, true, true, true, true, true, false]);
 
   // ---- mixtures and amounts ----
   const A = dev(1, 'gtank', 8, 14, { gas: { h2: 60, o2: 20 } }), B = dev(2, 'gtankl', 40, -28, { gas: { co2: 40 } }), C = dev(3, 'gtank', 80, 14);

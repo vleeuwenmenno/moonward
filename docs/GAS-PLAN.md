@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 261, the rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 261 and G2 since version 262, the rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -141,7 +141,7 @@ A phase is done when all of these are true, together with its own list:
 - Pipes, valves and pumps hold no gas, as recommended.
 - A tank that is picked up keeps its own share for the next tank of that size, instead of pushing it into the network or asking. Nothing is ever released, also when there is no room elsewhere.
 
-There is no separate gauge to build: every tank, valve and pump has one in its window. A pipe or valve that would mix gases warns first, because nothing separates them before G3. Until G2 there is no gas in the game, so only test farms can use the tanks.
+There is no separate gauge to build: every tank, valve and pump has one in its window. A pipe or valve that would mix gases warns first, because nothing separates them before G3. The electrolyser of G2 is the first machine that makes gas.
 
 **Checks:** joining, splitting and joining again keeps the exact total. A closed valve holds for 8 hours. Two gases meeting give a mixture with the right shares. Gas and water pipes never join. Moving a tank too far away leaves a loose pipe, as cables do. A large network does not slow down drawing on a phone.
 
@@ -170,6 +170,17 @@ There is no separate gauge to build: every tank, valve and pump has one in its w
 - May hydrogen be released when its tank is full, so oxygen can go on? Recommendation: yes, as a clear switch that is off at first.
 - Does it work while away? Then stored oxygen must follow the rule that life support stands still.
 - One unit of stored oxygen in relation to one bar in a room.
+
+**What was built, and turned out differently.** See [how it works](../HANDOFF.md#electrolysis-and-stored-oxygen-28-december-2026). These choices are easy to change and still wait for a yes from the owner:
+
+- Hydrogen may be released with a switch that is off at first, as recommended. What is let out is counted and shown.
+- The electrolyser works while away. Stored oxygen stands still then, like the air.
+- One unit of oxygen is one bar in one room.
+- 8 kW, and 1 water in 30 seconds becomes 8 hydrogen and 4 oxygen. The generator makes more air from the same water for less power, so there is nothing to gain by going round.
+- Spare power is not an on and off level. The batteries fill first, to 60, 80 or 100%, and then the machine takes exactly what is left over. That cannot flicker and never drains a battery.
+- It leaves 25, 50 or 75% of its water tanks, at first 50%.
+- A separate small machine, the Oxygen vent, brings stored oxygen into the base. It needs no power and keeps 25, 50 or 75% of its tanks away from pumps and other machines.
+- The oxygen generator was not changed. Its repair is separate work, and the balance of G2 should be looked at again after it.
 
 **Checks:** hydrogen, oxygen and water add up. The water reserve holds with plants, melter and generator all drinking. Life support still works with an empty tank, no electrolyser, a closed valve and a mixed network. Surplus mode does not flicker at dusk, and never empties a battery that lasted the night before.
 

@@ -6,6 +6,7 @@ import { sfx } from './audio.js';
 import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, posOf, rebuild, regrid, relayout, rmAt, rmRect, roomId, setBench, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, lockWhy, rocketDown, tanks, stretch, rigPatch, topOf, turnBed, turns } from './world.js';
 import { save } from './save.js';
 import { isRecycler, recyclers } from './recycler.js';
+import { splitters } from './electro.js';
 import { isBreeder } from './breeding.js';
 import { cutPipes, gasDevs, gasInside, gasWhy, isGasDev, longPipes, nearPort, pipesOn, wouldMix } from './gas.js';
 import { SOIL, bedLike, domeWhy, isFarmer, isGarden, isLight, isCart, isPc, isPicker, isSower, spot, spots } from './plots.js';
@@ -63,7 +64,7 @@ const gridOf=k=>k==='pad'||isPort({k})?8:4; // a side of a port is exactly two h
 // set up at once, with no ghost to position
 export const noGhost=k=>INST.includes(k)&&k!=='pad'||['cat','lights'].includes(k);
 // what a pipe can be fixed to
-export const pipeNodes=()=>[...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks(),...recyclers().map(o=>'g'+o.id)];
+export const pipeNodes=()=>[...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks(),...[...recyclers(),...splitters()].map(o=>'g'+o.id)];
 
 // the free place for a planter, grow light, water recycler or gas machine that is closest to the astronaut, lying flat if it can
 // A tree bed looks in every large glass dome, however far away; without a free place its ghost stands in the middle of the nearest one, so you see where it belongs
@@ -199,7 +200,7 @@ export function putAway(){gm.wire=null;gm.lay=null;sfx('tap');hud();}
 
 function connect(x,y){const w=gm.wire,n=linkAt(x,y),a=w.a,k=w.gas?'gpipe':w.data?'dwire':w.pipe?'pipe':'wire',tank=i=>tanks().includes(i),bad=s=>{float(s,x,y,'#ffc2b0');sfx('no');};
 if(!n&&w.data&&machAt(x,y)){bad('Install a data link in this machine first');return;}
-if(!n&&w.gas&&objAt(x,y)){bad('Choose a gas tank, valve or pump');return;}
+if(!n&&w.gas&&objAt(x,y)){bad('Choose a gas tank or gas machine');return;}
 if(!n&&!w.gas&&(w.data?objAt(x,y):!w.pipe&&passive(objAt(x,y)))){bad(w.data?'Choose a data device':'This takes a data cable, not a power cable');return;}
 // open ground: walk there with the cable, after the connections that are still waiting
 if(!n){P.queue=P.queue.filter(t=>t.k!=='go');if(P.cur&&P.cur.k==='go'){P.cur=null;P.path=[];}addTask({k:'go',x,y});}

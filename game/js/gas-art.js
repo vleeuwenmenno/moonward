@@ -9,6 +9,8 @@ export const gasSprites = {
   gtankl: ['.OooooO.', 'tTtttttt', 'tjjjjjjt', 'tjqqccjt', 'oooooooo', 'tjqqccjt', 'tttttttt', '.k....k.'],
   gvalve: ['..rrrr..', '...tt...', '...tt...', 'ootttToo', 'ootttToo', '..tttt..', '........', '........'],
   gpump: ['........', '.tttttt.', 'otjjjjto', 'otjwojto', 'otjowjto', 'otjjjjto', '.tttttt.', '.k....k.'],
+  electrolyser: ['.ll..ll.', 'tttttttt', 'tCCttwwt', 'tCctTwqt', 'tCCttwwt', 'tttttttt', 'tjojjjot', '.k....k.'],
+  gvent: ['........', '.tttttt.', '.tjjjjt.', '.tttttt.', 'ootjjjjt', 'oottttt.', '.tjjjjt.', '.tttttt.'],
   gpipe: ['oo......', 'oO......', 'oO......', 'oooooooo', 'oOOOOOOO', 'oooooooo', '........', '........'],
 };
 
@@ -47,6 +49,28 @@ export function paintGas(o, R, { rows = [], full = 0, number = null, on = false,
   for (let i = 0; i < 3; i++) R(x + 7 + Math.round(Math.cos(a + i * 2.094) * 2), y + 4 + Math.round(Math.sin(a + i * 2.094) * 2), 1, 1, '#cbd3df');
   R(x + 11, y + 1, 1, 2, run ? '#9df08a' : on ? '#ffe08a' : '#ff7468');
   R(x + 11, y + 5, 1, 3, brass); R(x + 12, y + 6, 1, 1, brass); // which way it pumps
+}
+
+// Placeholder hook for the electrolyser and the oxygen vent. The call and the states are those of paintGas(R, kind, box, state) in the artwork of d1a9c60, so its electrolyser can take over without a change in drawGas():
+// powered: it has power and is on. running: it splits water. blocked: 'H', 'O' or '', the side that is stopped. phase: seconds, for what moves. The vent has only running and phase
+export function paintGasMachine(R, kind, { x, y, w, h }, { powered = false, running = false, blocked = '', phase = 0 } = {}) {
+  R(x + 1, y + h - 1, w, 2, '#4a354066');
+  if (kind === 'gvent') {
+    R(x, y, w, h, edge); R(x + 1, y + 1, w - 2, h - 2, steel); R(x + 1, y + 1, w - 2, 1, light);
+    for (let i = 0; i < 2; i++) R(x + 2, y + 3 + i * 2, w - 4, 1, dark);
+    R(x + 4, y + h - 4, 4, 4, brassDark); R(x + 5, y + h - 3, 2, 2, brass);
+    if (running) for (let i = 0; i < 3; i++) R(x + 2 + i * 3 + (phase * 2 + i | 0) % 2, y - 1 - (phase * 7 + i * 3 | 0) % 5, 1, 1, '#d9f7ff');
+    return;
+  }
+  R(x, y - 3, w, h + 3, steel); R(x, y - 3, w, 2, light); R(x + w - 1, y - 1, 1, h, shade);
+  // hydrogen left, oxygen right, each in a glass of its own with bubbles that rise while it runs
+  for (const [gx, side, c] of [[x + 2, 'H', '#9fd8ff'], [x + w - 10, 'O', '#f4f7ff']]) {
+    R(gx, y, 8, 9, '#1d2a55'); R(gx, y + 3, 8, 6, '#4aa3d8'); R(gx + 3, y + 2, 2, 7, dark);
+    if (running) for (let i = 0; i < 3; i++) R(gx + 1 + i * 5 % 7, y + 8 - (phase * (side === 'H' ? 9 : 5) + i * 3 | 0) % 6, 1, 1, c);
+    if (blocked === side) R(gx, y - 1, 8, 1, '#ff7468');
+  }
+  R(x + (w >> 1) - 1, y + 1, 2, 2, running ? '#9df08a' : blocked ? '#ff7468' : powered ? '#ffe08a' : '#46507a');
+  R(x + 4, y + h - 4, 4, 4, brassDark); R(x + 5, y + h - 3, 2, 2, '#9fd8ff'); R(x + 16, y + h - 4, 4, 4, brassDark); R(x + 17, y + h - 3, 2, 2, '#f4f7ff');
 }
 
 // one pipe between two points: first across, then up or down. flow: 1 or -1 when gas runs along it, with the color of that gas. loose: it is too short, so it carries nothing

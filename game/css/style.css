@@ -361,3 +361,4 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 .gasport button,.gaslink button{min-width:84px;min-height:44px}.gaslink{padding-left:14px}.gasnote{color:#ffe08a}
 #machine #mstat button.gasgo{min-height:44px}#machine #mstat button.gasgo[aria-pressed=true]{background:#3f7a4a;border-color:#9df08a}
 .gassides{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 16px}.gassides>div{min-width:0}.gassides p{margin:4px 0}
+.gasseg button{min-height:44px;min-width:0}.gaswater{display:flex;align-items:center;gap:8px;justify-content:space-between}.gaswater button{min-width:84px;min-height:44px}#machine .gaswater p{margin:4px 0}
