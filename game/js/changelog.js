@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 188, notes: [
+    ['better', 'Prepared artwork for a large glass dome, apple trees and seed packets without changing how the game plays.'],
+  ] },
   { v: 187, notes: [
     ['better', 'The water display and Field Guide explain that one refill cannot add up water from tanks that are not joined.'],
   ] },
