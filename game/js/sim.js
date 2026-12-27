@@ -175,11 +175,11 @@ const pl=spots(),ripe=pl.filter(({p})=>p.c&&p.g>=1),dry=pl.filter(({p})=>p.c&&p.
 if(got)l.push(`Your order arrived: ${got}.`);if(dcr)l.push(`Your balance changed by ${dcr>0?'+':''}${dcr} credits.`);if(ripe.length)l.push(count(ripe)+' ready to harvest.');if(dry.length)l.push(count(dry)+' waiting for water.');if(empty.length)l.push(count(empty)+' empty.');if(dark>60)l.push(`The lamps rested for ${Math.round(dark/60)} minutes without power.`);return l;}
 
 // A press on an empty bed or planter means planting, with the seed that is chosen at that moment (t.seed). Any other press there never plants, whatever happens before its turn.
-// Pressing a bed that still waits for its seed again, with another seed chosen, changes that seed
+// Pressing a bed that still waits for its seed again, with another seed chosen, changes that seed. And when a picker took the fruit of a harvest that still waits, a new press on the empty bed turns it into planting
 export function addTask(t){gm.panned=false;if(t.k==='plot'&&t.seed===undefined){const q=spot(t.i);t.seed=q&&!q.p.c&&!q.p.x?gm.S.seed:null;}
 // pressed while it was ripe: then it is a harvest and nothing else, also when a picker takes the fruit first (gone())
 if(t.k==='plot')t.ripe=isRipe(t.i);
-const same=t.k!=='go'&&[P.cur,...P.queue].find(q=>q&&q.k===t.k&&q.i===t.i);if(same){if(same.seed&&t.seed&&same.seed!==t.seed){same.seed=t.seed;sfx('tap');}if(t.k==='plot'){same.ripe=t.ripe;gm.swept.add(t.i);}return;}if(P.queue.length>30)return;if(t.k==='plot')gm.swept.add(t.i);P.queue.push(t);sfx('tap');}
+const same=t.k!=='go'&&[P.cur,...P.queue].find(q=>q&&q.k===t.k&&q.i===t.i);if(same){if(t.seed&&same.seed!==t.seed){same.seed=t.seed;sfx('tap');}if(t.k==='plot'){same.ripe=t.ripe;gm.swept.add(t.i);}return;}if(P.queue.length>30)return;if(t.k==='plot')gm.swept.add(t.i);P.queue.push(t);sfx('tap');}
 
 import {bindChest,currentChest} from './chests.js';
 import {clearCrates,currentCrate,dropCrate} from './salvage.js';
