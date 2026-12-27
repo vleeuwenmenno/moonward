@@ -9,7 +9,7 @@ import { SOIL, isGarden, isLight, isPlanter } from './plots.js';
 import { CAT, P, links, path, pod, rectOf } from './sim.js';
 import { paintBase, paintDark } from './render.js';
 import { float, give } from './ui.js';
-import { boxOnFloor, cellAt, connects, joined as joinedRooms, makeShapes, nearEdge, newRoom, wallInset } from './rooms.js';
+import { boxOnFloor, cellAt, connects, domeCorner, joined as joinedRooms, makeShapes, nearEdge, newRooms, roomOf, wallInset } from './rooms.js';
 import { RG, area, homeOf, newTerrain, node, nodesIn, obsIn, region, remask } from './terrain.js';
 
 
@@ -157,7 +157,7 @@ if(d&&d.id===id&&id!=='new'&&!d.unpack){const {x,y,w,h}=r;Object.assign(r,{x:d.x
 gm.lockIn=true;return false;}
 
 // what to say when test(), a check whether something fits, fails because of the astronaut; '' for any other reason. fresh: not a move
-export function lockWhy(test,fresh){gm.lockIn=false;if(test()||!gm.lockIn)return '';return fresh&&!meOK()?'You are locked in. Use Move on something in the way':'This would lock you in';}
+export function lockWhy(test,fresh){gm.lockIn=false;if(test()||!gm.lockIn)return '';if(gm.lockIn==='yard')return 'This would close off the ground beside it';return fresh&&!meOK()?'You are locked in. Use Move on something in the way':'This would lock you in';}
 
 export function fits(id){const r=ITEMS[id];if(!boxOnFloor(r))return false;if(id==='rug')return true;if(beltsIn(r)||over(r,slab(gm.LK,-28,0,12))||crowded(id)||gm.S.objs.some(o=>over(r,o))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at))))return false;rebuild();return leavesOut(r,id)&&reachOK();}
 
@@ -165,6 +165,7 @@ export function fitsIn(r,skip){if(beltsIn(r)||!boxOnFloor(r))return false;
 if(over(r,slab(gm.LK,-28,0,12))||Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],r))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at)))||gm.S.objs.some(o=>'g'+o.id!==skip&&over(r,o)))return false;rebuild(skip?null:r);const ok=leavesOut(r,skip)&&reachOK(r);rebuild();return ok;}
 
 import { isChest } from './chests.js';
+import { buggyRect } from './buggy.js';
 import { isData, passive, riseOf } from './digital.js';
 import { relinkData } from './datanet.js';
 import { isXKey, isXMach } from './machines.js';
@@ -172,9 +173,18 @@ export function fitsOut(r,skip){if(isXKey(r.k)||r.k==='wtank'||isData(r)||isGard
 if(beltsIn(r))return false;if(r.k==='beacon'&&inRoom(r.x+r.w/2,r.y+r.h/2))return fitsIn(r,skip);if(!inWorld(r))return false;for(const x of [r.x-3,r.x+r.w/2,r.x+r.w+3])for(const y of [r.y-3,r.y+r.h/2,r.y+r.h+3])if(inRoom(x,y))return false;
 if([...(gm.S.lockOff?[]:[slab(gm.LK,0,48,26)]),...padBox(skip),...(landerHere()?[HULL]:[]),...solids(r,skip)].some(b=>over(r,b)))return false;rebuild(skip?null:r);const ok=reachOK(r);rebuild();return ok;}
 
-export function fitsRoom(r){if(beltsIn(r))return false;const x=gxOf(r.x+1),y=gyOf(r.y+1),k=x+','+y;if(!inWorld(r)||gm.RM.has(k)||(gm.S.rooms.length&&!connects(newRoom({...r,kind:r.kind||r.k},x,y))))return false;if([...(gm.S.lockOff?[]:[slab(gm.LK,0,40,26)]),...padBox(),...(landerHere()?[HULL]:[]),...solids(r)].some(b=>over(r,b)))return false;gm.S.rooms.push(newRoom({...r,kind:r.kind||r.k},x,y));remap();rebuild();const ok=reachOK();gm.S.rooms.pop();remap();rebuild();return ok;}
+export function fitsRoom(r){if(beltsIn(r)||!inWorld(r))return false;const l=newRooms({...r,kind:r.kind||r.k},gxOf(r.x+1),gyOf(r.y+1)),big=l.length>1;if(l.some(q=>gm.RM.has(q[0]+','+q[1]))||(gm.S.rooms.length&&!l.some(connects)))return false;if([...(gm.S.lockOff?[]:[slab(gm.LK,0,40,26)]),...padBox(),...(landerHere()?[HULL]:[]),...solids(r),...(big?looseOut():[])].some(b=>over(r,b)))return false;
+const was=big?yards(r):[];gm.S.rooms.push(...l);remap();rebuild();let ok=reachOK();if(ok&&was.some(p=>!atLarge(...p))){ok=false;gm.lockIn='yard';}gm.S.rooms.length-=l.length;remap();rebuild();return ok;}
 
-export function fitsLock(l){if(wallInset(l)===null)return false;const [dx,dy]=DIRS[l[2]],k=geo(l);if(!gm.RM.has(l[0]+','+l[1])||gm.RM.has((l[0]+dx)+','+(l[1]+dy))||!inWorld(slab(k,0,42,26)))return false;if(beltsIn(slab(k,-28,26,12)))return false;if([...padBox(),...solids(slab(k,0,42,26))].some(b=>over(slab(k,0,42,26),b)))return false;if(gm.S.wall.some(m=>m.at.join()===l.join()))return false;const d=slab(k,-28,0,12);if(Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],d)))return false;const old=gm.LK;gm.LK=k;rebuild();const ok=reachOK();gm.LK=old;rebuild();return ok;}
+// ---------- open ground around a large piece ----------
+// can you get away from here, or do walls close this piece of ground off? Call after rebuild()
+export function atLarge(x,y){const si=Math.floor(x/8),sj=Math.floor(y/8),cap=2500+gm.S.rooms.length*49,q=[si,sj],seen=new Set([0]);for(let h=0;h<q.length;h+=2){if(seen.size>cap)return true;for(let d=0;d<4;d++){const i=q[h]+DX[d],j=q[h+1]+DY[d],k=(j-sj)*524288+i-si;if(!seen.has(k)&&!blk(i,j)){seen.add(k);q.push(i,j);}}}return false;}
+// what stands loose outside: it is not solid, but walls must not come over it
+const looseOut=()=>[...(gm.S.buggy?[buggyRect()]:[]),...gm.S.salv];
+// the places outside r that must not end up on closed off ground: the astronaut, the buggy, crates and the way out of the airlock. One that is closed off already does not count
+const yards=r=>[...(P.in||indoors(P.x,P.y)?[]:[[P.x,P.y]]),...looseOut().map(mid),...(gm.S.lockOff?[]:[[gm.LK.ex+gm.LK.dx*36,gm.LK.ey+gm.LK.dy*36]])].filter(([x,y])=>!hit(r,x,y)&&!inRoom(x,y)&&atLarge(x,y));
+
+export function fitsLock(l){if(wallInset(l)===null)return false;const [dx,dy]=DIRS[l[2]],k=geo(l);if(!gm.RM.has(l[0]+','+l[1])||gm.RM.has((l[0]+dx)+','+(l[1]+dy))||!inWorld(slab(k,0,42,26)))return false;if(beltsIn(slab(k,-28,26,12)))return false;if([...padBox(),...solids(slab(k,0,42,26))].some(b=>over(slab(k,0,42,26),b)))return false;if(gm.S.wall.some(m=>m.at.join()===l.join()))return false;const d=slab(k,-28,0,12);if(Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],d)))return false;const old=gm.LK,flat=gm.SH.get(l[0]+','+l[1]).form==='bigdome',shape=f=>{if(flat){f();remap();}};gm.LK=k;shape(()=>gm.S.wall.push({k:'window',at:l}));rebuild();const ok=reachOK();gm.LK=old;shape(()=>gm.S.wall.pop());rebuild();return ok;} // the curve of a dome only gets its flat piece of wall once something hangs there
 
 export function nearWall(x,y){let b=null,bd=1e9;for(const [gx,gy] of gm.S.rooms)for(const z in DIRS){if(!outer([gx,gy,z]))continue;const k=geo([gx,gy,z]),d=Math.hypot(k.ex+k.dx*8-x,k.ey+k.dy*8-y);if(d<bd){bd=d;b=[gx,gy,z];}}return b;}
 
@@ -182,7 +192,7 @@ export function nearWall(x,y){let b=null,bd=1e9;for(const [gx,gy] of gm.S.rooms)
 export function findSpot(id){const r=ITEMS[id],{x:ox,y:oy,w,h}=r;for(const t of isBed(id)?[0,1]:[null]){if(t!==null)setTurn(r,t);r.x=ox;r.y=oy;if(fits(id))return true;for(let y=gm.BQ.y;y<gm.BQ.y+gm.BQ.h;y+=4)for(let x=gm.BQ.x;x<gm.BQ.x+gm.BQ.w;x+=4){r.x=x;r.y=y;if(fits(id)){gm.S.pos[id]=posOf(id);return true;}}}Object.assign(r,{x:ox,y:oy,w,h});return false;}
 
 // a room without an airlock was built where the astronaut stands: step out to the nearest free ground
-export function stepOut(){const o=freeNear(P.x,P.y,(x,y)=>!indoors(x,y));if(o){P.x=o[0];P.y=o[1];P.path=[];}}
+export function stepOut(){const o=freeNear(P.x,P.y,(x,y)=>!indoors(x,y)&&atLarge(x,y))||freeNear(P.x,P.y,(x,y)=>!indoors(x,y));if(o){P.x=o[0];P.y=o[1];P.path=[];}}
 
 export function unstick(e){if(!solidAt(e.x,e.y))return;const ins=indoors(e.x,e.y),o=freeNear(e.x,e.y,(x,y)=>indoors(x,y)===ins);if(o){e.x=o[0];e.y=o[1];}}
 
@@ -217,7 +227,7 @@ export function tooLong(){return new Set(gm.S.wires.filter(w=>w.every(i=>i==='ba
 export function stretch(){const l=tooLong(),old=gm.loose;if(l.size!==old.size||[...l].some(w=>!old.has(w)))regrid(()=>{});}
 
 // what takes a cable, and what a cable from this spot could reach: [id, distance], nearest first
-export const plugs=o=>!isChest(o)&&!isGarden(o)&&!passive(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!['pad','room','green','tube','gtube','hin','hout','wpass','split','merge','sort','fout','pmerge','under'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
+export const plugs=o=>!isChest(o)&&!isGarden(o)&&!passive(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!['pad','room','green','tube','gtube','bigdome','hin','hout','wpass','split','merge','sort','fout','pmerge','under'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
 export function reach(r,skip){const [x,y]=mid(r),l=gm.S.objs.filter(o=>'g'+o.id!==skip&&plugs(o)).map(o=>['g'+o.id,Math.hypot(mid(o)[0]-x,mid(o)[1]-y)]);if(gm.S.rooms.length){const q=wallPoint(x,y);l.push(['base',Math.hypot(q[0]-x,q[1]-y)]);}return l.filter(a=>a[1]<=CABLE).sort((a,b)=>a[1]-b[1]);}
 
 export function relink(){gm.loose=tooLong();gm.LINK=flood('base');for(const o of gm.S.objs)if(indoorB(o))gm.LINK.add('g'+o.id);gm.NETS=[];const seen=new Set(gm.LINK);for(const o of gm.S.objs){const i='g'+o.id;if(isChest(o)||isGarden(o)||passive(o)||seen.has(i))continue;const f=flood(i);f.forEach(x=>seen.add(x));gm.NETS.push([...f]);}const p=pod();gm.podNet=p&&gm.NETS.find(n=>n.includes('g'+p.id))||null;const h=held();if(gm.HELD!==h){gm.HELD=h;count();}settleWater();relinkData();}
@@ -283,7 +293,10 @@ export function meteors(dt){for(const id in gm.S.wait){if((gm.S.wait[id]-=dt)>0|
 for(const r of gm.rocks){r.t+=dt;const q=Math.min(1,r.t/1.7);if(q<1&&Math.random()<dt*50)gm.parts.push({x:r.x+r.side*(1-q)*120+rnd(-2,2),y:r.y-(1-q)*170+rnd(-2,2),vx:rnd(-6,6),vy:rnd(-10,2),l:rnd(.25,.6),c:Math.random()<.5?'#ffb347':'#ffe08a'});}
 for(const r of gm.rocks)if(r.t>=1.7)land(r.n);gm.rocks=gm.rocks.filter(r=>r.t<1.7);gm.shake=Math.max(0,gm.shake-dt);}
 
-export const isRm=id=>typeof id==='string'&&id.startsWith('room:'),rmAt=id=>id.slice(5).split(',').map(Number),rmRect=(x,y)=>({x:BX+x*T,y:BY+y*T,w:T,h:T});
+export const isRm=id=>typeof id==='string'&&id.startsWith('room:'),rmAt=id=>id.slice(5).split(',').map(Number),// the ground of a room; for a quarter of a dome that of the whole dome
+rmRect=(x,y)=>{const r=roomOf(x,y),o=r&&domeCorner(r),n=o?2:1;if(o)[x,y]=o;return{x:BX+x*T,y:BY+y*T,w:T*n,h:T*n};},
+// the id of the room at this square. All quarters of a dome answer to the first one
+roomId=(x,y)=>{const r=roomOf(x,y);return'room:'+(r&&domeCorner(r)||[x,y]).join();};
 
 export const lightsRect={x:68,y:84,w:148,h:10};
 

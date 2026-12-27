@@ -1,9 +1,9 @@
 // js/rooms-ui.js - Little Moon Farm: choosing the shape and turn of a room while placing it, and the floor of a room that stands
 import { gm } from './state.js';
 import { $ } from './core.js';
-import { isRm, fitsRoom, placeNew, remap, rmAt } from './world.js';
+import { isRm, fitsRoom, lockWhy, placeNew, remap, rmAt } from './world.js';
 import { ITEMN, isRoom, ic } from './data.js';
-import { KINDS, isTube, packRoom, roomName, roomOf, shapesFor } from './rooms.js';
+import { KINDS, isTube, packRoom, partsOf, roomName, roomOf, shapesFor } from './rooms.js';
 import { FLOORS, floorKnown, floorOf, floorPic } from './floors.js';
 import { shapePic } from './base-art.js';
 import { sfx } from './audio.js';
@@ -21,16 +21,19 @@ export function shapeGhost(n) {
   n.shape = l.includes(last[n.k]) ? last[n.k] : l[0]; n.turn = 0;
   return n;
 }
+// how many ways it can be placed: a dome is whole and round, so turning it changes nothing
+const waysOf = k => KINDS[k].size ? 1 : KINDS[k].turns;
 // turns the piece until it fits, starting with the way it is held now. Returns whether it does
 export function fitTurn(n) {
-  const turns = KINDS[n.shape].turns, t0 = n.turn;
+  const turns = waysOf(n.shape), t0 = n.turn;
+  if (KINDS[n.shape].size) return !(n.why = lockWhy(() => n.ok = fitsRoom(n))) && n.ok; // the reason is for roomHint()
   for (let i = 0; i < turns; i++) { n.turn = (t0 + i) % turns; if (fitsRoom(n)) return true; }
   n.turn = t0;
   return false;
 }
 export function turnRoom() {
   const n = ghost(); if (!n) return;
-  const turns = KINDS[n.shape].turns;
+  const turns = waysOf(n.shape);
   if (turns > 1) { n.turn = (n.turn + 1) % turns; gm.arrD.ok = fitsRoom(n); }
   sfx(turns > 1 ? 'switch' : 'no'); shapeBar(); hud();
 }
@@ -41,9 +44,9 @@ function pickShape(k) {
 // the row of shapes under ✕, ↻ and ✓. S or a tap chooses one
 export function shapeBar() {
   const n = ghost(); if (!n) return;
-  const l = shapesFor(n.k), c = $('ctx'), turn = KINDS[n.shape].turns > 1;
+  const l = shapesFor(n.k), c = $('ctx'), turn = waysOf(n.shape) > 1;
   let b = c.querySelector('[data-mv="turn"]'), d = c.querySelector('.shapes');
-  if (!b && l.some(k => KINDS[k].turns > 1)) { b = document.createElement('button'); b.dataset.mv = 'turn'; b.textContent = '↻'; b.setAttribute('aria-label', 'Turn it'); c.querySelector('.yes').before(b); }
+  if (!b && l.some(k => waysOf(k) > 1)) { b = document.createElement('button'); b.dataset.mv = 'turn'; b.textContent = '↻'; b.setAttribute('aria-label', 'Turn it'); c.querySelector('.yes').before(b); }
   if (b) b.disabled = !turn;
   if (l.length < 2) return;
   if (!d) { d = document.createElement('div'); d.className = 'shapes'; c.append(d); }
@@ -53,8 +56,8 @@ export function nextShape() { const n = ghost(); if (!n) return; const l = shape
 // the line of help while placing
 export function roomHint() {
   const n = ghost(); if (!n) return '';
-  const tube = isTube(n.shape), turn = KINDS[n.shape].turns > 1;
-  if (!gm.arrD.ok) return tube && gm.S.rooms.length ? 'Turn or move it until an arrow meets an opening of the base.' : 'It has to stand on empty ground, against the base.';
+  const tube = isTube(n.shape), turn = waysOf(n.shape) > 1;
+  if (!gm.arrD.ok) return tube && gm.S.rooms.length ? 'Turn or move it until an arrow meets an opening of the base.' : KINDS[n.shape].size ? n.why ? n.why + '.' : 'It needs two by two empty squares, against the base.' : 'It has to stand on empty ground, against the base.';
   return `${KINDS[n.shape].name}. ${turn ? gm.touchy ? '↻ turns it. ' : 'R turns it. ' : ''}${shapesFor(n.k).length > 1 && !gm.touchy ? 'S changes the shape. ' : ''}Press ✓ to build it.`;
 }
 
@@ -81,7 +84,7 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (d.shape) pickShape(d.shape);
   else if ('floors' in d) { sfx('tap'); floorMenu(); }
-  else if (d.floor) { const r = menuRoom(); if (r) { setFloor(r, d.floor); sfx('drop'); repaint(); floorMenu(); } }
+  else if (d.floor) { const r = menuRoom(); if (r) { partsOf(r).forEach(q => setFloor(q, d.floor)); sfx('drop'); repaint(); floorMenu(); } }
   else if ('floorall' in d) { const r = menuRoom(); if (r) { const id = floorOf(r); gm.S.rooms.forEach(q => setFloor(q, id)); gm.S.floor = id; sfx('buy'); repaint(); floorMenu(); } }
   else if ('floorok' in d) { hideCtx(); }
 });

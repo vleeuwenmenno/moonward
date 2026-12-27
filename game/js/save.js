@@ -1,14 +1,16 @@
 // js/save.js - Little Moon Farm: save data format, saving to the browser or host storage, save codes
 import { gm } from './state.js';
-import { $, LIM, clamp } from './core.js';
+import { $, LIM, clamp, over } from './core.js';
 import { CROPS, CYCLE, DAY, airMax } from './data.js';
 import {cleanRooms} from './rooms.js';
-import {cleanPos, inLock, inRoom, unstick, rocketDown} from './world.js';
+import {BX, BY, HULL, PAD0, PADZ, T, cleanPos, inLock, inRoom, unstick, rocketDown} from './world.js';
 import { GRACE, P, pod } from './sim.js';
 import { camT, camTY } from './render.js';
-import { repairDigital } from './digital.js';
-import { cleanCount, cleanPlanters, plotOf } from './plots.js';
-import { cleanBuggy } from './buggy.js';
+import { isData, repairDigital } from './digital.js';
+import { isChest } from './chests.js';
+import { isXKey } from './machines.js';
+import { cleanCount, cleanPlanters, isGarden, plotOf } from './plots.js';
+import { buggyRect, cleanBuggy } from './buggy.js';
 import { cleanBench } from './bench.js';
 
 
@@ -21,6 +23,8 @@ export const VERSION=7;
 const ROVER=['rover','seeder','hangar'];
 function noRover(s,things){for(const o of [s.up,s.bag,s.mat,s.hop,s.out,s.cargo,s.tech,s.sw,s.sh.mat,s.sh.out,s.buggy?.items,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...Object.values(s.drives||{}).map(d=>d?.items),...things.flatMap(o=>[o.items,o.inv,o.out])])if(o&&typeof o==='object')for(const k of ROVER)delete o[k];
 s.rooms=s.rooms.map(r=>r[2]==='hangar'?r.slice(0,2):r);if(ROVER.includes(s.res?.id))s.res=null;for(const o of [s,s.sh])if(ROVER.includes(o.job?.id))o.job=null;if(s.rv){s.pad+=Number.isFinite(s.rv.cargo)?s.rv.cargo:0;delete s.rv;}delete s.auto;}
+// nothing in this save stands outside on this square of the room grid
+const groundFree=(s,things)=>{const l=things.filter(o=>!isChest(o)&&!isXKey(o.k)&&!isData(o)&&!isGarden(o)&&o.k!=='wtank'&&o.k!=='beacon');if((s.rocket||'lander')==='lander')l.push(HULL);if(s.up?.pad){const p=s.pos?.pad,[x,y]=Array.isArray(p)&&p.every(Number.isFinite)?p:PAD0;l.push({x,y,w:PADZ.w,h:PADZ.h});}if(s.buggy)l.push(buggyRect(s.buggy));return(x,y)=>!l.some(o=>over(o,{x:BX+x*T,y:BY+y*T,w:T,h:T}));};
 export function merge(d){if(d&&d.v<VERSION)throw Error('old save');if(!d||d.v!==VERSION||!Array.isArray(d.rooms)||!Array.isArray(d.plots)||d.plots.length!==12||typeof d.cr!=='number')throw Error('bad save');const f=fresh(),s=Object.assign(fresh(),d);const things=(Array.isArray(s.objs)?s.objs:[]).filter(o=>o&&typeof o==='object');s.st={...f.st,...d.st};s.sh={...f.sh,...d.sh};
 for(const k in s.bits)if(typeof s.bits[k]==='number')s.bits[k]={k:'ice',p:s.bits[k]};
 // storage terminals were taken out while Phase 1C was being built
@@ -28,9 +32,9 @@ if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,
 // the old ice drill did nothing and was only in the dev window; it becomes an ice mining rig
 if(s.up?.drill){s.bag.drill=(s.bag.drill||0)+1;delete s.up.drill;}
 for(const o of [s.bag,s.mat,s.hop,s.sh.mat,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...things.map(o=>o.items)])if(o?.drill!==undefined){if(o.drill>0)o.miner=(o.miner||0)+o.drill;delete o.drill;}
-s.buggy=cleanBuggy(s.buggy);s.rooms=cleanRooms(s.rooms);cleanPos(s.pos);cleanPlanters(things);s.plots=s.plots.map(plotOf);s.plots.forEach(cleanCount);noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
+s.buggy=cleanBuggy(s.buggy);cleanPos(s.pos);const mended=[];s.rooms=cleanRooms(s.rooms,groundFree(s,things),t=>mended.push(t));cleanPlanters(things);s.plots=s.plots.map(plotOf);s.plots.forEach(cleanCount);noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
 // what had to be repaired; not part of the save
-Object.defineProperty(s,'fixes',{value:repairDigital(s)});return s;}
+Object.defineProperty(s,'fixes',{value:[...mended,...repairDigital(s)]});return s;}
 // the untouched text of a farm that had to be repaired is kept next to its slot, as a way back
 export function keepBackup(i,raw){if(gm.host){parent.postMessage({mvl:'storage',op:'set',key:'backup'+i,value:raw},'*');return true;}if(!gm.canSave)return false;try{localStorage.setItem('moonfarm_backup_'+i,raw);return true;}catch(e){return false;}}
 export const fixText=(s,i,raw)=>s.fixes.length?[...s.fixes,keepBackup(i,raw)?'The save from before this repair is kept as a backup.':'There was no room to keep a backup of the save from before this repair.']:[];

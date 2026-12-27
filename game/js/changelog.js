@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 189, notes: [
+    ['new', 'Research and print a large glass dome: one round space, two rooms wide and two rooms deep, where beds and planters grow 50% faster by day.'],
+  ] },
   { v: 188, notes: [
     ['better', 'Prepared artwork for a large glass dome, apple trees and seed packets without changing how the game plays.'],
   ] },
