@@ -6,7 +6,7 @@ import { BX, BY, PADR, T, baseC, indoors, rocketRect, rocketDown } from './world
 import { P, homeTime, leftOf } from './sim.js';
 import { CH, RG, TERRAIN, mapTile, obsIn, region, stone, terrainAt } from './terrain.js';
 import { paintRelief } from './heightmap.js';
-import { camT, camTY, size, zlim } from './render.js';
+import { size, zlim } from './render.js';
 import { isOn } from './ui.js';
 import { driving, secondsLeft } from './buggy.js';
 
@@ -26,11 +26,11 @@ export function look(){if(!gm.S.landed)return;reveal(P);}
 // The map is the game itself, seen from further away. z is screen pixels per world unit; x, y is the middle.
 // Close by, the game draws the land as always (gm.mapLive) and this canvas only adds what hides unvisited land.
 // Further out this canvas shows painted land at half size, and rough tiles of whole regions beyond that.
-const M={x:0,y:0,z:.4,open:false,follow:true,key:null,from:0,t:0},ZMIN=.022,DETAIL=.25,LIVE=7e5,rough=new Map(),fine=new Map();let base=0;
+const M={x:0,y:0,z:.4,open:false,follow:true,key:null,from:0,t:0,last:.4,shut:false,lit:null,glow:0},ZMIN=.022,DETAIL=.25,LIVE=7e5,rough=new Map(),fine=new Map();let base=0;
 const centre=()=>{M.x=P.x;M.y=P.y;M.follow=true;},keep=()=>{M.x=clamp(M.x,-LIM,LIM);M.y=clamp(M.y,-LIM,LIM);};
 const gameScale=()=>{const r=$('stage').getBoundingClientRect();return r.width?zlim(r)[0]:3;};
 export const mapView=()=>M;
-export function mapZoom(f,sx=0,sy=0){M.t=0;const z=clamp(M.z*f,ZMIN,gameScale()*2);if(!M.follow||sx||sy){M.x+=sx/M.z-sx/z;M.y+=sy/M.z-sy/z;}if(sx||sy)M.follow=false;M.z=z;keep();}
+export function mapZoom(f,sx=0,sy=0){if(M.shut)return;M.t=0;const z=clamp(M.z*f,ZMIN,gameScale()*2);if(!M.follow||sx||sy){M.x+=sx/M.z-sx/z;M.y+=sy/M.z-sy/z;}if(sx||sy)M.follow=false;M.z=z;keep();}
 
 // a rough tile is 50 pixels wide: one region at level 0, sixteen at level 1
 function tile(l,tx,ty,until){const k=l+':'+tx+','+ty,n=l?4:1;let t=rough.get(k);if(t){rough.delete(k);rough.set(k,t);return t;}if(performance.now()>until)return null;
@@ -58,16 +58,33 @@ const k=j*W+i,q=e?e[v*64+((X-rx*RG)/DS|0)]:0,r=spin(i0+i,j0+j);if(q&&q>=REACH||q
 const t=(r&15)===(now+(r>>>4&15)&15)?spin(r,now):r,c=NOISE[Math.min(t%7,(t>>>5)%7+(t>>>9)%2)];px[k]=0xff000000|(c&255)<<16|c&0xff00|c>>16;}}
 fogC.getContext('2d').putImageData(fogI,0,0);x.drawImage(fogC,Math.round((i0*NP-M.x*z+w/2)*d),Math.round((j0*NP-M.y*z+h/2)*d),W*NP*d,Hh*NP*d);}
 
-function leave(){if(!gm.mapOn)return;gm.mapOn=gm.mapLive=false;gm.mapZ=0;M.open=false;size();gm.panned=false;gm.camX=camT();gm.camY=camTY();}
+// Opening and closing move the camera in screen steps that feel even at every zoom: the scale changes by a factor, slow at both ends.
+const OPEN=.28,ease=q=>q*q*(3-2*q),fingers=new Map();
+// a setting for less motion can set gm.still to true or false; until then the system decides
+const still=()=>gm.still??matchMedia('(prefers-reduced-motion: reduce)').matches;
+// what the game looks at without the map: the astronaut, or the lander while they are still inside
+const aim=high=>gm.S.stepped?[P.x,P.y-10]:[108,150-high*.12];
+// the game has its camera back. keep: something is being placed, and the view stays with that
+function leave(keep){if(!gm.mapOn)return;gm.mapOn=gm.mapLive=false;gm.mapZ=gm.mapOut=0;M.open=M.shut=false;M.t=0;$('map').classList.remove('shut');size();gm.panned=false;if(!keep){const [x,y]=aim(gm.VH);gm.camX=x-gm.VW/2;gm.camY=y-gm.VH/2;}}
+// Closing is the way back: from what the map shows to the astronaut, wherever they are by then, at the zoom of the game.
+// The way still to go shrinks evenly on the screen, so a far view does not race past at the end. false: done
+function closing(dt){if(M.S!==gm.S||!gm.started||gm.arr){leave(gm.arr);return false;}const c=$('mapc'),to=gameScale()*(gm.S.zm||1);
+if(!M.shut){M.shut=true;$('map').classList.add('shut');fingers.clear();M.last=M.t>0?M.to:M.z;const [x,y]=aim(c.clientHeight/to);M.from=M.z;M.dx=(M.x-x)*M.z;M.dy=(M.y-y)*M.z;M.lit=null;M.glow=gm.mapOut;
+M.t=M.len=still()?0:OPEN+Math.min(.32,.08*Math.log2(Math.max(1,Math.hypot(M.dx/c.clientWidth,M.dy/c.clientHeight))));}
+M.t=Math.max(0,M.t-dt);if(!M.t){leave();return false;}
+const e=ease(1-M.t/M.len),[x,y]=aim(c.clientHeight/to);M.z=M.from*Math.pow(to/M.from,e);M.x=x+M.dx*(1-e)/M.z;M.y=y+M.dy*(1-e)/M.z;return true;}
 // called every frame before the game itself is drawn, because the camera follows the map while it is open
-export function drawMap(dt=0){if(!isOn('map')){leave();return;}const c=$('mapc'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
-if(!M.open){M.open=gm.mapOn=true;if(M.S!==gm.S){M.S=gm.S;M.z=.4;}M.to=Math.min(M.z,gameScale()*.5);M.x=gm.camX+gm.VW/2;M.y=gm.camY+gm.VH/2;M.from=M.z=gameScale()*(gm.S.zm||1);M.t=.28;M.follow=true;}
-// it opens by zooming out from what was on the screen
-if(M.t>0){M.t=Math.max(0,M.t-dt);const q=1-M.t/.28,e=q*q*(3-2*q);M.z=M.from*Math.pow(M.to/M.from,e);M.x+=(P.x-M.x)*e;M.y+=(P.y-M.y)*e;}else if(M.follow){M.x=P.x;M.y=P.y;}
+export function drawMap(dt=0){const open=isOn('map');if(!gm.mapOn&&!open)return;if(open&&M.shut&&M.S!==gm.S)leave();if(!open&&!closing(dt))return;const c=$('mapc'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+if(open&&(!M.open||M.shut)){if(M.S!==gm.S){M.S=gm.S;M.last=.4;}M.to=Math.min(M.last,gameScale()*.5);
+if(!M.shut){M.x=gm.camX+gm.VW/2;M.y=gm.camY+gm.VH/2;M.z=gameScale()*(gm.S.zm||1);}M.open=gm.mapOn=true;M.shut=false;$('map').classList.remove('shut');M.from=M.z;M.t=OPEN;M.follow=true;M.glow=gm.mapOut;}
+// it opens by zooming out from what was on the screen, also when it was still closing
+if(open)gm.mapOut=0;if(!open);else if(M.t>0){M.t=Math.max(0,M.t-dt);const e=ease(1-M.t/OPEN);gm.mapOut=M.glow*(1-e);M.z=M.from*Math.pow(M.to/M.from,e);M.x+=(P.x-M.x)*e;M.y+=(P.y-M.y)*e;}else if(M.follow){M.x=P.x;M.y=P.y;}
 if(base!==gm.HS){base=gm.HS;rough.clear();fine.clear();edges.clear();}
 const z=M.z,d=Math.min(2,window.devicePixelRatio||1),W=Math.round(w*d),Hh=Math.round(h*d);if(c.width!==W||c.height!==Hh){c.width=W;c.height=Hh;}
 const x=c.getContext('2d'),X=v=>Math.round(((v-M.x)*z+w/2)*d),Y=v=>Math.round(((v-M.y)*z+h/2)*d),x0=M.x-w/2/z,x1=M.x+w/2/z,y0=M.y-h/2/z,y1=M.y+h/2/z,until=performance.now()+7;
 x.imageSmoothingEnabled=false;x.clearRect(0,0,W,Hh);gm.mapLive=w*h/z/z<=LIVE;
+// once the game itself is in the picture again, its light and sky come back and the static fades, so that nothing jumps at the end
+if(!open&&gm.mapLive){const e=ease(1-M.t/M.len);M.lit??=e;gm.mapOut=M.glow+(1-M.glow)*(e-M.lit)/(1-M.lit);}c.style.opacity=gm.mapLive?1-gm.mapOut:1;
 // markers keep a readable size at every zoom
 const B=(u,v,s,col,edge=1)=>{const q=Math.round(s*d);if(u<-q||v<-q||u>W+q||v>Hh+q)return;if(edge){const e=Math.round(d);x.fillStyle='#17132a';x.fillRect(u-(q>>1)-e,v-(q>>1)-e,q+2*e,q+2*e);}x.fillStyle=col;x.fillRect(u-(q>>1),v-(q>>1),q,q);};
 const put=(t,a,b,n)=>{const u=X(a),v=Y(b);x.drawImage(t,u,v,X(a+n)-u,Y(b+n)-v);},known=(a,b,n)=>{for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(gm.S.seen[(a+i)+','+(b+j)])return true;return false;};
@@ -94,12 +111,12 @@ M.key??=!document.body.classList.contains('phone');$('map').classList.toggle('ke
 setHTML($('mapinfo'),`<p>You are on: ${TERRAIN[terrainAt(P.x,P.y)].toLowerCase()}. ${driving()?`The buggy can drive for about ${secondsLeft()}s more.`:`Suit air ${air}s, walking home takes about ${Math.ceil(homeTime())}s.`}</p><div class="key">${['ice',...ORES].map(k=>key(MCOL[k][0],ITEMN[k])).join('')}${key('#e6a068','Base')}${key('#d8434e','Rocket')}${gm.S.objs.some(o=>o.k==='beacon')?key('#ff8a80','Beacon'):''}${gm.S.buggy?key('#ff9a5a','Buggy'):''}${key('#ffe08a','Placed things')}${key('#fff','You')}${key('#383349','Not visited')}</div><p><small>${gm.touchy?'Drag to look around, pinch to zoom, tap to go there.':'Drag to look around, scroll to zoom, click to go there.'}</small></p>`);}
 
 // drag, wheel, pinch and buttons. A press that moved is never a walk
-export function wireMap(go){const c=$('mapc'),pts=new Map();let moved=false,gap=0;
+export function wireMap(go){const c=$('mapc'),pts=fingers;let moved=false,gap=0;
 const at=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2];},two=()=>{const [a,b]=[...pts.values()];return[Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),(a.x+b.x)/2,(a.y+b.y)/2];};
-c.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();if(!pts.size)moved=false;const [x,y]=at(e);pts.set(e.pointerId,{x,y,x0:x,y0:y});try{c.setPointerCapture(e.pointerId);}catch(z){}if(pts.size>1){moved=true;gap=two();}});
+c.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();if(M.shut)return;if(!pts.size)moved=false;const [x,y]=at(e);pts.set(e.pointerId,{x,y,x0:x,y0:y});try{c.setPointerCapture(e.pointerId);}catch(z){}if(pts.size>1){moved=true;gap=two();}});
 c.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const [x,y]=at(e),dx=x-p.x,dy=y-p.y;if(pts.size===1){if(!moved&&Math.hypot(x-p.x0,y-p.y0)<(e.pointerType==='mouse'?5:9))return;moved=true;p.x=x;p.y=y;M.t=0;M.follow=false;M.x-=dx/M.z;M.y-=dy/M.z;keep();return;}
 p.x=x;p.y=y;const q=two();M.t=0;M.follow=false;M.x-=(q[1]-gap[1])/M.z;M.y-=(q[2]-gap[2])/M.z;mapZoom(q[0]/gap[0],q[1],q[2]);gap=q;});
-const end=(e,tap)=>{const p=pts.get(e.pointerId);if(!p)return;pts.delete(e.pointerId);if(pts.size>1)gap=two();if(tap&&!moved&&!pts.size&&!M.t)go(M.x+p.x0/M.z,M.y+p.y0/M.z);};
+const end=(e,tap)=>{const p=pts.get(e.pointerId);if(!p)return;pts.delete(e.pointerId);if(pts.size>1)gap=two();if(tap&&!moved&&!pts.size&&!M.t&&isOn('map'))go(M.x+p.x0/M.z,M.y+p.y0/M.z);};
 c.addEventListener('pointerup',e=>end(e,true));c.addEventListener('pointercancel',e=>end(e,false));
 c.addEventListener('wheel',e=>{e.preventDefault();mapZoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-120,120)*.002),...at(e));},{passive:false});
-$('mapin').onclick=()=>mapZoom(1.6);$('mapout').onclick=()=>mapZoom(1/1.6);$('mapme').onclick=()=>{M.t=0;centre();};$('mapkey').onclick=()=>{M.key=!M.key;mapPanel();};}
+$('mapin').onclick=()=>mapZoom(1.6);$('mapout').onclick=()=>mapZoom(1/1.6);$('mapme').onclick=()=>{if(M.shut)return;M.t=0;centre();};$('mapkey').onclick=()=>{M.key=!M.key;mapPanel();};}

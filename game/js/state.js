@@ -56,6 +56,8 @@ export const gm = {
   mapOn: false, // the map is open: the camera is the map's
   mapLive: false, // zoomed in so far that the game itself is drawn under the map
   mapZ: 0, // its scale then, instead of the zoom of the game
+  mapOut: 0, // while it closes: how far the light and the sky of the game are back, from 0 to 1
+  still: null, // less motion: true closes the map at once, false always moves, null follows the system
   pan: null,
   draws: {},
   litBeds: 0,

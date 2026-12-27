@@ -202,7 +202,7 @@ try {
   await ev(`S.t=600;S.power=S.core=20`); await sleep(300); await shot('bigdome-night');
   ok('without power daylight comes in through the glass', await ev(`gm.paused=true;S.t=100;S.power=0;gm.lampsOff=true;(await import('/js/render.js')).draw();const a=(c,x,y)=>c.getContext('2d').getImageData(x-gm.BQ.x,y-gm.BQ.y,1,1).data[3],r=[[${c8}],[${c8[0] - 24},${c8[1] - 24}],[${mid(6, 4)}]].map(([x,y])=>[a(gm.darkLit,x,y)>0,a(gm.darkWin,x,y)>0]);return r`), [[true, false], [true, false], [false, true]]);
   await sleep(100); await shot('bigdome-dark'); await ev(`gm.paused=false;gm.lampsOff=false;S.power=20`); await zoom(2);
-  ok('it is on the map', await ev(`U.panel('map');U.hud();return document.querySelector('#map')?.classList.contains('on')??true`), true); await sleep(200); await shot('bigdome-map'); await ev(`U.panel(null)`);
+  ok('it is on the map', await ev(`U.panel('map');U.hud();return document.querySelector('#map')?.classList.contains('on')??true`), true); await sleep(200); await shot('bigdome-map'); await ev(`U.panel(null);for(let i=0;i<600&&gm.mapOn;i++)await new Promise(requestAnimationFrame)`); // presses count again once the map is back at the game
 
   // ---- floors ----
   await farm(D8, `P.x=${c8[0]};P.y=${c8[1]};`); await look(...c8);

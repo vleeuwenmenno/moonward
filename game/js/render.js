@@ -507,8 +507,8 @@ export function shipSky(ni){if(!gm.S.landed){landing();return;}if(!landerHere())
 const main=g;g=shipC.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,64,120);g.save();g.translate(-76,-78);shipHere();g.restore();g.globalCompositeOperation='source-atop';g.globalAlpha=ni;g.fillStyle=NIGHT;g.fillRect(0,0,64,120);g.globalAlpha=1;g.globalCompositeOperation='source-over';g=main;
 const n=Math.min(120,Math.round(hz+FADE-78));g.save();g.globalAlpha=fade;g.drawImage(shipC,0,0,64,n,76,78,64,n);g.restore();}
 
-// on the map there is no horizon, and it is always day
-export function draw(){gm.skyOff=snap(gm.camY)-(gm.mapOn?400:Math.max(0,52-Math.round(gm.VH*.26)));const dl=gm.mapOn?1:daylight(),ni=1-dl;g.setTransform(gm.SC,0,0,gm.SC,0,0);g.imageSmoothingEnabled=false;g.save();if(!gm.S.landed && gm.intro>0){
+// on the map there is no horizon, and it is always day. While it closes, both come back (gm.mapOut)
+export function draw(){const away=gm.mapOn?1-gm.mapOut:0;gm.skyOff=snap(gm.camY)-Math.round(away*400+(1-away)*Math.max(0,52-Math.round(gm.VH*.26)));const dl=1-(1-daylight())*(1-away),ni=1-dl;g.setTransform(gm.SC,0,0,gm.SC,0,0);g.imageSmoothingEnabled=false;g.save();if(!gm.S.landed && gm.intro>0){
 // Move the entire view in screen pixels, never the descent timer or rocket path.
 const t=gm.intro, approach=clamp((t-.65)/4.35,0,1), impact=Math.max(0,t-5);
 const amp=Math.min(1.25,5/gm.SC)*approach**2*(1+0.55*Math.exp(-impact*18)*Number(t>=5))*Math.exp(-impact*6);
@@ -551,7 +551,7 @@ if(gm.S.landed)drawDark(dl);
 g.globalCompositeOperation='lighter';const f=1+Math.sin(gm.clock*2.2)*.02;if(!gm.lampsOff){if(busyWith('centrifuge'))glow(CENT.x+8,CENT.y,22,'#8be04a',.2+.25*ni);if(owned('furnace')&&busyWith('furnace'))glow(FURNACE.x+9,FURNACE.y+6,28,'#ff8a3d',.25+.25*ni);for(const m of gm.S.wall)if(m.k==='window'){const r=wallRect(m.k,m.at),[dx,dy]=DIRS[m.at[2]];glow(r.x+r.w/2+dx*8,r.y+r.h/2+dy*8,18,'#ffc46b',.4*ni);}for(const [x,y] of gm.S.rooms)glow(BX+x*T+28,BY+y*T+28,50*f,'#ff9a45',.05+.2*ni);if(!gm.S.lockOff)glow(gm.LK.ex+gm.LK.dx*10,gm.LK.ey+gm.LK.dy*10,34,'#ffb766',.3*ni);for(const o of litLights)glow(o.x+4,o.y-5,16,'#f483df',.24*ni);for(const {r,t} of active)glow(r.x+r.w/2,r.y+r.h/2-1,t.shallow?12:18,'#d65bd0',.2*ni);}for(const o of ores)if(o.k==='uranium')glow(o.x+8,o.y+5,16,'#8be04a',.12+.22*ni);for(const o of gm.S.objs)if(o.k==='bat'&&o.e>=1)glow(o.x+o.w/2,o.y+4,o.big?20:15,batCol(o,wired('g'+o.id)),.28*ni);for(const o of gm.S.objs)if(o.k==='rtg')glow(o.x+o.w/2,o.y,o.big?26:18,'#ff9a45',.12+.25*ni);buggyLights(glow,ni);if(!gm.lampsOff)doorLamps(glow,ni);if(!indoors(P.x,P.y))glow(P.x,P.y-9,34,'#ffe0a0',.36*ni);if(burning()){const h=lift();glow(padX(),padY(166)-h,46,'#ffb257',.3+.3*ni+Math.random()*.08);if(h<80)glow(padX(),padY(168),70,'#ff8a3d',(.14+.22*ni)*(1-h/80));}else if(Math.sin(gm.clock*3)>0)glow(padX(),padY(166),14,'#ff6a55',.3*ni);g.globalCompositeOperation='source-over';
 plotSigns();
 if(gm.arr){const o=item(gm.arrD.id);if(isLight(o))lightPreview(o,gm.arrD.ok);if(isPicker(o))pickerPreview(o,gm.arrD.ok);if(isSower(o))sowerPreview(o,gm.arrD.ok);if(isCart(o))cartPreview(o,gm.arrD.ok);if(isPc(o))pcPreview(o,gm.arrD.ok);}
-if(!gm.mapOn){drawSky(ni);drawTall(ni);shipSky(ni);}g.restore();if(gm.mapOn)return;homeSign();guideArrow();drawFade();}
+if(away<1){drawSky(ni);drawTall(ni);shipSky(ni);}g.restore();if(gm.mapOn)return;homeSign();guideArrow();drawFade();}
 
 // out of air: the edges close in on the astronaut, then all goes black. Slow at first, so there is time to find the way
 export function drawFade(){const f=clamp(gm.fade/GRACE,0,1);if(!f)return;const w=gm.VW,h=gm.VH,d=Math.hypot(w,h),x=clamp(P.x-gm.camX,0,w),y=clamp(P.y-8-gm.camY,0,h),r=d*(.75-.63*f),v=g.createRadialGradient(x,y,r*.25,x,y,r);

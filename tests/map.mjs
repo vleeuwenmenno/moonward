@@ -71,12 +71,12 @@ try {
 
   // ---------- opening and closing ----------
   const view = () => ev(`const m=A.mapView();return [m.x,m.y,m.z]`), key = async k => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, text: k.length === 1 ? k : undefined, code: k }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k }); };
-  const state = () => ev(`return [gm.VW,gm.VH,S.zm].map(v=>+v.toFixed(3))`), before = await state();
+  const state = () => ev(`return [gm.VW,gm.VH,S.zm].map(v=>+v.toFixed(3))`), before = await state(), closed = async () => { for (let i = 0; i < 100 && await ev(`return gm.mapOn`); i++) await sleep(50); };
   await key('n'); await sleep(30); const start = await ev(`return A.mapView().z`); await sleep(120); await shot('1-opening'); await sleep(1500); const open = await view();
   ok('N zooms out from the game view', [start > open[2] * 1.05, await ev(`return U.isOn('map')&&gm.mapOn`)], [true, true]);
   ok('the map fills the screen', await ev(`const r=document.querySelector('#mapc').getBoundingClientRect(),s=document.querySelector('#stage').getBoundingClientRect();return [r.width,r.height].map(Math.round).join()===[s.width,s.height].map(Math.round).join()`)); await shot('2-map');
   ok('it follows the astronaut', await ev(`M.P.x+=20;A.drawMap(.016);const m=A.mapView();return m.x===M.P.x&&m.y===M.P.y`));
-  await key('n'); await sleep(150);
+  await key('n'); await closed();
   ok('N again returns to the game as it was', [await state(), await ev(`return [gm.mapOn,gm.mapLive,gm.panned]`), (await cam()).every(v => Math.abs(v) < 120)], [before, [false, false, false], true]);
 
   // ---------- unvisited land ----------
@@ -96,7 +96,7 @@ try {
   // ---------- buttons ----------
   await click('#bmap'); await sleep(500); const z0 = (await view())[2]; await click('#mapin'); const z1 = (await view())[2]; await click('#mapout'); await click('#mapkey'); await shot('4-key');
   ok('buttons: zoom and the legend', [z1 > z0, await ev(`const a=document.querySelector('#map').classList.contains('keys');document.querySelector('#mapkey').click();return a!==document.querySelector('#map').classList.contains('keys')`)], [true, true]);
-  await click('#mapbtn [data-close]'); await sleep(100); ok('✕ closes the map', await ev(`return [U.isOn('map'),gm.mapOn]`), [false, false]);
+  await click('#mapbtn [data-close]'); await closed(); ok('✕ closes the map', await ev(`return [U.isOn('map'),gm.mapOn]`), [false, false]);
   ok('looking at the map does not change the save', await ev(`gm.paused=true;U.hud();const a=JSON.stringify(S);U.panel('map');for(const z of [.03,.1,.4,1.6]){A.mapView().t=0;A.mapView().z=z;A.drawMap(0);if(gm.mapLive)R.draw();}U.panel(null);A.drawMap(0);gm.paused=false;const p=JSON.parse(a),q=JSON.parse(JSON.stringify(S));for(const k in q)if(JSON.stringify(p[k])!==JSON.stringify(q[k])&&k!=='did')return k;return ''`), '');
 
   // ---------- phone and speed ----------

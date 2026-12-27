@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 262, notes: [
+    ['better', 'Closing the map now glides back to you and your own zoom, just as smoothly as it opens.'],
+  ] },
   { v: 261, notes: [
     ['fix', 'The oxygen generator slows down once the pressure is right, so it uses far less power and water.'],
     ['fix', 'The warning about an empty battery now counts the oxygen generator the way it really runs.'],
