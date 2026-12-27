@@ -213,7 +213,6 @@ export function guideCmd(cmd) {
 
 export function wireGuide() {
   const q = $('helpq'), list = $('helplist');
-  $('helptitle').innerHTML = ic('book') + 'Field Guide'; $('mistitle').innerHTML = ic('flag') + 'Missions';
   q.oninput = helpPanel;
   list.addEventListener('scroll', () => { if (v && isOn('help')) keepPlace(); });
   // the arrow keys walk through the list, from the search field too; Enter in the search field opens the first page

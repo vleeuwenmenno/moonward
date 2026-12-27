@@ -55,7 +55,7 @@ export function devStart() {
   }
   // the hand's source while an item is dragged from the grid; it never runs out and takes nothing in exchange
   BOX.dev = { o: () => ({ [gm.hand?.k]: 1e6 }), v: 1, ok: () => false };
-  $('devinfo').innerHTML = `<button class="close" data-dev="close" aria-label="Close" title="Close">✕</button><button class="close" id="devpin" data-dev="pin">${ic('pin')}</button><h2>Dev tools</h2>
+  $('devinfo').innerHTML = `<h2 data-icon="gear">Dev tools</h2><button id="devpin" data-dev="pin">${ic('pin')}</button>
 <div class="devrow"><input id="devq" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off" spellcheck="false"><div class="seg" id="devn" role="group" aria-label="How many at a time"></div></div>
 <div class="cats" id="devtabs"></div>
 <div id="devgrid"></div>

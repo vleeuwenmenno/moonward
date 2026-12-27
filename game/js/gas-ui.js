@@ -5,7 +5,7 @@ import { ITEMN } from './data.js';
 import { sfx } from './audio.js';
 import { CABLE } from './world.js';
 import { save } from './save.js';
-import { bagFits, give, hud, isOn, panel, say, span } from './ui.js';
+import { bagFits, give, hud, isOn, panel, say, span, windowTitle } from './ui.js';
 import { paintGas, paintGasMachine, paintGasPipe, paintPort } from './gas-art.js';
 import { capIn, supplyOf, waterIn, waterText } from './water.js';
 import { FILLS, KEEPS, MODES, SPLIT, airLasts, fillOf, isGasMachine, keepOf, keptText, modeOf, splitBlocked, splitPart, splitState, splitWorks, ventState, ventWorks, waterKept } from './electro.js';
@@ -54,7 +54,7 @@ ${choose('Keep for the air in your base', 'keep', airKeep(o), percents(AIRKEEP.a
 
 export function gasPanel(o) {
   const [a, b] = portsOf(o), said = gm.clock - gm.sayT < 4 && gm.sayTx ? `<p class="bsay" role="status">${gm.sayTx}</p>` : '';
-  $('mtitle').textContent = `${ITEMN[o.k]} #${o.id}`;
+  windowTitle('mtitle', o.k, `${ITEMN[o.k]} #${o.id}`);
   if (isGasTank(o)) {
     const n = joinedTanks(a), own = mixRows(o.gas || {}).reduce((s, r) => s + r.amount, 0);
     setHTML($('mstat'), meter(a) + (n > 1 ? `<p>This tank: ${amountText(own, GASDEV[o.k].cap)}.</p>` : ''));

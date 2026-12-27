@@ -64,7 +64,10 @@ const small = id => ev(`return [...document.querySelectorAll('#${id} :is(button,
 
 try {
   await cdp('Runtime.enable'); await cdp('Page.enable');
-  await load(); await size(1440, 900); await click('[data-m="view:new"]'); await click('[data-m="new:1"]');
+  await load();
+  // A late font swap moves the category buttons between measuring and pressing them.
+  await ev(`await Promise.race([document.fonts.load('16px Tiny5').then(()=>document.fonts.ready),new Promise(r=>setTimeout(r,5000))])`);
+  await size(1440, 900); await click('[data-m="view:new"]'); await click('[data-m="new:1"]');
   await ev(`S.landed=S.stepped=S.blasted=1;S.les=Object.fromEntries((await import('/js/guide.js')).LES.map(l=>[l[0],1]));S.gh=1;U.panel('help')`);
   // what a search shows: the titles of the main results and of the pages that only mention the words, the page beside the list, and the note above it
   const find = q => ev(`const e=document.querySelector('#helpq');e.value=${JSON.stringify(q)};e.dispatchEvent(new Event('input'));const i=document.querySelector('#helplist'),more=[...i.querySelectorAll('h3')].find(h=>h.textContent==='Also mentioned in');const all=[...i.querySelectorAll('.fgrow')].map(d=>({t:d.querySelector('span').firstChild.textContent.trim(),late:!!more&&!!(more.compareDocumentPosition(d)&4)}));return {main:all.filter(a=>!a.late).map(a=>a.t),more:all.filter(a=>a.late).map(a=>a.t),page:document.querySelector('#helppage h3')?.textContent,note:i.querySelector('[role=status]')?.textContent}`);

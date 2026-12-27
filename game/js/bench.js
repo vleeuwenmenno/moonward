@@ -104,7 +104,7 @@ export function benchBox() {
     const on = ai && aiSide() === s, act = on ? '' : ai ? 'Move it here' : carry ? 'Install here' : '', name = s === 'left' ? 'Left slot' : 'Right slot';
     return `<button class="bslot${on ? ' on' : ''}" data-x="bench:${s}" ${act ? '' : 'disabled'} aria-label="${name}: ${on ? 'AI computer' : 'empty'}${act ? '. ' + act : ''}"><small>${name}</small>${on ? ic('aicomp') : '<i></i>'}<span>${on ? 'AI computer' : act || 'Empty'}</span></button>`;
   };
-  return `<div class="dhead">${ic('lab')}<div><b>${ai ? 'Advanced bench' : 'Basic bench'}</b><small>Research station</small></div><button data-x="bench:close" aria-label="Close bench" title="Close bench">✕</button></div>
+  return `<div class="dhead winhead">${ic('lab')}<div><b>${ai ? 'Advanced bench' : 'Basic bench'}</b><small>Research station</small></div><button class="close" data-x="bench:close" aria-label="Close bench" title="Close bench">✕</button></div>
 <div class="bslots">${slot('left')}<div>${ic('lab')}</div>${slot('right')}</div>
 ${ai ? '<p class="tok">✓ All four tiers can be studied here, Tiers 1 and 2 25% faster.</p>' : `<p><b>Next:</b> ${benchStep()}</p>`}
 <div class="bkw">${[1, 2, 3, 4].map(t => `<div${t > 2 && !ai ? ' class="off"' : ''}><b>Tier ${t}</b><span>${tierPacks(t).map(k => ic(k)).join('')}</span><em>${TIER_KW[t]} kW</em></div>`).join('')}</div>

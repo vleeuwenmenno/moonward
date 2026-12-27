@@ -61,7 +61,7 @@ shipC.height=120;
 document.addEventListener('pointerdown',e=>{const t=e.pointerType==='touch';if(t!==gm.touchy){gm.touchy=t;if(gm.started)hud();}},true);
 
 document.addEventListener('pointerdown',e=>{if(e.button)return;const b=e.target.closest('[data-gz]');if(b){e.preventDefault();tapGauge(b.dataset.gz);}else if(gm.gz&&!e.target.closest('#gcard')){gm.gz=null;hud();}},true);
-document.addEventListener('pointerdown',e=>{const h=e.target.closest('.panel h2');if(!h||h.closest('#tech')||e.button||gm.dragI||gm.winD)return;const el=h.closest('.panel'),o=winAt[el.id]||[0,0];e.preventDefault();gm.winD={id:e.pointerId,el,x:e.clientX,y:e.clientY,ox:o[0],oy:o[1],moved:false};try{el.setPointerCapture(e.pointerId);}catch(z){}});
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('.panel h2');if(!h||h.closest('#tech,#map')||e.button||gm.dragI||gm.winD)return;const el=h.closest('.panel'),o=winAt[el.id]||[0,0];e.preventDefault();gm.winD={id:e.pointerId,el,x:e.clientX,y:e.clientY,ox:o[0],oy:o[1],moved:false};try{el.setPointerCapture(e.pointerId);}catch(z){}});
 
 document.addEventListener('pointermove',e=>{const d=gm.winD;if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.moved&&Math.hypot(dx,dy)<5)return;d.moved=true;d.el.classList.add('moving');winAt[d.el.id]=[d.ox+dx,d.oy+dy];fitWin(d.el);});
 
@@ -200,6 +200,18 @@ placeNew();
 restorePlace();
 saveInfo();
 devStart();
+// Build once so live updates can change a title without replacing focused controls.
+for(const title of document.querySelectorAll('.panel h2[data-icon]')){
+  const id=title.closest('.panel').id, bar=document.createElement('header');
+  bar.className='winhead';
+  title.before(bar);
+  if(id==='help')bar.append($('helpback'));
+  bar.insertAdjacentHTML('beforeend',ic(title.dataset.icon));
+  bar.append(title);
+  if(id==='tech')bar.append($('techtop'));
+  if(id==='dev')bar.append($('devpin'));
+  bar.insertAdjacentHTML('beforeend',`<button class="close" ${id==='dev'?'data-dev="close"':'data-close'} aria-label="Close" title="Close">✕</button>`);
+}
 hud();
 
 
