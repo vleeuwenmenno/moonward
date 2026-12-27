@@ -96,6 +96,68 @@ async function checkAudio() {
   return { sources, ended, expected: events.length + 2, rawPeak, peak: peak(data), tail: peak(data.slice(-rate)), tones };
 }
 
+async function checkMovement() {
+  const { gm } = await import('/js/state.js');
+  const { fresh } = await import('/js/save.js');
+  const { MI } = await import('/js/guide.js');
+  const { P, addTask } = await import('/js/sim.js');
+  const { sfx } = await import('/js/audio.js');
+  const { cv } = await import('/js/core.js');
+  const rate = 48000, ctx = new OfflineAudioContext(1, rate, rate);
+  Object.assign(gm, { S: {...fresh(), mi:MI.length, landed:1, stepped:1}, started:true, paused:false,
+    away:false, camX:800, camY:600, VW:300, VH:200, AC:ctx, sfxG:ctx.createGain() });
+  gm.sfxG.connect(ctx.destination);
+  // The game sees a live clock while the offline renderer waits between inputs.
+  const resume = ctx.resume.bind(ctx);
+  ctx.resume = () => {};
+  Object.defineProperty(ctx, 'state', { value:'running', writable:true });
+  const buffers = [];
+  let ended = 0, tones = 0;
+  const make = ctx.createBufferSource.bind(ctx), osc = ctx.createOscillator.bind(ctx);
+  ctx.createBufferSource = () => {
+    const node = make();
+    buffers.push(node);
+    node.addEventListener('ended', () => ended++);
+    return node;
+  };
+  ctx.createOscillator = () => { tones++; return osc(); };
+  for (const [obj, key, off] of [[gm.S,'ma',1],[gm.S,'sv',0],[gm,'paused',true],
+    [gm,'away',true],[gm,'started',false],[ctx,'state','suspended']]) {
+    const old = obj[key]; obj[key] = off; sfx('move'); obj[key] = old;
+  }
+  if (buffers.length || tones) throw Error('Movement gate');
+  const r = cv.getBoundingClientRect();
+  function press(pointerType, dx) {
+    for (const type of ['pointerdown','pointerup']) cv.dispatchEvent(new PointerEvent(type, {
+      bubbles:true, pointerType, pointerId:4, clientX:r.left+r.width/2+dx, clientY:r.top+r.height/2
+    }));
+  }
+  const waits = [.15,.3,.45,.6].map(t => ctx.suspend(t));
+  const render = ctx.startRendering();
+  for (const [i, wait] of waits.entries()) {
+    await wait;
+    press(i%2 ? 'touch' : 'mouse', 0);
+    press('mouse', 0);
+    press('mouse', 12);
+    if (P.queue.length!==1 || P.queue[0].k!=='go' || !(P.queue[0].x>950) ||
+        buffers.length!==i+1 || tones) throw Error('Unexpected destination or stacked feedback '+JSON.stringify([P.queue,buffers.length,tones]));
+    if (i && buffers[i].buffer===buffers[i-1].buffer) throw Error('Repeated take');
+    await resume();
+  }
+  const data = (await render).getChannelData(0);
+  const peak = a => a.reduce((p,v) => Math.max(p,Math.abs(v)),0);
+  for (const t of [.15,.3,.45,.6]) {
+    const p = peak(data.slice((t-.005)*rate,(t+.085)*rate));
+    if (!(p>.035 && p<.04) || peak(data.slice((t+.09)*rate,(t+.14)*rate))) throw Error('Movement level or tail');
+  }
+  await new Promise(resolve => setTimeout(resolve, 50));
+  if (ended!==4) throw Error('Movement sources still active');
+  addTask({k:'lab'});
+  sfx('tap');
+  if (tones!==2 || buffers.length!==4) throw Error('Shared taps changed');
+  return { ended, peak:peak(data) };
+}
+
 try {
   await cdp('Runtime.enable');
   await cdp('Page.enable');
@@ -123,6 +185,11 @@ try {
   for (const [i, hz] of [1050, 1400, 1760].entries()) {
     assert(Math.abs(stats.tones[i] / hz - stats.tones[0] / 1050) < .0001);
   }
+  const move = await cdp('Runtime.evaluate', {
+    expression: '(' + checkMovement + ')()', awaitPromise: true, returnByValue: true
+  });
+  if (move.result.exceptionDetails) throw Error(move.result.exceptionDetails.exception.description);
+  console.log('Movement', move.result.result.value);
   assert.deepEqual(errors, []);
 } finally {
   ws.close();

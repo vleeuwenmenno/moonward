@@ -89,7 +89,49 @@ gm.melG.gain.setTargetAtTime(v,t,.35);
 if(v>0){gm.bubT-=dt;if(gm.bubT<=0){gm.bubT=rnd(.35,1.3);const f=rnd(260,520);tone(f,t,.09,.04,'sine',gm.melG,f*1.7);}if(gm.S.melt<gm.lastMelt){tone(880,t,.12,.045,'sine',gm.melG,1250);tone(1175,t+.09,.16,.03,'sine',gm.melG,1500);}}
 gm.lastMelt=gm.S.melt;}
 
+// A padded contact followed by loose dust. Cache four short mono takes per context.
+let contactContext, contacts, lastContact, take;
+function destination(ac,out){
+  if(!gm.started||gm.paused||gm.away||document.hidden||!gm.S.sv||ac.state!=='running')return;
+  if(contactContext!==ac){
+    contactContext=ac;
+    contacts=[];
+    lastContact=-Infinity;
+    take=0;
+  }
+  const now=ac.currentTime;
+  if(now-lastContact<.095)return;
+  lastContact=now;
+  take=(take+1+Math.floor(Math.random()*3))%4;
+  if(!contacts[take]){
+    const rate=ac.sampleRate, b=ac.createBuffer(1,Math.ceil(.082*rate),rate);
+    const data=b.getChannelData(0), speed=.955+.03*take;
+    const pole=hz=>1-Math.exp(-2*Math.PI*hz*speed/rate);
+    const soft=pole(480), fine=pole(1900);
+    let grain=0, pad=0, body=0, peak=0;
+    for(let i=0;i<data.length;i++){
+      const t=i*speed/rate;
+      grain+=fine*(Math.random()*2-1-grain);
+      pad+=soft*(grain-pad);
+      body+=soft*(pad-body);
+      const dust=Math.max(0,t-.008);
+      data[i]=(body*t*350*Math.exp(-185*t)
+        +(grain-pad)*dust*14*Math.exp(-95*dust))*Math.min(1,(data.length-1-i)/(.012*rate));
+      peak=Math.max(peak,Math.abs(data[i]));
+    }
+    const gain=(.036+.001*take)/Math.max(.001,peak);
+    for(let i=0;i<data.length;i++)data[i]*=gain;
+    contacts[take]=b;
+  }
+  const voice=ac.createBufferSource();
+  voice.buffer=contacts[take];
+  voice.connect(out);
+  voice.onended=()=>voice.disconnect();
+  voice.start();
+}
+
 export function sfx(k,ore){if(!gm.AC||gm.S.ma)return;const t=gm.AC.currentTime,o=gm.sfxG,p=rnd(.94,1.07);
+if(k==='move')destination(gm.AC,o);
 if(k==='tap')tone(520*p,t,.05,.05,'triangle',o);
 if(k==='step')hiss(t,.045,.035,indoors(P.x,P.y)?700:320,'lowpass',o);
 if(k==='motor'){const v=Math.min(1,(gm.buggyV||0)/165);tone((62+46*v)*p,t,.14,.045,'triangle',o,(58+44*v)*p);hiss(t,.12,.012+.014*v,420,'lowpass',o);}
