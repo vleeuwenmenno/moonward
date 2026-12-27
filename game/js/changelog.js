@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 173, notes: [
+    ['fix', 'Plant food is no longer in the Keep list of a storage terminal before you have studied Composting.'],
+  ] },
   { v: 172, notes: [
     ['fix', 'Keep in stock goes on with another crop when two compost bins each hold only half a batch.'],
     ['fix', 'Keep in stock sets every crop apart that a long first target needs, also from bins with different crops.'],

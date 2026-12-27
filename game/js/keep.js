@@ -10,7 +10,7 @@
 //   press or centrifuge becomes auto on its link (mach-link.js): the material and how many to fetch.
 // gm.keepSay has a line about each target for the window: number of the target -> {t, on}.
 import { gm } from './state.js';
-import { ITEMN, RECIPES, STK, canStore, fitN } from './data.js';
+import { ITEMN, MACH, RECIPES, STK, canStore, fitN, known } from './data.js';
 import { obj } from './world.js';
 import { outFull } from './belts.js';
 import { XDEF, printRecipe, procOf, procs } from './machines.js';
@@ -28,8 +28,9 @@ const FROMM = () => { const l = {}; for (const id of procs()) { const M = procOf
 const called = id => XDEF['x' + id].name.toLowerCase();
 let froms = null;
 const machineFor = k => (froms ??= FROMM())[k];
-// what a target can be set for: anything a machine makes, and what a printer can print more than once
-export const keepable = () => [...Object.keys(froms ??= FROMM()), ...askable().filter(id => STK[id]).map(madeOf)];
+// what a target can be set for: anything a machine makes, and what a printer can print more than once. What only a loose machine
+// makes is not on the list before the research for that machine
+export const keepable = () => [...Object.keys(froms ??= FROMM()).filter(k => MACH[froms[k][0]] || known('x' + froms[k][0])), ...askable().filter(id => STK[id]).map(madeOf)];
 export const stepOf = k => machineFor(k) ? 1 : batch(k);
 export const keepsOn = c => { const seen = new Set(); return gm.S.keep.filter(q => netOf(obj(q.at) || {}) === c && !seen.has(q.k) && seen.add(q.k)); };
 const kindOf = on => procOf(on) ? on : XDEF[obj(on)?.k]?.base;
