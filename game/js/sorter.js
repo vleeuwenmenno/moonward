@@ -6,7 +6,7 @@ import { sfx } from './audio.js';
 import { save } from './save.js';
 import { INS, MODES3, MODESF, SIDES, inDir, isSmart, rulesOf, ruleText, sideDir } from './belts.js';
 import { found } from './dev.js';
-import { goBack, hud, isOn, panel } from './ui.js';
+import { goBack, hud, isOn, panel, windowTitle } from './ui.js';
 
 let side = 0;
 const ARROW = ['→', '↓', '←', '↑'], HELP = {
@@ -27,7 +27,7 @@ export function openSorter(k) { gm.sortK = k; side = 0; $('sortq').value = ''; i
 export function sorterPanel() {
   const h = hatNow();
   if (!h) { panel(null); return; }
-  setHTML($('sorttitle'), ITEMN[h.t]);
+  windowTitle('sorttitle', h.t, ITEMN[h.t]);
   const off = gm.lampsOff ? ' <b>No power: items wait here.</b>' : '', first = h.t === 'pmerge', filter = h.t === 'fout', modes = filter ? MODESF : MODES3;
   $('sorttabs').style.display = filter ? 'none' : '';
   $('sortmode').style.display = first ? 'none' : '';

@@ -5,7 +5,7 @@ import { audio, vol } from './audio.js';
 import { SLOTS, cutText, fresh, fixText, merge, save, saveInfo, slotRaw, slotInfo, clearSlot } from './save.js';
 import { rebuild } from './world.js';
 import { resetActors, catchUp } from './sim.js';
-import { panel, modal, hud, hideCtx } from './ui.js';
+import { pageHead, panel, modal, hud, hideCtx } from './ui.js';
 import { EARLIER, RELEASES } from './changelog.js';
 
 let view='main',pend='';
@@ -17,18 +17,19 @@ function best(){let b=0,t=-1;for(let i=1;i<=SLOTS;i++){const f=info(i);if(f&&!f.
 const note=()=>gm.storageErr?esc(gm.storageErr):(gm.canSave||gm.host?'Your farms save by themselves.':'This window cannot save by itself. Progress lasts until you close it.');
 const KIND={new:'New',better:'Improved',fix:'Fixed'};
 const release=(title,extra,notes)=>`<section><h2>${title}${extra?` <em>${extra}</em>`:''}</h2><ul>${notes.map(([k,t])=>`<li><b class="${k}">${KIND[k]}</b><span>${esc(t)}</span></li>`).join('')}</ul></section>`;
-function logHTML(){return `<div class="mbox wide log"><div class="loghead"><button data-m="view:main">‹ Back</button><h1 id="logtitle">Changelog</h1></div><p class="sub ver">${versionText}</p>
+const back='<button data-m="view:main">‹ Back</button>';
+function logHTML(){return `<div class="mbox wide log">${pageHead('book','Changelog',back,'logtitle')}<p class="sub ver">${versionText}</p>
 <div id="loglist" role="region" aria-labelledby="logtitle" tabindex="0">${RELEASES.map((r,i)=>release('Version '+r.v,i?'':'this version',r.notes)).join('')}<p class="logpart">After version 137, before changes had numbers</p>${EARLIER.map(e=>release(e.date,'',e.notes)).join('')}</div></div>`;}
 const sink=`<div class="mbox"><div class="mlogo"><img src="icon.svg" alt=""></div>`;
 function mainHTML(){const c=best(),any=[1,2,3].some(i=>slotRaw(i));
 return `${sink}<h1>Little Moon Farm</h1><p class="sub ver">${versionText}</p><p class="sub">${note()}</p>${c?`<button class="big mgo" data-m="play:${c}">Continue<small>Slot ${c} · ${line(info(c))}</small></button>`:''}<button class="${c?'':'big'}" data-m="view:new">New game</button><button data-m="view:load" ${any?'':'disabled'}>Load game</button><div class="pair"><button data-m="view:settings">Settings</button><button data-m="view:log">Changelog</button></div></div>`;}
-function audioHTML(){return `<div class="pbox"><h1>Settings</h1><p class="sub">Sound</p>
+function audioHTML(){return `<div class="pbox">${pageHead('gear','Settings',back)}<p class="sub">Sound</p>
 <label class="srow"><span>Music</span><input id="amv" type="range" min="0" max="1" step=".05" value="${gm.S.mv}"></label>
 <label class="srow"><span>Sounds</span><input id="asv" type="range" min="0" max="1" step=".05" value="${gm.S.sv}"></label>
 <button id="aall" aria-pressed="${!gm.S.ma}">All sound <b class="${gm.S.ma?'no':''}">${gm.S.ma?'Off':'On'}</b></button>
 <p class="sub ver">${versionText}</p>
-<button class="ghost" data-m="view:main">Back</button></div>`;}
-function slotsHTML(mode){let h=`<div class="mbox wide"><h1>${mode==='new'?'New game':'Load game'}</h1><div class="slots">`;
+</div>`;}
+function slotsHTML(mode){let h=`<div class="mbox wide">${pageHead('flag',mode==='new'?'New game':'Load game',back)}<div class="slots">`;
 for(let i=1;i<=SLOTS;i++){const raw=slotRaw(i),f=info(i),cur=gm.slot===i;
 h+=`<div class="scard${raw?' full':''}${cur?' cur':''}"><b>Slot ${i}${cur?' <em>playing</em>':''}</b>`;
 if(!raw)h+=`<p class="dim">Empty</p><small>${mode==='new'?'Start a new farm here.':'Nothing saved here yet.'}</small>`;
@@ -39,7 +40,7 @@ if(mode==='new')h+=!raw?`<button class="go" data-m="new:${i}">Start here</button
 else if(raw&&!f.bad)h+=`<button class="go" data-m="play:${i}">Play</button>`;
 if(raw)h+=`<button data-m="${pend==='del:'+i?'del2':'del'}:${i}">${pend==='del:'+i?'Erase slot?':'Delete'}</button>`;
 h+=`</div></div>`;}
-return h+`</div><button class="ghost" data-m="view:main">Back</button></div>`;}
+return h+`</div></div>`;}
 function render(){const el=$('menu');el.classList.toggle('on',!!gm.menuShown);if(!gm.menuShown)return;setHTML(el,view==='main'?mainHTML():view==='settings'?audioHTML():view==='log'?logHTML():slotsHTML(view));
 if(view==='settings'){const mv=$('amv'),sv=$('asv');mv.oninput=e=>{gm.S.mv=+e.target.value;vol();};sv.oninput=e=>{gm.S.sv=+e.target.value;vol();};$('aall').onclick=()=>{gm.S.ma=gm.S.ma?0:1;vol();render();};}}
 export function showMenu(v){gm.paused=false;const pe=$('pause');if(pe)pe.classList.remove('on');view=v||'main';pend='';gm.introRocket=null;gm.menuShown=true;gm.menuView=view;gm.started=false;if(gm.AC&&gm.AC.state==='running')gm.AC.suspend();const m=$('modal');if(m)m.style.display='none';render();}

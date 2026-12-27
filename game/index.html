@@ -30,43 +30,43 @@ html,body{margin:0;background:#12101f}
   var slow=setInterval(function(){if(!failed&&Date.now()-last>15000)say('Still waiting. Your connection seems slow.',true)},1000);
   // main.js calls this once the menu is up; without its style sheet the game would be unusable, so then the message stays
   window.bootDone=function(){if(bare)return;clearInterval(slow);removeEventListener('error',onError,true);var b=$('boot');if(b)b.remove();window.bootDone=function(){}};
-  /*sizes*/FILES={"css/style.css":56325,"js/ask-ui.js":4067,"js/astro.js":6221,"js/audio.js":12148,"js/base-art.js":13906,"js/belt-art.js":5190,"js/belts.js":17359,"js/bench.js":10217,"js/biome-art.js":3133,"js/breeding.js":3669,"js/buggy-art.js":6878,"js/buggy.js":10878,"js/changelog.js":27283,"js/chests.js":3632,"js/core.js":1897,"js/data.js":67898,"js/datanet.js":4808,"js/dev.js":16836,"js/digital-ui.js":11389,"js/digital.js":13151,"js/dome-repair.js":14307,"js/farm-art.js":2841,"js/farm-automation-art.js":3573,"js/farmcart-art.js":2942,"js/farmcart.js":16776,"js/farmpc-ui.js":5090,"js/farmpc.js":6333,"js/field-guide.js":17872,"js/floors.js":10898,"js/flow.js":9148,"js/guide.js":67224,"js/handbook.js":79754,"js/heightmap.js":11164,"js/input.js":30979,"js/keep-ui.js":4254,"js/keep.js":17575,"js/kitchen-art.js":2942,"js/lab-art.js":3471,"js/lab-audio.js":2486,"js/link-ui.js":2941,"js/mach-link.js":15823,"js/machines.js":11317,"js/main.js":26700,"js/map.js":13478,"js/menu.js":7050,"js/mining-audio.js":3865,"js/missions.js":3878,"js/model.js":9241,"js/orchard-art.js":3642,"js/ore-art.js":6593,"js/pause.js":2433,"js/picker-art.js":630,"js/picker.js":5280,"js/plots.js":22470,"js/port-ui.js":2852,"js/ports.js":6417,"js/recycler.js":9138,"js/relief-art.js":1653,"js/render.js":70412,"js/requests.js":8952,"js/rooms-ui.js":5694,"js/rooms.js":16900,"js/salvage.js":2291,"js/save.js":9012,"js/seed-art.js":3337,"js/seed-bar.js":7731,"js/seeds.js":3006,"js/sim.js":57567,"js/sorter.js":4313,"js/sower-art.js":665,"js/sower.js":12894,"js/state.js":3954,"js/terminal.js":11296,"js/terrain.js":14724,"js/tree.js":18325,"js/ui-audio.js":3209,"js/ui.js":108633,"js/water.js":3647,"js/work-audio.js":2912,"js/world-audio.js":2989,"js/world.js":34931};/*/sizes*/
+  /*sizes*/FILES={"css/style.css":57153,"js/ask-ui.js":4067,"js/astro.js":6221,"js/audio.js":12148,"js/base-art.js":13906,"js/belt-art.js":5190,"js/belts.js":17359,"js/bench.js":10239,"js/biome-art.js":3133,"js/breeding.js":3669,"js/buggy-art.js":6878,"js/buggy.js":10878,"js/changelog.js":27407,"js/chests.js":3632,"js/core.js":1897,"js/data.js":67898,"js/datanet.js":4808,"js/dev.js":16755,"js/digital-ui.js":11408,"js/digital.js":13151,"js/dome-repair.js":14307,"js/farm-art.js":2841,"js/farm-automation-art.js":3573,"js/farmcart-art.js":2942,"js/farmcart.js":16776,"js/farmpc-ui.js":5105,"js/farmpc.js":6333,"js/field-guide.js":17764,"js/floors.js":10898,"js/flow.js":9148,"js/guide.js":67224,"js/handbook.js":79754,"js/heightmap.js":11164,"js/input.js":30979,"js/keep-ui.js":4254,"js/keep.js":17575,"js/kitchen-art.js":2942,"js/lab-art.js":3471,"js/lab-audio.js":2486,"js/link-ui.js":2941,"js/mach-link.js":15823,"js/machines.js":11317,"js/main.js":27354,"js/map.js":13478,"js/menu.js":6986,"js/mining-audio.js":3865,"js/missions.js":3878,"js/model.js":9241,"js/orchard-art.js":3642,"js/ore-art.js":6593,"js/pause.js":2550,"js/picker-art.js":630,"js/picker.js":5280,"js/plots.js":22470,"js/port-ui.js":2852,"js/ports.js":6417,"js/recycler.js":9138,"js/relief-art.js":1653,"js/render.js":70412,"js/requests.js":8952,"js/rooms-ui.js":5694,"js/rooms.js":16900,"js/salvage.js":2291,"js/save.js":9012,"js/seed-art.js":3337,"js/seed-bar.js":7731,"js/seeds.js":3006,"js/sim.js":57567,"js/sorter.js":4332,"js/sower-art.js":665,"js/sower.js":12894,"js/state.js":3954,"js/terminal.js":11296,"js/terrain.js":14724,"js/tree.js":18347,"js/ui-audio.js":3209,"js/ui.js":109093,"js/water.js":3647,"js/work-audio.js":2912,"js/world-audio.js":2989,"js/world.js":34931};/*/sizes*/
   for(var f in FILES)all+=FILES[f];
   try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){var f=e.name.replace(/^.*\/(js|css)\//,'$1/').replace(/\?.*/,'');
     if(FILES[f]&&!(e.responseStatus>=400)){got+=FILES[f];FILES[f]=0;last=Date.now();if($('boot'))show()}})}).observe({type:'resource',buffered:true})}catch(e){}
 })();
 </script>
 <!--files-->
-<meta name="build" content="a14a790">
-<script type="importmap">{"imports":{"./js/ask-ui.js":"./js/ask-ui.js?v=2fade81c93","./js/astro.js":"./js/astro.js?v=e6345efbac","./js/audio.js":"./js/audio.js?v=27c9e2fade","./js/base-art.js":"./js/base-art.js?v=cb0c79718b","./js/belt-art.js":"./js/belt-art.js?v=a841de5930","./js/belts.js":"./js/belts.js?v=2b69df10e2","./js/bench.js":"./js/bench.js?v=3c3dbc71a5","./js/biome-art.js":"./js/biome-art.js?v=a06f4c613c","./js/breeding.js":"./js/breeding.js?v=5dda369a73","./js/buggy-art.js":"./js/buggy-art.js?v=6fce88b4d9","./js/buggy.js":"./js/buggy.js?v=15e0a8a005","./js/changelog.js":"./js/changelog.js?v=3e0e9116bd","./js/chests.js":"./js/chests.js?v=59295b5d0f","./js/core.js":"./js/core.js?v=6f65cad402","./js/data.js":"./js/data.js?v=b97b2713fb","./js/datanet.js":"./js/datanet.js?v=85bc1880d2","./js/dev.js":"./js/dev.js?v=7777ecc53e","./js/digital-ui.js":"./js/digital-ui.js?v=838424bd83","./js/digital.js":"./js/digital.js?v=248697dabf","./js/dome-repair.js":"./js/dome-repair.js?v=2591379cb4","./js/farm-art.js":"./js/farm-art.js?v=d86d98b136","./js/farm-automation-art.js":"./js/farm-automation-art.js?v=4648dc51fb","./js/farmcart-art.js":"./js/farmcart-art.js?v=4c25584c97","./js/farmcart.js":"./js/farmcart.js?v=2353c03ab3","./js/farmpc-ui.js":"./js/farmpc-ui.js?v=61ef406a39","./js/farmpc.js":"./js/farmpc.js?v=778d4fdee9","./js/field-guide.js":"./js/field-guide.js?v=1b95cc3bac","./js/floors.js":"./js/floors.js?v=0bd67b4c09","./js/flow.js":"./js/flow.js?v=0c827fe7a3","./js/guide.js":"./js/guide.js?v=6cd1ca6e6f","./js/handbook.js":"./js/handbook.js?v=5bb31c77dd","./js/heightmap.js":"./js/heightmap.js?v=0bccf8701d","./js/input.js":"./js/input.js?v=3dbac18f72","./js/keep-ui.js":"./js/keep-ui.js?v=057625fc2e","./js/keep.js":"./js/keep.js?v=b072b55001","./js/kitchen-art.js":"./js/kitchen-art.js?v=4e6d9b9976","./js/lab-art.js":"./js/lab-art.js?v=b5e2ac8b2e","./js/lab-audio.js":"./js/lab-audio.js?v=93055d7be9","./js/link-ui.js":"./js/link-ui.js?v=fa0a2bb6d6","./js/mach-link.js":"./js/mach-link.js?v=2c6f688a78","./js/machines.js":"./js/machines.js?v=040ca3f09e","./js/main.js":"./js/main.js?v=390764c12c","./js/map.js":"./js/map.js?v=0b0613daa2","./js/menu.js":"./js/menu.js?v=f4ed7e69c7","./js/mining-audio.js":"./js/mining-audio.js?v=18a5900381","./js/missions.js":"./js/missions.js?v=ab056b83ed","./js/model.js":"./js/model.js?v=2a070c6005","./js/orchard-art.js":"./js/orchard-art.js?v=9ffd7d8bca","./js/ore-art.js":"./js/ore-art.js?v=76d690b1f1","./js/pause.js":"./js/pause.js?v=ad2b680a17","./js/picker-art.js":"./js/picker-art.js?v=fc9f341570","./js/picker.js":"./js/picker.js?v=90b2907ac3","./js/plots.js":"./js/plots.js?v=ad51ead144","./js/port-ui.js":"./js/port-ui.js?v=50f14df79a","./js/ports.js":"./js/ports.js?v=b55afcf6c4","./js/recycler.js":"./js/recycler.js?v=f41104aa97","./js/relief-art.js":"./js/relief-art.js?v=aaed85a94a","./js/render.js":"./js/render.js?v=792fc29af9","./js/requests.js":"./js/requests.js?v=c6ab98fa4d","./js/rooms-ui.js":"./js/rooms-ui.js?v=b97fc015bf","./js/rooms.js":"./js/rooms.js?v=85ff8c1730","./js/salvage.js":"./js/salvage.js?v=cbb5fc6074","./js/save.js":"./js/save.js?v=b18c6e098f","./js/seed-art.js":"./js/seed-art.js?v=08a3cf2c3e","./js/seed-bar.js":"./js/seed-bar.js?v=58f5d2bebd","./js/seeds.js":"./js/seeds.js?v=9be23d4521","./js/sim.js":"./js/sim.js?v=91a25edf36","./js/sorter.js":"./js/sorter.js?v=885b98e06d","./js/sower-art.js":"./js/sower-art.js?v=365d336489","./js/sower.js":"./js/sower.js?v=5de43f4871","./js/state.js":"./js/state.js?v=975385ab0b","./js/terminal.js":"./js/terminal.js?v=2fcf591414","./js/terrain.js":"./js/terrain.js?v=7144c4e722","./js/tree.js":"./js/tree.js?v=3e00dbfd80","./js/ui-audio.js":"./js/ui-audio.js?v=6de2fe58e6","./js/ui.js":"./js/ui.js?v=9244692fdb","./js/water.js":"./js/water.js?v=5890fd71f4","./js/work-audio.js":"./js/work-audio.js?v=39bd8e8cbd","./js/world-audio.js":"./js/world-audio.js?v=6ca33d93f1","./js/world.js":"./js/world.js?v=58cde6c545"}}</script>
-<link href="./css/style.css?v=b941cd624b" rel="stylesheet">
+<meta name="build" content="de5ebf8">
+<script type="importmap">{"imports":{"./js/ask-ui.js":"./js/ask-ui.js?v=2fade81c93","./js/astro.js":"./js/astro.js?v=e6345efbac","./js/audio.js":"./js/audio.js?v=27c9e2fade","./js/base-art.js":"./js/base-art.js?v=cb0c79718b","./js/belt-art.js":"./js/belt-art.js?v=a841de5930","./js/belts.js":"./js/belts.js?v=2b69df10e2","./js/bench.js":"./js/bench.js?v=3d7170b89f","./js/biome-art.js":"./js/biome-art.js?v=a06f4c613c","./js/breeding.js":"./js/breeding.js?v=5dda369a73","./js/buggy-art.js":"./js/buggy-art.js?v=6fce88b4d9","./js/buggy.js":"./js/buggy.js?v=15e0a8a005","./js/changelog.js":"./js/changelog.js?v=dc6f6597c3","./js/chests.js":"./js/chests.js?v=59295b5d0f","./js/core.js":"./js/core.js?v=6f65cad402","./js/data.js":"./js/data.js?v=b97b2713fb","./js/datanet.js":"./js/datanet.js?v=85bc1880d2","./js/dev.js":"./js/dev.js?v=fa8ec0d36e","./js/digital-ui.js":"./js/digital-ui.js?v=69438da3dc","./js/digital.js":"./js/digital.js?v=248697dabf","./js/dome-repair.js":"./js/dome-repair.js?v=2591379cb4","./js/farm-art.js":"./js/farm-art.js?v=d86d98b136","./js/farm-automation-art.js":"./js/farm-automation-art.js?v=4648dc51fb","./js/farmcart-art.js":"./js/farmcart-art.js?v=4c25584c97","./js/farmcart.js":"./js/farmcart.js?v=2353c03ab3","./js/farmpc-ui.js":"./js/farmpc-ui.js?v=a3024f366a","./js/farmpc.js":"./js/farmpc.js?v=778d4fdee9","./js/field-guide.js":"./js/field-guide.js?v=42b6ea625a","./js/floors.js":"./js/floors.js?v=0bd67b4c09","./js/flow.js":"./js/flow.js?v=0c827fe7a3","./js/guide.js":"./js/guide.js?v=6cd1ca6e6f","./js/handbook.js":"./js/handbook.js?v=5bb31c77dd","./js/heightmap.js":"./js/heightmap.js?v=0bccf8701d","./js/input.js":"./js/input.js?v=3dbac18f72","./js/keep-ui.js":"./js/keep-ui.js?v=057625fc2e","./js/keep.js":"./js/keep.js?v=b072b55001","./js/kitchen-art.js":"./js/kitchen-art.js?v=4e6d9b9976","./js/lab-art.js":"./js/lab-art.js?v=b5e2ac8b2e","./js/lab-audio.js":"./js/lab-audio.js?v=93055d7be9","./js/link-ui.js":"./js/link-ui.js?v=fa0a2bb6d6","./js/mach-link.js":"./js/mach-link.js?v=2c6f688a78","./js/machines.js":"./js/machines.js?v=040ca3f09e","./js/main.js":"./js/main.js?v=a0c1ab5a62","./js/map.js":"./js/map.js?v=0b0613daa2","./js/menu.js":"./js/menu.js?v=29454494dc","./js/mining-audio.js":"./js/mining-audio.js?v=18a5900381","./js/missions.js":"./js/missions.js?v=ab056b83ed","./js/model.js":"./js/model.js?v=2a070c6005","./js/orchard-art.js":"./js/orchard-art.js?v=9ffd7d8bca","./js/ore-art.js":"./js/ore-art.js?v=76d690b1f1","./js/pause.js":"./js/pause.js?v=8a84e6e03a","./js/picker-art.js":"./js/picker-art.js?v=fc9f341570","./js/picker.js":"./js/picker.js?v=90b2907ac3","./js/plots.js":"./js/plots.js?v=ad51ead144","./js/port-ui.js":"./js/port-ui.js?v=50f14df79a","./js/ports.js":"./js/ports.js?v=b55afcf6c4","./js/recycler.js":"./js/recycler.js?v=f41104aa97","./js/relief-art.js":"./js/relief-art.js?v=aaed85a94a","./js/render.js":"./js/render.js?v=792fc29af9","./js/requests.js":"./js/requests.js?v=c6ab98fa4d","./js/rooms-ui.js":"./js/rooms-ui.js?v=b97fc015bf","./js/rooms.js":"./js/rooms.js?v=85ff8c1730","./js/salvage.js":"./js/salvage.js?v=cbb5fc6074","./js/save.js":"./js/save.js?v=b18c6e098f","./js/seed-art.js":"./js/seed-art.js?v=08a3cf2c3e","./js/seed-bar.js":"./js/seed-bar.js?v=58f5d2bebd","./js/seeds.js":"./js/seeds.js?v=9be23d4521","./js/sim.js":"./js/sim.js?v=91a25edf36","./js/sorter.js":"./js/sorter.js?v=e3169261d0","./js/sower-art.js":"./js/sower-art.js?v=365d336489","./js/sower.js":"./js/sower.js?v=5de43f4871","./js/state.js":"./js/state.js?v=975385ab0b","./js/terminal.js":"./js/terminal.js?v=2fcf591414","./js/terrain.js":"./js/terrain.js?v=7144c4e722","./js/tree.js":"./js/tree.js?v=5682ad3020","./js/ui-audio.js":"./js/ui-audio.js?v=6de2fe58e6","./js/ui.js":"./js/ui.js?v=8634c86ec5","./js/water.js":"./js/water.js?v=5890fd71f4","./js/work-audio.js":"./js/work-audio.js?v=39bd8e8cbd","./js/world-audio.js":"./js/world-audio.js?v=6ca33d93f1","./js/world.js":"./js/world.js?v=58cde6c545"}}</script>
+<link href="./css/style.css?v=36ea8fbf1d" rel="stylesheet">
 <link rel="modulepreload" href="./js/ask-ui.js?v=2fade81c93">
 <link rel="modulepreload" href="./js/astro.js?v=e6345efbac">
 <link rel="modulepreload" href="./js/audio.js?v=27c9e2fade">
 <link rel="modulepreload" href="./js/base-art.js?v=cb0c79718b">
 <link rel="modulepreload" href="./js/belt-art.js?v=a841de5930">
 <link rel="modulepreload" href="./js/belts.js?v=2b69df10e2">
-<link rel="modulepreload" href="./js/bench.js?v=3c3dbc71a5">
+<link rel="modulepreload" href="./js/bench.js?v=3d7170b89f">
 <link rel="modulepreload" href="./js/biome-art.js?v=a06f4c613c">
 <link rel="modulepreload" href="./js/breeding.js?v=5dda369a73">
 <link rel="modulepreload" href="./js/buggy-art.js?v=6fce88b4d9">
 <link rel="modulepreload" href="./js/buggy.js?v=15e0a8a005">
-<link rel="modulepreload" href="./js/changelog.js?v=3e0e9116bd">
+<link rel="modulepreload" href="./js/changelog.js?v=dc6f6597c3">
 <link rel="modulepreload" href="./js/chests.js?v=59295b5d0f">
 <link rel="modulepreload" href="./js/core.js?v=6f65cad402">
 <link rel="modulepreload" href="./js/data.js?v=b97b2713fb">
 <link rel="modulepreload" href="./js/datanet.js?v=85bc1880d2">
-<link rel="modulepreload" href="./js/dev.js?v=7777ecc53e">
-<link rel="modulepreload" href="./js/digital-ui.js?v=838424bd83">
+<link rel="modulepreload" href="./js/dev.js?v=fa8ec0d36e">
+<link rel="modulepreload" href="./js/digital-ui.js?v=69438da3dc">
 <link rel="modulepreload" href="./js/digital.js?v=248697dabf">
 <link rel="modulepreload" href="./js/dome-repair.js?v=2591379cb4">
 <link rel="modulepreload" href="./js/farm-art.js?v=d86d98b136">
 <link rel="modulepreload" href="./js/farm-automation-art.js?v=4648dc51fb">
 <link rel="modulepreload" href="./js/farmcart-art.js?v=4c25584c97">
 <link rel="modulepreload" href="./js/farmcart.js?v=2353c03ab3">
-<link rel="modulepreload" href="./js/farmpc-ui.js?v=61ef406a39">
+<link rel="modulepreload" href="./js/farmpc-ui.js?v=a3024f366a">
 <link rel="modulepreload" href="./js/farmpc.js?v=778d4fdee9">
-<link rel="modulepreload" href="./js/field-guide.js?v=1b95cc3bac">
+<link rel="modulepreload" href="./js/field-guide.js?v=42b6ea625a">
 <link rel="modulepreload" href="./js/floors.js?v=0bd67b4c09">
 <link rel="modulepreload" href="./js/flow.js?v=0c827fe7a3">
 <link rel="modulepreload" href="./js/guide.js?v=6cd1ca6e6f">
@@ -81,15 +81,15 @@ html,body{margin:0;background:#12101f}
 <link rel="modulepreload" href="./js/link-ui.js?v=fa0a2bb6d6">
 <link rel="modulepreload" href="./js/mach-link.js?v=2c6f688a78">
 <link rel="modulepreload" href="./js/machines.js?v=040ca3f09e">
-<link rel="modulepreload" href="./js/main.js?v=390764c12c">
+<link rel="modulepreload" href="./js/main.js?v=a0c1ab5a62">
 <link rel="modulepreload" href="./js/map.js?v=0b0613daa2">
-<link rel="modulepreload" href="./js/menu.js?v=f4ed7e69c7">
+<link rel="modulepreload" href="./js/menu.js?v=29454494dc">
 <link rel="modulepreload" href="./js/mining-audio.js?v=18a5900381">
 <link rel="modulepreload" href="./js/missions.js?v=ab056b83ed">
 <link rel="modulepreload" href="./js/model.js?v=2a070c6005">
 <link rel="modulepreload" href="./js/orchard-art.js?v=9ffd7d8bca">
 <link rel="modulepreload" href="./js/ore-art.js?v=76d690b1f1">
-<link rel="modulepreload" href="./js/pause.js?v=ad2b680a17">
+<link rel="modulepreload" href="./js/pause.js?v=8a84e6e03a">
 <link rel="modulepreload" href="./js/picker-art.js?v=fc9f341570">
 <link rel="modulepreload" href="./js/picker.js?v=90b2907ac3">
 <link rel="modulepreload" href="./js/plots.js?v=ad51ead144">
@@ -107,20 +107,20 @@ html,body{margin:0;background:#12101f}
 <link rel="modulepreload" href="./js/seed-bar.js?v=58f5d2bebd">
 <link rel="modulepreload" href="./js/seeds.js?v=9be23d4521">
 <link rel="modulepreload" href="./js/sim.js?v=91a25edf36">
-<link rel="modulepreload" href="./js/sorter.js?v=885b98e06d">
+<link rel="modulepreload" href="./js/sorter.js?v=e3169261d0">
 <link rel="modulepreload" href="./js/sower-art.js?v=365d336489">
 <link rel="modulepreload" href="./js/sower.js?v=5de43f4871">
 <link rel="modulepreload" href="./js/state.js?v=975385ab0b">
 <link rel="modulepreload" href="./js/terminal.js?v=2fcf591414">
 <link rel="modulepreload" href="./js/terrain.js?v=7144c4e722">
-<link rel="modulepreload" href="./js/tree.js?v=3e00dbfd80">
+<link rel="modulepreload" href="./js/tree.js?v=5682ad3020">
 <link rel="modulepreload" href="./js/ui-audio.js?v=6de2fe58e6">
-<link rel="modulepreload" href="./js/ui.js?v=9244692fdb">
+<link rel="modulepreload" href="./js/ui.js?v=8634c86ec5">
 <link rel="modulepreload" href="./js/water.js?v=5890fd71f4">
 <link rel="modulepreload" href="./js/work-audio.js?v=39bd8e8cbd">
 <link rel="modulepreload" href="./js/world-audio.js?v=6ca33d93f1">
 <link rel="modulepreload" href="./js/world.js?v=58cde6c545">
-<script type="module" src="./js/main.js?v=390764c12c"></script>
+<script type="module" src="./js/main.js?v=a0c1ab5a62"></script>
 <!--/files-->
 <link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <div id="menu"></div>
@@ -129,8 +129,8 @@ html,body{margin:0;background:#12101f}
 <div id="gcard"></div>
 <div id="stage"><div id="wrap"><canvas id="c" width="384" height="216"></canvas><div id="tip"></div><div id="ctx"></div></div>
 <div class="panel" id="dev"><div id="devinfo"></div></div>
-<div class="panel" id="shop"></div>
-<div class="panel" id="settings"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Settings</h2>
+<div class="panel" id="shop"><h2 data-icon="coin">Shop</h2><div id="goods"></div></div>
+<div class="panel" id="settings"><h2 data-icon="gear">Settings</h2>
 <h3>Sound</h3>
 <label class="srow"><span>Music</span><input id="mv" type="range" min="0" max="1" step=".05"></label>
 <label class="srow"><span>Sounds</span><input id="sv" type="range" min="0" max="1" step=".05"></label>
@@ -142,25 +142,25 @@ html,body{margin:0;background:#12101f}
 <div class="btnrow"><button id="tomenu">Main menu</button><button id="reset" class="danger">Start over</button></div>
 <h3>Developer</h3><button id="devopen" class="wideb">Open dev tools (`)</button>
 <p class="tips">Scroll or pinch to zoom · drag the ground to look around · Esc pauses the game.</p><p id="gamever" class="note"></p></div>
-<div class="panel" id="power"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Power</h2><div id="pinfo"></div></div>
-<div class="panel" id="craft"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>3D printer</h2><div id="cinfo"></div></div>
-<div class="panel" id="tech"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Research</h2><div id="techtop"></div><div id="techcols"><div id="treebox" aria-label="Research tree"><div id="treetints"></div><div id="tree"></div><div id="treebasic" class="half"></div><div id="treeadv" class="half"></div><div id="treetiers"></div><div id="tiertip" role="status"></div><div id="treesep"></div><div id="treebtn"><button id="treein" aria-label="Zoom in" title="Zoom in">+</button><button id="treeout" aria-label="Zoom out" title="Zoom out">−</button><button id="treeall" aria-label="Show everything" title="Show everything">▣</button></div></div><i id="techtip"></i><div id="techinfo" role="dialog" aria-label="Project details"></div><div id="benchbox" role="dialog" aria-label="Research station"></div></div></div>
-<div class="panel" id="rocket"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Launch console</h2><div id="rocketinfo"></div></div>
-<div class="panel" id="chest"><button class="close" data-close aria-label="Close">✕</button><h2>Storage chest</h2><input id="chestName" maxlength="24" aria-label="Chest name" autocomplete="off"><div id="chestinfo"></div></div>
-<div class="panel" id="hopper"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Airlock hopper</h2><div id="hopperinfo"></div></div>
-<div class="panel" id="map" aria-label="Map"><div id="mapbox"><canvas id="mapc" aria-label="Map of the land around you"></canvas><div id="mapbtn"><button data-close aria-label="Close the map" title="Close the map">✕</button><button id="mapin" aria-label="Zoom in" title="Zoom in">+</button><button id="mapout" aria-label="Zoom out" title="Zoom out">−</button><button id="mapme" aria-label="Centre on me" title="Centre on me">◎</button><button id="mapkey" aria-label="What the colours mean" title="What the colours mean">☰</button></div></div><div id="mapinfo"></div></div>
-<div class="panel" id="garage"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Hangar</h2><div id="garageinfo"></div></div>
-<div class="panel" id="trunk"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Buggy trunk</h2><div id="trunkinfo"></div></div>
-<div class="panel" id="pod"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Shelter</h2><div id="podinfo"></div></div>
-<div class="panel fg" id="help" role="dialog" aria-label="Field Guide"><div class="fghead"><button id="helpback" data-x="fg:back" hidden>‹ Back</button><h2 id="helptitle">Field Guide</h2><button class="close" data-close aria-label="Close" title="Close">✕</button></div><div class="fgtools"><input id="helpq" type="search" enterkeyhint="search" placeholder="Search all pages…" aria-label="Search the Field Guide" autocomplete="off" spellcheck="false"><div id="helpcats" role="group" aria-label="Show"></div></div><div id="helpinfo"><div id="helplist"></div><div id="helppage"></div></div></div>
-<div class="panel fg" id="missions" role="dialog" aria-label="Missions"><div class="fghead"><h2 id="mistitle">Missions</h2><button class="close" data-close aria-label="Close" title="Close">✕</button></div><div id="missioninfo"></div></div>
-<div class="panel" id="inv"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Backpack</h2><div id="invinfo"></div></div>
-<div class="panel" id="store"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Storage</h2><div id="storeinfo"></div></div>
-<div class="panel" id="melter"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Ice melter</h2><div id="meltstat"></div><div id="meltinv"></div><div id="meltsw"></div></div>
-<div class="panel" id="machine"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2 id="mtitle">Furnace</h2><div id="mstat"></div><div id="minv"></div><div id="mout"></div></div>
-<div class="panel" id="sorter"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2 id="sorttitle">Sorter</h2><div id="sorttabs"></div><div class="cats" id="sortmode"></div><p id="sortnote" class="note"></p><input id="sortq" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off" spellcheck="false"><div id="sortgrid"></div></div>
-<div class="panel" id="digital"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2 id="digtitle">Drive rack</h2><p id="digstat"></p><div id="digbody"><div id="digstock"><input id="digq" type="search" enterkeyhint="search" placeholder="Search stock" aria-label="Search stock" autocomplete="off" spellcheck="false"><div class="cats" id="digtabs"></div><div id="diggrid"></div></div><div id="diginfo"></div></div><div id="digport"><div class="cats" id="portmode"></div><p id="portnote" class="note"></p><input id="portq" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off" spellcheck="false"><div id="portgrid"></div></div><div id="digact"></div><div id="digconn"></div></div>
-<div class="panel" id="atmo"><button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Atmosphere</h2><div id="atmoinfo"></div></div>
+<div class="panel" id="power"><h2 data-icon="power">Power</h2><div id="pinfo"></div></div>
+<div class="panel" id="craft"><h2 data-icon="printer">3D printer</h2><div id="cinfo"></div></div>
+<div class="panel" id="tech"><h2 data-icon="lab">Research</h2><div id="techtop"></div><div id="techcols"><div id="treebox" aria-label="Research tree"><div id="treetints"></div><div id="tree"></div><div id="treebasic" class="half"></div><div id="treeadv" class="half"></div><div id="treetiers"></div><div id="tiertip" role="status"></div><div id="treesep"></div><div id="treebtn"><button id="treein" aria-label="Zoom in" title="Zoom in">+</button><button id="treeout" aria-label="Zoom out" title="Zoom out">−</button><button id="treeall" aria-label="Show everything" title="Show everything">▣</button></div></div><i id="techtip"></i><div id="techinfo" role="dialog" aria-label="Project details"></div><div id="benchbox" role="dialog" aria-label="Research station"></div></div></div>
+<div class="panel" id="rocket"><h2 data-icon="rocket">Launch console</h2><div id="rocketinfo"></div></div>
+<div class="panel" id="chest"><h2 data-icon="chest">Storage chest</h2><input id="chestName" maxlength="24" aria-label="Chest name" autocomplete="off"><div id="chestinfo"></div></div>
+<div class="panel" id="hopper"><h2 data-icon="hop2">Airlock hopper</h2><div id="hopperinfo"></div></div>
+<div class="panel" id="map" aria-label="Map"><div id="mapbox"><canvas id="mapc" aria-label="Map of the land around you"></canvas><div id="mapbtn"><h2 data-icon="map">Map</h2><div id="maptools"><button id="mapin" aria-label="Zoom in" title="Zoom in">+</button><button id="mapout" aria-label="Zoom out" title="Zoom out">−</button><button id="mapme" aria-label="Centre on me" title="Centre on me">◎</button><button id="mapkey" aria-label="What the colours mean" title="What the colours mean">☰</button></div></div></div><div id="mapinfo"></div></div>
+<div class="panel" id="garage"><h2 data-icon="garage">Hangar</h2><div id="garageinfo"></div></div>
+<div class="panel" id="trunk"><h2 data-icon="buggy">Buggy trunk</h2><div id="trunkinfo"></div></div>
+<div class="panel" id="pod"><h2 data-icon="shelter">Shelter</h2><div id="podinfo"></div></div>
+<div class="panel fg" id="help" role="dialog" aria-label="Field Guide"><button id="helpback" data-x="fg:back" hidden>‹ Back</button><h2 data-icon="book" id="helptitle">Field Guide</h2><div class="fgtools"><input id="helpq" type="search" enterkeyhint="search" placeholder="Search all pages…" aria-label="Search the Field Guide" autocomplete="off" spellcheck="false"><div id="helpcats" role="group" aria-label="Show"></div></div><div id="helpinfo"><div id="helplist"></div><div id="helppage"></div></div></div>
+<div class="panel fg" id="missions" role="dialog" aria-label="Missions"><h2 data-icon="flag" id="mistitle">Missions</h2><div id="missioninfo"></div></div>
+<div class="panel" id="inv"><h2 data-icon="bag">Backpack</h2><div id="invinfo"></div></div>
+<div class="panel" id="store"><h2 data-icon="store">Storage</h2><div id="storeinfo"></div></div>
+<div class="panel" id="melter"><h2 data-icon="melt">Ice melter</h2><div id="meltstat"></div><div id="meltinv"></div><div id="meltsw"></div></div>
+<div class="panel" id="machine"><h2 data-icon="furnace" id="mtitle">Furnace</h2><div id="mstat"></div><div id="minv"></div><div id="mout"></div></div>
+<div class="panel" id="sorter"><h2 data-icon="sort" id="sorttitle">Sorter</h2><div id="sorttabs"></div><div class="cats" id="sortmode"></div><p id="sortnote" class="note"></p><input id="sortq" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off" spellcheck="false"><div id="sortgrid"></div></div>
+<div class="panel" id="digital"><h2 data-icon="disk1" id="digtitle">Drive rack</h2><p id="digstat"></p><div id="digbody"><div id="digstock"><input id="digq" type="search" enterkeyhint="search" placeholder="Search stock" aria-label="Search stock" autocomplete="off" spellcheck="false"><div class="cats" id="digtabs"></div><div id="diggrid"></div></div><div id="diginfo"></div></div><div id="digport"><div class="cats" id="portmode"></div><p id="portnote" class="note"></p><input id="portq" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off" spellcheck="false"><div id="portgrid"></div></div><div id="digact"></div><div id="digconn"></div></div>
+<div class="panel" id="atmo"><h2 data-icon="air">Atmosphere</h2><div id="atmoinfo"></div></div>
 <div class="modal" id="modal"></div></div>
 <div id="guide" role="status"></div><div id="itip" role="tooltip"></div><div id="drop"></div><div id="hand"></div><div id="dock"><div id="tray" role="group" aria-label="Choose a seed"></div><div id="goal"></div><div id="podbar"></div><div id="flowbar"></div><div id="laybar"></div><div id="build"></div><div id="bar"><span id="seeds"></span><span class="div"></span><button id="bbuild" class="tool"></button><button id="bmap" class="tool"></button><button id="binv" class="tool"></button></div></div>
 </body></html>

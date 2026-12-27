@@ -5,17 +5,17 @@ import { $, setHTML } from './core.js';
 import { vol, sfx } from './audio.js';
 import { save } from './save.js';
 import { leaveToMenu } from './menu.js';
-import { panel, hideCtx, quick } from './ui.js';
+import { pageHead, panel, hideCtx, quick } from './ui.js';
 
 let view='main';
 const where=()=>`${gm.slot?'Slot '+gm.slot:'Not in a slot'}${gm.S&&gm.S.landed?' · Day '+(1+Math.floor(gm.S.t/720)):''}`;
 function body(){
-if(view==='settings')return `<div class="pbox"><h1>Audio</h1>
+if(view==='settings')return `<div class="pbox">${pageHead('snd','Audio','<button data-p="back">‹ Back</button>')}
 <label class="srow"><span>Music</span><input id="pmv" type="range" min="0" max="1" step=".05" value="${gm.S.mv}"></label>
 <label class="srow"><span>Sounds</span><input id="psv" type="range" min="0" max="1" step=".05" value="${gm.S.sv}"></label>
 <button id="pmall" aria-pressed="${!gm.S.ma}">All sound <b class="${gm.S.ma?'no':''}">${gm.S.ma?'Off':'On'}</b></button>
-<button class="ghost" data-p="back">Back</button></div>`;
-return `<div class="pbox"><h1>Paused</h1><p class="sub">${where()}</p>
+</div>`;
+return `<div class="pbox">${pageHead('pause','Paused','<button class="close" data-p="resume" aria-label="Resume" title="Resume">✕</button>')}<p class="sub">${where()}</p>
 <button class="big mgo" data-p="resume">Resume</button>
 <button data-p="settings">Audio settings</button>
 <button data-p="quit">Save and quit to main menu</button></div>`;}

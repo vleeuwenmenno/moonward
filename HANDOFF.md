@@ -6,6 +6,14 @@ Menno paused implementation to switch tools. At that point no Phase 1C changes h
 
 **Plans and roadmap: [`docs/README.md`](docs/README.md).** It is the index of what shipped, what is being made and what comes later: the industrial expansion G1 to G12, power measurements, travel beyond the Moon, and music.
 
+### Window conventions for new machines and gas menus
+
+- For a dismissible window, start a `.panel` in `index.html` with `<h2 data-icon="air">Atmosphere</h2>` and a separate body. Choose the matching pixel sprite. Register the panel with the existing opening, closing and proximity logic. At startup `main.js` turns each such heading into a `.winhead`. Its title is the drag handle. The labelled 44 px close button uses the same return path as other windows.
+- Update only the body during play. For a shared machine panel, use `windowTitle('mtitle', o.k, name)` from `ui.js` to change the icon and title together. Keep the bar outside any inner scroller. A standard panel scrolls under its sticky bar. The Field Guide, Missions, Research and Dev tools scroll their own content instead.
+- For pages use `pageHead` with the existing Back or Resume action. Required notices use it without an action. The title screen, HUD, quick menu, build and seed trays, placement controls and contextual prompts keep their own navigation. An × that cancels a move or removes a row is an action on that item.
+- In `ui.js`, use `slotGroup(box, title, action, label)` for a caption, slots and optional bulk button. Put groups side by side inside `.pair`. The action follows its slots even when the groups wrap. Keep the same box and action keys so transfers, drag and touch keep working.
+- Run `node tests/version.mjs <existing screenshot directory>` to check Settings and the printer on desktop and phones. Also check long names, scrolling, keyboard focus, Escape, returning to the shelter and live updates with the new menu open.
+
 ### Keeping the roadmap up to date
 - This file describes the game as it is. Plans belong in `docs/`, each fact in one place, with links instead of copies.
 - Read the plan and its open decisions before starting a phase. Every plan separates what the owner approved, example numbers (Tuning) and open decisions. Do not settle an open decision in code without asking.

@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 262, notes: [
+    ['better', 'Windows share a clear title bar and inventory buttons stay with their slots.'],
+  ] },
   { v: 261, notes: [
     ['fix', 'The oxygen generator slows down once the pressure is right, so it uses far less power and water.'],
     ['fix', 'The warning about an empty battery now counts the oxygen generator the way it really runs.'],
