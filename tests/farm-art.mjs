@@ -90,7 +90,7 @@ try {
       const R=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
       R(0,0,184,288,'#201c33');
       if(D.SPR.picker!==automationSprites.picker) throw Error('picker icon');
-      D.SPR.sower=automationSprites.sower;
+      if(D.SPR.sower!==automationSprites.sower) throw Error('sower icon');
       ctx.imageSmoothingEnabled=false;
       const valid=Object.values(automationSprites).every(rows=>rows.length===8&&rows.every(row=>row.length===8&&[...row].every(c=>c==='.'||D.PAL[c])));
       const states=[{}, {active:true,clock:.5}, {active:true,clock:2.5}, {blocked:true,active:true}, {blackout:true,active:true,blocked:true}];

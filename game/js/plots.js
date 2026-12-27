@@ -43,7 +43,7 @@ export const pumpOn = q => selfWaters(q) && !!mode(q.p.d ?? 1);
 // does the player call it a bed? The others are planters
 export const bedLike = t => t.name.endsWith('bed');
 // May automatic farm machines work at this place? p.a = 0 says no and missing means yes. It belongs to the place and not to the plant: emptyPlot() and reap() leave it alone, like the switches for lamp and drip irrigation.
-// The picker asks it before a harvest, and a machine that sows has to ask it too
+// The picker asks it before a harvest and the sower before it plants
 export const autoOn = p => p.a !== 0;
 export const flipAuto = p => { if (autoOn(p)) p.a = 0; else delete p.a; };
 export const PLANTERS = ['slim', 'pot', 'deepbed', 'gshelf', 'watertray'], isPlanter = o => !!o && PLANTERS.includes(o.k);
@@ -85,13 +85,19 @@ export const isLight = o => o?.k === 'glight';
 // the Automatic picker, see picker.js
 // isGarden: what stands between the plants, indoors only, without a cable, and kept when you pass out
 export const isPicker = o => o?.k === 'picker';
-export const isGarden = o => isPlanter(o) || isLight(o) || isPicker(o);
+export const isSower = o => o?.k === 'sower'; // the Automatic sower, see sower.js
+// the machines that work on the plants around them by themselves
+export const isFarmer = o => isPicker(o) || isSower(o);
+export const currentFarmer = () => gm.S.objs.find(o => o.id === gm.xmId && isFarmer(o));
+// the switch for automatic work on beds and planters only shows up once there is a machine for it
+export const knowsAuto = () => known('picker') || known('sower') || gm.S.objs.some(isFarmer);
+export const isGarden = o => isPlanter(o) || isLight(o) || isFarmer(o);
 // both are { x, y, w, h }, also a ghost
 export const within = (a, b, reach) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) <= reach; // middle to middle
 export const lightCovers = (light, plant) => within(light, plant, LIGHT_R);
 // something that is being moved still counts where it stood, until it is put down
 export const atRest = (id, r) => gm.arrD?.id === id ? gm.arrD : r;
-const bedId = i => typeof i === 'number' ? 'p' + i : i;
+export const bedId = i => typeof i === 'number' ? 'p' + i : i;
 export const lights = () => gm.S.objs.filter(isLight).map(o => ({ id: 'g' + o.id, r: atRest('g' + o.id, o) }));
 // the lights that reach growing place q, the oldest first
 export const plantAtRest = q => atRest(bedId(q.i), q.r);

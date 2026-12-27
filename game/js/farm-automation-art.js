@@ -53,7 +53,7 @@ function machine(r,R,{active,blocked,blackout,progress,clock=0},picker) {
     q(6,6,4,4,ink);
     q(7,6,2,4,shade);
     q(5,6,6,1,green);
-    if(running) q(7,6+Math.floor(phase*4),2,1,yellow);
+    if(running||phase>0) q(7,6+Math.min(3,Math.floor(phase*4)),2,1,yellow);
   }
 
   // Arrow exits the right edge or enters from the left.

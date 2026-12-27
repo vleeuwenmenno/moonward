@@ -4,6 +4,14 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 187, notes: [
+    ['better', 'The automatic sower shows its reach as you place it and sends seeds to each planting spot.'],
+  ] },
+  { v: 186, notes: [
+    ['new', 'Study Automatic sower after Automatic picker and print a machine that plants the crop you choose in empty places around it.'],
+    ['new', 'A sower spends no credits: one harvested crop, put in by hand or by an input hatch, is enough for 3 plants.'],
+    ['better', 'The switch in the menu of a bed or planter is now called Automatic work and counts for pickers and sowers alike.'],
+  ] },
   { v: 185, notes: [
     ['better', 'The automatic picker shows its reach while you place it and moves its claw as it harvests.'],
   ] },
