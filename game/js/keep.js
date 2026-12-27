@@ -56,9 +56,10 @@ function survey(c) {
       if (forKeep(w) || !w && !m.s.loop) for (const k in o.got) add(have, k, o.got[k]);
       else if (w && (o.send || w.ask)) add(inc, madeOf(w.id), w.n * batch(w.id));
     } else for (const k in m.make) {
-      // with Auto-store off only the batches with something from the storage in them go there, and those are made first
-      const n = m.inv[k] || 0, whole = Math.floor(n / m.need);
-      add(inc, m.make[k], o.send ? whole : Math.min(whole, Math.ceil((o.got[k] || 0) / m.need)));
+      // with Auto-store off only the batches with something from the storage in them go there. What was put in by hand is used
+      // first, see machineDone(), so the batches that are made of that alone stay in the machine
+      const n = m.inv[k] || 0, whole = Math.floor(n / m.need), own = n - Math.min(n, o.got[k] || 0);
+      add(inc, m.make[k], o.send ? whole : whole - Math.floor(own / m.need));
       // half a batch that waits in a machine, whoever put it there: only that machine can use it
       if (n % m.need && !o.feed && able(o, m, k)) (parts[k] ??= []).push(n % m.need);
     }

@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 193, notes: [
+    ['fix', 'What you put in a machine yourself is used before what came from the storage, so nothing odd blocks the next recipe.'],
+    ['fix', 'With Auto-store off, Keep in stock leaves everything made only from your own crops or powder in the machine.'],
+  ] },
   { v: 192, notes: [
     ['new', 'A Kitchen turns 2 strawberries, grapes, tomatoes or wheat into jam, juice, sauce or flour. Research it after Strawberries.'],
     ['new', 'Your rocket also takes food from the kitchen, which sells for more than the crops in it.'],
