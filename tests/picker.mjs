@@ -209,13 +209,15 @@ try {
   ok('it is no processor for data links and Keep in stock, and its crops count as things you have', await pk(`const L=await import('/js/mach-link.js'),X=await import('/js/machines.js');o.out={potato:5};S.bag={};return [L.canLink('g9'),X.isXMach(o),X.procs().includes('picker'),D.made('potato')]`), [false, false, false, 5]);
 
   // ---- picture and words ----
-  await garden({ 0: RIPE('lettuce') }); ok('the picture is told what it does', await pk(`const s=()=>{const {active,blocked,blackout,progress}=K.pickerState(o);return [active,blocked,blackout,Math.round(progress*20)*5];},l=[];go(2);l.push(s());go(1,{power:0});l.push(s());o.out={potato:512};go(1);l.push(s());o.out={};q(0).a=0;go(1);l.push(s());return l`), [[true, false, false, 50], [false, false, true, 50], [false, true, false, 50], [false, false, false, 0]]);
+  // the game itself runs on between two evaluations, so it is paused and the work starts at 0 again
+  await garden({ 0: RIPE('lettuce') }); await ev(`gm.paused=true`); ok('the picture is told what it does', await pk(`const s=()=>{const {active,blocked,blackout,progress}=K.pickerState(o);return [active,blocked,blackout,Math.round(progress*100)];},l=[];o.prog=0;go(2);l.push(s());go(1,{power:0});l.push(s());o.out={potato:512};go(1);l.push(s());o.out={};q(0).a=0;go(1);l.push(s());return l`), [[true, false, false, 50], [false, false, true, 50], [false, true, false, 50], [false, false, false, 0]]);
   ok('the claw follows powered work and holds its position through a stop', await pk(`
     const {paintPicker}=await import('/js/farm-automation-art.js');
     const arm=state=>{const calls=[];paintPicker(o,(x,y,w,h,c)=>{if(y===o.y)calls.push(x)},state);return calls[0]};
     const half={active:true,progress:.5};
     return [arm(half)!==arm({active:true,progress:.1}),...[{clock:3},{blackout:true},{blocked:true}].map(s=>arm({...half,...s})===arm(half))]`), [true,true,true,true]);
   ok('its ghost marks the places in reach', await pk(`return (await import('/js/render.js')).pickerPreview(o,true).length`), 4);
+  await ev(`gm.paused=false`);
   await garden({ 0: RIPE('lettuce') });
   ok('only live harvests send particles to the claw', await pk(`gm.parts=[];M.catchUp(5);const away=[o.out.lettuce,gm.parts.length];Object.assign(q(0),{c:'lettuce',g:1,m:1});go(4);return [...away,o.out.lettuce,gm.parts.filter(p=>p.c==='#ffe08a').length]`), [1,0,2,1]);
   for (const phone of [false, true]) {
