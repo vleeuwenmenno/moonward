@@ -7,7 +7,7 @@ import { wired, CROPS, ITEMN, MACH, PART, WHY, WKIND, boxAt, canPlace, capOf, ce
 import { audio, melterSound, printerSound, sfx, vol } from './audio.js';
 import { atHome, cropWhy, grownUp, manyOf, nextOf, spot, yieldOf } from './plots.js';
 import { HOME, ITEMS, PLOTS, applyPos, earthC, genWorld, geo, indoorB, indoors, item, obj, objAt, placeNew, rebuild, relink, remap, shops, unstick } from './world.js';
-import { ask, askSlot, copySave, fresh, hostKey, fixText, merge, restorePlace, save, saveInfo, slotKey, SLOTS } from './save.js';
+import { ask, askSlot, copySave, cutText, fresh, hostKey, fixText, merge, restorePlace, save, saveInfo, slotKey, SLOTS } from './save.js';
 import { showMenu, leaveToMenu } from './menu.js';
 import { pauseOn, pauseOff, pauseBack, pauseQuit } from './pause.js';
 import { CAT, P, addTask, buy, catchUp, craft, nodeLeft, resetActors, rigText, trouble, update } from './sim.js';
@@ -138,7 +138,7 @@ $('sv').oninput=e=>{gm.S.sv=+e.target.value;vol();};
 $('exp').onclick=copySave;
 $('bsave').onclick=()=>{if(!$('settings').classList.contains('on'))panel('settings');if(copySave())float('Save code copied',gm.camX+gm.VW/2,gm.camY+60,'#c9f29b');};
 
-$('imp').onclick=()=>{try{const raw=atob($('code').value.trim()),n=merge(JSON.parse(raw)),fixes=fixText(n,gm.slot,raw);gm.S=n;resetActors();rebuild();const l=catchUp(Math.max(0,(Date.now()-gm.S.last)/1000));$('mv').value=gm.S.mv;$('sv').value=gm.S.sv;vol();save();panel(null);modal(fixes.length?'Your farm was repaired':'Welcome back',fixes.length||l.length?[...fixes,...l]:['Everything is just as you left it.'],'Back to the farm');}catch(e){saveInfo(e.message==='old save'?'That code is from an older version of the game and cannot be loaded. Your current farm is unchanged.':'That code could not be read. Your current farm is unchanged.');}};
+$('imp').onclick=()=>{try{const raw=atob($('code').value.trim()),n=merge(JSON.parse(raw)),fixes=fixText(n,gm.slot,raw);gm.S=n;resetActors();fixes.push(...cutText());rebuild();const l=catchUp(Math.max(0,(Date.now()-gm.S.last)/1000));$('mv').value=gm.S.mv;$('sv').value=gm.S.sv;vol();save();panel(null);modal(fixes.length?'Your farm was repaired':'Welcome back',fixes.length||l.length?[...fixes,...l]:['Everything is just as you left it.'],'Back to the farm');}catch(e){saveInfo(e.message==='old save'?'That code is from an older version of the game and cannot be loaded. Your current farm is unchanged.':'That code could not be read. Your current farm is unchanged.');}};
 $('tomenu').onclick=()=>leaveToMenu();
 $('devopen').onclick=()=>{panel(null);if(!$('dev').classList.contains('on'))panel('dev');};
 $('reset').onclick=e=>{if(Date.now()-gm.sure>4000){gm.sure=Date.now();e.target.textContent='Click again to erase this farm';setTimeout(()=>e.target.textContent='Start over',4000);return;}gm.sure=0;e.target.textContent='Start over';const mv=gm.S.mv,sv=gm.S.sv;gm.S=fresh();gm.S.mv=mv;gm.S.sv=sv;resetActors();rebuild();save();panel(null);};

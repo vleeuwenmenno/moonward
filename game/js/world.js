@@ -9,7 +9,7 @@ import { SOIL, domeWhy, isGarden, isLight, isPlanter } from './plots.js';
 import { CAT, P, links, path, pod, rectOf } from './sim.js';
 import { paintBase, paintDark } from './render.js';
 import { float, give } from './ui.js';
-import { boxOnFloor, cellAt, connects, domeCorner, joined as joinedRooms, makeShapes, nearEdge, newRooms, roomOf, wallInset } from './rooms.js';
+import { boxOnFloor, cellAt, connects, cutRooms, domeCorner, makeShapes, nearEdge, newRooms, roomOf, wallInset } from './rooms.js';
 import { RG, area, homeOf, newTerrain, node, nodesIn, obsIn, region, remask } from './terrain.js';
 
 
@@ -52,7 +52,9 @@ export const T=56,BX=24,BY=80;
 
 export const gxOf=x=>Math.floor((x-BX)/T),gyOf=y=>Math.floor((y-BY)/T),inRoom=(x,y)=>cellAt(x,y)>0;
 
-export function remap(){gm.KM=new Map(gm.S.rooms.map(r=>[r[0]+','+r[1],r[2]]));gm.RM=new Set(gm.S.rooms.map(r=>r[0]+','+r[1]));gm.SH=makeShapes(gm.S.rooms);}
+export function remap(){gm.KM=new Map(gm.S.rooms.map(r=>[r[0]+','+r[1],r[2]]));gm.RM=new Set(gm.S.rooms.map(r=>r[0]+','+r[1]));gm.SH=makeShapes(gm.S.rooms);gm.CUT=cutRooms(gm.S.rooms,gm.S.lockOff?null:gm.S.lock);}
+// is this in rooms that are cut off from the main part of the base? Only a damaged save has those, see comeHome()
+export const cutOff=(x,y)=>!!gm.CUT&&gm.CUT.has(gxOf(x)+','+gyOf(y));
 
 export const onFloor=(x,y)=>cellAt(x,y)===2;
 
@@ -126,28 +128,33 @@ const mark=r=>{for(let y=Math.ceil((r.y-4)/8)*8+4;y<r.y+r.h;y+=8)for(let x=Math.
 solids().forEach(mark);if(landerHere())mark(HULL);for(const k in ITEMS)if(k!=='rug'&&owned(k))mark(ITEMS[k]);if(extra)mark(extra);}
 
 // a free spot on the base floor
-export function inCell(){for(const [a,b] of gm.S.rooms)for(let y=BY+b*T+28,x=BX+a*T+12;x<BX+a*T+T-8;x+=8)if(!solidAt(x,y)&&onFloor(x,y))return[cellMid(x),cellMid(y)];const r=gm.S.rooms[0];return r?[cellMid(BX+r[0]*T+28),cellMid(BY+r[1]*T+28)]:[cellMid(P.x),cellMid(P.y)];}
+export function inCell(){for(const [a,b] of gm.S.rooms)if(!gm.CUT?.has(a+','+b))for(let y=BY+b*T+28,x=BX+a*T+12;x<BX+a*T+T-8;x+=8)if(!solidAt(x,y)&&onFloor(x,y))return[cellMid(x),cellMid(y)];const r=gm.S.rooms.find(q=>!gm.CUT?.has(q[0]+','+q[1]));return r?[cellMid(BX+r[0]*T+28),cellMid(BY+r[1]*T+28)]:[cellMid(P.x),cellMid(P.y)];}
 
 // the free cell closest to a point, searched outward
 export function freeNear(x,y,ok,rings=90){const ci=Math.floor(x/8),cj=Math.floor(y/8);let b=1e9,o=null;for(let r=0;r<=rings&&(r-1)*8<b;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i+=Math.abs(j)===r||!r?1:2*r){if(blk(ci+i,cj+j))continue;const u=(ci+i)*8+4,v=(cj+j)*8+4,d=Math.hypot(u-x,v-y);if(d<b&&ok(u,v)){b=d;o=[u,v];}}return o;}
 
-// can the astronaut still get to everything? Natural ground always connects, so a search that gets far enough away counts as outside
-export function reachOK(extra){if(!gm.S.rooms.length||(gm.S.lockOff&&!indoors(P.x,P.y)))return true;const [sx,sy]=gm.S.lockOff?inCell():[gm.LK.ex-gm.LK.dx*12,gm.LK.ey-gm.LK.dy*12],si=Math.floor(sx/8),sj=Math.floor(sy/8);if(blk(si,sj))return false;
+// no airlock in use: there is none, or a damaged save lost the room that it hung on
+const noLock=()=>gm.S.lockOff||!gm.RM.has(gxOf(gm.LK.ex-gm.LK.dx*12)+','+gyOf(gm.LK.ey-gm.LK.dy*12));
+// where walking through the base starts: just inside the airlock, or without one the free spot of inCell()
+const doorstep=()=>noLock()?inCell():[gm.LK.ex-gm.LK.dx*12,gm.LK.ey-gm.LK.dy*12];
+
+// can the astronaut still get to everything? What stands in rooms that are cut off does not count, or nothing could be built or moved to repair that. Natural ground always connects, so a search that gets far enough away counts as outside
+export function reachOK(extra){const off=noLock();if(!gm.S.rooms.length||(off&&!indoors(P.x,P.y)))return true;const [sx,sy]=doorstep(),si=Math.floor(sx/8),sj=Math.floor(sy/8);if(blk(si,sj))return false;
 const key=(i,j)=>(j-sj)*524288+i-si,seen=new Set(),flood=(i,j,cap,own)=>{const q=[i,j];own.add(key(i,j));for(let h=0;h<q.length;h+=2){if(own.size>cap)return true;for(let d=0;d<4;d++){const x=q[h]+DX[d],y=q[h+1]+DY[d],k=key(x,y);if(own.has(k)||blk(x,y))continue;if(own!==seen&&seen.has(k))return true;own.add(k);q.push(x,y);}}return false;};
 const far=flood(si,sj,4000+gm.S.rooms.length*49,seen);
-const want=[...(gm.S.lockOff?[]:[...(up('pad')?[PADR]:[]),...gm.S.objs]),...Object.keys(ITEMS).filter(k=>k!=='rug'&&owned(k)).map(k=>ITEMS[k])];if(extra)want.push(extra);
+const want=[...(off?[]:[...(up('pad')?[PADR]:[]),...gm.S.objs]),...Object.keys(ITEMS).filter(k=>k!=='rug'&&owned(k)).map(k=>ITEMS[k])].filter(r=>!cutOff(r.x+r.w/2,r.y+r.h/2));if(extra)want.push(extra);
 return want.every(r=>{const by=[];for(let y=r.y-12;y<r.y+r.h+16;y+=8)for(let x=r.x-12;x<r.x+r.w+16;x+=8){const i=Math.floor(x/8),j=Math.floor(y/8);if(blk(i,j)||rectDist(r,i*8+4,j*8+4)>=9)continue;if(seen.has(key(i,j)))return true;by.push([i,j]);}
 if(!far||inRoom(r.x+r.w/2,r.y+r.h/2))return false;const tried=new Set();return by.some(([i,j])=>{if(tried.has(key(i,j)))return false;const own=new Set(),ok=flood(i,j,2500,own);for(const k of own)(ok?seen:tried).add(k);return ok;});});}
 
 // the floor of the base you can walk to from the airlock, or without one from the free spot of inCell(). Call after rebuild()
-export function floorCells(){const [x,y]=gm.S.rooms.length&&!gm.S.lockOff?[gm.LK.ex-gm.LK.dx*12,gm.LK.ey-gm.LK.dy*12]:inCell(),q=[[Math.floor(x/8),Math.floor(y/8)]],seen=new Set();if(blk(...q[0]))return seen;seen.add(q[0].join());
+export function floorCells(){const [x,y]=doorstep(),q=[[Math.floor(x/8),Math.floor(y/8)]],seen=new Set();if(blk(...q[0]))return seen;seen.add(q[0].join());
 for(const [i,j] of q)for(let d=0;d<4;d++){const u=i+DX[d],v=j+DY[d],k=u+','+v;if(!seen.has(k)&&!blk(u,v)&&inRoom(u*8+4,v*8+4)){seen.add(k);q.push([u,v]);}}return seen;}
 
 // would the astronaut, standing in the base, still get to the airlock? Without an airlock: to the free spot of inCell(). Someone standing
 // where the new thing comes is pushed aside first, as unstick() does. Call after rebuild()
 export function meOK(){if(P.in||P.lock||!inRoom(P.x,P.y)||inLock(P.x,P.y))return true;
 const me=solidAt(P.x,P.y)?freeNear(P.x,P.y,indoors):[P.x,P.y];if(!me)return false;
-const [sx,sy]=gm.S.lockOff?inCell():[gm.LK.ex-gm.LK.dx*12,gm.LK.ey-gm.LK.dy*12],q=[[Math.floor(sx/8),Math.floor(sy/8)]],seen=new Set([q[0].join()]),mi=Math.floor(me[0]/8),mj=Math.floor(me[1]/8);
+const [sx,sy]=doorstep(),q=[[Math.floor(sx/8),Math.floor(sy/8)]],seen=new Set([q[0].join()]),mi=Math.floor(me[0]/8),mj=Math.floor(me[1]/8);
 for(const [i,j] of q){if(i===mi&&j===mj)return true;for(let d=0;d<4;d++){const u=i+DX[d],v=j+DY[d],k=u+','+v;if(!seen.has(k)&&!blk(u,v)&&indoors(u*8+4,v*8+4)){seen.add(k);q.push([u,v]);}}}return false;}
 
 // meOK() for r, which is being placed or moved. Someone who was locked in before the move may put it anywhere, or a way out that takes
@@ -159,7 +166,7 @@ gm.lockIn=true;return false;}
 // what to say when test(), a check whether something fits, fails because of the astronaut; '' for any other reason. fresh: not a move
 export function lockWhy(test,fresh){gm.lockIn=false;if(test()||!gm.lockIn)return '';if(gm.lockIn==='yard')return 'This would close off the ground beside it';return fresh&&!meOK()?'You are locked in. Use Move on something in the way':'This would lock you in';}
 
-export function fits(id){const r=ITEMS[id];if(!boxOnFloor(r))return false;if(id==='rug')return true;if(beltsIn(r)||over(r,slab(gm.LK,-28,0,12))||crowded(id)||gm.S.objs.some(o=>over(r,o))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at))))return false;rebuild();return leavesOut(r,id)&&reachOK();}
+export function fits(id){const r=ITEMS[id];if(!boxOnFloor(r)||cutOff(r.x+r.w/2,r.y+r.h/2))return false;if(id==='rug')return true;if(beltsIn(r)||over(r,slab(gm.LK,-28,0,12))||crowded(id)||gm.S.objs.some(o=>over(r,o))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at))))return false;rebuild();return leavesOut(r,id)&&reachOK();}
 
 export function fitsIn(r,skip){if(beltsIn(r)||!boxOnFloor(r))return false;
 if(over(r,slab(gm.LK,-28,0,12))||Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],r))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at)))||gm.S.objs.some(o=>'g'+o.id!==skip&&over(r,o)))return false;rebuild(skip?null:r);const ok=leavesOut(r,skip)&&reachOK(r);rebuild();return ok;}
@@ -184,7 +191,7 @@ const looseOut=()=>[...(gm.S.buggy?[buggyRect()]:[]),...gm.S.salv];
 // the places outside r that must not end up on closed off ground: the astronaut, the buggy, crates and the way out of the airlock. One that is closed off already does not count
 const yards=r=>[...(P.in||indoors(P.x,P.y)?[]:[[P.x,P.y]]),...looseOut().map(mid),...(gm.S.lockOff?[]:[[gm.LK.ex+gm.LK.dx*36,gm.LK.ey+gm.LK.dy*36]])].filter(([x,y])=>!hit(r,x,y)&&!inRoom(x,y)&&atLarge(x,y));
 
-export function fitsLock(l){if(wallInset(l)===null)return false;const [dx,dy]=DIRS[l[2]],k=geo(l);if(!gm.RM.has(l[0]+','+l[1])||gm.RM.has((l[0]+dx)+','+(l[1]+dy))||!inWorld(slab(k,0,42,26)))return false;if(beltsIn(slab(k,-28,26,12)))return false;if([...padBox(),...solids(slab(k,0,42,26))].some(b=>over(slab(k,0,42,26),b)))return false;if(gm.S.wall.some(m=>m.at.join()===l.join()))return false;const d=slab(k,-28,0,12);if(Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],d)))return false;const old=gm.LK,flat=['bigdome','gcut'].includes(gm.SH.get(l[0]+','+l[1]).form),shape=f=>{if(flat){f();remap();}};gm.LK=k;shape(()=>gm.S.wall.push({k:'window',at:l}));rebuild();const ok=reachOK();gm.LK=old;shape(()=>gm.S.wall.pop());rebuild();return ok;} // the curve of a dome only gets its flat piece of wall once something hangs there
+export function fitsLock(l){if(wallInset(l)===null||gm.CUT?.has(l[0]+','+l[1]))return false;const [dx,dy]=DIRS[l[2]],k=geo(l);if(!gm.RM.has(l[0]+','+l[1])||gm.RM.has((l[0]+dx)+','+(l[1]+dy))||!inWorld(slab(k,0,42,26)))return false;if(beltsIn(slab(k,-28,26,12)))return false;if([...padBox(),...solids(slab(k,0,42,26))].some(b=>over(slab(k,0,42,26),b)))return false;if(gm.S.wall.some(m=>m.at.join()===l.join()))return false;const d=slab(k,-28,0,12);if(Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],d)))return false;const old=gm.LK,flat=['bigdome','gcut'].includes(gm.SH.get(l[0]+','+l[1]).form),shape=f=>{if(flat){f();remap();}};gm.LK=k;shape(()=>gm.S.wall.push({k:'window',at:l}));rebuild();const ok=reachOK();gm.LK=old;shape(()=>gm.S.wall.pop());rebuild();return ok;} // the curve of a dome only gets its flat piece of wall once something hangs there
 
 export function nearWall(x,y){let b=null,bd=1e9;for(const [gx,gy] of gm.S.rooms)for(const z in DIRS){if(!outer([gx,gy,z]))continue;const k=geo([gx,gy,z]),d=Math.hypot(k.ex+k.dx*8-x,k.ey+k.dy*8-y);if(d<bd){bd=d;b=[gx,gy,z];}}return b;}
 
@@ -195,6 +202,10 @@ export function findSpot(id){const r=ITEMS[id],{x:ox,y:oy,w,h}=r;for(const t of 
 export function stepOut(){const o=freeNear(P.x,P.y,(x,y)=>!indoors(x,y)&&atLarge(x,y))||freeNear(P.x,P.y,(x,y)=>!indoors(x,y));if(o){P.x=o[0];P.y=o[1];P.path=[];}}
 
 export function unstick(e){if(!solidAt(e.x,e.y))return;const ins=indoors(e.x,e.y),o=freeNear(e.x,e.y,(x,y)=>indoors(x,y)===ins);if(o){e.x=o[0];e.y=o[1];}}
+
+// Brings the astronaut back to the main part of the base while a farm is loaded, and says whether that was needed: from rooms that are cut off, and when a dome was
+// lost in this repair (lostDome) also from any place without a way to the airlock. A sound farm never has either; someone locked in there can use Move
+export function comeHome(){const {x,y}=P,lost=gm.S.lostDome;if(P.in||P.lock||!gm.S.rooms.length||inLock(x,y)||!(inRoom(x,y)?cutOff(x,y)||lost&&!meOK():lost&&!atLarge(x,y)))return false;[P.x,P.y]=doorstep();P.path=[];unstick(P);return true;}
 
 export function placeNew(){rebuild();paintBase();paintDark();for(const k of ['wtank','o2gen'])if(owned(k)&&!gm.S.pos[k]&&crowded(k))findSpot(k);rebuild();}
 
@@ -301,8 +312,6 @@ roomId=(x,y)=>{const r=roomOf(x,y);return'room:'+(r&&domeCorner(r)||[x,y]).join(
 export const lightsRect={x:68,y:84,w:148,h:10};
 
 export const floorOK=k=>boxOnFloor(ITEMS[k]);
-
-export const joined=joinedRooms;
 
 export const WALLK={wbeacon:1,window:1,wterm:1};
 

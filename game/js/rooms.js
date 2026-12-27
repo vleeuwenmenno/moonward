@@ -185,11 +185,25 @@ export const newRoom = (t, x, y) => packRoom(x, y, t.shape || t.kind, t.turn || 
 export const newRooms = (t, x, y) => (t.shape || t.kind) === 'bigdome' ? QX.map((q, i) => newRoom({ ...t, turn: i }, x + q, y + QY[i])) : [newRoom(t, x, y)];
 // does it join at least one room that is there?
 export const connects = r => [0, 1, 2, 3].some(s => { const b = roomOf(r[0] + DX[s], r[1] + DY[s]); return b && join(r, b, s); });
-// everything is one space, walking through the openings
-export function joined(rooms) {
-  const at = new Map(rooms.map(r => [r[0] + ',' + r[1], r])), seen = new Set([rooms[0]]);
-  for (const r of seen) for (let s = 0; s < 4; s++) { const b = at.get((r[0] + DX[s]) + ',' + (r[1] + DY[s])); if (b && join(r, b, s)) seen.add(b); }
-  return seen.size === rooms.length;
+// the groups of rooms between which you can walk through the openings, the largest first. A base is one group; only a damaged save has more
+export function groups(rooms) {
+  const at = new Map(rooms.map(r => [r[0] + ',' + r[1], r])), left = new Set(rooms), l = [];
+  for (const first of left) {
+    const seen = new Set([first]);
+    for (const r of seen) { left.delete(r); for (let s = 0; s < 4; s++) { const b = at.get((r[0] + DX[s]) + ',' + (r[1] + DY[s])); if (b && join(r, b, s)) seen.add(b); } }
+    l.push([...seen]);
+  }
+  return l.sort((a, b) => b.length - a.length);
+}
+// everything is one space
+export const joined = rooms => groups(rooms).length < 2;
+// The squares that are cut off from the main part of the base, as a set of 'x,y', or null when there are none. The main part is where the airlock hangs, and the
+// largest group without one. lock: the airlock as it is saved, or null
+export function cutRooms(rooms, lock) {
+  const l = groups(rooms);
+  if (l.length < 2) return null;
+  const main = lock && l.find(g => g.some(r => r[0] === lock[0] && r[1] === lock[1])) || l[0];
+  return new Set(l.filter(g => g !== main).flat().map(r => r[0] + ',' + r[1]));
 }
 
 // ---------- distances ----------

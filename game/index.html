@@ -30,16 +30,16 @@ html,body{margin:0;background:#12101f}
   var slow=setInterval(function(){if(!failed&&Date.now()-last>15000)say('Still waiting. Your connection seems slow.',true)},1000);
   // main.js calls this once the menu is up; without its style sheet the game would be unusable, so then the message stays
   window.bootDone=function(){if(bare)return;clearInterval(slow);removeEventListener('error',onError,true);var b=$('boot');if(b)b.remove();window.bootDone=function(){}};
-  /*sizes*/FILES={"css/style.css":54630,"js/ask-ui.js":4067,"js/astro.js":6221,"js/audio.js":13219,"js/base-art.js":13906,"js/belt-art.js":5190,"js/belts.js":16952,"js/bench.js":10217,"js/biome-art.js":3133,"js/buggy-art.js":6878,"js/buggy.js":10878,"js/changelog.js":12928,"js/chests.js":3632,"js/core.js":1897,"js/data.js":59288,"js/datanet.js":4808,"js/dev.js":16834,"js/digital-ui.js":11389,"js/digital.js":13151,"js/dome-repair.js":13680,"js/field-guide.js":17636,"js/floors.js":10898,"js/flow.js":9148,"js/guide.js":57938,"js/handbook.js":53151,"js/heightmap.js":11164,"js/input.js":29830,"js/keep-ui.js":4254,"js/keep.js":14897,"js/lab-art.js":3471,"js/lab-audio.js":2486,"js/link-ui.js":2859,"js/mach-link.js":15136,"js/machines.js":6890,"js/main.js":25930,"js/map.js":13478,"js/menu.js":6991,"js/mining-audio.js":3865,"js/missions.js":3878,"js/model.js":9241,"js/orchard-art.js":3642,"js/ore-art.js":6593,"js/pause.js":2353,"js/plots.js":18312,"js/port-ui.js":2852,"js/ports.js":6417,"js/relief-art.js":1653,"js/render.js":67172,"js/requests.js":8952,"js/rooms-ui.js":5694,"js/rooms.js":16093,"js/salvage.js":2291,"js/save.js":7815,"js/seed-art.js":3337,"js/seed-bar.js":6907,"js/sim.js":53894,"js/sorter.js":4313,"js/state.js":3700,"js/terminal.js":11296,"js/terrain.js":14724,"js/tree.js":17559,"js/ui.js":92662,"js/water.js":3273,"js/world.js":33599};/*/sizes*/
+  /*sizes*/FILES={"css/style.css":54660,"js/ask-ui.js":4067,"js/astro.js":6221,"js/audio.js":13219,"js/base-art.js":13906,"js/belt-art.js":5190,"js/belts.js":16952,"js/bench.js":10217,"js/biome-art.js":3133,"js/buggy-art.js":6878,"js/buggy.js":10878,"js/changelog.js":13318,"js/chests.js":3632,"js/core.js":1897,"js/data.js":59288,"js/datanet.js":4808,"js/dev.js":16834,"js/digital-ui.js":11389,"js/digital.js":13151,"js/dome-repair.js":14246,"js/field-guide.js":17636,"js/floors.js":10898,"js/flow.js":9148,"js/guide.js":57938,"js/handbook.js":53151,"js/heightmap.js":11164,"js/input.js":29830,"js/keep-ui.js":4254,"js/keep.js":14897,"js/lab-art.js":3471,"js/lab-audio.js":2486,"js/link-ui.js":2859,"js/mach-link.js":15136,"js/machines.js":6890,"js/main.js":25964,"js/map.js":13478,"js/menu.js":7030,"js/mining-audio.js":3865,"js/missions.js":3878,"js/model.js":9241,"js/orchard-art.js":3642,"js/ore-art.js":6593,"js/pause.js":2353,"js/plots.js":18422,"js/port-ui.js":2852,"js/ports.js":6417,"js/relief-art.js":1653,"js/render.js":67172,"js/requests.js":8952,"js/rooms-ui.js":5694,"js/rooms.js":16900,"js/salvage.js":2291,"js/save.js":8553,"js/seed-art.js":3337,"js/seed-bar.js":6907,"js/sim.js":54025,"js/sorter.js":4313,"js/state.js":3828,"js/terminal.js":11296,"js/terrain.js":14724,"js/tree.js":17559,"js/ui.js":92674,"js/water.js":3273,"js/world.js":34807};/*/sizes*/
   for(var f in FILES)all+=FILES[f];
   try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){var f=e.name.replace(/^.*\/(js|css)\//,'$1/').replace(/\?.*/,'');
     if(FILES[f]&&!(e.responseStatus>=400)){got+=FILES[f];FILES[f]=0;last=Date.now();if($('boot'))show()}})}).observe({type:'resource',buffered:true})}catch(e){}
 })();
 </script>
 <!--files-->
-<meta name="build" content="8c74ec6">
-<script type="importmap">{"imports":{"./js/ask-ui.js":"./js/ask-ui.js?v=2fade81c93","./js/astro.js":"./js/astro.js?v=e6345efbac","./js/audio.js":"./js/audio.js?v=1e4ca15dfd","./js/base-art.js":"./js/base-art.js?v=cb0c79718b","./js/belt-art.js":"./js/belt-art.js?v=a841de5930","./js/belts.js":"./js/belts.js?v=2607413814","./js/bench.js":"./js/bench.js?v=3c3dbc71a5","./js/biome-art.js":"./js/biome-art.js?v=a06f4c613c","./js/buggy-art.js":"./js/buggy-art.js?v=6fce88b4d9","./js/buggy.js":"./js/buggy.js?v=15e0a8a005","./js/changelog.js":"./js/changelog.js?v=34feb14ce0","./js/chests.js":"./js/chests.js?v=59295b5d0f","./js/core.js":"./js/core.js?v=6f65cad402","./js/data.js":"./js/data.js?v=ed22d5b63d","./js/datanet.js":"./js/datanet.js?v=85bc1880d2","./js/dev.js":"./js/dev.js?v=ee5b81dc60","./js/digital-ui.js":"./js/digital-ui.js?v=838424bd83","./js/digital.js":"./js/digital.js?v=248697dabf","./js/dome-repair.js":"./js/dome-repair.js?v=a17304d519","./js/field-guide.js":"./js/field-guide.js?v=6c41db0555","./js/floors.js":"./js/floors.js?v=0bd67b4c09","./js/flow.js":"./js/flow.js?v=0c827fe7a3","./js/guide.js":"./js/guide.js?v=af9089bb0f","./js/handbook.js":"./js/handbook.js?v=5e8b45aaa0","./js/heightmap.js":"./js/heightmap.js?v=0bccf8701d","./js/input.js":"./js/input.js?v=16b7d0420d","./js/keep-ui.js":"./js/keep-ui.js?v=057625fc2e","./js/keep.js":"./js/keep.js?v=7a2e0123e6","./js/lab-art.js":"./js/lab-art.js?v=b5e2ac8b2e","./js/lab-audio.js":"./js/lab-audio.js?v=93055d7be9","./js/link-ui.js":"./js/link-ui.js?v=a9021dc84f","./js/mach-link.js":"./js/mach-link.js?v=67c4323e20","./js/machines.js":"./js/machines.js?v=9d269263cc","./js/main.js":"./js/main.js?v=51b3f9cfc4","./js/map.js":"./js/map.js?v=0b0613daa2","./js/menu.js":"./js/menu.js?v=5752f40888","./js/mining-audio.js":"./js/mining-audio.js?v=18a5900381","./js/missions.js":"./js/missions.js?v=ab056b83ed","./js/model.js":"./js/model.js?v=2a070c6005","./js/orchard-art.js":"./js/orchard-art.js?v=9ffd7d8bca","./js/ore-art.js":"./js/ore-art.js?v=76d690b1f1","./js/pause.js":"./js/pause.js?v=3c8834a144","./js/plots.js":"./js/plots.js?v=d8f47586da","./js/port-ui.js":"./js/port-ui.js?v=50f14df79a","./js/ports.js":"./js/ports.js?v=b55afcf6c4","./js/relief-art.js":"./js/relief-art.js?v=aaed85a94a","./js/render.js":"./js/render.js?v=d1b4113247","./js/requests.js":"./js/requests.js?v=c6ab98fa4d","./js/rooms-ui.js":"./js/rooms-ui.js?v=b97fc015bf","./js/rooms.js":"./js/rooms.js?v=d881005373","./js/salvage.js":"./js/salvage.js?v=cbb5fc6074","./js/save.js":"./js/save.js?v=d5b2c7f117","./js/seed-art.js":"./js/seed-art.js?v=08a3cf2c3e","./js/seed-bar.js":"./js/seed-bar.js?v=8d82f141f8","./js/sim.js":"./js/sim.js?v=bdd2db2962","./js/sorter.js":"./js/sorter.js?v=885b98e06d","./js/state.js":"./js/state.js?v=9934abf6f3","./js/terminal.js":"./js/terminal.js?v=2fcf591414","./js/terrain.js":"./js/terrain.js?v=7144c4e722","./js/tree.js":"./js/tree.js?v=194ab7767a","./js/ui.js":"./js/ui.js?v=730b0ef422","./js/water.js":"./js/water.js?v=e7952e0e96","./js/world.js":"./js/world.js?v=551a2562b6"}}</script>
-<link href="./css/style.css?v=896b9f081e" rel="stylesheet">
+<meta name="build" content="2929fe9">
+<script type="importmap">{"imports":{"./js/ask-ui.js":"./js/ask-ui.js?v=2fade81c93","./js/astro.js":"./js/astro.js?v=e6345efbac","./js/audio.js":"./js/audio.js?v=1e4ca15dfd","./js/base-art.js":"./js/base-art.js?v=cb0c79718b","./js/belt-art.js":"./js/belt-art.js?v=a841de5930","./js/belts.js":"./js/belts.js?v=2607413814","./js/bench.js":"./js/bench.js?v=3c3dbc71a5","./js/biome-art.js":"./js/biome-art.js?v=a06f4c613c","./js/buggy-art.js":"./js/buggy-art.js?v=6fce88b4d9","./js/buggy.js":"./js/buggy.js?v=15e0a8a005","./js/changelog.js":"./js/changelog.js?v=87a0493aab","./js/chests.js":"./js/chests.js?v=59295b5d0f","./js/core.js":"./js/core.js?v=6f65cad402","./js/data.js":"./js/data.js?v=ed22d5b63d","./js/datanet.js":"./js/datanet.js?v=85bc1880d2","./js/dev.js":"./js/dev.js?v=ee5b81dc60","./js/digital-ui.js":"./js/digital-ui.js?v=838424bd83","./js/digital.js":"./js/digital.js?v=248697dabf","./js/dome-repair.js":"./js/dome-repair.js?v=5739bbf65c","./js/field-guide.js":"./js/field-guide.js?v=6c41db0555","./js/floors.js":"./js/floors.js?v=0bd67b4c09","./js/flow.js":"./js/flow.js?v=0c827fe7a3","./js/guide.js":"./js/guide.js?v=af9089bb0f","./js/handbook.js":"./js/handbook.js?v=5e8b45aaa0","./js/heightmap.js":"./js/heightmap.js?v=0bccf8701d","./js/input.js":"./js/input.js?v=16b7d0420d","./js/keep-ui.js":"./js/keep-ui.js?v=057625fc2e","./js/keep.js":"./js/keep.js?v=7a2e0123e6","./js/lab-art.js":"./js/lab-art.js?v=b5e2ac8b2e","./js/lab-audio.js":"./js/lab-audio.js?v=93055d7be9","./js/link-ui.js":"./js/link-ui.js?v=a9021dc84f","./js/mach-link.js":"./js/mach-link.js?v=67c4323e20","./js/machines.js":"./js/machines.js?v=9d269263cc","./js/main.js":"./js/main.js?v=33db6431ca","./js/map.js":"./js/map.js?v=0b0613daa2","./js/menu.js":"./js/menu.js?v=1b6b2c0de8","./js/mining-audio.js":"./js/mining-audio.js?v=18a5900381","./js/missions.js":"./js/missions.js?v=ab056b83ed","./js/model.js":"./js/model.js?v=2a070c6005","./js/orchard-art.js":"./js/orchard-art.js?v=9ffd7d8bca","./js/ore-art.js":"./js/ore-art.js?v=76d690b1f1","./js/pause.js":"./js/pause.js?v=3c8834a144","./js/plots.js":"./js/plots.js?v=c5902929b1","./js/port-ui.js":"./js/port-ui.js?v=50f14df79a","./js/ports.js":"./js/ports.js?v=b55afcf6c4","./js/relief-art.js":"./js/relief-art.js?v=aaed85a94a","./js/render.js":"./js/render.js?v=d1b4113247","./js/requests.js":"./js/requests.js?v=c6ab98fa4d","./js/rooms-ui.js":"./js/rooms-ui.js?v=b97fc015bf","./js/rooms.js":"./js/rooms.js?v=85ff8c1730","./js/salvage.js":"./js/salvage.js?v=cbb5fc6074","./js/save.js":"./js/save.js?v=449bed6921","./js/seed-art.js":"./js/seed-art.js?v=08a3cf2c3e","./js/seed-bar.js":"./js/seed-bar.js?v=8d82f141f8","./js/sim.js":"./js/sim.js?v=9bcda88062","./js/sorter.js":"./js/sorter.js?v=885b98e06d","./js/state.js":"./js/state.js?v=722ab4eab8","./js/terminal.js":"./js/terminal.js?v=2fcf591414","./js/terrain.js":"./js/terrain.js?v=7144c4e722","./js/tree.js":"./js/tree.js?v=194ab7767a","./js/ui.js":"./js/ui.js?v=ada6af9907","./js/water.js":"./js/water.js?v=e7952e0e96","./js/world.js":"./js/world.js?v=832372b8f8"}}</script>
+<link href="./css/style.css?v=94bada2fd9" rel="stylesheet">
 <link rel="modulepreload" href="./js/ask-ui.js?v=2fade81c93">
 <link rel="modulepreload" href="./js/astro.js?v=e6345efbac">
 <link rel="modulepreload" href="./js/audio.js?v=1e4ca15dfd">
@@ -50,7 +50,7 @@ html,body{margin:0;background:#12101f}
 <link rel="modulepreload" href="./js/biome-art.js?v=a06f4c613c">
 <link rel="modulepreload" href="./js/buggy-art.js?v=6fce88b4d9">
 <link rel="modulepreload" href="./js/buggy.js?v=15e0a8a005">
-<link rel="modulepreload" href="./js/changelog.js?v=34feb14ce0">
+<link rel="modulepreload" href="./js/changelog.js?v=87a0493aab">
 <link rel="modulepreload" href="./js/chests.js?v=59295b5d0f">
 <link rel="modulepreload" href="./js/core.js?v=6f65cad402">
 <link rel="modulepreload" href="./js/data.js?v=ed22d5b63d">
@@ -58,7 +58,7 @@ html,body{margin:0;background:#12101f}
 <link rel="modulepreload" href="./js/dev.js?v=ee5b81dc60">
 <link rel="modulepreload" href="./js/digital-ui.js?v=838424bd83">
 <link rel="modulepreload" href="./js/digital.js?v=248697dabf">
-<link rel="modulepreload" href="./js/dome-repair.js?v=a17304d519">
+<link rel="modulepreload" href="./js/dome-repair.js?v=5739bbf65c">
 <link rel="modulepreload" href="./js/field-guide.js?v=6c41db0555">
 <link rel="modulepreload" href="./js/floors.js?v=0bd67b4c09">
 <link rel="modulepreload" href="./js/flow.js?v=0c827fe7a3">
@@ -73,37 +73,37 @@ html,body{margin:0;background:#12101f}
 <link rel="modulepreload" href="./js/link-ui.js?v=a9021dc84f">
 <link rel="modulepreload" href="./js/mach-link.js?v=67c4323e20">
 <link rel="modulepreload" href="./js/machines.js?v=9d269263cc">
-<link rel="modulepreload" href="./js/main.js?v=51b3f9cfc4">
+<link rel="modulepreload" href="./js/main.js?v=33db6431ca">
 <link rel="modulepreload" href="./js/map.js?v=0b0613daa2">
-<link rel="modulepreload" href="./js/menu.js?v=5752f40888">
+<link rel="modulepreload" href="./js/menu.js?v=1b6b2c0de8">
 <link rel="modulepreload" href="./js/mining-audio.js?v=18a5900381">
 <link rel="modulepreload" href="./js/missions.js?v=ab056b83ed">
 <link rel="modulepreload" href="./js/model.js?v=2a070c6005">
 <link rel="modulepreload" href="./js/orchard-art.js?v=9ffd7d8bca">
 <link rel="modulepreload" href="./js/ore-art.js?v=76d690b1f1">
 <link rel="modulepreload" href="./js/pause.js?v=3c8834a144">
-<link rel="modulepreload" href="./js/plots.js?v=d8f47586da">
+<link rel="modulepreload" href="./js/plots.js?v=c5902929b1">
 <link rel="modulepreload" href="./js/port-ui.js?v=50f14df79a">
 <link rel="modulepreload" href="./js/ports.js?v=b55afcf6c4">
 <link rel="modulepreload" href="./js/relief-art.js?v=aaed85a94a">
 <link rel="modulepreload" href="./js/render.js?v=d1b4113247">
 <link rel="modulepreload" href="./js/requests.js?v=c6ab98fa4d">
 <link rel="modulepreload" href="./js/rooms-ui.js?v=b97fc015bf">
-<link rel="modulepreload" href="./js/rooms.js?v=d881005373">
+<link rel="modulepreload" href="./js/rooms.js?v=85ff8c1730">
 <link rel="modulepreload" href="./js/salvage.js?v=cbb5fc6074">
-<link rel="modulepreload" href="./js/save.js?v=d5b2c7f117">
+<link rel="modulepreload" href="./js/save.js?v=449bed6921">
 <link rel="modulepreload" href="./js/seed-art.js?v=08a3cf2c3e">
 <link rel="modulepreload" href="./js/seed-bar.js?v=8d82f141f8">
-<link rel="modulepreload" href="./js/sim.js?v=bdd2db2962">
+<link rel="modulepreload" href="./js/sim.js?v=9bcda88062">
 <link rel="modulepreload" href="./js/sorter.js?v=885b98e06d">
-<link rel="modulepreload" href="./js/state.js?v=9934abf6f3">
+<link rel="modulepreload" href="./js/state.js?v=722ab4eab8">
 <link rel="modulepreload" href="./js/terminal.js?v=2fcf591414">
 <link rel="modulepreload" href="./js/terrain.js?v=7144c4e722">
 <link rel="modulepreload" href="./js/tree.js?v=194ab7767a">
-<link rel="modulepreload" href="./js/ui.js?v=730b0ef422">
+<link rel="modulepreload" href="./js/ui.js?v=ada6af9907">
 <link rel="modulepreload" href="./js/water.js?v=e7952e0e96">
-<link rel="modulepreload" href="./js/world.js?v=551a2562b6">
-<script type="module" src="./js/main.js?v=51b3f9cfc4"></script>
+<link rel="modulepreload" href="./js/world.js?v=832372b8f8">
+<script type="module" src="./js/main.js?v=33db6431ca"></script>
 <!--/files-->
 <link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <div id="menu"></div>

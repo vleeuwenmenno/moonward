@@ -3,7 +3,7 @@ import { gm } from './state.js';
 import { $, LIM, clamp } from './core.js';
 import { CROPS, CYCLE, DAY, airMax } from './data.js';
 import {cleanRooms} from './rooms.js';
-import {cleanPos, inLock, inRoom, unstick, rocketDown} from './world.js';
+import {cleanPos, comeHome, inLock, inRoom, unstick, rocketDown} from './world.js';
 import { GRACE, P, pod } from './sim.js';
 import { camT, camTY } from './render.js';
 import { isData, repairDigital } from './digital.js';
@@ -28,12 +28,16 @@ if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,
 // the old ice drill did nothing and was only in the dev window; it becomes an ice mining rig
 if(s.up?.drill){s.bag.drill=(s.bag.drill||0)+1;delete s.up.drill;}
 for(const o of [s.bag,s.mat,s.hop,s.sh.mat,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...things.map(o=>o.items)])if(o?.drill!==undefined){if(o.drill>0)o.miner=(o.miner||0)+o.drill;delete o.drill;}
-s.buggy=cleanBuggy(s.buggy);cleanPos(s.pos);const mended=[];s.rooms=cleanRooms(s.rooms,s,t=>mended.push(t));cleanPlanters(things,s.rooms,t=>mended.push(t));s.plots=s.plots.map(plotOf);s.plots.forEach(p=>{cleanCount(p);cleanTree(p,'bed');});noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
-// what had to be repaired; not part of the save
+s.buggy=cleanBuggy(s.buggy);cleanPos(s.pos);const mended=[];const had=s.rooms.filter(r=>r?.[2]==='bigdome').map(r=>r[0]+','+r[1]);s.rooms=cleanRooms(s.rooms,s,t=>mended.push(t));cleanPlanters(things,s.rooms,t=>mended.push(t));s.plots=s.plots.map(plotOf);s.plots.forEach(p=>{cleanCount(p);cleanTree(p,'bed');});noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
+// what had to be repaired, and whether a large glass dome was lost in it; neither is part of the save
+Object.defineProperty(s,'lostDome',{value:s.rooms.some(r=>r[2]!=='bigdome'&&had.includes(r[0]+','+r[1]))});
 Object.defineProperty(s,'fixes',{value:[...mended,...repairDigital(s)]});return s;}
 // the untouched text of a farm that had to be repaired is kept next to its slot, as a way back
 export function keepBackup(i,raw){if(gm.host){parent.postMessage({mvl:'storage',op:'set',key:'backup'+i,value:raw},'*');return true;}if(!gm.canSave)return false;try{localStorage.setItem('moonfarm_backup_'+i,raw);return true;}catch(e){return false;}}
 export const fixText=(s,i,raw)=>s.fixes.length?[...s.fixes,keepBackup(i,raw)?'The save from before this repair is kept as a backup.':'There was no room to keep a backup of the save from before this repair.']:[];
+
+// what the player should know about rooms that are cut off. Call after resetActors(), which brings the astronaut back (comeHome in world.js)
+export const cutText=()=>[...(gm.cameHome?['There was no way back to the airlock from where you stood, so you are in the main part of your base again.']:[]),...(gm.S.lostDome&&gm.CUT?['Some rooms are cut off from your base. Join them again with new rooms, or use Move to take things out of them.']:[])];
 
 // three save slots: localStorage (browser) or the host's storage (save1..save3).
 // A single save from before slots ('moonfarm' in the browser, 'save' on the host) shows up as slot 1.
@@ -57,8 +61,9 @@ export function copySave(){gm.S.last=Date.now();markPlace();const c=$('code');c.
 export function markPlace(){delete gm.S.hist;const r=v=>Math.round(v*10)/10;gm.S.me={x:r(P.x),y:r(P.y),dir:P.dir,suit:P.suit,oxy:r(gm.oxy),fade:r(gm.fade),in:P.in||0};}
 
 export function restorePlace(){const m=gm.S.me,ok=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.y)&&Math.abs(o.x)<LIM&&Math.abs(o.y)<LIM;
-if(ok(m)){P.x=m.x;P.y=m.y;P.in=m.in==='ship'&&rocketDown()||(m.in==='pod'&&pod())||(m.in==='buggy'&&gm.S.buggy)?m.in:null;P.dir=m.dir<0?-1:1;unstick(P);gm.oxy=clamp(Number.isFinite(m.oxy)?m.oxy:airMax(),0,airMax());gm.fade=clamp(+m.fade||0,0,GRACE);
-P.suit=inLock(P.x,P.y)?(m.suit>=2?4:0):!inRoom(P.x,P.y)||gm.S.air<.5?4:0;gm.air=P.suit===4?0:1;}
+if(ok(m)){P.x=m.x;P.y=m.y;P.in=m.in==='ship'&&rocketDown()||(m.in==='pod'&&pod())||(m.in==='buggy'&&gm.S.buggy)?m.in:null;P.dir=m.dir<0?-1:1;unstick(P);gm.oxy=clamp(Number.isFinite(m.oxy)?m.oxy:airMax(),0,airMax());gm.fade=clamp(+m.fade||0,0,GRACE);}
+gm.cameHome=comeHome();
+if(ok(m)||gm.cameHome){P.suit=inLock(P.x,P.y)?(m?.suit>=2?4:0):!inRoom(P.x,P.y)||gm.S.air<.5?4:0;gm.air=P.suit===4?0:1;}
 gm.camX=camT();gm.camY=camTY();}
 
 

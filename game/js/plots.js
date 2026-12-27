@@ -36,6 +36,8 @@ export const useOf = (t, k) => manyOf(t) / slowOf(t, k);
 // does the player call it a bed? The others are planters
 export const bedLike = t => t.name.endsWith('bed');
 export const PLANTERS = ['slim', 'pot', 'deepbed', 'treebed', 'gshelf'], isPlanter = o => !!o && PLANTERS.includes(o.k);
+// the size of a planter or grow light, whatever a damaged save says: [w, h]
+export const gardenSize = o => { const [w, h] = SIZE[o.k]; return o.h > o.w ? [h, w] : [w, h]; };
 export const newPlot = () => ({ c: null, g: 0, m: 0 });
 // a damaged save can hold something else here. A list is no plot either: JSON leaves out what is written on it, so a crop in it is gone after the next save
 export const plotOf = p => p && typeof p === 'object' && !Array.isArray(p) ? p : newPlot();
@@ -132,10 +134,10 @@ export const cleanTree = (p, soil) => { const k = p.c || p.x; if (k && Object.ha
 export function cleanPlanters(things, rooms = gm.S.rooms, fix = () => {}) {
   let astray = 0;
   const num = (v, d, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, crop = k => typeof k === 'string' && Object.hasOwn(CROPS, k) ? k : null;
-  for (const o of things) if (isLight(o)) [o.w, o.h] = SIZE.glight;
+  for (const o of things) if (isLight(o)) [o.w, o.h] = gardenSize(o);
   else if (isPlanter(o)) {
-    const [w, h] = SIZE[o.k], turned = o.h > o.w && w !== h, p = o.plot = plotOf(o.plot);
-    o.w = turned ? h : w; o.h = turned ? w : h;
+    const p = o.plot = plotOf(o.plot);
+    [o.w, o.h] = gardenSize(o);
     p.c = crop(p.c); p.g = p.c ? num(p.g, 0, 0, 1) : 0; p.m = num(p.m, 0, 0, 1);
     cleanCount(p); if (!canHold(SOIL[o.k])) delete p.s;
     if (p.h !== undefined) p.h = num(p.h, 1, 0, 1);

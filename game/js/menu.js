@@ -2,7 +2,7 @@
 import { gm } from './state.js';
 import { $, setHTML, versionText } from './core.js';
 import { audio, vol } from './audio.js';
-import { SLOTS, fresh, fixText, merge, save, saveInfo, slotRaw, slotInfo, clearSlot } from './save.js';
+import { SLOTS, cutText, fresh, fixText, merge, save, saveInfo, slotRaw, slotInfo, clearSlot } from './save.js';
 import { rebuild } from './world.js';
 import { resetActors, catchUp } from './sim.js';
 import { panel, modal, hud, hideCtx } from './ui.js';
@@ -44,7 +44,7 @@ function render(){const el=$('menu');el.classList.toggle('on',!!gm.menuShown);if
 if(view==='settings'){const mv=$('amv'),sv=$('asv');mv.oninput=e=>{gm.S.mv=+e.target.value;vol();};sv.oninput=e=>{gm.S.sv=+e.target.value;vol();};$('aall').onclick=()=>{gm.S.ma=gm.S.ma?0:1;vol();render();};}}
 export function showMenu(v){gm.paused=false;const pe=$('pause');if(pe)pe.classList.remove('on');view=v||'main';pend='';gm.menuShown=true;gm.menuView=view;gm.started=false;if(gm.AC&&gm.AC.state==='running')gm.AC.suspend();const m=$('modal');if(m)m.style.display='none';render();}
 export function hideMenu(){gm.menuShown=false;$('menu').classList.remove('on');}
-function openSlot(i,s,announce,fixes=[]){gm.slot=i;gm.S=s;gm.storageErr='';$('mv').value=s.mv;$('sv').value=s.sv;audio();vol();resetActors();rebuild();hideMenu();panel(null);gm.started=true;gm.lastF=performance.now();let l=[];if(announce)l=catchUp(Math.max(0,(Date.now()-s.last)/1000));save();saveInfo();hud();if(fixes.length||l.length)modal(fixes.length?'Your farm was repaired':'Welcome back',[...fixes,...l],'Back to the farm');}
+function openSlot(i,s,announce,fixes=[]){gm.slot=i;gm.S=s;gm.storageErr='';$('mv').value=s.mv;$('sv').value=s.sv;audio();vol();resetActors();fixes=[...fixes,...cutText()];rebuild();hideMenu();panel(null);gm.started=true;gm.lastF=performance.now();let l=[];if(announce)l=catchUp(Math.max(0,(Date.now()-s.last)/1000));save();saveInfo();hud();if(fixes.length||l.length)modal(fixes.length?'Your farm was repaired':'Welcome back',[...fixes,...l],'Back to the farm');}
 function startLoad(i){const raw=slotRaw(i);if(!raw)return;let s;try{s=merge(JSON.parse(raw));}catch(e){gm.storageErr='That save could not be read.';render();return;}openSlot(i,s,true,fixText(s,i,raw));}
 function startNew(i){const mv=gm.S.mv??.6,sv=gm.S.sv??.7,s=fresh();s.mv=mv;s.sv=sv;gm.slots[i]=null;openSlot(i,s,false);}
 export function leaveToMenu(){if(gm.started)save();panel(null);hideCtx();gm.lay=null;gm.wire=null;gm.arr=false;showMenu('main');}

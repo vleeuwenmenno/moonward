@@ -5,7 +5,7 @@ import { LIM } from './core.js';
 import { isChest } from './chests.js';
 import { isData } from './digital.js';
 import { isXKey } from './machines.js';
-import { isGarden } from './plots.js';
+import { gardenSize, isGarden } from './plots.js';
 import { buggyRect } from './buggy.js';
 import { BX, BY, DIRS, DX, DY, HULL, ITEMS, PAD0, PADZ, T, WRECK, isBed, slab } from './world.js';
 import { LETTERS, QX, QY, makeShapes, packRoom, turnOf } from './rooms.js';
@@ -19,7 +19,8 @@ const CORNER = [[0, 0], [6, 0], [6, 6], [0, 6]]; // the path cell of a quarter t
 // It reads the save itself, because the farm is not open yet; only the sizes come from the game
 export function evidence(s) {
   const out = [], home = [], either = [], points = [], solid = new Set(), hung = new Set(list(s.wall).filter(m => Array.isArray(m?.at)).map(m => m.at.join()));
-  for (const o of list(s.objs)) if (finite(o)) (isChest(o) || isXKey(o.k) || isData(o) || isGarden(o) || o.k === 'wtank' ? home : o.k === 'beacon' ? either : out).push(o);
+  // the size of a planter is only put right after the rooms, and a wrong one must not stand in the way of a repair
+  for (const q of list(s.objs)) { const o = q && isGarden(q) ? { ...q, w: gardenSize(q)[0], h: gardenSize(q)[1] } : q; if (finite(o)) (isChest(o) || isXKey(o.k) || isData(o) || isGarden(o) || o.k === 'wtank' ? home : o.k === 'beacon' ? either : out).push(o); }
   for (const c of list(s.salv)) { const r = { x: c?.x, y: c?.y, w: c?.w ?? 14, h: c?.h ?? 10 }; if (finite(r)) { either.push(r); points.push([r.x + r.w / 2, r.y + r.h / 2]); } }
   if ((s.rocket || 'lander') === 'lander') out.push(HULL);
   if (s.up?.pad || s.crate) { const p = s.pos?.pad, [x, y] = Array.isArray(p) && p.every(Number.isFinite) ? p : PAD0; out.push({ x, y, w: PADZ.w, h: PADZ.h }); }
@@ -34,7 +35,10 @@ export function evidence(s) {
   if (s.buggy) { out.push(buggyRect(s.buggy)); points.push([s.buggy.x, s.buggy.y]); }
   // whoever wears no suit was inside. A suit is worn outside, and also in a base without air
   const me = s.me;
-  if (me && !me.in && Number.isFinite(me.x) && Number.isFinite(me.y) && me.suit !== 0) { out.push({ x: me.x - .5, y: me.y - .5, w: 1, h: 1 }); points.push([me.x, me.y]); }
+  if (me && !me.in && Number.isFinite(me.x) && Number.isFinite(me.y) && me.suit !== 0) {
+    out.push({ x: me.x, y: me.y, w: .05, h: .05 }); // a point: on the line between two path cells it is only in the second one, as for cellAt()
+    points.push([me.x, me.y]);
+  }
   const l = s.lock;
   if (!s.lockOff && Array.isArray(l) && DIRS[l[2]]) {
     const [dx, dy] = DIRS[l[2]], k = { dx, dy, ex: BX + l[0] * T + (dx > 0 ? T : dx < 0 ? 0 : 32), ey: BY + l[1] * T + (dy > 0 ? T : dy < 0 ? 0 : 32) };
@@ -152,17 +156,19 @@ function remains(f, rooms, r, unread) {
   const [x, y] = r, was = asSaved(f, rooms), a = left8(x), b = top8(y), own = unread ? -1 : turnOf(r), here = (i, j) => key(...sq(i, j)) === key(x, y);
   const passes = Object.keys(f.hat).filter(k => f.hat[k]?.t === 'wpass').map(k => k.split(',').map(Number)).filter(c => here(...c));
   // Something in a corner stands outside when it reaches no further into the square: beside the open corner there is only wall
-  const busy = CORNER.map(([u, v]) => [a + u, b + v]).filter(([i, j]) => {
+  // Between two forms that are equally wrong, what is sure to stand outside decides over a belt, or a crate or beacon, which could also be on the floor of the base
+  const busy = CORNER.map(([u, v]) => [a + u, b + v]).flatMap(([i, j]) => {
     const inCorner = o => { const l = under(o, x, y); return l.length === 1 && l[0][0] === i && l[0][1] === j; };
     const goesOn = [0, 1, 2, 3].some(d => { const k = key(i + DX[d], j + DY[d]); return here(i + DX[d], j + DY[d]) && f.belts[k] !== undefined && f.hat[k]?.t !== 'wpass'; });
-    return [...f.out, ...f.either].some(inCorner) || f.belts[key(i, j)] !== undefined && !goesOn;
+    const n = f.out.some(inCorner) ? 1.1 : f.either.some(inCorner) || f.belts[key(i, j)] !== undefined && !goesOn ? 1 : 0;
+    return n ? [{ at: [i, j], n }] : [];
   });
   const s = was.get(key(x, y)), g = s.g.slice(); for (const [i, j] of CORNER) g[j * 7 + i] = 0; was.set(key(x, y), { ...s, g });
   const turns = [0, 1, 2, 3].sort((p, q) => (q === own) - (p === own) || p - q), forms = [['green', 0], ...turns.map(t => ['gcut', t])], pack = ([kind, turn]) => packRoom(0, 0, kind, turn, r[4]).slice(2);
   // how much is wrong with a form. A damaged save can contradict itself, so the best one is taken, and of equal ones the first
   const faults = form => {
     const now = makeShapes(rooms.map(q => q === r ? [x, y, ...pack(form)] : q), f.hung);
-    return busy.filter(c => cell(now, ...c)).length + passes.filter(c => cell(now, ...c) !== 1).length + !staysOpen(f, was, now);
+    return busy.reduce((n, c) => n + (cell(now, ...c.at) ? c.n : 0), 0) + passes.filter(c => cell(now, ...c) !== 1).length + !staysOpen(f, was, now);
   };
   let best = null;
   for (const form of forms) { const n = faults(form); if (!best || n < best.n) best = { n, form }; if (!n) break; }

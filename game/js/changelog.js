@@ -4,6 +4,11 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 192, notes: [
+    ['fix', 'When a damaged large glass dome is lost, you no longer start in a room without a way back to the airlock.'],
+    ['fix', 'Rooms that are cut off no longer stop you from building, moving things out of them or picking those rooms up.'],
+    ['fix', 'A long message after a repair now scrolls on a small screen, so its button can always be reached.'],
+  ] },
   { v: 191, notes: [
     ['new', 'Research the Orchard and print a tree bed for your large glass dome. One apple tree gives three apples at every harvest.'],
   ] },

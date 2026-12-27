@@ -120,6 +120,7 @@ try {
   await check('a crate, the buggy or someone in it', one, ...kept, `d.salv=[{id:d.nid++,x:${cx + 1},y:${cy + 1},w:14,h:10,items:{iron:1}}];`);
   await check('the buggy', one, ...kept, `d.buggy={x:${cx + 20},y:${cy + 14},dir:1,e:5,flat:0,items:{}};`);
   await check('someone', one, ...kept, `d.me={x:${cx + 4},y:${cy + 4},dir:1,suit:4,oxy:50,fade:0,in:0};`);
+  await check('someone on the line between two path cells of it', one, ...kept, `d.me={x:${cx},y:${cy + 4},dir:1,suit:4,oxy:50,fade:0,in:0};`);
   await check('a wall pass in the curve', one, ...kept, `pass('${tile(9, 5, 5, 5)}');`);
   await check('its floor is kept too', [...base, [9, 5, 'bigdome', 2, 'moss']], [...base, [9, 5, 'gcut', 2, 'moss']], [left(1)], `thing('pole',${cx + 1},${cy + 1});`);
   for (const [t, [i, j]] of [[0, 0], [6, 0], [6, 6], [0, 6]].entries()) await check(`an unreadable turn, with a pole outside in corner ${t + 1}`, [...base, [9, 5, 'bigdome', 9]], [...base, [9, 5, 'gcut', ...(t ? [t] : [])]], [left(1)], `thing('pole',${x + i * 8 + 1},${y + j * 8 + 1});`);
@@ -132,7 +133,7 @@ try {
   // ---- random farms: built with the rules of the game, broken in one of many ways, and loaded twice ----
   // Whether something stood outside is known from the farm before it was broken, not from the repair
   const res = await ev(`let seed=${SEED};const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},int=n=>Math.floor(rnd()*n),any=l=>l[int(l.length)],P=M.P;
-    const T=56,BX=24,BY=80,count={whole:0,healed:0,left:0,curved:0,outside:0,inside:0,belts:0,two:0},bad=[],copy=o=>JSON.parse(JSON.stringify(o)),QX=[0,1,1,0],QY=[0,0,1,1];
+    const T=56,BX=24,BY=80,count={whole:0,healed:0,left:0,curved:0,outside:0,inside:0,belts:0,two:0,trees:0,astray:0,home:0},bad=[],copy=o=>JSON.parse(JSON.stringify(o)),QX=[0,1,1,0],QY=[0,0,1,1];
     const TR=await import('/js/terrain.js');
     const open=s=>{gm.S=s;M.resetActors();for(let x=-1;x<4;x++)for(let y=-1;y<4;y++)TR.region(x,y).nodes.forEach(n=>n.dead=true);W.relayout();};
     const cell=(l,x,y)=>{const old=gm.SH;gm.SH=l;const c=R.cellAt(x,y);gm.SH=old;return c;};
@@ -144,7 +145,7 @@ try {
         if(W.fitsRoom(r)){s.rooms.push(...R.newRooms({...r,kind:k},(r.x-BX)/T,(r.y-BY)/T));if(k==='bigdome')domes++;W.relayout();}}
       if(domes>1)count.two++;
       const ds=s.rooms.filter(r=>r[2]==='bigdome'),near=()=>{const r=any(ds)||s.rooms[0];return[BX+T*r[0]+int(80)-12,BY+T*r[1]+int(80)-12];};
-      for(let i=0;i<34;i++){const [x,y]=near(),k=any(['pole','solar','bat','beacon','chest','pot','slim','glight','wtank']),[w,h]=D.SIZE[k],r={id:s.nid,k,x,y,w,h,e:0,dust:0};if(k==='pot'||k==='slim')r.plot={c:null,g:0,m:0};if(W.fitsOut(r)&&!s.salv.some(c=>W.beltsIn(c))){s.nid++;s.objs.push(r);W.rebuild();}}
+      for(let i=0;i<34;i++){const [x,y]=near(),k=any(['pole','solar','bat','beacon','chest','pot','slim','glight','wtank','treebed']),[w,h]=D.SIZE[k],r={id:s.nid,k,x,y,w,h,e:0,dust:0};if(k==='pot'||k==='slim')r.plot={c:null,g:0,m:0};if(k==='treebed')r.plot={c:'apple',g:1,m:.5,n:2};if(W.fitsOut(r)&&!s.salv.some(c=>W.beltsIn(c))){s.nid++;s.objs.push(r);W.rebuild();}}
       // belts, also through the glass
       for(let i=0;i<6;i++){const [x,y]=near(),d=int(4);let k=W.tileKey(x,y);for(let j=0;j<4+int(9);j++){if(B.pieceOK('wpass',k)&&B.pieceDirs('wpass',k).includes(d)){s.belts[k]=d;s.hat[k]={t:'wpass',c:0};}else if(s.belts[k]===undefined&&I.beltOK(k)&&!s.salv.length)s.belts[k]=d;else break;k=W.ahead(k,d);}}
       W.rebuild();
@@ -160,7 +161,9 @@ try {
         else if(how===4){const keep=any(q);broken.rooms=broken.rooms.filter(b=>b[2]!=='bigdome'||b===keep||Math.abs(b[0]-keep[0])>1||Math.abs(b[1]-keep[1])>1);if(rnd()<.5)keep.splice(3,2,9);}}
       const a=V.merge(copy(broken)),b=V.merge(copy(a)),was=new Map(broken.rooms.map(r=>[r[0]+','+r[1],r])),now=R.makeShapes(a.rooms,new Set([a.lock.join()]));
       if(JSON.stringify(a)!==JSON.stringify(b)||b.fixes.length)fail('the second load changed something');
-      for(const k of ['objs','salv','belts','hat','bits','wall','lock','buggy','bag','me','pos'])if(JSON.stringify(a[k])!==JSON.stringify(good[k]))fail(k+' changed');
+      for(const k of ['objs','salv','belts','hat','bits','wall','lock','buggy','bag','me','pos'])if(JSON.stringify(a[k],(q,v)=>q==='astray'?undefined:v)!==JSON.stringify(good[k]))fail(k+' changed');
+      // a tree outside a dome is marked, and one inside is not
+      for(const o of a.objs)if(o.k==='treebed'){count.trees++;if(!!o.astray===!!R.wholeInDome(o,a.rooms))fail('tree '+JSON.stringify(o));if(o.astray)count.astray++;}
       // every square that was there is still there, ordinary rooms as they were
       for(const r of broken.rooms){const q=a.rooms.find(b=>b[0]===r[0]&&b[1]===r[1]);if(!q||r[2]!=='bigdome'&&JSON.stringify(q)!==JSON.stringify(r)||r[2]==='bigdome'&&!['bigdome','green','gcut'].includes(q[2]))fail('room '+r);if(q?.[2]==='gcut')count.curved++;}
       if(a.rooms.length!==new Set(a.rooms.map(r=>r[0]+','+r[1])).size)fail('two rooms on one square');
@@ -176,6 +179,9 @@ try {
       // open the repaired farm: nobody outside is closed in, and nobody inside stands in a wall
       open(a);if(W.solidAt(P.x,P.y))fail('stuck in a wall');const inn=W.indoors(good.me.x,good.me.y);if(good.me.suit===4&&(W.indoors(P.x,P.y)||!W.atLarge(P.x,P.y)||Math.hypot(P.x-good.me.x,P.y-good.me.y)>1))fail('the astronaut outside is shut in or moved');
       if(good.me.suit===0&&a.rooms.length===good.rooms.length&&!a.fixes.some(t=>/could not/.test(t))&&(!W.indoors(P.x,P.y)||!W.meOK()))fail('the astronaut inside cannot reach the airlock');
+      // whatever was lost, somebody from inside ends up with a way to the airlock or on open ground, stays there after the next load, and only moves when that was needed
+      if(good.me.suit===0&&a.fixes.some(t=>/could not/.test(t))){if(W.indoors(P.x,P.y)?W.cutOff(P.x,P.y)||!W.meOK():!W.atLarge(P.x,P.y))fail('the astronaut is trapped');if(gm.cameHome)count.home++;else if(W.inRoom(good.me.x,good.me.y)&&!W.solidAt(good.me.x,good.me.y)&&Math.hypot(P.x-good.me.x,P.y-good.me.y)>1)fail('the astronaut was moved for nothing');
+        V.markPlace();const at=[gm.S.me.x,gm.S.me.y].join();open(V.merge(copy(a)));if(gm.cameHome||gm.S.lostDome||[P.x,P.y].map(v=>Math.round(v*10)/10).join()!==at)fail('the next load moves the astronaut again');}
     }
     return {bad,count};`);
   ok(`${COUNT} random farms, seed ${SEED}`, res.bad, []);

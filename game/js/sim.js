@@ -5,7 +5,7 @@ import { $, clamp, cv, hit, over, rectDist, rnd } from './core.js';
 import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, o2Can, o2Rate, o2avg, station, setStation, powerCap, recipeName, rtgNow, seedCost, sellOf, spr, sunOn, up, worn } from './data.js';
 import { sfx } from './audio.js';
 import {newRooms, spotIn} from './rooms.js';
-import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, atLarge, blk, cableLen, clearNode, cross, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
+import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, atLarge, blk, cableLen, clearNode, cross, cutOff, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
 import { atHome, bedLike, domeWhy, count, cropWhy, emptyPlot, grownUp, growTime, isPlanter, lampOn, lampUse, lights, manyOf, newPlot, plantWhy, slowOf, spot, spots, useOf, yieldOf } from './plots.js';
 import { node } from './terrain.js';
 import { restorePlace, save } from './save.js';
@@ -166,7 +166,7 @@ if(gm.S.res&&on){gm.S.res.t-=wt*labRate(gm.S.res.id);if(gm.S.res.t<=0){const id=
 if(on)runPrint(gm.S,PRINT,wt);if(st>0)runPrint(gm.S.sh,pod(),st);
 return on;}
 
-export function plantAt(i,k){const {p,t}=spot(i),n=manyOf(t),c=seedCost(k,n);if(gm.S.cr<c||cropWhy(t,k))return false;gm.S.cr-=c;emptyPlot(p).c=k;gm.S.st.plant+=n;return true;}
+export function plantAt(i,k){const q=spot(i),{p,t}=q,n=manyOf(t),c=seedCost(k,n);if(gm.S.cr<c||cropWhy(t,k)||!atHome(q))return false;gm.S.cr-=c;emptyPlot(p).c=k;gm.S.st.plant+=n;return true;}
 
 // a harvest gives manyOf(t) of crop k: check the room for all of them first
 export function reap(i){const {p,t}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0)+1;p.g=0;}else emptyPlot(p);gm.S.st.harvest+=yieldOf(t,k);return k;}
@@ -267,7 +267,8 @@ const safe=(P.in&&(P.in!=='buggy'||cabinAir()))||P.lock||(indoors(P.x,P.y)&&gm.S
 gm.oxy=Math.max(0,gm.oxy-dt);if(gm.oxy>0)wake();else{const b=Math.floor(gm.fade/.8);gm.fade+=dt;if(Math.floor(gm.fade/.8)>b)sfx('heart');}const lv=gm.oxy<=0?3:gm.oxy<12?2:lowAir()?1:0;if(lv>gm.warned){gm.warned=lv;float(lv>2?'No air left! Get inside!':lv>1?'Suit air almost gone!':'Head back now: just enough air to get home',P.x,P.y-24,'#ff9a90');sfx('no');}if(gm.oxy<=0&&gm.fade>=GRACE)faint();}
 
 // where you come to: your own bed, else the shelter or the lander you arrived in, else the pad, else the base floor. A base without air only counts when nothing else is left
-export function wakeAt(){const bed=gm.S.rooms.length&&owned('cot');return bed&&gm.S.air>=.5?'bed':pod()?'pod':landerHere()?'ship':up('pad')?'pad':bed?'bed':'base';}
+export function wakeAt(){const [x,y]=[COT.x+COT.w/2,COT.y+COT.h/2],bed=owned('cot')&&inRoom(x,y)&&!cutOff(x,y); // a bed that you cannot get away from is no place to wake up
+return bed&&gm.S.air>=.5?'bed':pod()?'pod':landerHere()?'ship':up('pad')?'pad':bed?'bed':'base';}
 
 export function faint(){const c=Math.min(50,Math.floor(gm.S.cr*.1)),n=ALL.some(k=>gm.S.bag[k]>0&&!keeps(k));gm.S.cr-=c;spend(c,P.x,P.y-8);gm.S.bag=Object.fromEntries([...ALL,...drivesIn(gm.S.bag)].filter(k=>gm.S.bag[k]>0&&keeps(k)).map(k=>[k,gm.S.bag[k]]));gm.S.inv=[];gm.hand=null;endMove(false);gm.wire=null;hideCtx();P.lock=null;P.queue=[];P.cur=null;P.path=[];P.in=null;
 // drives are left in a crate where you fell, never lost; when no crate can stand there you keep them
