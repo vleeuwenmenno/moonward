@@ -4,12 +4,18 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 263, notes: [
+  { v: 265, notes: [
     ['fix', 'A gas pipe, valve or pump now also warns when gases would mix further on, behind pumps that are running.'],
     ['fix', 'If the gas changed while you walked over, the pipe stays in your backpack and you are asked again.'],
   ] },
-  { v: 262, notes: [
+  { v: 264, notes: [
     ['new', 'Research Gas engineering to build gas tanks, pipes, valves and pumps with gauges. No machine makes gas yet, so you can leave it for later.'],
+  ] },
+  { v: 263, notes: [
+    ['better', 'The farm has seven new arrangements with soft keys indoors and drifting harmonies under the stars.'],
+  ] },
+  { v: 262, notes: [
+    ['better', 'Windows share a clear title bar and inventory buttons stay with their slots.'],
   ] },
   { v: 261, notes: [
     ['fix', 'The oxygen generator slows down once the pressure is right, so it uses far less power and water.'],

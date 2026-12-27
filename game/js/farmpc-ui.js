@@ -7,7 +7,7 @@ import { save } from './save.js';
 import { isSower } from './plots.js';
 import { FIRSTN, MOSTN, MOSTROWS, PC_KW, connect, currentPc, disconnect, dropRow, pcOf, pcText, raiseRow, setRow, sowersOf, survey } from './farmpc.js';
 import { currentSower, rowText, sowerInfo, sowerText } from './sower.js';
-import { hud } from './ui.js';
+import { hud, windowTitle } from './ui.js';
 
 const num = n => n.toLocaleString('en-US'), low = k => CROPS[k].n.toLowerCase();
 const places = o => { const n = sowerInfo(o).places; return `${n} place${n === 1 ? '' : 's'} in reach`; };
@@ -16,7 +16,7 @@ const chosen = o => o.rows.find(r => open?.id === o.id && open.k === r.k);
 
 export function pcPanel(o) {
   const seen = survey(), mine = sowersOf(o), all = gm.S.objs.filter(isSower), can = KEYS.filter(k => owns(k) && !o.rows.some(r => r.k === k)), sel = chosen(o);
-  $('mtitle').textContent = `${ITEMN.farmpc} #${o.id}`;
+  windowTitle('mtitle', o.k, `${ITEMN.farmpc} #${o.id}`);
   setHTML($('mstat'), `<div class="item pcrow"><div>${pcText(o)}<small>${mine.length ? `Steers ${mine.length} sower${mine.length === 1 ? '' : 's'}, ${PC_KW} kW` : 'Steers nothing yet'}</small></div><button data-x="pcoff" aria-pressed="${!!o.off}">${o.off ? 'Resume' : 'Pause'}</button></div>`);
   setHTML($('minv'), `<div class="cap"><span>Keep ${o.rows.length}/${MOSTROWS}</span></div>` + o.rows.map((r, i) => {
     const s = rowText(o, r, seen), way = seen.way[r.k] || 0, on = r === sel;

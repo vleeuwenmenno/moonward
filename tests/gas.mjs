@@ -256,6 +256,7 @@ try {
   await pumped({ h2: 60 }, { h2: 10 });
   ok('a gauge says which way the gas goes', await gas(`const a=[G.flowText('g1:io'),G.flowText('g2:out')];U.panel(null);gm.xmId=3;U.panel('machine');U.hud();const w=document.querySelector('#mstat').innerText.replace(/\\s+/g,' ');U.panel(null);G.setGas(o(2),0);return [...a,w,G.flowText('g1:io')]`), ['Gas flows out, 2 units a second', 'Gas flows in, 2 units a second', '10% full 10 of 100 units. Gas flows in, 2 units a second.', 'No flow']);
 
+  ok('every gas window has its own name and icon in the title, also right after another one', await gas(`const l=[];S.objs.push({...o(2),id:4,k:'gvalve',w:12,h:8},{...o(1),id:5,k:'gtankl',w:26,h:16,x:${X0 + 40},y:${Y0 - 28}});W.relayout();for(const id of [1,2,4,5]){gm.xmId=id;U.panel('machine');U.hud();const t=document.querySelector('#mtitle'),d=document.createElement('div');d.innerHTML=D.ic(o(id).k);l.push(t.textContent===D.ITEMN[o(id).k]+' #'+id&&t.parentElement.querySelector(':scope > img.i').src===d.firstChild.src);U.panel(null);}return l`), [true, true, true, true]);
   // the windows at the sizes of tests/field-guide.mjs
   const tight = [];
   for (const [w, h, phone] of [[390, 844, 1], [320, 568, 1], [844, 390, 1], [667, 375, 1], [768, 1024, 1], [1440, 900], [1000, 730], [700, 600], [500, 700], [1280, 420]]) {

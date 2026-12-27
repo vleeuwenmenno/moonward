@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 262, the rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 264, the rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -113,7 +113,7 @@ A phase is done when all of these are true, together with its own list:
 
 ## G1 Gas pipes and storage
 
-*Tier 2. Shipped in version 262, see [HANDOFF.md](../HANDOFF.md#gas-engineering-first-part-28-december-2026).*
+*Tier 2. Shipped in version 264, see [HANDOFF.md](../HANDOFF.md#gas-engineering-first-part-28-december-2026).*
 
 **Approved**
 

@@ -232,11 +232,11 @@ try {
   await load(); ok('the game has 9 crops, wheat before the apples', await ev(`return D.KEYS.slice(-3)`), ['grapes', 'wheat', 'apple']); await ev(`document.querySelector('[data-m="play:1"]').click()`); await sleep(100);
   const TAKE = '#machine [data-x="xinbag"]', ADD = '#machine [data-x="xfeed"]', PICK = k => `#machine [data-x="xpick:${k}"]`;
   // where a control is, and whether all of it can be seen and pressed: inside the window, below its title, with nothing over its corners
-  const seen = sel => ev(`const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;const r=e.getBoundingClientRect(),p=document.querySelector('#machine').getBoundingClientRect(),top=document.querySelector('#mtitle').getBoundingClientRect().bottom,on=(x,y)=>e.contains(document.elementFromPoint(x,y));
+  const seen = sel => ev(`const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;const r=e.getBoundingClientRect(),p=document.querySelector('#machine').getBoundingClientRect(),top=document.querySelector('#machine .winhead').getBoundingClientRect().bottom,on=(x,y)=>e.contains(document.elementFromPoint(x,y));
     return {x:r.left+4,y:r.bottom-4,w:r.width,h:r.height,up:r.top<top,down:r.bottom>Math.min(p.bottom,innerHeight),free:r.left>=p.left&&r.right<=p.right&&[[4,4],[r.width-4,4],[4,r.height-4],[r.width-4,r.height-4],[r.width/2,r.height/2]].every(([x,y])=>on(r.left+x,r.top+y)),cut:e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1}`);
   // a slow drag over the window with a finger, or the wheel of a mouse
   const drag = async (finger, dy) => {
-    const p = await ev(`const p=document.querySelector('#machine').getBoundingClientRect(),t=document.querySelector('#mtitle').getBoundingClientRect().bottom,b=Math.min(p.bottom,innerHeight);return {x:p.left+7,y:(t+b)/2}`);
+    const p = await ev(`const p=document.querySelector('#machine').getBoundingClientRect(),t=document.querySelector('#machine .winhead').getBoundingClientRect().bottom,b=Math.min(p.bottom,innerHeight);return {x:p.left+7,y:(t+b)/2}`);
     if (!finger) { await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: p.x, y: p.y, deltaX: 0, deltaY: -dy }); await sleep(150); return; }
     await touch('touchStart', { x: p.x, y: p.y - dy / 2 }); for (let i = 1; i <= 8; i++) { await touch('touchMove', { x: p.x, y: p.y - dy / 2 + dy * i / 8 }); await sleep(16); } await sleep(80); await touch('touchEnd'); await sleep(80);
   };

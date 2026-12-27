@@ -5,7 +5,7 @@ import { ITEMN } from './data.js';
 import { sfx } from './audio.js';
 import { CABLE } from './world.js';
 import { save } from './save.js';
-import { bagFits, give, hud, isOn, panel, say } from './ui.js';
+import { bagFits, give, hud, isOn, panel, say, windowTitle } from './ui.js';
 import { paintGas, paintGasPipe, paintPort } from './gas-art.js';
 import { GAS, GASDEV, agreed, currentGas, cutPipes, fillText, flowText, gasDevs, gasFill, gasIn, gasMix, gasNet, isGasTank, isLoose, isPump, isValve, keptGas, mixRows, mixText, otherPort, pctText, pipeLen, portAt, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, sameNet, setGas, turnMix, unitText } from './gas.js';
 
@@ -29,7 +29,7 @@ let shown = null; // { id, ok }: the machine in the window and the mixture its n
 
 export function gasPanel(o) {
   const [a, b] = portsOf(o), said = gm.clock - gm.sayT < 4 && gm.sayTx ? `<p class="bsay" role="status">${gm.sayTx}</p>` : '';
-  $('mtitle').textContent = `${ITEMN[o.k]} #${o.id}`;
+  windowTitle('mtitle', o.k, `${ITEMN[o.k]} #${o.id}`);
   if (isGasTank(o)) {
     const n = joinedTanks(a), own = mixRows(o.gas || {}).reduce((s, r) => s + r.amount, 0);
     setHTML($('mstat'), meter(a) + (n > 1 ? `<p>This tank: ${amountText(own, GASDEV[o.k].cap)}.</p>` : ''));
