@@ -94,7 +94,7 @@ try {
 
   // ---- the project and the recipe ----
   ok('the project: Farming, Tier 2, after Potatoes and Hatches, 5 field and 5 tech packs', await ev(`const t=D.TECH.picker;return [t[0],t[1],t[3],D.costOf('picker'),t[5],t[3].every(i=>D.TECH[i][1]<=t[1])]`), ['Farming', 2, ['potato', 'hatch'], { sci1: 5, sci2: 5 }, 'Automatic picker', true]);
-  ok('it is optional: no project, recipe or mission asks for it', await ev(`const G=await import('/js/guide.js');return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('picker')),Object.keys(D.GATE).filter(k=>D.gatesOf(k).includes('picker')),D.RECIPES.filter(r=>r[3].some(c=>c.picker)).length,G.MI.some(m=>/picker/i.test(JSON.stringify(m)+m.map(String).join()))]`), [[], [], 0, false]);
+  ok('it is optional: only the sower, also optional, comes after it, and no recipe or mission asks for it', await ev(`const G=await import('/js/guide.js');return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('picker')),Object.keys(D.GATE).filter(k=>D.gatesOf(k).includes('picker')),D.RECIPES.filter(r=>r[3].some(c=>c.picker)).length,G.MI.some(m=>/picker/i.test(JSON.stringify(m)+m.map(String).join()))]`), [['sower'], [], 0, false]);
   ok('only both projects open it', await ev(`return [{},{potato:1},{hatch:1},{potato:1,hatch:1}].map(t=>{S.tech=t;return D.openTech('picker');})`), [false, false, false, true]);
   ok('every item table knows it, it takes no cable and it is kept when you pass out', await ev(`return [D.PART.picker,D.ITEMN.picker,D.TAG.picker,!!D.SPR.picker,!!D.INFO.picker,D.SIZE.picker,D.maxN('picker','bag'),D.canPlace('picker'),D.canStore('picker'),D.keeps('picker'),W.plugs({k:'picker'})]`), ['Automatic picker', 'Automatic picker', 'Picker', true, true, [16, 16], 1, true, true, true, false]);
   await farm(ROOMS, WALL, `S.tech={beds:1,potato:1,hatch:1,picker:1};S.up.printer=1;delete S.off.print;W.applyPos();W.relayout();S.mat={ironbar:5,copperbar:3,wafer:3}`);
@@ -158,7 +158,7 @@ try {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'finger' : 'mouse';
     for (const [id, i] of [['p0', 0], ['g5', 'g5']]) {
       await garden({ [i]: RIPE('lettuce') }, `S.objs.find(o=>o.id===9).out={lettuce:512};`); await menu(id, finger, finger); await hit(`#ctx [data-sw="auto:${i}"]`); await ev(`run(8,()=>!M.P.cur&&!M.P.queue.length)`);
-      ok(`${who}, ${id}: the switch turns automatic picking off`, await pk(`o.out={};go(6);return [q(${JSON.stringify(i)}).a,q(${JSON.stringify(i)}).c,kw(),K.pickerInfo(o).off,U.statsOf('${id}').rows.find(r=>r[0]==='Automatic picking')[1]]`), [0, 'lettuce', 0, 1, 'Switched off']); await shot(`switch-${who}-${id}`);
+      ok(`${who}, ${id}: the switch turns automatic picking off`, await pk(`o.out={};go(6);return [q(${JSON.stringify(i)}).a,q(${JSON.stringify(i)}).c,kw(),K.pickerInfo(o).off,U.statsOf('${id}').rows.find(r=>r[0]==='Automatic work')[1]]`), [0, 'lettuce', 0, 1, 'Switched off']); await shot(`switch-${who}-${id}`);
     }
     await ev(`U.hideCtx()`); await menu('g5', finger, finger); await hit('#ctx [data-sw="auto:g5"]'); await ev(`run(8,()=>!M.P.cur&&!M.P.queue.length)`); ok('and on again', await pk(`return [Q.autoOn(q('g5')),'a' in q('g5')]`), [true, false]); await ev(`U.hideCtx()`);
   }
@@ -166,7 +166,7 @@ try {
   await garden({ 0: { ...RIPE('lettuce'), a: 0 }, g3: { ...RIPE('tomato'), a: 0 }, g5: { ...RIPE('potato'), a: 0 } });
   ok('it stays off after a harvest by hand, clearing, withering and planting', await pk(`const l=[];Q.emptyPlot(q('g5'));l.push(q('g5').a);M.reap(0);l.push(q(0).a);M.reap('g3');l.push(q('g3').a);S.cr=99;M.plantAt(0,'potato');l.push(q(0).a,q(0).c);const p=q(0);p.h=.0001;p.dry=99;p.m=0;p.d=0;for(let n=0;n<40&&p.c;n++)M.tend(0,.05);l.push(p.x,p.a);return l`), [0, 0, 0, 0, 'potato', 'potato', 0]);
   await reload(); ok('and after a reload', await pk(`return [q(0).a,q('g3').a,q('g5').a,q('g6').a??null]`), [0, 0, 0, null]);
-  await garden(); ok('without the project and without a picker nobody sees the switch', await ev(`const has=()=>[U.menuHTML('p0').includes('auto:0'),U.statsOf('p0').rows.some(r=>r[0]==='Automatic picking')],a=has();S.tech.picker=0;const b=has();S.objs=S.objs.filter(o=>o.k!=='picker');W.relayout();return [a,b,has()]`), [[true, true], [true, true], [false, false]]);
+  await garden(); ok('without the project and without a picker nobody sees the switch', await ev(`const has=()=>[U.menuHTML('p0').includes('auto:0'),U.statsOf('p0').rows.some(r=>r[0]==='Automatic work')],a=has();S.tech.picker=0;const b=has();S.objs=S.objs.filter(o=>o.k!=='picker');W.relayout();return [a,b,has()]`), [[true, true], [true, true], [false, false]]);
 
   // ---- taking the crops out ----
   for (const finger of [false, true]) {

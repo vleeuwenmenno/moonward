@@ -16,8 +16,9 @@ import { beltOK } from './input.js';
 import { hatchWhy, portWhy, runPorts } from './ports.js';
 import { linkOf, printLink } from './mach-link.js';
 import { tally } from './flow.js';
-import { isPicker } from './plots.js';
+import { isPicker, isSower } from './plots.js';
 import { pickerPort } from './picker.js';
+import { sowerPort } from './sower.js';
 
 export const isPiece=k=>['hin','hout','fout','wpass','split','merge','pmerge','sort','under'].includes(k),isRoute=k=>['split','merge','pmerge','sort','under'].includes(k),isOut=k=>k==='hout'||k==='fout',
 // the pieces with a window of their own; they use power
@@ -41,9 +42,9 @@ export const outFull=(o,k,n=1)=>roomFor(o,SLOTS,k)<n;
 const store=(name,o,n,ok)=>({name,room:k=>ok(k)?roomFor(o,n,k):0,put:k=>{o[k]=(o[k]||0)+1;}});
 const wanted=(o,cost)=>k=>cost.some(c=>c[k])&&(o[k]||0)<64; // printers take one stack of each material they need
 // data: a port of the data network. It takes items at its own pace, see runPorts(), so there is never room for one here
-export function portAt(k){const p=gm.DP.of.get(k);if(p)return{name:ITEMN[p.k],room:()=>0,put(){},from:p.k==='dout'?{}:null,data:p};const r=tileRect(k),o=gm.S.objs.find(b=>(isChest(b)||isXMach(b)||isPicker(b))&&over(b,r));
+export function portAt(k){const p=gm.DP.of.get(k);if(p)return{name:ITEMN[p.k],room:()=>0,put(){},from:p.k==='dout'?{}:null,data:p};const r=tileRect(k),o=gm.S.objs.find(b=>(isChest(b)||isXMach(b)||isPicker(b)||isSower(b))&&over(b,r));
 if(o&&isChest(o)){o.items??={};return{...store(o.label||ITEMN[o.k],o.items,capacities[o.k],()=>true),from:o.items};}
-if(isPicker(o))return pickerPort(o);
+if(isPicker(o))return pickerPort(o);if(isSower(o))return sowerPort(o);
 if(o){ensureX(o);const x=XDEF[o.k],on='g'+o.id;if(o.k==='xprinter'){const q=RECIPES.find(a=>a[0]===o.recipe);return{...store(x.name,o.inv,8,wanted(o.inv,q?q[3]:[])),on,from:o.out,keep:printLink(o)?.due};}return{...store(x.name,o.inv,1,i=>takes(o,i)),why:x.pick&&!o.pick?`${x.name}: ${waitsFor(o).toLowerCase()}`:'',on,from:o.out,keep:linkOf('g'+o.id)?.due};}
 for(const id in MACH)if(owned(id)&&over(ITEMS[id],r)){const M=MACH[id];return{...store(ITEMN[id],gm.S[M.in],1,i=>!!M.make[i]),on:id,from:gm.S[M.out],keep:linkOf(id)?.due};}
 if(owned('print')&&over(ITEMS.print,r))return{...store('3D printer',gm.S.mat,8,wanted(gm.S.mat,RECIPES.flatMap(a=>a[3]))),on:'print',from:gm.S.out,keep:printLink(gm.S)?.due};

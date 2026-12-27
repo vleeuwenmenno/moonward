@@ -3,7 +3,7 @@
 // It is no machine from machines.js, because it turns nothing into something else: no input, no recipe, no data link, and not in procs().
 // Which places it may touch is a setting of the place itself, autoOn() in plots.js, so every automatic farm machine can share it.
 import { gm } from './state.js';
-import { CROPS, ITEMN, known } from './data.js';
+import { CROPS, ITEMN } from './data.js';
 import { SLOTS, outFull, roomFor } from './belts.js';
 import { bindOut } from './machines.js';
 import { atRest, autoOn, isPicker, manyOf, plantAtRest, spots, within } from './plots.js';
@@ -14,8 +14,6 @@ import { pickFx } from './picker-art.js';
 export const PICK_R = 60, PICK_S = 4, PICK_KW = 2;
 export const pickers = () => gm.S.objs.filter(isPicker);
 export const currentPicker = () => gm.S.objs.find(o => o.id === gm.xmId && isPicker(o));
-// the switch on beds and planters only shows up once there is a machine for it
-export const knowsAuto = () => known('picker') || gm.S.objs.some(isPicker);
 
 // does the machine reach this place? Both are { x, y, w, h }, also a ghost
 export const pickCovers = (o, plant) => within(o, plant, PICK_R);
