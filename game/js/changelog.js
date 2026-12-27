@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 171, notes: [
+    ['fix', 'Keep in stock no longer makes a crop or powder out of nothing when you put part of the batch in the machine yourself.'],
+    ['fix', 'With Auto-store off, half a batch that you put in a machine is now used for Keep in stock, and the result goes to the storage.'],
+  ] },
   { v: 170, notes: [
     ['new', 'Study Composting after Potatoes and print a compost bin: it turns 2 of the crop you choose into 1 plant food.'],
     ['new', 'Give plant food to a growing plant from its menu and it takes a fifth less time until the harvest, for the same water and power.'],

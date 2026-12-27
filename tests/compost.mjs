@@ -105,7 +105,9 @@ const cost=D.RECIPES.find(r=>r[0]==='solar')[3][0],all=k=>(items[k]||0)+(S.mat[k
 
 
 // the network above with a compost bin (7, link 13) and a terminal (4). bin, b: the bin and its link
-const comp = net + `S.objs.push({id:4,k:'dterm',x:500,y:344,w:16,h:12},{id:7,k:'xcompost',x:440,y:304,w:16,h:16});S.mlinks.push(K.newLink(13,'g7'));S.dataLinks.push(['g11','g13'],['g4','g13']);S.asks=[];S.keep=[];S.tech.stock=S.tech.asks=1;W.relayout();sim(.1);const t=S.objs[3],bin=S.objs[4],b=S.mlinks[2],Z=await import('/js/keep.js'),Bt=await import('/js/belts.js'),set=(k,n)=>Z.setKeep(t,k,n),say=()=>S.keep.map(q=>gm.keepSay.get(q.id).t);`;
+const comp = net + `S.objs.push({id:4,k:'dterm',x:500,y:344,w:16,h:12},{id:7,k:'xcompost',x:440,y:304,w:16,h:16});S.mlinks.push(K.newLink(13,'g7'));S.dataLinks.push(['g11','g13'],['g4','g13']);S.asks=[];S.keep=[];S.tech.stock=S.tech.asks=S.tech.compost=1;W.relayout();sim(.1);const t=S.objs[3],bin=S.objs[4],b=S.mlinks[2],Z=await import('/js/keep.js'),Bt=await import('/js/belts.js'),set=(k,n)=>Z.setKeep(t,k,n),say=()=>S.keep.map(q=>gm.keepSay.get(q.id).t);`;
+// worth(): every crop there is, 2 for each plant food
+const count = `const worth=(...k)=>{const l=[items,S.bag,S.mat,...S.objs.flatMap(o=>[o.inv||{},o.out||{}])];return l.reduce((a,o)=>a+(k.length?k:D.KEYS).reduce((x,c)=>x+(o[c]||0),0)+2*(o.plantfood||0),0);};`;
 const alone = comp + `S.mlinks=[];S.dataLinks=[];W.relayout();`;
 
 try {
@@ -142,6 +144,20 @@ try {
   ok('with a choice only that one, up to the amount', await ev(comp + `have({lettuce:20,potato:20});bin.pick='potato';set('plantfood',3);sim(90);return [full(items),full(bin.inv),full(bin.out),say()]`), [{ lettuce: 20, potato: 14, plantfood: 3 }, {}, {}, ['In stock']]);
   ok('it rather waits than takes another crop', await ev(comp + `have({lettuce:20,potato:1});bin.pick='potato';set('plantfood',3);sim(40);return [full(items),say()]`), [{ lettuce: 20, potato: 1 }, ['No potato in storage']]);
   ok('two bins: the choice there is enough of', await ev(comp + `S.objs.push({id:8,k:'xcompost',x:416,y:304,w:16,h:16,pick:'lettuce'});S.mlinks.push(K.newLink(14,'g8'));S.dataLinks.push(['g13','g14']);W.relayout();sim(.1);bin.pick='potato';have({lettuce:9,carrot:9});set('plantfood',2);sim(60);return [full(items),say()]`), [{ lettuce: 5, carrot: 9, plantfood: 2 }, ['In stock']]);
+
+  // ---------- a batch of both what was put in and what came from the storage ----------
+  const mix = comp + count + `bin.pick='potato';`;
+  for (const send of [1, 0]) {
+    const how = send ? '' : ', with Auto-store off';
+    ok('one potato by hand and one from the storage are one plant food, and no potato comes back' + how, await ev(mix + `b.send=${send};have({potato:1});bin.inv={potato:1};set('plantfood',1);sim(40);return [full(items),full(bin.inv),full(bin.out),b.got,worth()]`), [{ plantfood: 1 }, {}, {}, {}, 2]);
+    ok('three by hand and three batches: what is left over stays in the bin' + how, await ev(mix + `b.send=${send};have({potato:9});bin.inv={potato:3};let low=1e9,high=0;set('plantfood',3);for(let i=0;i<120;i++){sim(1);const n=worth();low=Math.min(low,n);high=Math.max(high,n);}return [items.plantfood,b.got,low,high,(items.potato||0)+(bin.inv.potato||0)+2*(bin.out.plantfood||0)]`), [3, {}, 12, 12, 6]);
+  }
+  ok('a hatch that brings one half way through', await ev(mix + `have({potato:3});set('plantfood',2);sim(1.5);Bt.portAt(W.tileKey(bin.x+8,bin.y+8)).put('potato');sim(60);return [items.plantfood,worth(),b.got]`), [2, 4, {}]);
+  ok('interrupted: paused, without power and taken out, and nothing appears or is lost', await ev(mix + `const r=[];for(const how of ['pause','dark','out']){for(const k in items)delete items[k];S.keep=[];S.asks=[];bin.inv={};bin.out={};bin.prog=0;b.got={};delete b.due;have({potato:5});bin.inv={potato:1};S.bag={};set('plantfood',2);sim(4);const n=[worth()];if(how==='pause')Z.pauseKeep(S.keep[0].id);if(how==='dark')sim(20,.05,0);if(how==='out'){S.bag.potato=bin.inv.potato;delete bin.inv.potato;}sim(60);n.push(worth(),(b.got.potato||0)<=(bin.inv.potato||0));r.push(n);}return r`), [[6, 6, true], [6, 6, true], [6, 6, true]]);
+  for (const [name, edit, n] of [['in the middle of a batch', '', 2], ['with one too few in the save', 'd.mlinks[2].got={potato:1};', 2], ['with a note about potatoes that are not there', 'd.mlinks[2].got={potato:2};d.objs.find(o=>o.id===7).inv={};', 0]])
+    ok('a reload ' + name, await ev(mix + `have({potato:1});bin.inv={potato:1};set('plantfood',1);sim(4);const d=JSON.parse(JSON.stringify(S)),was={...bin.inv};${edit}gm.S=V.merge(d);M.resetActors();gm.started=true;for(let i=0;i<900;i++){gm.S.power=20;M.sim(.05);}const o=gm.S.objs.find(q=>q.id===7),i=gm.S.drives[1].items,r=(i.potato||0)+(o.inv.potato||0)+2*((i.plantfood||0)+(o.out.plantfood||0));gm.S=S;M.resetActors();gm.started=true;return [was,r]`), [{ potato: 2 }, n]);
+  ok('half a batch from the storage still goes back when it is not wanted any more', await ev(mix + `have({potato:9});set('plantfood',1);sim(1.2);const a=full(bin.inv);Z.pauseKeep(S.keep[0].id);sim(5);return [a,full(items),full(bin.inv),b.got]`), [{ potato: 1 }, { potato: 9 }, {}, {}]);
+  ok('while you are away too', await ev(mix + `have({potato:20});bin.inv={potato:3};S.bag={};set('plantfood',7);S.power=S.core=20;S.objs.push({id:12,k:'rtg2',x:0,y:0,w:16,h:16});S.wires.push(['g12','base']);W.relayout();M.catchUp(600);return [items.plantfood,worth(),b.got]`), [7, 23, {}]);
 
   // ---------- saving ----------
   ok('a reload goes on where it was', await ev(comp + `bin.pick='potato';b.feed='potato';bin.inv={potato:3};bin.out={plantfood:2};bin.prog=.5;const s=V.merge(JSON.parse(JSON.stringify(S))),o=s.objs.find(q=>q.id===7);return [s.fixes,o.pick,o.inv,o.out,o.prog,s.mlinks[2].feed]`), [[], 'potato', { potato: 3 }, { plantfood: 2 }, .5, 'potato']);

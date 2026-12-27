@@ -100,11 +100,13 @@ export function printDone(s, j) {
   const o = j.send && printLink(s), k = madeOf(j.id);
   if (o) (o.due ??= {})[k] = (o.due[k] || 0) + batch(j.id);
 }
-// a furnace, grinder, press or centrifuge has used n of k and finished one piece. What keep.js had it make goes to the storage
+// A machine that is no printer has used n of k and finished one piece. What came from the storage goes first, and what was put
+// in by hand or by a hatch fills up the rest of the batch. So got is never more than what is really in the machine.
+// A piece with anything from the storage in it was made for keep.js and goes to the storage
 export function machineDone(on, k, n, made) {
-  const o = linkOf(on);
-  if (!(o?.got[k] >= n)) return;
-  if (!(o.got[k] -= n)) delete o.got[k];
+  const o = linkOf(on), used = Math.min(o?.got[k] || 0, n);
+  if (used < 1) return;
+  if (!(o.got[k] -= used)) delete o.got[k];
   (o.due ??= {})[made] = (o.due[made] || 0) + 1;
 }
 // what came from the storage and was not used goes back at once, as far as there is room. The rest follows later, see strayOne()
@@ -179,7 +181,7 @@ function fetchOne(o, m, c) {
 function strayOne(o, m, c) {
   // half a batch that keep.js does not need any more, or a crop that was chosen before
   if (!m.s) {
-    const k = Object.keys(o.got).find(i => o.feed !== i && o.auto?.k !== i && ((m.inv[i] || 0) < m.need || !m.make[i]));
+    const k = Object.keys(o.got).find(i => m.inv[i] > 0 && o.feed !== i && o.auto?.k !== i && (m.inv[i] < m.need || !m.make[i]));
     if (!k || store(c, k, 1) < 1) return false;
     if (!--m.inv[k]) delete m.inv[k];
     if (!--o.got[k]) delete o.got[k];
