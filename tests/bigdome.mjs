@@ -163,7 +163,7 @@ try {
     await farm(D8, `S.bag={};P.x=${mid(6, 4)[0]};P.y=${mid(6, 4)[1]};`); ok(`picking it up at ${x},${y} takes the whole dome and gives one back`, await ev(`const w=U.deconWhy('room:${x},${y}');U.deconstruct('room:${x},${y}');run(60,()=>S.rooms.length<3);return [w||'',S.rooms,S.bag.bigdome,W.indoors(M.P.x,M.P.y)]`), ['', D8.slice(0, 2), 1, true]);
   }
   const stuck = async (name, more, want, id = '9,5') => { await farm(D8, more + 'W.relayout();'); ok(name, await ev(`const n=JSON.stringify(S.rooms),w=U.deconWhy('room:${id}');return [w,n===JSON.stringify(S.rooms)]`), [want, true]); };
-  for (const [x, y] of parts) await stuck(`not with a pot in ${x},${y}`, `S.objs.push({id:960,k:'pot',x:${c8[0] + (x - 8.5) * 40 - 4},y:${c8[1] + (y - 4.5) * 40 - 4},w:8,h:8,plot:{c:null,g:0,m:0,h:1}});`, 'Move any chests, planters, grow lights or beacons out of this room first', '8,4');
+  for (const [x, y] of parts) await stuck(`not with a pot in ${x},${y}`, `S.objs.push({id:960,k:'pot',x:${c8[0] + (x - 8.5) * 40 - 4},y:${c8[1] + (y - 4.5) * 40 - 4},w:8,h:8,plot:{c:null,g:0,m:0,h:1}});`, 'Move any chests, planters, grow lights, farm machines or beacons out of this room first', '8,4');
   await stuck('not with a window on another part', `S.wall=[{id:961,k:'window',at:[9,4,'N']}];`, 'Take the wall items off this room first', '8,5');
   await stuck('not with the airlock on another part', `S.lock=[9,5,'E'];`, 'Move the airlock off this room first', '8,4');
   await stuck('not with a belt inside', `S.belts['${Math.floor(c8[0] / 8)},${Math.floor(c8[1] / 8)}']=0;`, 'Pick up the belts and hatches in this room first', '8,4');

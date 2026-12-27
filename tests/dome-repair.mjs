@@ -99,7 +99,7 @@ try {
   await spot('nor in front of a window', `d.wall=[{id:d.nid++,k:'window',at:[9,4,'S']}];`, no);
   await spot('a wall pass out of the next part led outside', `pass('${tile(8, 5, 6, 2)}');`, no);
   await spot('not over the landing pad', `d.up.pad=1;d.pos.pad=[${x + 8},${y + 8}];`, no);
-  for (const k of ['chest', 'pot', 'slim', 'glight', 'wtank', 'xfurnace', 'drack']) await spot(`${k} on its floor belongs inside`, `thing('${k}',${x + 8},${y + 8},'${k}'==='drack'?{bays:[null,null,null,null]}:${JSON.stringify({ plot: { c: null, g: 0, m: 0 } })}['${k}'==='pot'||'${k}'==='slim'?'x':'plot']||('${k}'==='pot'||'${k}'==='slim'?{plot:{c:null,g:0,m:0}}:{}));`, yes);
+  for (const k of ['chest', 'pot', 'slim', 'glight', 'wtank', 'xfurnace', 'drack', 'xcompost', 'picker', 'sower', 'watertray']) await spot(`${k} on its floor belongs inside`, `thing('${k}',${x + 8},${y + 8},'${k}'==='drack'?{bays:[null,null,null,null]}:'${k}'==='watertray'?{plot:{c:'lettuce',g:.5,m:1}}:${JSON.stringify({ plot: { c: null, g: 0, m: 0 } })}['${k}'==='pot'||'${k}'==='slim'?'x':'plot']||('${k}'==='pot'||'${k}'==='slim'?{plot:{c:null,g:0,m:0}}:{}));`, yes);
   await spot('so does a garden bed', `d.off.p0=0;d.pos.p0=[${x + 4},${y + 4}];`, yes);
   await spot('but not one that would end up in the glass', `d.off.p0=0;d.pos.p0=[${x + 30},${y + 36}];`, no);
 
@@ -145,7 +145,7 @@ try {
         if(W.fitsRoom(r)){s.rooms.push(...R.newRooms({...r,kind:k},(r.x-BX)/T,(r.y-BY)/T));if(k==='bigdome')domes++;W.relayout();}}
       if(domes>1)count.two++;
       const ds=s.rooms.filter(r=>r[2]==='bigdome'),near=()=>{const r=any(ds)||s.rooms[0];return[BX+T*r[0]+int(80)-12,BY+T*r[1]+int(80)-12];};
-      for(let i=0;i<34;i++){const [x,y]=near(),k=any(['pole','solar','bat','beacon','chest','pot','slim','glight','wtank','treebed']),[w,h]=D.SIZE[k],r={id:s.nid,k,x,y,w,h,e:0,dust:0};if(k==='pot'||k==='slim')r.plot={c:null,g:0,m:0};if(k==='treebed')r.plot={c:'apple',g:1,m:.5,n:2};if(W.fitsOut(r)&&!s.salv.some(c=>W.beltsIn(c))){s.nid++;s.objs.push(r);W.rebuild();}}
+      for(let i=0;i<44;i++){const [x,y]=near(),k=any(['pole','solar','bat','beacon','chest','pot','slim','glight','wtank','treebed','picker','sower','xcompost','watertray']),[w,h]=D.SIZE[k],r={id:s.nid,k,x,y,w,h,e:0,dust:0};if(k==='pot'||k==='slim')r.plot={c:null,g:0,m:0};if(k==='treebed')r.plot={c:'apple',g:1,m:.5,n:2};if(k==='watertray')r.plot={c:'lettuce',g:.5,m:.5,h:1,w:0,dry:0,dark:0,x:null};if(k==='picker')Object.assign(r,{out:{apple:62},outList:[],prog:1});if(k==='sower')Object.assign(r,{pick:'apple',inv:{apple:2},left:{apple:1},inList:[],prog:1});if(k==='xcompost')Object.assign(r,{pick:'lettuce',inv:{lettuce:3},out:{plantfood:1}});if(W.fitsOut(r)&&!s.salv.some(c=>W.beltsIn(c))){s.nid++;s.objs.push(r);W.rebuild();}}
       // belts, also through the glass
       for(let i=0;i<6;i++){const [x,y]=near(),d=int(4);let k=W.tileKey(x,y);for(let j=0;j<4+int(9);j++){if(B.pieceOK('wpass',k)&&B.pieceDirs('wpass',k).includes(d)){s.belts[k]=d;s.hat[k]={t:'wpass',c:0};}else if(s.belts[k]===undefined&&I.beltOK(k)&&!s.salv.length)s.belts[k]=d;else break;k=W.ahead(k,d);}}
       W.rebuild();

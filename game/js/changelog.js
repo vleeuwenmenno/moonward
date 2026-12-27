@@ -4,6 +4,50 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 205, notes: [
+    ['fix', 'With more farm projects in the research tree, a small phone still shows the name of every tier when you zoom out.'],
+  ] },
+  { v: 204, notes: [
+    ['fix', 'The automatic sower keeps its crops when a tree bed stands outside a large glass dome, and tells you to move the bed.'],
+  ] },
+  { v: 203, notes: [
+    ['fix', 'The automatic picker puts all three apples of a tree in its output, and leaves them on the tree until there is room for all.'],
+  ] },
+  { v: 202, notes: [
+    ['better', 'The automatic sower shows its reach as you place it and sends seeds to each planting spot.'],
+  ] },
+  { v: 201, notes: [
+    ['new', 'Study Automatic sower after Automatic picker and print a machine that plants the crop you choose in empty places around it.'],
+    ['new', 'A sower spends no credits: one harvested crop, put in by hand or by an input hatch, is enough for 3 plants.'],
+    ['better', 'The switch in the menu of a bed or planter is now called Automatic work and counts for pickers and sowers alike.'],
+  ] },
+  { v: 200, notes: [
+    ['better', 'The automatic picker shows its reach while you place it and moves its claw as it harvests.'],
+  ] },
+  { v: 199, notes: [
+    ['better', 'Prepared pictures for the automatic picker and planter, with no change to play yet.'],
+  ] },
+  { v: 198, notes: [
+    ['new', 'Study Automatic picker after Potatoes and Hatches and print a machine that harvests the ripe plants around it.'],
+    ['new', 'Take the picked crops out by hand, or put an output hatch against the picker and let a belt carry them away.'],
+    ['new', 'Switch automatic picking off in the menu of a bed or planter, and it stays off after a harvest, clearing or planting.'],
+  ] },
+  { v: 197, notes: [
+    ['new', 'Plant food works on a growing shelf and a water tray too; a shelf takes 2, one for each plant.'],
+  ] },
+  { v: 196, notes: [
+    ['new', 'Study Composting after Potatoes and print a compost bin: it turns 2 of the crop you choose into 1 plant food.'],
+    ['new', 'Give plant food to a growing plant from its menu and it takes a fifth less time until the harvest, for the same water and power.'],
+  ] },
+  { v: 195, notes: [
+    ['better', 'Prepared the machines for new kinds that come later; nothing plays differently.'],
+  ] },
+  { v: 194, notes: [
+    ['new', 'Water tray: an optional Tier 2 project for a planter that waters itself and grows crops a fifth faster.'],
+  ] },
+  { v: 193, notes: [
+    ['better', 'Prepared new farming artwork without changing how the game plays.'],
+  ] },
   { v: 192, notes: [
     ['fix', 'When a damaged large glass dome is lost, you no longer start in a room without a way back to the airlock.'],
     ['fix', 'Rooms that are cut off no longer stop you from building, moving things out of them or picking those rooms up.'],

@@ -7,7 +7,10 @@ import {cleanPos, comeHome, inLock, inRoom, unstick, rocketDown} from './world.j
 import { GRACE, P, pod } from './sim.js';
 import { camT, camTY } from './render.js';
 import { isData, repairDigital } from './digital.js';
+import { cleanPicks } from './machines.js';
 import { cleanCount, cleanPlanters, cleanTree, plotOf } from './plots.js';
+import { cleanPickers } from './picker.js';
+import { cleanSowers } from './sower.js';
 import { cleanBuggy } from './buggy.js';
 import { cleanBench } from './bench.js';
 
@@ -28,7 +31,7 @@ if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,
 // the old ice drill did nothing and was only in the dev window; it becomes an ice mining rig
 if(s.up?.drill){s.bag.drill=(s.bag.drill||0)+1;delete s.up.drill;}
 for(const o of [s.bag,s.mat,s.hop,s.sh.mat,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...things.map(o=>o.items)])if(o?.drill!==undefined){if(o.drill>0)o.miner=(o.miner||0)+o.drill;delete o.drill;}
-s.buggy=cleanBuggy(s.buggy);cleanPos(s.pos);const mended=[];const had=s.rooms.filter(r=>r?.[2]==='bigdome').map(r=>r[0]+','+r[1]);s.rooms=cleanRooms(s.rooms,s,t=>mended.push(t));cleanPlanters(things,s.rooms,t=>mended.push(t));s.plots=s.plots.map(plotOf);s.plots.forEach(p=>{cleanCount(p);cleanTree(p,'bed');});noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
+s.buggy=cleanBuggy(s.buggy);cleanPos(s.pos);const mended=[];const had=s.rooms.filter(r=>r?.[2]==='bigdome').map(r=>r[0]+','+r[1]);s.rooms=cleanRooms(s.rooms,s,t=>mended.push(t));cleanPlanters(things,s.rooms,t=>mended.push(t));cleanPicks(things);cleanPickers(things);cleanSowers(s,things);s.plots=s.plots.map(plotOf);s.plots.forEach(p=>{cleanCount(p);cleanTree(p,'bed');});noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
 // what had to be repaired, and whether a large glass dome was lost in it; neither is part of the save
 Object.defineProperty(s,'lostDome',{value:s.rooms.some(r=>r[2]!=='bigdome'&&had.includes(r[0]+','+r[1]))});
 Object.defineProperty(s,'fixes',{value:[...mended,...repairDigital(s)]});return s;}
