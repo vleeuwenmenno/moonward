@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 217, notes: [
+    ['fix', 'Made the checks of the automatic picker and sower steadier by letting the game wait while they measure; the game is the same.'],
+  ] },
   { v: 216, notes: [
     ['fix', 'What you put in a machine yourself is used before what came from the storage, so nothing odd blocks the next recipe.'],
     ['fix', 'With Auto-store off, Keep in stock leaves everything made only from your own crops or powder in the machine.'],
