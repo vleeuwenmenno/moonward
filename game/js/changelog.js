@@ -4,6 +4,19 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 182, notes: [
+    ['better', 'Added checks that the menu of an empty growing shelf shows the seed price beside the Water saver; the game is the same.'],
+  ] },
+  { v: 181, notes: [
+    ['fix', 'Corrected the project notes about how a growing shelf counts in the statistics; the game is the same.'],
+  ] },
+  { v: 180, notes: [
+    ['fix', 'Potatoes and carrots now say "No pot or shelf", because ordinary beds and slim planters suit them too.'],
+  ] },
+  { v: 179, notes: [
+    ['better', 'With a growing shelf in your base, the seeds also show what two of them cost, before you plant.'],
+    ['better', 'The menu of an empty growing shelf names the chosen seed and the total price, also when lettuce is free.'],
+  ] },
   { v: 178, notes: [
     ['fix', 'With the base set to 1 bar, a plant that is as good as ripe when its soil dries out no longer needs one more refill.'],
   ] },

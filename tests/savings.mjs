@@ -185,6 +185,16 @@ try {
     const all3 = (l, k) => ['les:', 'rec:', 'tech:'].every(p => l.includes(p + k)); ok('search finds lesson, recipe and project of each, and one word for both leads to the right one', [all3(await find('shared grow light'), 'glight'), all3(await find('water saver'), 'drip2'), (await find('save water')).some(i => i.endsWith(':drip2')), (await find('shared light')).some(i => i.endsWith(':glight'))], [true, true, true, true]); await shot(`savings-search-${w}`);
     await ev(`const e=document.querySelector('#helpq');e.value='';e.dispatchEvent(new Event('input'));U.panel(null)`);
   }
+  // an empty shelf has the longest menu of an empty place: the price of two seeds, what fits, the light and the Water saver
+  for (const [w, h, finger] of [[1440, 900, false], [390, 844, true], [320, 568, true], [844, 390, true], [568, 320, true]]) {
+    await screen(w, h, finger); await zoom(finger ? 1.6 : 2); const got = [];
+    for (const [seed, cr] of [['lettuce', 200], ['lettuce', 3], ['tomato', 20]]) for (const id of ['g6', 'g7']) {
+      await shelves({}, `gm.touchy=${finger};S.seed='${seed}';S.cr=${cr}`); await menu(id, finger); const t = await text('#cstat');
+      got.push([t.match(/Seeds (.*?) Crops take/)?.[1], t.includes('Shared light Lamp uses 40% less'), t.includes('Water saver 1.5 water a refill'), await ev(`const r=document.querySelector('#ctx').getBoundingClientRect(),q=document.querySelector('#cstat');return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&q.scrollWidth<=q.clientWidth+1`)]);
+      if (id === 'g6') await shot(`savings-empty-shelf-${w}-${seed}-${cr}`); await ev(`U.hideCtx()`); await sleep(PAUSE);
+    }
+    ok(`${w} by ${h}: the menu of an empty shelf shows the price of two seeds, the light and the Water saver, and fits`, got, ['2 × Lettuce, 4 coins', '2 × Lettuce, free', '2 × Tomato, needs 30 coins'].flatMap(p => [[p, true, true, true], [p, true, true, true]]));
+  }
   ok('the Field Guide says what a refill on a shelf takes', await ev(`const G=await import('/js/guide.js'),l=Object.values(G.helpBook()).flat(),f=i=>l.find(e=>e.id===i).h;return [f('les:drip2').includes('1.5 at once instead of 2'),f('rec:drip2').includes('On a growing shelf it is 1.5 instead of 2'),f('how:Water and ice').includes('On a growing shelf 2, or 1.5')]`), [true, true, true]);
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
