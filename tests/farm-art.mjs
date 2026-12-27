@@ -150,15 +150,18 @@ try {
         R(x,y,16,16,'#787592');
         paint({x,y},(a,b,w,h,c)=>{
           if(a<x||b<y||a+w>x+16||b+h>y+16) throw Error('outside footprint');
+          if(paint===paintFarmcart&&(a<x+4||b<y+4||a+w>x+12||b+h>y+12)) throw Error('rover outside path');
           R(a,b,w,h,c);
         },state);
         return ctx.getImageData(x,y,16,16).data.join();
       };
       const cart=s=>frame(paintFarmcart,{moving:true,load:8,...s});
-      if(new Set(Array.from({length:9},(_,load)=>cart({load}))).size!==9) throw Error('load');
-      if(cart({})===cart({clock:.1})) throw Error('treads');
-      for(const s of [{blocked:true},{docked:true},{blackout:true}])
-        if(cart(s)!==cart({...s,clock:.1})) throw Error('stopped');
+      for(let heading=0;heading<4;heading++) {
+        if(new Set(Array.from({length:9},(_,load)=>cart({heading,load}))).size!==9) throw Error('load');
+        if(cart({heading})===cart({heading,clock:.1})) throw Error('treads');
+        for(const s of [{blocked:true},{docked:true},{blackout:true}])
+          if(cart({heading,...s})!==cart({heading,...s,clock:.1})) throw Error('stopped');
+      }
       const states=[{}, {docked:true}, {blocked:true}, {blackout:true}];
       const row=(paint,y,options)=>new Set(options.map((s,i)=>frame(paint,s,12+i*24,y))).size;
       return [row(paintDock,32,states),

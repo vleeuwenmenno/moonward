@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 190, notes: [
+    ['fix', 'The Farm rover fits between beds on narrow paths.'],
+  ] },
   { v: 189, notes: [
     ['new', 'Study Farm rover after Automatic sower, a Tier 4 project, and print a rover that brings crops from your pickers to a chest.'],
     ['new', 'The rover carries up to 8 crops a trip over the floor of your base, without belts, and waits when its way or chest is blocked.'],

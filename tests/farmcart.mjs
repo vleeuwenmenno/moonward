@@ -145,7 +145,7 @@ try {
   ok('rooms that are not joined: it stays home and says so', await cart(`go(40);return [C.cartHome(o),C.cartText(o),kw(),p.out.lettuce]`), [true, 'The way is blocked', 0, 8]);
 
   // ---- a blocked way, and a rover that something is put on ----
-  const wall = `for(let i=0;i<7;i++)S.objs.push({id:40+i,k:'pot',x:${EX - 8},y:${Y0}+i*8,w:8,h:8,plot:{c:null,g:0,m:0}});W.relayout();`, clear = `S.objs=S.objs.filter(q=>q.id<40);W.relayout();`;
+  const wallAt = x => `for(let i=0;i<7;i++)S.objs.push({id:40+i,k:'pot',x:${x},y:${Y0}+i*8,w:8,h:8,plot:{c:null,g:0,m:0}});W.relayout();`, wall = wallAt(EX - 8), clear = `S.objs=S.objs.filter(q=>q.id<40);W.relayout();`;
   await base({ lettuce: 20 }); ok('shut in on the way back: it stops with its crops, and goes on when the way is open', await cart(`go(60,{stop:()=>o.cart.do==='home'&&C.cartLoad(o)});${wall}const at=[o.cart.x,o.cart.y];go(20);const a=[C.cartLoad(o),C.cartText(o),kw(),Math.hypot(o.cart.x-at[0],o.cart.y-at[1])<9,all('lettuce'),legal(o)];${clear}go(20,{stop:()=>box.items.lettuce});return [a,box.items.lettuce,all('lettuce')]`), [[8, 'The way is blocked', 0, true, 20, true], 8, 20]);
   await base({ lettuce: 20 }); ok('shut out on the way there: it turns back, and does not leave again until there is a way', await cart(`go(60,{stop:()=>o.cart.do==='go'&&o.cart.x>o.x+20});${wall}go(20);const a=[C.cartHome(o),C.cartText(o),p.out.lettuce];${clear}go(30,{stop:()=>box.items.lettuce});return [a,box.items.lettuce]`), [[true, 'The way is blocked', 20], 8]);
   await base({ lettuce: 20 }); ok('a new obstacle with a way round it: it drives around', await cart(`go(60,{stop:()=>o.cart.do==='go'&&o.cart.x>o.x+20});for(let i=0;i<4;i++)S.objs.push({id:40+i,k:'pot',x:${EX - 8},y:${Y0 + 16}+i*8,w:8,h:8,plot:{c:null,g:0,m:0}});W.relayout();let bad=0;go(40,{stop:()=>box.items.lettuce,each:()=>{if(!legal(o))bad++;}});return [bad,box.items.lettuce]`), [0, 8]);
@@ -185,6 +185,24 @@ try {
   // ---- the window ----
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'finger' : 'mouse';
+    // Two deep beds leave just one cell across. Follow the real trip in both directions.
+    await base({ lettuce: 5, tomato: 3 }, { more:
+      plant(30,'deepbed',X0+32,Y0+8,false)+plant(31,'deepbed',X0+32,Y0+32,false)+
+      plant(32,'slim',X0+72,Y0+24,false)+`M.P.x=${X0+12};M.P.y=${Y0+46};` });
+    const view = async (name, step) => {
+      const state = await cart(`${step}
+        gm.panned=true;gm.camX=o.cart.x-gm.VW/2;gm.camY=o.cart.y-gm.VH/2-12;
+        (await import('/js/render.js')).draw();
+        const s=C.cartState(o);
+        return [o.cart.h,C.cartLoad(o),s.moving,s.blocked,s.blackout,o.cart.y-${Y0}]`);
+      await shot(`lane-${who}-${name}`);
+      return state;
+    };
+    ok(`${who}: empty between beds`, await view('empty',`go(10,{stop:()=>o.cart.x>=${X0+44}});`),[0,0,true,false,false,28]);
+    ok(`${who}: turns north toward picker`, (await view('turn',`go(10,{stop:()=>o.cart.h===3});`)).slice(0,3),[3,0,true]);
+    ok(`${who}: full between beds`, await view('full',`go(20,{stop:()=>C.cartLoad(o)&&o.cart.x<=${X0+44}});`),[2,8,true,false,false,28]);
+    ok(`${who}: power cut`, await view('blackout','go(1,{power:0});'),[2,8,false,false,true,28]);
+    ok(`${who}: blocked with cargo`, (await view('blocked',`${wallAt(X0+24)}go(1);`)).slice(1,5),[8,false,true,false]);
     await base({}, { items: { iron: 512 }, dockMore: `,items:{lettuce:3,potato:2}` }); await press('g9', finger); await shot(`window-${who}`);
     ok(`${who}: a press on the dock opens its window`, [await ev(`return [document.querySelector('#machine').classList.contains('on'),document.querySelector('#mtitle').textContent]`), /The chest is full.*On board 5\/8.*unloads into: small chest/i.test((await text('#mstat')) + (await text('#minv')) + (await text('#mout')))], [[true, 'Farm rover #9'], true]);
     await hit('#machine [data-x="xoutbag"]'); ok('Take all gives you the crops', await cart(`return [full(o.items),full(S.bag)]`), [{}, { lettuce: 3, potato: 2 }]);

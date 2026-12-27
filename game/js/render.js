@@ -287,7 +287,7 @@ function automationPreview(o,ok,radius){
 }
 // a rover on its way stands on its own place in the drawing order; r: its top left. On its dock it is drawn with the dock
 function drawCart(o,r,s){paintFarmcart(r,R,{...s,heading:o.cart?.h??1,load:cargoHues(o),clock:gm.clock});}
-const rover=o=>[o.cart.y+8,smooth(o.cart,()=>drawCart(o,{x:Math.round(o.cart.x)-8,y:Math.round(o.cart.y)-8},cartState(o)))];
+const rover=o=>[o.cart.y+4,smooth(o.cart,()=>drawCart(o,{x:Math.round(o.cart.x)-8,y:Math.round(o.cart.y)-8},cartState(o)))];
 // the dock that is being placed or moved: corners in yellow around the chests it can use
 export function cartPreview(o,ok){const l=chestsBeside(o);for(const c of l)outline(c,'#ffe08a');outline(o,ok?'#9df08a':'#ff7468');return l;}
 export const lightPreview=(o,ok)=>reachPreview(o,ok,LIGHT_R,'#ffe1f6');
