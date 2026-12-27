@@ -3,7 +3,8 @@ import { drink, fillOf, hasRoom, pipeline, supplies, supplyAt, supplyOf, waterIn
 import { gm } from './state.js';
 import { $, clamp, hit, mini, over, rectDist, setHTML, versionText } from './core.js';
 import { AFTER, ALL, BELTS, isRig, podOff, podPace, wired, BOX, CROPS, CYCLE, DAY, FROM, FULL, FURNI, GEAR, GSLOT, INFO, INST, ITEMN, KEYS, LEAK, MACH, O2KW, PACKS, PART, PRE, PW, RANGES, RECIPES, RGRP, SHOP, STEPS, STK, TAG, WHERE, WHY, airMax, bagCap, bagCells, bagN, beds, busyWith, canDoff, canPay, canPlace, capOf, cellOf, cellsOf, crateItems, daylight, dim, fitN, fitsNow, genOf, hasPrinter, have, hopCap, hopN, ic, keeps, kindOf, known, leftIn, live, lvl, maxN, mode, o2Can, overlaps, owns, powerCap, recIcon, recState, recipeName, rtgNow, SEEDS_PER, seedOf, sellOf, spr, up, usedCells, wornIn, jobP, jobLeft, atPod, station, boxAt, setStation, single, elsewhere, SELLS } from './data.js';
-import { audio, sfx, vol } from './audio.js';
+import { settingsPage, togglePreference } from './preferences.js';
+import { audio, sfx } from './audio.js';
 import { floorButton, roomHint, roomTitle } from './rooms-ui.js';
 import { boxOnFloor, groups, partsOf, roomOf } from './rooms.js';
 import {SOIL, atHome, bedLike, canHold, cropWhy, domeWhy, emptyPlot, foodFor, foodWhy, grownUp, isLight, lightInfo, lightsOver, manyOf, nextOf, onVine, selfWaters, spot, spots, isPlanter, yieldOf, isFarmer, isPicker, isSower, isCart, isPc, knowsAuto, autoOn, flipAuto} from './plots.js';
@@ -592,9 +593,9 @@ export function flags(id,on){if(on)delete gm.S.off[id];else gm.S.off[id]=1;if(id
 export function goBack(){panel(P.in==='pod'&&['store','craft','machine'].some(isOn)?'pod':null);}
 
 // the pinned dev window opens and closes by itself; other windows open in front of it, except the full-screen research tree
-export function panel(id){closeSeeds();if(id==='dev'&&pinned()){$('dev').classList.toggle('on');hud();return;}if(id==='help'&&!isOn('help'))openGuide();if(id==='tech'&&!isOn('tech'))openTree();if(id)$('dev').classList.toggle('under',id!=='dev'&&id!=='tech');gm.gz=null;gm.blankAsk=null;gm.bayD=gm.digD=gm.digSel=null;if(id==='digital'){termReset();portReset();}if(id)gm.S.did[id]=1;$('itip').style.display='none';gm.hand=null;quick(false);endMove(false);gm.wire=null;hideCtx();for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','missions','sorter','digital','garage','trunk','dev'])if(p!=='dev'||!pinned())$(p).classList.toggle('on',p===id&&!$(p).classList.contains('on'));$('tip').style.display='none';hud();}
+export function panel(id){closeSeeds();if(id==='dev'&&pinned()){$('dev').classList.toggle('on');hud();return;}if(id==='help'&&!isOn('help'))openGuide();if(id==='tech'&&!isOn('tech'))openTree();if(id)$('dev').classList.toggle('under',id!=='dev'&&id!=='tech');gm.gz=null;gm.blankAsk=null;gm.bayD=gm.digD=gm.digSel=null;if(id==='digital'){termReset();portReset();}if(id)gm.S.did[id]=1;$('itip').style.display='none';gm.hand=null;quick(false);endMove(false);gm.wire=null;hideCtx();for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','missions','sorter','digital','garage','trunk','dev'])if(p!=='dev'||!pinned())$(p).classList.toggle('on',p===id&&!$(p).classList.contains('on'));$('tip').style.display='none';if(id==='settings'&&isOn(id)){settingsPage(false);$('showPlay').focus({preventScroll:true});}hud();}
 
-export function mute(k='ma'){gm.S[k]=gm.S[k]?0:1;if(k==='mm'&&!gm.S.mm)gm.S.ma=0;vol();save();quickMenu();}
+export function mute(k='ma'){togglePreference(k);save();quickMenu();}
 
 export function quickMenu(){const st=on=>`<b class="${on?'':'no'}">${on?'On':'Off'}</b>`;setHTML($('quick'),`<button data-q="mm">${ic('note')}Music${st(!gm.S.ma&&!gm.S.mm)}</button><button data-q="ma">${ic('snd')}All sound${st(!gm.S.ma)}</button>${hasBelts()?`<button data-q="flow">${ic('belt')}Belt overview${st(gm.flow)}</button>`:''}<button data-q="pause">${ic('pause')}Pause</button><button data-q="more">${ic('gear')}More settings</button><p class="ver">${versionText}</p>`);}
 

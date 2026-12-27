@@ -391,7 +391,7 @@ for(let i=0;i<12;i++){const w=Math.min(5,1+i);R(x-5-w,y-17+i,w,1,'#9aa1b3');R(x+
 R(x-2,top+14,2,3,'#4aa3d8');R(x-2,top+14,1,1,'#c2f1ff');R(x-4,y-3,9,2,'#55516b');for(const o of [-4,-1,2])R(x+o,y-1,2,2,'#2d2a3d');
 if(burning())flame(x,y);}
 
-export function drawSmoke(){for(const p of gm.smoke){const r=Math.round(p.r);g.globalAlpha=clamp(p.l,0,.85);for(let j=-r;j<=r;j++){const w=Math.round(Math.sqrt(r*r-j*j));R(p.x-w,p.y+j,w*2+1,1,p.c);}}g.globalAlpha=1;}
+export function drawSmoke(){if(gm.S.sparse)return;for(const p of gm.smoke){const r=Math.round(p.r);g.globalAlpha=clamp(p.l,0,.85);for(let j=-r;j<=r;j++){const w=Math.round(Math.sqrt(r*r-j*j));R(p.x-w,p.y+j,w*2+1,1,p.c);}}g.globalAlpha=1;}
 
 export function rocketSmoke(dt){const h=lift();if(burning()&&h<70){gm.smokeT+=dt;while(gm.smokeT>.035){gm.smokeT-=.035;const d=Math.random()<.5?-1:1,k=1-h/90;gm.smoke.push({x:332+d*rnd(0,8),y:rnd(160,168),vx:d*rnd(14,55)*k,vy:rnd(-7,3),r:rnd(2,4),l:rnd(.7,1.4),c:['#efecf5','#d9d5e4','#fff0d8','#bdb8cc'][Math.random()*4|0]});}}
 if(burning()&&Math.random()<dt*40)gm.parts.push({x:padX()+rnd(-2,2),y:padY(172)-h,vx:rnd(-8,8),vy:rnd(20,50),l:rnd(.2,.5),c:'#ffd27a'});
@@ -514,7 +514,7 @@ const t=gm.intro, approach=clamp((t-.65)/4.35,0,1), impact=Math.max(0,t-5);
 const amp=Math.min(1.25,5/gm.SC)*approach**2*(1+0.55*Math.exp(-impact*18)*Number(t>=5))*Math.exp(-impact*6);
 const dx=.59*Math.sin(52*t)+.31*Math.sin(87*t),dy=.74*Math.sin(64*t)+.36*Math.sin(105*t);
 g.translate(-snap(gm.camX)+Math.round(dx*amp*gm.SC)/gm.SC,-snap(gm.camY)+Math.round(dy*amp*gm.SC)/gm.SC);
-}else{const jolt=Math.max((burning()&&lift()<110)?1:0,Math.round(gm.shake*3));g.translate(-snap(gm.camX)+(jolt?Math.round((Math.random()-.5)*jolt*1.6):0),-snap(gm.camY)+(jolt?Math.round((Math.random()-.5)*jolt*1.3):0));}drawGround();if(gm.S.blasted||(!gm.S.landed&&gm.intro>=5))blastDecal();if(gm.S.landed)g.drawImage(baseC,gm.BQ.x,gm.BQ.y);
+}else{const jolt=gm.S.steady?0:Math.max((burning()&&lift()<110)?1:0,Math.round(gm.shake*3));g.translate(-snap(gm.camX)+(jolt?Math.round((Math.random()-.5)*jolt*1.6):0),-snap(gm.camY)+(jolt?Math.round((Math.random()-.5)*jolt*1.3):0));}drawGround();if(gm.S.blasted||(!gm.S.landed&&gm.intro>=5))blastDecal();if(gm.S.landed)g.drawImage(baseC,gm.BQ.x,gm.BQ.y);
 // wrecked panels
 WRECK.forEach((w,i)=>{if(!gm.S.wreck[i])return;const x=w.x,o=i%2;R(x+11,73,3,6,'#6d6886');R(x,65+o,25,12,'#8b85a1');R(x+1,66+o,23,10,'#2b2942');for(let k=0;k<9;k++)R(x+4+i*3+k,67+o+(k*(3+i))%8,1,2,'#aaa4bb');R(x+24-i*6,77,5,2,'#44607f');R(x-4+i*5,79,3,2,'#44607f');});
 // ice and ores
@@ -544,7 +544,7 @@ drawMeteors();
 if(gm.landFx>=0)landRing();
 // queued jobs
 [P.cur,...P.queue].forEach(t=>{if(!t)return;const r=rectOf(t);if(t.k==='go'){R(t.x-1,t.y,3,1,'#ffe3ab');R(t.x,t.y-1,1,3,'#ffe3ab');}else for(const [x,y,a,b] of [[r.x-3,r.y-3,1,1],[r.x+r.w+2,r.y-3,-1,1],[r.x-3,r.y+r.h+2,1,-1],[r.x+r.w+2,r.y+r.h+2,-1,-1]]){R(a>0?x:x-3,y,4,1,'#ffe3ab');R(x,b>0?y:y-3,1,4,'#ffe3ab');}});
-for(const p of gm.parts){g.fillStyle=p.c;g.fillRect(p.x|0,p.y|0,p.l>.4?2:1,p.l>.4?2:1);}
+let particle=0;for(const p of gm.parts){if(gm.S.sparse&&particle++%4)continue;g.fillStyle=p.c;g.fillRect(p.x|0,p.y|0,p.l>.4?2:1,p.l>.4?2:1);}
 if(ni>0){g.globalAlpha=ni;drawNight();oreGlints(g,ores,ni);}
 drawFlow();
 if(gm.S.landed)drawDark(dl);

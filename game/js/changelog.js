@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 262, notes: [
+    ['better', 'Settings keeps sound and view controls together and save transfers on their own page.'],
+    ['new', 'Choose zoom speed, reduce camera shake or show fewer particles on this device.'],
+  ] },
   { v: 261, notes: [
     ['better', 'Windows share a clear title bar and inventory buttons stay with their slots.'],
   ] },
