@@ -3,6 +3,7 @@ import { gm } from './state.js';
 import { paintWaterTray } from './farm-art.js';
 import { CROPS, SIZE, beds, daylight, mode, known, owns, seedBill, up } from './data.js';
 import { fastPart, isBreeder } from './breeding.js';
+import { isGasDev } from './gas.js';
 import { wholeInDome } from './rooms.js';
 import { PLOT, isBed, obj, owned } from './world.js';
 
@@ -112,7 +113,7 @@ export const isPc = o => o?.k === 'farmpc'; // the Farm computer, see farmpc.js
 // the machines of the garden that work by themselves
 export const isFarmer = o => isPicker(o) || isSower(o) || isCart(o) || isPc(o);
 // the picker, sower or Breeding table whose window is open
-export const currentHelper = () => gm.S.objs.find(o => o.id === gm.xmId && (isFarmer(o) || isBreeder(o)));
+export const currentHelper = () => gm.S.objs.find(o => o.id === gm.xmId && (isFarmer(o) || isBreeder(o) || isGasDev(o)));
 // the switch for automatic work on beds and planters only shows up once there is a machine for it
 export const knowsAuto = () => known('picker') || known('sower') || gm.S.objs.some(o => isPicker(o) || isSower(o));
 export const isGarden = o => isPlanter(o) || isLight(o) || isFarmer(o) || isBreeder(o);

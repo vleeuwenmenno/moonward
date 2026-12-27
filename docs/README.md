@@ -1,6 +1,6 @@
 # Little Moon Farm | Plans and roadmap
 
-Status of 28 December 2026, game version 261. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
+Status of 28 December 2026, game version 262. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
 
 ## How to read the plans
 
@@ -33,7 +33,7 @@ What the game does today is described in [HANDOFF.md](../HANDOFF.md), never here
 | Farming F1 to F9 | Shipped | [below](#farming-f1-to-f9) |
 | Sound effects redesign | Shipped, listening on real devices still open | [below](#sound-effects) |
 | Original procedural music | In development | [below](#music) |
-| G1 gas pipes and tanks | In development | [G1](GAS-PLAN.md#g1-gas-pipes-and-storage) |
+| G1 gas pipes and tanks | Shipped in version 262, four choices wait for the owner | [G1](GAS-PLAN.md#g1-gas-pipes-and-storage), [how it works](../HANDOFF.md#gas-engineering-first-part-28-december-2026) |
 | G2 to G12 | Approved direction, not started | [GAS-PLAN.md](GAS-PLAN.md) |
 | Oxygen generator repair | Shipped in version 261 | [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026), [measurements](POWER-BALANCE.md#version-261-measured-again) |
 | Battery efficiency | Open, needs a decision; the generator repair is done | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |

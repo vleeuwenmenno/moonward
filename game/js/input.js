@@ -1,12 +1,13 @@
 // js/input.js - Little Moon Farm: picking, dragging, placing and laying belts
 import { gm } from './state.js';
 import { $, cv, hit, over, rectDist } from './core.js';
-import { AFTER, BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PNODE, SIZE, beds, fitN, fitsNow, isRoom, up } from './data.js';
+import { AFTER, BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PART, PNODE, SIZE, beds, fitN, fitsNow, isRoom, up } from './data.js';
 import { sfx } from './audio.js';
 import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, posOf, rebuild, regrid, relayout, rmAt, rmRect, roomId, setBench, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, lockWhy, rocketDown, tanks, stretch, rigPatch, topOf, turnBed, turns } from './world.js';
 import { save } from './save.js';
 import { isRecycler, recyclers } from './recycler.js';
 import { isBreeder } from './breeding.js';
+import { cutPipes, gasDevs, gasInside, gasWhy, isGasDev, longPipes, nearPort, pipesOn, wouldMix } from './gas.js';
 import { SOIL, bedLike, domeWhy, isFarmer, isGarden, isLight, isCart, isPc, isPicker, isSower, spot, spots } from './plots.js';
 import { cartHome, carts, holdFloor } from './farmcart.js';
 import { domeCorner, roomItem, roomOf, turnOf } from './rooms.js';
@@ -64,7 +65,7 @@ export const noGhost=k=>INST.includes(k)&&k!=='pad'||['cat','lights'].includes(k
 // what a pipe can be fixed to
 export const pipeNodes=()=>[...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks(),...recyclers().map(o=>'g'+o.id)];
 
-// the free place for a planter, grow light or water recycler that is closest to the astronaut, lying flat if it can
+// the free place for a planter, grow light, water recycler or gas machine that is closest to the astronaut, lying flat if it can
 // A tree bed looks in every large glass dome, however far away; without a free place its ghost stands in the middle of the nearest one, so you see where it belongs
 const domes=()=>gm.S.rooms.filter(r=>domeCorner(r)&&!turnOf(r)).map(([a,b])=>[BX+a*T+T,BY+b*T+T]).sort((a,b)=>Math.hypot(a[0]-P.x,a[1]-P.y)-Math.hypot(b[0]-P.x,b[1]-P.y));
 function nearSpot(k){const l=[],px=Math.round(P.x/4)*4,py=Math.round(P.y/4)*4;for(let v=-112;v<=112;v+=4)for(let u=-112;u<=112;u+=4)l.push([u,v]);l.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
@@ -86,7 +87,7 @@ if(isXKey(k)||more===true){if(!inBase()){no(`Go inside your base to place a ${mo
 if(isChest({k})){if(!inBase()){no('Go inside your base to place a chest');return;}x=Math.round((P.x+8)/4)*4;y=Math.round((P.y-8)/4)*4;}
 if(isData({k})){if(!inBase()){no('Go inside your base to place this');return;}const s=gridOf(k),on=v=>Math.round(v/s)*s;x=on(P.x+8);y=on(P.y-8);for(let i=0;i<160;i++){const a=i*.8,d=16+i*.6,u=on(P.x+Math.cos(a)*d-w/2),v=on(P.y+Math.sin(a)*d-h/2);if(fitsOut({k,x:u,y:v,w,h})){x=u;y=v;break;}}}
 if(isGarden({k})){if(!inBase()){no(`Go inside your base to place a ${isLight({k})?'grow light':isPicker({k})?'picker':isSower({k})?'sower':isBreeder({k})?'breeding table':isCart({k})?'rover dock':isPc({k})?'farm computer':bedLike(SOIL[k])?SOIL[k].name:'planter'}`);return;}if(SOIL[k]?.tree&&!domes().length){no('A tree bed needs a large glass dome. Build one first');return;}const f=nearSpot(k);x=f?f.x:Math.round((P.x+8)/4)*4;y=f?f.y:Math.round((P.y-8)/4)*4;if(f){w=f.w;h=f.h;}}
-if(isRecycler({k})){if(!inBase()){no('Go inside your base to place a water recycler');return;}const f=nearSpot(k);x=f?f.x:Math.round((P.x+8)/4)*4;y=f?f.y:Math.round((P.y-8)/4)*4;}
+if(isRecycler({k})||gasInside({k})){if(!inBase()){no(`Go inside your base to place a ${PART[k].toLowerCase()}`);return;}const f=nearSpot(k);x=f?f.x:Math.round((P.x+8)/4)*4;y=f?f.y:Math.round((P.y-8)/4)*4;}
 if(k==='beacon'&&inRoom(P.x,P.y)){x=Math.round((P.x+10)/4)*4;y=Math.round((P.y-4)/4)*4;}
 gm.NEW={...(isRoom(k)?more:{}),k,x,y,w,h,e:0,dust:0};startMove('new');gm.arrD.ok=valid('new');gm.camX=x+w/2-gm.VW/2;gm.camY=y+h/2-gm.VH/2;placeCtx('new');}
 
@@ -102,8 +103,9 @@ $('ctx').innerHTML='<button class="nope" data-mv="0" aria-label="Cancel move">âœ
 export function endMove(keep){const d=gm.arrD,at=d&&d.dev&&{...item(d.id)};finishMove(keep);if(at&&gm.arrD!==d)devPlaced(d,keep,at);}
 function finishMove(keep){if(!gm.arr)return;const d=gm.arrD,r=item(d.id),back=()=>{r.x=d.x;r.y=d.y;if(turns(d.id)){r.w=d.w;r.h=d.h;}};if(keep&&!d.ok){sfx('no');float(!mountOf(d.id)&&lockWhy(()=>valid(d.id),d.id==='new')||domeWhy(r)||'No room there',r.x+r.w/2,r.y);return;}
 // the data cables that do not reach the new spot come along in the backpack; without room for them the ghost stays
-const data=isData(obj(d.id))?d.id:linkOf(d.id)?'g'+linkOf(d.id).id:null,tight=keep&&data?linksOf(data).filter(w=>cableLen(w[0],w[1])>CABLE):[];
+const data=isData(obj(d.id))?d.id:linkOf(d.id)?'g'+linkOf(d.id).id:null,tight=keep&&data?linksOf(data).filter(w=>cableLen(w[0],w[1])>CABLE):[],gas=keep&&isGasDev(obj(d.id))?pipesOn(obj(d.id)).filter(w=>longPipes().includes(w)):[]; // and gas pipes
 if(keep&&data&&!bagFits({dcable:tight.length,cable:gm.S.wires.filter(w=>w.includes(d.id)&&cableLen(w[0],w[1])>CABLE).length})){no('Make room in your backpack for the cables first');return;}
+if(gas.length&&!bagFits({gpipe:gas.length})){no('Make room in your backpack for the gas pipes first');return;}
 if(r.k==='orerig'&&d.id!=='new'&&(!keep||r.x===d.x&&r.y===d.y)){r.a=d.patch;r.at=d.x+','+d.y;} // back where it was: the same patch, also when another one is closer by now
 gm.arr=false;gm.arrD=null;cv.style.cursor='pointer';hideCtx();
 {const m=mountOf(d.id);if(m){gm.panned=false;if(!keep){if(d.fresh){gm.S.wall=gm.S.wall.filter(a=>a!==m);gm.S.bag[m.k]=(gm.S.bag[m.k]||0)+1;}else m.at=d.at;sfx('tap');}else{sfx('drop');puff(r.x+r.w/2,r.y+r.h,'#d9b48c',7);}relayout();save();hud();return;}}
@@ -114,6 +116,7 @@ if(d.id==='lock'){if(keep&&d.cand)gm.S.lock=d.cand;}
 else if(!keep){back();if(obj(d.id))regrid(()=>{});}
 else if(obj(d.id)){const n=gm.S.wires.length;regrid(()=>{gm.S.wires=gm.S.wires.filter(w=>!w.includes(d.id)||(!indoorB(obj(d.id))&&cableLen(w[0],w[1])<=CABLE));});give('cable',n-gm.S.wires.length);if(gm.S.wires.length<n)float('A cable was too short and came loose',r.x+r.w/2,r.y-6,'#ffc2b0');}
 else gm.S.pos[d.id]=ITEMS[d.id]?posOf(d.id):[r.x,r.y];
+if(gas.length){give('gpipe',cutPipes(gas));float(`${gas.length>1?gas.length+' gas pipes were':'A gas pipe was'} too short and came loose`,r.x+r.w/2,r.y-14,'#ffd9a0');}
 if(tight.length){gm.S.dataLinks=gm.S.dataLinks.filter(w=>!tight.includes(w));give('dcable',tight.length);float('A data cable was too short and came loose',r.x+r.w/2,r.y-14,'#d8ccff');}
 if(keep){sfx('drop');puff(r.x+r.w/2,r.y+r.h,'#d9b48c',7);}else sfx('tap');relayout();save();hud();}
 
@@ -180,29 +183,35 @@ const dataAt=(x,y,p,l=gm.S.objs.filter(isData))=>l.find(o=>hit({x:o.x,w:o.w,y:o.
 // a machine that could have a data link
 const machAt=(x,y)=>[...Object.keys(ITEMS),...gm.S.objs.map(o=>'g'+o.id)].find(i=>canLink(i)&&hit(item(i),x,y,3));
 
-export function pick(x,y){if(!gm.S.stepped)return null;{const b=gm.S.buggy;if(b&&hit({x:b.x-19,y:b.y-22,w:38,h:30},x,y,2))return{k:'bug'};const o=gm.S.objs.find(o=>o.k==='garage'&&hit({x:o.x,y:o.y-20,w:o.w,h:o.h+20},x,y,1));if(o)return{k:'garage',o,i:o.id};}{const k=tileKey(x,y);if(smartAt(k))return{k:'sorter',i:k};}{const c=gm.S.salv.find(c=>hit({...c,y:c.y-3,h:c.h+3},x,y,1));if(c)return{k:'salv',o:c,i:c.id};}{const o=gm.S.objs.find(o=>isXMach(o)&&hit({x:o.x,y:o.y-7,w:o.w,h:o.h+7},x,y,2));if(o)return{k:'xmach',o,i:o.id};}{const o=gm.S.objs.find(o=>(isFarmer(o)||isBreeder(o))&&hit({x:o.x,y:o.y-4,w:o.w,h:o.h+4},x,y));if(o&&(hit(o,x,y)||!spots().some(s=>hit(s.r,x,y))))return{k:'xmach',o,i:o.id};}const box=gm.S.objs.find(o=>isChest(o)&&hit({...o,y:o.y-3,h:o.h+3},x,y,1));if(box)return {k:'chest',i:box.id,o:box};{const o=dataAt(x,y,1);if(o)return{k:'data',i:o.id,o};}{const o=pod();if(o&&hit({x:o.x,y:o.y-12,w:48,h:32},x,y,1))return{k:'ent',i:'pod'};if(landerHere()&&hit({x:93,y:90,w:30,h:102},x,y,1))return{k:'ent',i:'ship'};}{const o=gm.S.objs.find(o=>isRig(o.k)&&hit({x:o.x,y:o.y-8,w:o.w,h:o.h+8},x,y,1));if(o)return{k:'rig',o,i:o.id};}{const o=gm.S.objs.find(o=>o.k==='wtank'&&hit({x:o.x,y:o.y-6,w:o.w,h:o.h+6},x,y,1));if(o)return{k:'tank',o,i:'g'+o.id};const c=recyclers().find(o=>hit(o,x,y,1));if(c)return{k:'tank',o:c,i:'g'+c.id};}for(const [m,k] of [['o2gen','atmo'],['wtank','tank']])if(owned(m)&&hit({x:ITEMS[m].x,y:ITEMS[m].y-6,w:ITEMS[m].w,h:ITEMS[m].h+6},x,y,1))return{k,m,i:m};for(const m in MACH)if(owned(m)&&hit({x:ITEMS[m].x,y:ITEMS[m].y-8,w:ITEMS[m].w,h:ITEMS[m].h+8},x,y,1))return{k:'mach',m,i:m};for(const m of gm.S.wall)if(m.k==='wterm'&&hit(wallRect(m.k,m.at),x,y,1))return{k:'term',i:m.id};if(!gm.S.lockOff&&up('cargo')&&hit(hopRect(),x,y))return{k:'hop'};if(up('lab')&&hit({x:LAB.x,y:LAB.y-5,w:LAB.w,h:LAB.h+5},x,y,1))return{k:'lab'};if(up('pad')&&hit({x:BTN.x,y:BTN.y-7,w:8,h:15},x,y,3))return{k:'btn'};if(owned('term')&&hit({x:TERM.x,y:TERM.y-8,w:14,h:22},x,y,1))return{k:'term'};if(gm.S.crate&&hit(CRATE,x,y,4))return{k:'crate'};if(up('printer')&&hit({x:PRINT.x,y:PRINT.y-5,w:20,h:20},x,y))return{k:'print'};{const n=oreAt(x,y);if(n)return{k:'ore',i:n.id};}if(up('cat')&&Math.hypot(x-CAT.x,y-CAT.y+4)<9)return{k:'cat'};const grow=spots();{const o=carts().find(o=>o.cart&&!cartHome(o)&&Math.abs(x-o.cart.x)<=8&&Math.abs(y-o.cart.y)<=8);if(o&&!grow.some(s=>hit(s.r,x,y)))return{k:'xmach',o,i:o.id};}{const s=grow.find(s=>hit(s.r,x,y))||grow.find(s=>hit(s.r,x,y,1));if(s)return{k:'plot',i:s.i};}if(owned('bike')&&(hit(BIKE,x,y,2)||hit({x:BIKE.x,y:BIKE.y-4,w:16,h:8},x,y)))return{k:'bike'};if(owned('melt')&&hit(MELT,x,y))return{k:'melt'};const so=objAt(x,y);if(so&&so.k==='solar')return{k:'solar',i:so.id};for(let i=0;i<3;i++)if(gm.S.wreck[i]&&hit(WRECK[i],x,y,2))return{k:'wreck',i};{const s=grow.filter(s=>hit({...s.r,y:s.r.y-s.t.rise,h:s.r.h+s.t.rise},x,y,4)).sort((a,b)=>rectDist(a.r,x,y)-rectDist(b.r,x,y))[0];if(s)return{k:'plot',i:s.i};}if(owned('melt')&&hit(MELT,x,y,3))return{k:'melt'};if(up('pad')&&onRocket(x,y))return gm.S.rocket==='pad'&&gm.RK.s==='idle'?{k:'ent',i:'ship'}:{k:'pad'};if(up('pad')&&hit(PADR,x,y,4))return{k:'pad'};return null;}
+export function pick(x,y){if(!gm.S.stepped)return null;{const b=gm.S.buggy;if(b&&hit({x:b.x-19,y:b.y-22,w:38,h:30},x,y,2))return{k:'bug'};const o=gm.S.objs.find(o=>o.k==='garage'&&hit({x:o.x,y:o.y-20,w:o.w,h:o.h+20},x,y,1));if(o)return{k:'garage',o,i:o.id};}{const k=tileKey(x,y);if(smartAt(k))return{k:'sorter',i:k};}{const c=gm.S.salv.find(c=>hit({...c,y:c.y-3,h:c.h+3},x,y,1));if(c)return{k:'salv',o:c,i:c.id};}{const o=gm.S.objs.find(o=>isXMach(o)&&hit({x:o.x,y:o.y-7,w:o.w,h:o.h+7},x,y,2));if(o)return{k:'xmach',o,i:o.id};}{const o=gm.S.objs.find(o=>(isFarmer(o)||isBreeder(o)||isGasDev(o))&&hit({x:o.x,y:o.y-4,w:o.w,h:o.h+4},x,y));if(o&&(hit(o,x,y)||!spots().some(s=>hit(s.r,x,y))))return{k:'xmach',o,i:o.id};}const box=gm.S.objs.find(o=>isChest(o)&&hit({...o,y:o.y-3,h:o.h+3},x,y,1));if(box)return {k:'chest',i:box.id,o:box};{const o=dataAt(x,y,1);if(o)return{k:'data',i:o.id,o};}{const o=pod();if(o&&hit({x:o.x,y:o.y-12,w:48,h:32},x,y,1))return{k:'ent',i:'pod'};if(landerHere()&&hit({x:93,y:90,w:30,h:102},x,y,1))return{k:'ent',i:'ship'};}{const o=gm.S.objs.find(o=>isRig(o.k)&&hit({x:o.x,y:o.y-8,w:o.w,h:o.h+8},x,y,1));if(o)return{k:'rig',o,i:o.id};}{const o=gm.S.objs.find(o=>o.k==='wtank'&&hit({x:o.x,y:o.y-6,w:o.w,h:o.h+6},x,y,1));if(o)return{k:'tank',o,i:'g'+o.id};const c=recyclers().find(o=>hit(o,x,y,1));if(c)return{k:'tank',o:c,i:'g'+c.id};}for(const [m,k] of [['o2gen','atmo'],['wtank','tank']])if(owned(m)&&hit({x:ITEMS[m].x,y:ITEMS[m].y-6,w:ITEMS[m].w,h:ITEMS[m].h+6},x,y,1))return{k,m,i:m};for(const m in MACH)if(owned(m)&&hit({x:ITEMS[m].x,y:ITEMS[m].y-8,w:ITEMS[m].w,h:ITEMS[m].h+8},x,y,1))return{k:'mach',m,i:m};for(const m of gm.S.wall)if(m.k==='wterm'&&hit(wallRect(m.k,m.at),x,y,1))return{k:'term',i:m.id};if(!gm.S.lockOff&&up('cargo')&&hit(hopRect(),x,y))return{k:'hop'};if(up('lab')&&hit({x:LAB.x,y:LAB.y-5,w:LAB.w,h:LAB.h+5},x,y,1))return{k:'lab'};if(up('pad')&&hit({x:BTN.x,y:BTN.y-7,w:8,h:15},x,y,3))return{k:'btn'};if(owned('term')&&hit({x:TERM.x,y:TERM.y-8,w:14,h:22},x,y,1))return{k:'term'};if(gm.S.crate&&hit(CRATE,x,y,4))return{k:'crate'};if(up('printer')&&hit({x:PRINT.x,y:PRINT.y-5,w:20,h:20},x,y))return{k:'print'};{const n=oreAt(x,y);if(n)return{k:'ore',i:n.id};}if(up('cat')&&Math.hypot(x-CAT.x,y-CAT.y+4)<9)return{k:'cat'};const grow=spots();{const o=carts().find(o=>o.cart&&!cartHome(o)&&Math.abs(x-o.cart.x)<=8&&Math.abs(y-o.cart.y)<=8);if(o&&!grow.some(s=>hit(s.r,x,y)))return{k:'xmach',o,i:o.id};}{const s=grow.find(s=>hit(s.r,x,y))||grow.find(s=>hit(s.r,x,y,1));if(s)return{k:'plot',i:s.i};}if(owned('bike')&&(hit(BIKE,x,y,2)||hit({x:BIKE.x,y:BIKE.y-4,w:16,h:8},x,y)))return{k:'bike'};if(owned('melt')&&hit(MELT,x,y))return{k:'melt'};const so=objAt(x,y);if(so&&so.k==='solar')return{k:'solar',i:so.id};for(let i=0;i<3;i++)if(gm.S.wreck[i]&&hit(WRECK[i],x,y,2))return{k:'wreck',i};{const s=grow.filter(s=>hit({...s.r,y:s.r.y-s.t.rise,h:s.r.h+s.t.rise},x,y,4)).sort((a,b)=>rectDist(a.r,x,y)-rectDist(b.r,x,y))[0];if(s)return{k:'plot',i:s.i};}if(owned('melt')&&hit(MELT,x,y,3))return{k:'melt'};if(up('pad')&&onRocket(x,y))return gm.S.rocket==='pad'&&gm.RK.s==='idle'?{k:'ent',i:'ship'}:{k:'pad'};if(up('pad')&&hit(PADR,x,y,4))return{k:'pad'};return null;}
 
 export const pts=new Map(),spread=()=>{const [a,b]=[...pts.values()];return Math.max(10,Math.hypot(a[0]-b[0],a[1]-b[1]));};
 
 // cables and pipes stay in hand until the last one is used or the player is done
 const linkJobs=k=>[P.cur,...P.queue].filter(t=>t&&t.k===k);
-export const linksLeft=()=>gm.wire.data?(gm.S.bag.dcable||0)-linkJobs('dwire').length:gm.wire.pipe?(gm.S.bag.pipe||0)-linkJobs('pipe').length:(gm.S.bag.cable||0)-linkJobs('wire').length;
+export const linksLeft=()=>gm.wire.gas?(gm.S.bag.gpipe||0)-linkJobs('gpipe').length:gm.wire.data?(gm.S.bag.dcable||0)-linkJobs('dwire').length:gm.wire.pipe?(gm.S.bag.pipe||0)-linkJobs('pipe').length:(gm.S.bag.cable||0)-linkJobs('wire').length;
 
-export const linkAt=(x,y)=>gm.wire.data?(o=>o?'g'+o.id:null)(dataAt(x,y,4,dataObjs())):gm.wire.pipe?pipeNodes().find(k=>hit(item(k),x,y,2))||pipeNodes().find(k=>hit(item(k),x,y,5)):nodeAt(x,y);
+// the gas machine at this point, for a finger with some room around it
+const gasAt=(x,y)=>{const l=gasDevs(),at=(o,p)=>hit({x:o.x,y:o.y-topOf(o),w:o.w,h:o.h+topOf(o)},x,y,p);return l.find(o=>at(o,1))||l.find(o=>at(o,5));};
+export const linkAt=(x,y)=>gm.wire.gas?(o=>o?nearPort(o,x,y):null)(gasAt(x,y)):gm.wire.data?(o=>o?'g'+o.id:null)(dataAt(x,y,4,dataObjs())):gm.wire.pipe?pipeNodes().find(k=>hit(item(k),x,y,2))||pipeNodes().find(k=>hit(item(k),x,y,5)):nodeAt(x,y);
 
 export function putAway(){gm.wire=null;gm.lay=null;sfx('tap');hud();}
 
-function connect(x,y){const w=gm.wire,n=linkAt(x,y),a=w.a,k=w.data?'dwire':w.pipe?'pipe':'wire',tank=i=>tanks().includes(i),bad=s=>{float(s,x,y,'#ffc2b0');sfx('no');};
+function connect(x,y){const w=gm.wire,n=linkAt(x,y),a=w.a,k=w.gas?'gpipe':w.data?'dwire':w.pipe?'pipe':'wire',tank=i=>tanks().includes(i),bad=s=>{float(s,x,y,'#ffc2b0');sfx('no');};
 if(!n&&w.data&&machAt(x,y)){bad('Install a data link in this machine first');return;}
-if(!n&&(w.data?objAt(x,y):!w.pipe&&passive(objAt(x,y)))){bad(w.data?'Choose a data device':'This takes a data cable, not a power cable');return;}
+if(!n&&w.gas&&objAt(x,y)){bad('Choose a gas tank, valve or pump');return;}
+if(!n&&!w.gas&&(w.data?objAt(x,y):!w.pipe&&passive(objAt(x,y)))){bad(w.data?'Choose a data device':'This takes a data cable, not a power cable');return;}
 // open ground: walk there with the cable, after the connections that are still waiting
 if(!n){P.queue=P.queue.filter(t=>t.k!=='go');if(P.cur&&P.cur.k==='go'){P.cur=null;P.path=[];}addTask({k:'go',x,y});}
 else if(!a){w.a=n;sfx('tap');}
 else if(n===a){w.a=null;sfx('tap');}
-else if((w.data?gm.S.dataLinks:w.pipe?gm.S.pipes:gm.S.wires).some(p=>p.includes(a)&&p.includes(n))||linkJobs(k).some(t=>[t.a,t.b].includes(a)&&[t.a,t.b].includes(n))){w.a=null;bad('Already connected');}
+else if((w.gas?gm.S.gasPipes:w.data?gm.S.dataLinks:w.pipe?gm.S.pipes:gm.S.wires).some(p=>p.includes(a)&&p.includes(n))||linkJobs(k).some(t=>[t.a,t.b].includes(a)&&[t.a,t.b].includes(n))){w.a=null;bad('Already connected');}
 else if(w.pipe&&!tank(a)&&!tank(n))bad('Run it through a water tank');
 else if(w.data&&linkWhy(a,n))bad(linkWhy(a,n));
-else if(!w.pipe&&cableLen(a,n)>CABLE)bad('Too far. Add a cable pole');
+else if(w.gas&&gasWhy(a,n))bad(gasWhy(a,n));
+// mixed gases cannot be taken apart yet, so that takes a second press on the same port
+else if(w.gas&&wouldMix(a,n)&&w.mix!==a+n){w.mix=a+n;bad(`Mixes ${wouldMix(a,n)}. ${gm.touchy?'Tap':'Click'} again to join`);}
+else if(!w.pipe&&!w.gas&&cableLen(a,n)>CABLE)bad('Too far. Add a cable pole');
 else{if(w.data){const p=netOf(obj(a)),q=netOf(obj(n));if(p!==q&&p.ctrls.length&&q.ctrls.length)float('Joining these networks will lock both controllers',x,y-10,'#ffc2b0');}addTask(w.pipe?{k,a,b:n,m:n,i:a+n}:{k,a,b:n,i:a+n});w.a=null;if(linksLeft()<1)gm.wire=null;}
 hud();}
 

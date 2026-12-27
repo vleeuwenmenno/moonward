@@ -29,7 +29,7 @@ function keep() {
 }
 
 let tab = 'all', msg = '', tileClick = 0;
-const LINKS = ['cable', 'dcable', 'pipe', 'belt', 'belt2', 'belt3', 'belt4'], AMOUNTS = [1, 8, 64], TABS = { all: 'All', build: 'Build', mats: 'Materials', other: 'Other', cheats: 'Cheats' };
+const LINKS = ['cable', 'dcable', 'pipe', 'gpipe', 'belt', 'belt2', 'belt3', 'belt4'], AMOUNTS = [1, 8, 64], TABS = { all: 'All', build: 'Build', mats: 'Materials', other: 'Other', cheats: 'Cheats' };
 const builds = k => canPlace(k) || LINKS.includes(k);
 export const sortOf = k => builds(k) ? 'build' : SELLS.includes(k) || GEAR[k] || /^sci/.test(k) ? 'other' : 'mats';
 const nameOf = k => ITEMN[k] || k, byName = (a, b) => nameOf(a).localeCompare(nameOf(b));
@@ -194,7 +194,7 @@ function toGround(k, e, live) {
     if (k === 'dcable' && !gm.S.objs.some(isData)) { tell('Place a data device first.'); sfx('no'); return; }
     if (!spawn(k, n) && !(gm.S.bag[k] > 0)) return;
     panel(null);
-    if (k.startsWith('belt')) startLay(k); else { gm.wire = k === 'pipe' ? { a: null, pipe: 1 } : k === 'dcable' ? { a: null, data: 1 } : { a: null }; sfx('tap'); }
+    if (k.startsWith('belt')) startLay(k); else { gm.wire = k === 'pipe' ? { a: null, pipe: 1 } : k === 'gpipe' ? { a: null, gas: 1 } : k === 'dcable' ? { a: null, data: 1 } : { a: null }; sfx('tap'); }
   } else if (k === 'aicomp') spawn(k, 1); // it goes in a slot of the research station, not on the ground
   else if (canPlace(k)) {
     if (place(k, x, y, n)) { if (live) holdGhost(e); else placeCtx(gm.arrD.id); }
