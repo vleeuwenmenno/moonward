@@ -8,8 +8,11 @@ import { GRACE, P, pod } from './sim.js';
 import { camT, camTY } from './render.js';
 import { isData, repairDigital } from './digital.js';
 import { isChest } from './chests.js';
-import { isXKey } from './machines.js';
+import { cleanPicks, isXKey } from './machines.js';
 import { cleanCount, cleanPlanters, isGarden, plotOf } from './plots.js';
+import { cleanPickers } from './picker.js';
+import { cleanSowers } from './sower.js';
+import { cleanCarts } from './farmcart.js';
 import { buggyRect, cleanBuggy } from './buggy.js';
 import { cleanBench } from './bench.js';
 
@@ -32,7 +35,7 @@ if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,
 // the old ice drill did nothing and was only in the dev window; it becomes an ice mining rig
 if(s.up?.drill){s.bag.drill=(s.bag.drill||0)+1;delete s.up.drill;}
 for(const o of [s.bag,s.mat,s.hop,s.sh.mat,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...things.map(o=>o.items)])if(o?.drill!==undefined){if(o.drill>0)o.miner=(o.miner||0)+o.drill;delete o.drill;}
-s.buggy=cleanBuggy(s.buggy);cleanPos(s.pos);const mended=[];s.rooms=cleanRooms(s.rooms,groundFree(s,things),t=>mended.push(t));cleanPlanters(things);s.plots=s.plots.map(plotOf);s.plots.forEach(cleanCount);noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
+s.buggy=cleanBuggy(s.buggy);cleanPos(s.pos);const mended=[];s.rooms=cleanRooms(s.rooms,groundFree(s,things),t=>mended.push(t));cleanPlanters(things);cleanPicks(things);cleanPickers(things);cleanSowers(s,things);cleanCarts(things);s.plots=s.plots.map(plotOf);s.plots.forEach(cleanCount);noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
 // what had to be repaired; not part of the save
 Object.defineProperty(s,'fixes',{value:[...mended,...repairDigital(s)]});return s;}
 // the untouched text of a farm that had to be repaired is kept next to its slot, as a way back

@@ -9,7 +9,7 @@ import { benchBox, benchOK, benchStep, hasAI, installAI, labLeft, needsAI, labRa
 const CW=156,CH=92,TILE=50,PADL=34,PADT=30,GAP=26,STEP=24,SEP=48,HEAD=62; // STEP and SEP: extra room between two tiers, and at the line between the benches
 const TIERS=[1,2,3,4],TINT=['','#86cf62','#8fdcf2','#d8ccff','#ffe08a'],SHORT={sci1:'Field',sci2:'Tech',sci3:'Advanced',sci4:'Deep space'};
 export const BRANCH={Farming:'#86cf62',Industry:'#ff9a5a',Power:'#ffd36e',Logistics:'#74c0f0',Base:'#c59af0',Digital:'#7d8bff'};
-export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',brush:'gear',screens:'wterm',digital:'dterm',dataio:'din',asks:'xprinter',stock:'silo',density4:'disk4f',density16:'disk16f',density64:'disk64f'}[i]||i);
+export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',compost:'xcompost',brush:'gear',screens:'wterm',digital:'dterm',dataio:'din',asks:'xprinter',stock:'silo',density4:'disk4f',density16:'disk16f',density64:'disk64f'}[i]||i);
 
 // Where every project stands. Each tier has columns of its own, one for each step a project comes after others of the same tier, and each branch has rows of its own.
 // A line leaves a project, changes rows in the lane right behind it and then follows the row of the project it leads to. That stretch of the row is kept free,
@@ -55,8 +55,8 @@ M.x=fit(M.x,w/M.z,l.w,M.open?p.w/M.z:0);const top=HEAD/M.z;M.y=fit(M.y+top,h/M.z
 // the columns of the tiers with their packs, the line before Tier 3 and the names of the two benches. They keep their size while the tree zooms and stay on the screen while it moves
 function halves(w){
   const X=v=>Math.round((v-M.x)*M.z),l=layout(),x=X(l.sep),span=(e,a,b,min,full=230)=>{const p=Math.max(0,a),r=Math.min(w,b);e.style.left=p+'px';e.style.width=Math.max(0,r-p)+'px';e.classList.toggle('tight',r-p<full);e.style.visibility=r-p<min?'hidden':'';};
-  $('treesep').style.left=x+'px';span($('treebasic'),0,x,84);span($('treeadv'),x,w,100,330);
-  l.zones.forEach((z,i)=>{const a=i?X(z.x):0,b=i===3?w:X(z.to);span($('treetiers').children[i],a,b,42);span($('treetints').children[i],a,b,1);});
+  $('treesep').style.left=x+'px';span($('treebasic'),0,x,88);span($('treeadv'),x,w,100,330);
+  l.zones.forEach((z,i)=>{const a=i?X(z.x):0,b=i===3?w:X(z.to);span($('treetiers').children[i],a,b,39);span($('treetints').children[i],a,b,1);});
   const e=$('tiertip'),t=$('treetiers').children[M.tier-1];
   if(!t||t.style.visibility)M.tier=0;
   e.classList.toggle('on',M.tier>0);

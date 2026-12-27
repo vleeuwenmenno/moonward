@@ -4,6 +4,56 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 203, notes: [
+    ['better', 'The project Farm rover now comes after both the Automatic sower and the Large glass dome.'],
+    ['fix', 'The Farm rover steps aside instead of jumping to its dock when a window or room beside a round wall is taken away.'],
+    ['fix', 'On a phone the names of tiers and benches above the research tree stay in view and are not cut off.'],
+  ] },
+  { v: 202, notes: [
+    ['fix', 'The Farm rover fits between beds on narrow paths.'],
+  ] },
+  { v: 201, notes: [
+    ['new', 'Study Farm rover after Automatic sower, a Tier 4 project, and print a rover that brings crops from your pickers to a chest.'],
+    ['new', 'The rover carries up to 8 crops a trip over the floor of your base, without belts, and waits when its way or chest is blocked.'],
+  ] },
+  { v: 200, notes: [
+    ['better', 'Prepared pictures for a farm cart and computer for later use.'],
+  ] },
+  { v: 199, notes: [
+    ['better', 'The automatic sower shows its reach as you place it and sends seeds to each planting spot.'],
+  ] },
+  { v: 198, notes: [
+    ['new', 'Study Automatic sower after Automatic picker and print a machine that plants the crop you choose in empty places around it.'],
+    ['new', 'A sower spends no credits: one harvested crop, put in by hand or by an input hatch, is enough for 3 plants.'],
+    ['better', 'The switch in the menu of a bed or planter is now called Automatic work and counts for pickers and sowers alike.'],
+  ] },
+  { v: 197, notes: [
+    ['better', 'The automatic picker shows its reach while you place it and moves its claw as it harvests.'],
+  ] },
+  { v: 196, notes: [
+    ['better', 'Prepared pictures for the automatic picker and planter, with no change to play yet.'],
+  ] },
+  { v: 195, notes: [
+    ['new', 'Study Automatic picker after Potatoes and Hatches and print a machine that harvests the ripe plants around it.'],
+    ['new', 'Take the picked crops out by hand, or put an output hatch against the picker and let a belt carry them away.'],
+    ['new', 'Switch automatic picking off in the menu of a bed or planter, and it stays off after a harvest, clearing or planting.'],
+  ] },
+  { v: 194, notes: [
+    ['new', 'Plant food works on a growing shelf and a water tray too; a shelf takes 2, one for each plant.'],
+  ] },
+  { v: 193, notes: [
+    ['new', 'Study Composting after Potatoes and print a compost bin: it turns 2 of the crop you choose into 1 plant food.'],
+    ['new', 'Give plant food to a growing plant from its menu and it takes a fifth less time until the harvest, for the same water and power.'],
+  ] },
+  { v: 192, notes: [
+    ['better', 'Prepared the machines for new kinds that come later; nothing plays differently.'],
+  ] },
+  { v: 191, notes: [
+    ['new', 'Water tray: an optional Tier 2 project for a planter that waters itself and grows crops a fifth faster.'],
+  ] },
+  { v: 190, notes: [
+    ['better', 'Prepared new farming artwork without changing how the game plays.'],
+  ] },
   { v: 189, notes: [
     ['new', 'Research and print a large glass dome: one round space, two rooms wide and two rooms deep, where beds and planters grow 50% faster by day.'],
   ] },

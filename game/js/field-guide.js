@@ -5,7 +5,7 @@ import { $, setHTML } from './core.js';
 import { FROM, ITEMN, KEYS, MACH, RECIPES, RGRP, TECH, gatesOf, ic } from './data.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
-import { XDEF } from './machines.js';
+import { XDEF, procOf, procs } from './machines.js';
 import { BRANCH } from './tree.js';
 import { SEC_HOW, pageLink, search, snippet } from './handbook.js';
 import { LES, SEC, escH, helpBook, readLessons } from './guide.js';
@@ -49,7 +49,7 @@ const link = e => pageLink(e.id, e.ic, e.t);
 let names = null; const found = new Map();
 export const mentions = (text, max = 6) => { let m = found.get(text); if (!m) { if (found.size > 300) found.clear(); found.set(text, m = named(text)); } return m.slice(0, max); };
 function named(text) {
-  names ??= [...RECIPES.filter(r => !['press', 'window'].includes(r[0])).flatMap(r => [[r[1], 'rec:' + r[0], r[0]], [ITEMN[r[0]], 'rec:' + r[0], r[0]]]), ...[...new Set(['ice', ...Object.keys(FROM), ...Object.values(FROM).map(f => f[0]), ...Object.values(MACH).flatMap(m => Object.entries(m.make).flat())])].map(k => [ITEMN[k], 'mat:' + k, k]), ...KEYS.map(k => [ITEMN[k], 'crop:' + k, k])]
+  names ??= [...RECIPES.filter(r => !['press', 'window'].includes(r[0])).flatMap(r => [[r[1], 'rec:' + r[0], r[0]], [ITEMN[r[0]], 'rec:' + r[0], r[0]]]), ...[...new Set(['ice', ...Object.keys(FROM), ...Object.values(FROM).map(f => f[0]), ...Object.values(MACH).flatMap(m => Object.entries(m.make).flat()), ...procs().flatMap(k => Object.values(procOf(k).make))])].map(k => [ITEMN[k], 'mat:' + k, k]), ...KEYS.map(k => [ITEMN[k], 'crop:' + k, k])]
     .filter(n => n[0]).map(([n, id, k]) => { const t = n.replace(/, \d+ pieces$/, ''); return [t, id, k, new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|es)?\\b', 'gi')]; }).sort((a, b) => b[0].length - a[0].length);
   let t = String(text).replace(/<[^>]*>/g, ' '); const at = new Map();
   const plain = t, wakes = i => /\bwake/i.test(plain.slice(plain.lastIndexOf('.', i) + 1).split('.')[0]);
@@ -65,7 +65,8 @@ function related(e, all) {
   const by = x => all.find(p => p.id === x), about = all.filter(p => p.items?.includes(id) && listed(p)), told = all.filter(p => p.id.startsWith('how:') && mentions(p.h, 99).some(m => m.id === e.id)).slice(0, 3);
   if (kind === 'rec') add('See also', [...gatesOf(id).map(t => by('tech:' + t)), ...about, ...told, by('how:Printing')]);
   if (kind === 'tech') { add('Needs first', TECH[id][3].map(t => by('tech:' + t))); add('Unlocks', [...RECIPES.filter(r => gatesOf(r[0]).includes(id)).map(r => by('rec:' + r[0])), KEYS.includes(id) && by('crop:' + id)]); add('Leads to', Object.keys(TECH).filter(t => TECH[t][3].includes(id)).map(t => by('tech:' + t))); }
-  if (kind === 'mat') { const m = Object.entries(MACH), from = m.flatMap(([, d]) => Object.keys(d.make).filter(a => d.make[a] === id)), to = m.map(([, d]) => d.make[id]).filter(Boolean); add('Made from', from.map(k => by('mat:' + k))); add('Becomes', to.map(k => by('mat:' + k))); add('See also', [...m.filter(([, d]) => d.make[id] || Object.values(d.make).includes(id)).map(([k]) => by('rec:' + k)), ...(id === 'ice' ? [by('rec:melt'), by('how:Water and ice')] : []), by('how:Refining and materials')]); }
+  if (kind === 'mat') { const m = procs().map(k => [k, procOf(k)]), from = m.flatMap(([, d]) => Object.keys(d.make).filter(a => d.make[a] === id)), to = m.map(([, d]) => d.make[id]).filter(Boolean); add('Made from', from.map(k => by('mat:' + k) || by('crop:' + k))); add('Becomes', to.map(k => by('mat:' + k))); add('See also', [...m.filter(([, d]) => d.make[id] || Object.values(d.make).includes(id)).map(([k]) => by('rec:' + (MACH[k] ? k : 'x' + k))), ...about.slice(0, 2), ...(id === 'ice' ? [by('rec:melt'), by('how:Water and ice')] : []), by('how:Refining and materials')]); }
+  if (kind === 'crop') add('Becomes', procs().map(k => by('mat:' + procOf(k).make[id])));
   if (kind === 'crop') add('See also', [...gatesOf(id).map(t => by('tech:' + t)), ...about, ...told, by('how:How crops grow'), by('rec:beds')]);
   if (['les', 'how', 'gd'].includes(kind)) add('See also', [...(e.items || []).map(k => pageOf(all, k)), ...mentions(e.h).map(m => by(m.id))].slice(0, 9)); // three chosen ones and the six that a text can bring
   return out.join('');

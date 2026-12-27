@@ -84,7 +84,7 @@ try {
   // ---- research and printing ----
   await farm([[6, 4]]);
   ok('it needs Greenhouse, Round rooms and Drip irrigation, and costs 8 of both higher science packs', await ev(`return [D.TECH.bigdome.slice(0,4),['green','shapes','drip'].every(k=>D.TECH[k])]`), [['Farming', 3, 8, ['green', 'shapes', 'drip']], true]);
-  ok('no other project, and nothing you can print, asks for it', await ev(`return [Object.entries(D.TECH).filter(([k,t])=>(t[3]||[]).includes('bigdome')).length,D.RECIPES.filter(r=>r[3].some(c=>c.bigdome)).length]`), [0, 0]);
+  ok('only the Farm rover comes after it, and nothing you can print asks for it', await ev(`return [Object.entries(D.TECH).filter(([k,t])=>(t[3]||[]).includes('bigdome')).map(([k])=>k),D.RECIPES.filter(r=>r[3].some(c=>c.bigdome)).length]`), [['farmcart'], 0]);
   ok('without the project it cannot be printed', await ev(`S.tech={green:1,shapes:1,drip:1};const a=D.known('bigdome');S.tech.bigdome=1;return [a,D.known('bigdome')]`), [false, true]);
   ok('printing takes 16 iron, 16 wafers, 8 glass and 4 alloy, and gives one', await ev(`delete S.off.print;S.up.printer=1;S.power=20;gm.st='base';S.mat={ironbar:17,wafer:16,glass:8,talloy:4};S.out={};W.relayout();M.craft('bigdome',1);for(let i=0;i<6000&&S.job;i++){S.power=20;M.sim(.05);}return [S.out,${some('S.mat')},D.maxN('bigdome','bag')]`), [{ bigdome: 1 }, { ironbar: 1 }, 1]);
 
@@ -163,7 +163,7 @@ try {
     await farm(D8, `S.bag={};P.x=${mid(6, 4)[0]};P.y=${mid(6, 4)[1]};`); ok(`picking it up at ${x},${y} takes the whole dome and gives one back`, await ev(`const w=U.deconWhy('room:${x},${y}');U.deconstruct('room:${x},${y}');run(60,()=>S.rooms.length<3);return [w||'',S.rooms,S.bag.bigdome,W.indoors(M.P.x,M.P.y)]`), ['', D8.slice(0, 2), 1, true]);
   }
   const stuck = async (name, more, want, id = '9,5') => { await farm(D8, more + 'W.relayout();'); ok(name, await ev(`const n=JSON.stringify(S.rooms),w=U.deconWhy('room:${id}');return [w,n===JSON.stringify(S.rooms)]`), [want, true]); };
-  for (const [x, y] of parts) await stuck(`not with a pot in ${x},${y}`, `S.objs.push({id:960,k:'pot',x:${c8[0] + (x - 8.5) * 40 - 4},y:${c8[1] + (y - 4.5) * 40 - 4},w:8,h:8,plot:{c:null,g:0,m:0,h:1}});`, 'Move any chests, planters, grow lights or beacons out of this room first', '8,4');
+  for (const [x, y] of parts) await stuck(`not with a pot in ${x},${y}`, `S.objs.push({id:960,k:'pot',x:${c8[0] + (x - 8.5) * 40 - 4},y:${c8[1] + (y - 4.5) * 40 - 4},w:8,h:8,plot:{c:null,g:0,m:0,h:1}});`, 'Move any chests, planters, grow lights, farm machines or beacons out of this room first', '8,4');
   await stuck('not with a window on another part', `S.wall=[{id:961,k:'window',at:[9,4,'N']}];`, 'Take the wall items off this room first', '8,5');
   await stuck('not with the airlock on another part', `S.lock=[9,5,'E'];`, 'Move the airlock off this room first', '8,4');
   await stuck('not with a belt inside', `S.belts['${Math.floor(c8[0] / 8)},${Math.floor(c8[1] / 8)}']=0;`, 'Pick up the belts and hatches in this room first', '8,4');
