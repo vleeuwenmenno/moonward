@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in development, the rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 261, the rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -113,7 +113,7 @@ A phase is done when all of these are true, together with its own list:
 
 ## G1 Gas pipes and storage
 
-*Tier 2. In development.*
+*Tier 2. Shipped in version 261, see [HANDOFF.md](../HANDOFF.md#gas-engineering-first-part-28-december-2026).*
 
 **Approved**
 
@@ -133,6 +133,15 @@ A phase is done when all of these are true, together with its own list:
 - Does "pressure" matter, or only the amount? Recommendation: only the amount, shown as a fill level.
 - Do pipes hold gas themselves? Recommendation: no, only tanks do.
 - What happens to gas in a tank that is picked up?
+
+**What was built, and turned out differently.** The game had to do something on the four open points. These choices are easy to change and still wait for a yes from the owner:
+
+- A pump uses 1.5 kW, only while it moves gas, and moves 2 units a second.
+- Only the amount counts, shown as units and a fill level, as recommended.
+- Pipes, valves and pumps hold no gas, as recommended.
+- A tank that is picked up keeps its own share for the next tank of that size, instead of pushing it into the network or asking. Nothing is ever released, also when there is no room elsewhere.
+
+There is no separate gauge to build: every tank, valve and pump has one in its window. A pipe or valve that would mix gases warns first, because nothing separates them before G3. Until G2 there is no gas in the game, so only test farms can use the tanks.
 
 **Checks:** joining, splitting and joining again keeps the exact total. A closed valve holds for 8 hours. Two gases meeting give a mixture with the right shares. Gas and water pipes never join. Moving a tank too far away leaves a loose pipe, as cables do. A large network does not slow down drawing on a phone.
 

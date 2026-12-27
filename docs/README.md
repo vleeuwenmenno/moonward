@@ -33,7 +33,7 @@ What the game does today is described in [HANDOFF.md](../HANDOFF.md), never here
 | Farming F1 to F9 | Shipped | [below](#farming-f1-to-f9) |
 | Sound effects redesign | Shipped, listening on real devices still open | [below](#sound-effects) |
 | Original procedural music | In development | [below](#music) |
-| G1 gas pipes and tanks | In development | [G1](GAS-PLAN.md#g1-gas-pipes-and-storage) |
+| G1 gas pipes and tanks | Shipped in version 261, four choices wait for the owner | [G1](GAS-PLAN.md#g1-gas-pipes-and-storage), [how it works](../HANDOFF.md#gas-engineering-first-part-28-december-2026) |
 | G2 to G12 | Approved direction, not started | [GAS-PLAN.md](GAS-PLAN.md) |
 | Oxygen generator repair | Open, recommended before G2 | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |
 | Battery efficiency | Open, waits for the generator repair | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |

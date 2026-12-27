@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 261, notes: [
+    ['new', 'Research Gas engineering to build gas tanks, pipes, valves and pumps with gauges. No machine makes gas yet, so you can leave it for later.'],
+  ] },
   { v: 260, notes: [
     ['better', 'Wrote down the plans for gas, rockets and other worlds; the game itself plays the same.'],
   ] },
