@@ -86,7 +86,14 @@ function waysTo(o) {
   }
   return map;
 }
-const onDock = o => inside(rest(o), o.cart.x, o.cart.y);
+// Is the rover on its dock? A dock stands on steps of 4 and the cells are 8 wide, so a cell that the dock makes solid can stick out 4 units in the north or west. That rim belongs to the dock too.
+// Only a cell on open floor whose middle is under the dock itself, as in mark() of world.js: never one that a wall or another thing makes solid
+function onDock(o) {
+  const r = rest(o), { x, y } = o.cart;
+  if (inside(r, x, y)) return true;
+  const c = cellOf(x, y), [u, v] = middle(c);
+  return u >= r.x && u < r.x + r.w && v >= r.y && v < r.y + r.h && !floor.cells.has(c) && cellAt(u, v) === 2;
+}
 // the cell where the way to something starts: under the rover, or the best way off its dock
 function startOf(o, ways) {
   if (!onDock(o)) { const c = cellOf(o.cart.x, o.cart.y); return ways.has(c) ? c : null; }

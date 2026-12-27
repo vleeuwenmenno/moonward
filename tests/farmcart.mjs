@@ -181,6 +181,31 @@ try {
   await base({ lettuce: 20 }); ok('moving the picker while it is being loaded: the rover goes after it', await cart(`go(60,{stop:()=>o.cart.do==='load'});I.startMove('g10');I.dragItem(${X0 + 44},${Y0 + 32});const good=gm.arrD.ok;I.endMove(true);go(.05);const a=o.cart.do;go(30,{stop:()=>box.items.lettuce});return [good,a,box.items.lettuce,all('lettuce')]`), [true, 'go', 8, 20]);
   await base({ lettuce: 20 }); ok('with crops on the road the dock cannot be picked up; empty it can', await cart(`go(60,{stop:()=>C.cartLoad(o)});U.use('g9','take');const a=[!!W.obj('g9'),S.bag.farmcart||0];go(60,{stop:()=>box.items.lettuce});p.out={};go(20);U.use('g9','take');return [a,!!W.obj('g9'),S.bag.farmcart,(box.items.lettuce||0)]`), [[true, 0], false, 1, 8]);
 
+  // ---- a dock on steps of 4, over cells of 8 ----
+  // Put down by hand on every offset, with the picker to the north, east, south and west. In the north and west a cell can stick out 4 units from under the dock: the rover has to get out over that rim and back
+  const NINE = [6, 7, 8].flatMap(x => [4, 5, 6].map(y => [x, y])), STEPS = [['1/60 s', 1 / 60], ['0.05 s', .05], ['away, 1 s', 1]];
+  const RIM = `const R=await import('/js/rooms.js'),rim=(c,x=c.cart.x,y=c.cart.y)=>{const u=W.cellMid(x),v=W.cellMid(y);return u>=c.x&&u<c.x+16&&v>=c.y&&v<c.y+16&&R.cellAt(u,v)===2;},good=c=>legal(c)||rim(c),put=(id,x,y)=>{I.startMove(id);I.dragItem(x+gm.arrD.ox,y+gm.arrD.oy);const ok=gm.arrD.ok;I.endMove(true);const q=W.item(id);return ok&&q.x===x&&q.y===y;};`;
+  for (const [name, h] of STEPS) {
+    await base({}, { rooms: NINE, lock: [6, 4, 'W'], more: `Object.assign(M.P,{x:${X0 + 12},y:${Y0 + 156}});` });
+    const r = await cart(`${RIM}const h=${h},bad=[];let n=0,slow=0;for(const a of [0,4,8,12])for(const b of [0,4,8,12])for(const d of ['N','E','S','W']){
+      const x=${X0 + 72}+a,y=${Y0 + 72}+b,err=[];Object.assign(o,{x:${X0 + 36},y:${Y0 + 136},items:{},cart:{x:0,y:0,h:1,do:'dock',to:null,t:0}});Object.assign(box,{x:x+20,y:y+20,items:{}});
+      Object.assign(p,{out:{},x:d==='E'?${X0 + 136}:d==='W'?${X0 + 8}:x,y:d==='N'?${Y0 + 8}:d==='S'?${Y0 + 136}:y});
+      // pots close the other three sides, so it has to use this one
+      S.objs=S.objs.filter(q=>q.id<40);for(const [w,...l] of [['N',0,-8,8,-8],['S',0,16,8,16],['W',-8,0,-8,8],['E',16,0,16,8]])if(w!==d)for(const k of [0,2])S.objs.push({id:S.objs.length+40,k:'pot',x:x+l[k],y:y+l[k+1],w:8,h:8,plot:{c:null,g:0,m:0}});W.relayout();
+      if(!put('g9',x,y))err.push('not placed');p.out={lettuce:8};
+      let last=[x+8,y+8],t=0,e=0,side='';const over=()=>t>0&&C.cartHome(o)&&!C.cartLoad(o)&&!sum(p.out),sum=l=>Object.values(l).reduce((q,v)=>q+v,0);
+      while(t<30&&!over()){S.t=60;S.power=S.core=20;S.air=S.bar=1;gm.genOn=false;gm.cut=false;if(h===1)M.catchUp(1);else M.sim(h);t+=h;e+=h*(gm.draws.farmcart||0);const c=o.cart;
+        if(!side&&!rim(o)&&!(c.x>=x&&c.x<=x+16&&c.y>=y&&c.y<=y+16))side=c.y<y?'N':c.y>y+16?'S':c.x<x?'W':'E';
+        if(Math.hypot(c.x-last[0],c.y-last[1])>24*h+1e-6)err.push('jump');if(!good(o))err.push('off the floor');if(all('lettuce')!==8)err.push('crops');last=[c.x,c.y];}
+      if(side!==d)err.push('left '+side);if(box.items.lettuce!==8)err.push('not brought in');if(t>10.5)err.push(t.toFixed(1)+' s');if(Math.abs(e-t*3/60)>h*3/60+1e-6)err.push(e.toFixed(2)+' kWh in '+t.toFixed(1)+' s');slow=Math.max(slow,t);n++;
+      if(err.length)bad.push([a,b,d,...new Set(err)].join(' '));}return {n,bad,slow}`);
+    ok(`${name}: from all 16 offsets a trip in each direction, without a jump, for 3 kW and with every crop`, [r.n, r.bad], [64, []]); console.log(`     the longest one: ${r.slow.toFixed(1)} s`);
+  }
+  await base({}, { rooms: NINE, lock: [6, 4, 'W'], more: `S.objs=[];${chest(11, X0 + 96, Y0 + 96)}${dock(9, X0 + 76, Y0 + 76)}${dock(13, X0 + 108, Y0 + 76)}${picker(10, X0 + 76, Y0 + 8, { lettuce: 24 })}Object.assign(M.P,{x:${X0 + 12},y:${Y0 + 156}});` });
+  ok('two docks at offset 4,4 share the work and neither holds up the other', await cart(`${RIM}const b=W.obj('g13');let bad=0,both=0;go(40,{h:1/60,stop:()=>box.items.lettuce===24&&C.cartHome(o)&&C.cartHome(b),each:()=>{if(!good(o)||!good(b)||all('lettuce')!==24)bad++;if(!C.cartHome(o)&&!C.cartHome(b))both++;}});return [bad,both>0,box.items.lettuce,C.cartHome(o),C.cartHome(b)]`), [0, true, 24, true, true]);
+  await base({ lettuce: 8 }, { rooms: NINE, lock: [6, 4, 'W'], more: `S.objs=[];${chest(11, X0 + 96, Y0 + 96)}${dock(9, X0 + 76, Y0 + 76)}${picker(10, X0 + 76, Y0 + 8, { lettuce: 8 })}` });
+  ok('only its own rim counts as dock: under a pot against the dock it is pushed aside to free floor', await cart(`${RIM}const r=[];for(const [x,y,u,v] of [[84,92,84,94],[84,68,84,70],[92,76,94,78],[68,76,70,78]]){S.objs=S.objs.filter(q=>q.id<40);S.objs.push({id:40,k:'pot',x:${X0}+x,y:${Y0}+y,w:8,h:8,plot:{c:null,g:0,m:0}});W.relayout();Object.assign(o.cart,{do:'home',x:${X0}+u,y:${Y0}+v});const s=!!W.solidAt(o.cart.x,o.cart.y);go(.05,{power:0});r.push([s,legal(o)&&!W.solidAt(o.cart.x,o.cart.y)]);}return r`), Array(4).fill([true, true]));
+
   // ---- the window ----
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'finger' : 'mouse';
