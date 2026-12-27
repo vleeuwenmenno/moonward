@@ -97,7 +97,7 @@ try {
 
   // ---- the project and the recipe ----
   ok('the project: Farming, Tier 2, after Automatic picker, 5 field and 5 tech packs', await ev(`const t=D.TECH.sower;return [t[0],t[1],t[3],D.costOf('sower'),t[5]]`), ['Farming', 2, ['picker'], { sci1: 5, sci2: 5 }, 'Automatic sower']);
-  ok('it is optional: no project, recipe or mission asks for it', await ev(`const G=await import('/js/guide.js');return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('sower')),Object.keys(D.GATE).filter(k=>D.gatesOf(k).includes('sower')),D.RECIPES.filter(r=>r[3].some(c=>c.sower)).length,G.MI.some(m=>/sower/i.test(JSON.stringify(m)+m.map(String).join()))]`), [[], [], 0, false]);
+  ok('it is optional: only the Farm rover, optional too, comes after it, and no recipe or mission asks for it', await ev(`const G=await import('/js/guide.js');return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('sower')),Object.keys(D.GATE).filter(k=>D.gatesOf(k).includes('sower')),D.RECIPES.filter(r=>r[3].some(c=>c.sower)).length,G.MI.some(m=>/sower/i.test(JSON.stringify(m)+m.map(String).join()))]`), [['farmcart'], [], 0, false]);
   ok('every item table knows it, it takes no cable and it is kept when you pass out', await ev(`return [D.PART.sower,D.ITEMN.sower,D.TAG.sower,!!D.SPR.sower,!!D.INFO.sower,D.SIZE.sower,D.maxN('sower','bag'),D.canPlace('sower'),D.canStore('sower'),D.keeps('sower'),W.plugs({k:'sower'})]`), ['Automatic sower', 'Automatic sower', 'Sower', true, true, [16, 16], 1, true, true, true, false]);
   await farm(ROOMS, WALL, `S.tech={beds:1,potato:1,hatch:1,picker:1,sower:1};S.up.printer=1;delete S.off.print;W.applyPos();W.relayout();S.mat={ironbar:5,copperbar:3,wafer:3}`);
   ok('it prints for exactly 5 iron plates, 3 copper ingots and 3 wafers', await ev(`gm.st='base';M.craft('sower');for(let i=0;i<200;i++){S.power=S.core=20;gm.cut=false;M.sim(.05);}return [S.out.sower,Object.values(S.mat).filter(Boolean)]`), [1, []]);
@@ -106,7 +106,7 @@ try {
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'finger' : 'mouse';
     await farm(ROOMS, WALL, `S.tech={beds:1,potato:1,hatch:1,picker:1,sower:1};S.bag={sower:1};S.les={};S.sowLeft={lettuce:2,potato:1};U.panel('build')`); await hit('#build [data-place="sower"]');
-    ok(`${who}: Build finds a free place`, await ev(`return [gm.NEW?.k,gm.arrD?.ok]`), ['sower', true]); await shot(`place-${who}`);
+    ok(`${who}: Build finds a free place`, await ev(`return [gm.NEW?.k,gm.arrD?.ok]`), ['sower', true]); await zoom(1); await sleep(80); await shot(`place-${who}`); await zoom(finger ? 1.6 : 2);
     await hit('[data-mv="0"]'); ok('✕ keeps it in the backpack, and what was left of crops waits', await ev(`return [S.objs.length,S.bag.sower,S.sowLeft]`), [0, 1, { lettuce: 2, potato: 1 }]);
     await ev(`I.startPlace('sower')`); await hit('[data-mv="1"]'); await done(); ok('✓ sets it up with what was left, and its lesson comes', await ev(`return [S.objs.map(o=>[o.k,o.w,o.h,o.left,o.pick||'']),S.bag.sower,S.sowLeft||0,!!S.les.sower]`), [[['sower', 16, 16, { lettuce: 2, potato: 1 }, '']], 0, 0, true]);
     const id = await ev(`return 'g'+S.objs[0].id`); await ev(`S.objs[0].inv={lettuce:2};S.objs[0].pick='lettuce'`); await menu(id, finger); await hit('#ctx [data-cmd="take"]'); await done(); ok('with crops in it, it stays', [await ev(`return [S.objs.length,S.bag.sower]`), (await floats()).at(-1)].flat(), [1, 0, 'Take the crops out first']);
@@ -227,7 +227,7 @@ try {
   // many machines and places at once
   await garden('lettuce', { lettuce: 64 }, { more: `S.objs=S.objs.filter(o=>!o.plot);S.off.p0=1;for(let i=0;i<60;i++)S.objs.push({id:400+i,k:'pot',x:${X0}+i%20*5,y:${Y0}+(i/20|0)*8,w:8,h:8,plot:{c:null,g:0,m:0}});for(let i=0;i<10;i++){S.objs.push({id:500+i,k:'sower',x:${X0}+i*9,y:${Y0 + 30},w:16,h:16,pick:'lettuce',inv:{lettuce:64},left:{}});S.objs.push({id:520+i,k:'picker',x:${X0}+i*9,y:${Y0 + 30},w:16,h:16});}` });
   const busy = await sw(`const t=performance.now();for(let i=0;i<3600;i++){S.power=S.core=20;S.bar=S.air=1;M.sim(1);}const per=(performance.now()-t)/3600;return [per,S.objs.reduce((a,o)=>a+(o.k==='sower'?64*3-Z.supply(o):0),0)===S.st.plant,S.st.plant]`); console.log(`     60 pots, 11 sowers and 10 pickers: ${busy[0].toFixed(3)} ms a step`); ok('sixty places and twenty machines stay cheap, and every plant was paid for', [busy[0] < 1, busy[1], busy[2] >= 60], [true, true, true]);
-  await garden('lettuce', { lettuce: 2 }, { crop: OFF('g3', 'g5', 'g6') }); ok('away without power it waits', await sw(`S.power=S.core=0;M.catchUp(60);const a=[q(0).c,o.inv.lettuce];S.power=S.core=20;gm.cut=false;S.bar=S.air=1;M.catchUp(10);return [a,q(0).c,o.inv.lettuce,o.left]`), [[null, 2], 'lettuce', 1, { lettuce: 2 }]);
+  await garden('lettuce', { lettuce: 2 }, { crop: OFF('g3', 'g5', 'g6') }); ok('away without power it waits', await sw(`gm.parts=[];S.power=S.core=0;M.catchUp(60);const a=[q(0).c,o.inv.lettuce];S.power=S.core=20;gm.cut=false;S.bar=S.air=1;M.catchUp(10);return [a,q(0).c,o.inv.lettuce,o.left,gm.parts.length]`), [[null, 2], 'lettuce', 1, { lettuce: 2 }, 0]);
   ok('it is no processor for data links and Keep in stock, and its crops count as things you have', await sw(`const L=await import('/js/mach-link.js'),X=await import('/js/machines.js');S.bag={};return [L.canLink('g9'),X.isXMach(o),X.procs().includes('sower'),D.made('lettuce')]`), [false, false, false, 1]);
 
   // ---- ready for seeds that are an item ----
@@ -235,7 +235,23 @@ try {
 
   // ---- picture and words ----
   await garden('lettuce', { lettuce: 32 }, { crop: OFF('g3', 'g5', 'g6') }); ok('the picture is told what it does', await sw(`const s=()=>{const {active,blocked,blackout,progress,crop,fill}=Z.sowerState(o);return [active,blocked,blackout,Math.round(progress*20)*5,crop,fill];},l=[];go(2);l.push(s());go(1,{power:0});l.push(s());o.inv={};go(1);l.push(s());q(0).a=0;go(1);l.push(s());return l`), [[true, false, false, 50, 'lettuce', .5], [false, false, true, 50, 'lettuce', .5], [false, true, false, 50, 'lettuce', 0], [false, false, false, 0, 'lettuce', 0]]);
-  ok('its ghost marks the places in reach', await sw(`const R=await import('/js/render.js'),A=await import('/js/sower-art.js'),c=document.querySelector('#c').getContext('2d'),fill=c.fillRect;let n=0;c.fillRect=function(x,y,w,h){if(this.fillStyle===A.SOW_REACH&&w===3)n++;return fill.call(this,x,y,w,h);};try{R.reachPreview(o,true,Z.SOW_R,A.SOW_REACH);}finally{delete c.fillRect;}return n/4`), 4);
+  ok('its ghost marks the places in reach', await sw(`return (await import('/js/render.js')).sowerPreview(o,true).length`), 4);
+  ok('the seed follows powered progress and holds its position during a stall', await sw(`
+    const {paintSower}=await import('/js/sower-art.js');
+    const gate=state=>{let row;paintSower(o,(x,y,w,h,c)=>{if(w===2&&c==='#ffe08a')row=y-o.y},state);return row};
+    const half={active:true,progress:.55};
+    return [gate({active:true,progress:.1}),gate(half),gate({...half,clock:3}),gate({blocked:true,progress:.55}),gate({blackout:true,progress:.55})]`), [6,8,8,8,8]);
+  for (const phone of [false, true]) {
+    await screen(phone ? 390 : 1440, phone ? 844 : 900, phone); await zoom(1);
+    await garden('lettuce', { lettuce: 1 });
+    await ev(`gm.parts=[]`);
+    for (const [name, step] of [['active','go(2)'],['blackout','go(1,{power:0})'],['blocked','o.inv={};go(1)'],['planted','o.inv={lettuce:1};go(2);run(.15)']]) {
+      const seeds=await sw(`${step};gm.panned=true;gm.camX=o.x+8-gm.VW/2;gm.camY=o.y+8-gm.VH/2;(await import('/js/render.js')).draw();return gm.parts.filter(p=>p.c==='#a8f0d4').length`);
+      ok('seed trail at '+name, seeds, name==='planted'?1:0);
+      await shot(name+'-'+(phone?'phone':'desktop'));
+    }
+  }
+  await screen(1440, 900, false); await zoom(2);
   await garden('lettuce', { lettuce: 2 }); await ev(`S.power=S.core=20;M.sim(.05);U.panel('power')`); ok('the power window names it', /Automatic sowers.*2/.test(await text('#pinfo'))); await ev(`U.panel(null)`);
   for (const [w, h] of [[1440, 900], [390, 844], [844, 390], [320, 568]]) {
     const finger = w < 1000; await screen(w, h, finger); await zoom(finger ? 1.6 : 2);

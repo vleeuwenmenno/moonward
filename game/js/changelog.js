@@ -4,6 +4,31 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 197, notes: [
+    ['better', 'Sowers of a Farm computer plant from seeds too, put in by hand or brought by a belt: a seed is enough for 1 plant.'],
+    ['better', 'A sower that you disconnect keeps what is in both its slots, and names what has to come out before it can go on.'],
+    ['better', 'The Field Guide tells that plants that bear again can fill all places of a Farm computer until you clear one.'],
+  ] },
+  { v: 196, notes: [
+    ['new', 'Study Farm computer after Farm rover, a Tier 4 project, and set how many of up to 6 crops you always want to keep.'],
+    ['new', 'Connect the Automatic sowers that may listen to it: they plant what you are short of, the top crop first, and stop when there is enough.'],
+  ] },
+  { v: 195, notes: [
+    ['new', 'Study Farm rover after Automatic sower, a Tier 4 project, and print a rover that brings crops from your pickers to a chest.'],
+    ['new', 'The rover carries up to 8 crops a trip over the floor of your base, without belts, and waits when its way or chest is blocked.'],
+  ] },
+  { v: 194, notes: [
+    ['better', 'Prepared pictures for a farm cart and computer for later use.'],
+  ] },
+  { v: 193, notes: [
+    ['better', 'The automatic sower shows its reach as you place it and sends seeds to each planting spot.'],
+  ] },
+  { v: 192, notes: [
+    ['better', 'The automatic picker shows its reach while you place it and moves its claw as it harvests.'],
+  ] },
+  { v: 191, notes: [
+    ['better', 'Prepared pictures for the automatic picker and planter, with no change to play yet.'],
+  ] },
   { v: 190, notes: [
     ['new', 'Study Breeding (Tier 3, after Collect seeds and Composting) and print a Breeding table to improve a crop for good.'],
     ['new', 'One step takes 8 of that crop and 2 plant food, only after you say yes: 5% less growing time or 8% less water, 3 steps of each.'],
