@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 189, notes: [
+    ['fix', 'With the whole research tree in view, every tier keeps its name on small phones and on phones on their side.'],
+    ['fix', 'The names of the two benches above the research tree are never cut off.'],
+  ] },
   { v: 188, notes: [
     ['fix', 'Keep in stock no longer makes a crop or powder out of nothing when you put part of the batch in the machine yourself.'],
     ['fix', 'With Auto-store off, half a batch that you put in a machine is now used for Keep in stock, and the result goes to the storage.'],
