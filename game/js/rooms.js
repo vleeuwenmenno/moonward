@@ -44,8 +44,9 @@ export function partsOf(r, rooms = gm.S.rooms) {
 }
 // The dome that something of this size stands in as a whole, as the square of its north west quarter, or null. A doorway does not count as inside.
 // It only looks at the round floor of one large glass dome; whether the place is free is still up to fits() and fitsOut()
-export function wholeInDome(r) {
-  const p = roomOf(Math.floor((r.x - BX) / T), Math.floor((r.y - BY) / T)), o = p && domeCorner(p);
+// rooms: another list than that of this farm, for a save that is being read
+export function wholeInDome(r, rooms = gm.S.rooms) {
+  const X = Math.floor((r.x - BX) / T), Y = Math.floor((r.y - BY) / T), p = rooms.find(q => q[0] === X && q[1] === Y), o = p && domeCorner(p);
   if (!o) return null;
   const cx = BX + (o[0] + 1) * T, cy = BY + (o[1] + 1) * T; // the circle is convex, so its corners decide
   return [r.x, r.x + r.w].every(x => [r.y, r.y + r.h].every(y => Math.hypot(x - cx, y - cy) <= T - 7)) ? o : null;

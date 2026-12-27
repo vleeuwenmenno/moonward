@@ -5,7 +5,7 @@ import { LIM, clamp, hit, over, rectDist, rnd } from './core.js';
 import { ITEMN, MCOL, RIGORE, RIGR, beds, capOf, coreCap, stores, daylight, dim, genOf, overlaps, powerCap, up } from './data.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
-import { SOIL, isGarden, isLight, isPlanter } from './plots.js';
+import { SOIL, domeWhy, isGarden, isLight, isPlanter } from './plots.js';
 import { CAT, P, links, path, pod, rectOf } from './sim.js';
 import { paintBase, paintDark } from './render.js';
 import { float, give } from './ui.js';
@@ -86,7 +86,7 @@ export function setTurn(r,t){r.w=t?16:24;r.h=t?24:16;}
 // what gm.S.pos keeps of a thing in the base
 export const posOf=id=>{const r=ITEMS[id];return isBed(id)&&turned(r)?[r.x,r.y,1]:[r.x,r.y];};
 // what can be turned while it is placed or moved
-export const turns=id=>isBed(id)||isPlanter(item(id))&&item(id).k!=='pot';
+export const turns=id=>isBed(id)||isPlanter(item(id))&&item(id).w!==item(id).h; // a square looks the same either way
 // turns a bed, slim planter or deep bed around its middle, so a second turn puts it back
 export function turnBed(r){r.x+=(r.w-r.h)/2;r.y+=(r.h-r.w)/2;[r.w,r.h]=[r.h,r.w];}
 // what a save says about places: only a bed can have a turn
@@ -169,7 +169,7 @@ import { buggyRect } from './buggy.js';
 import { isData, passive, riseOf } from './digital.js';
 import { relinkData } from './datanet.js';
 import { isXKey, isXMach } from './machines.js';
-export function fitsOut(r,skip){if(isXKey(r.k)||r.k==='wtank'||isData(r)||isGarden(r))return inRoom(r.x+r.w/2,r.y+r.h/2)&&fitsIn(r,skip);if(isChest(r))return !beltsIn(r)&&fitsIn(r,skip);if(r.k==='orerig'&&!rigPatch(r))return false;if(r.k==='miner'){const i=nodeUnder(r);if(i===null||gm.S.objs.some(o=>'g'+o.id!==skip&&over(r,o)))return false;return!beltsIn(r);}
+export function fitsOut(r,skip){if(isXKey(r.k)||r.k==='wtank'||isData(r)||isGarden(r))return !domeWhy(r)&&inRoom(r.x+r.w/2,r.y+r.h/2)&&fitsIn(r,skip);if(isChest(r))return !beltsIn(r)&&fitsIn(r,skip);if(r.k==='orerig'&&!rigPatch(r))return false;if(r.k==='miner'){const i=nodeUnder(r);if(i===null||gm.S.objs.some(o=>'g'+o.id!==skip&&over(r,o)))return false;return!beltsIn(r);}
 if(beltsIn(r))return false;if(r.k==='beacon'&&inRoom(r.x+r.w/2,r.y+r.h/2))return fitsIn(r,skip);if(!inWorld(r))return false;for(const x of [r.x-3,r.x+r.w/2,r.x+r.w+3])for(const y of [r.y-3,r.y+r.h/2,r.y+r.h+3])if(inRoom(x,y))return false;
 if([...(gm.S.lockOff?[]:[slab(gm.LK,0,48,26)]),...padBox(skip),...(landerHere()?[HULL]:[]),...solids(r,skip)].some(b=>over(r,b)))return false;rebuild(skip?null:r);const ok=reachOK(r);rebuild();return ok;}
 

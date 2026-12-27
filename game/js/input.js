@@ -5,8 +5,8 @@ import { AFTER, BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PNODE, SIZE, bed
 import { sfx } from './audio.js';
 import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, posOf, rebuild, regrid, relayout, rmAt, rmRect, roomId, setBench, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, lockWhy, rocketDown, tanks, stretch, rigPatch, topOf, turnBed, turns } from './world.js';
 import { save } from './save.js';
-import { isGarden, isLight, spot, spots } from './plots.js';
-import { roomItem, roomOf } from './rooms.js';
+import { SOIL, bedLike, domeWhy, isGarden, isLight, spot, spots } from './plots.js';
+import { domeCorner, roomItem, roomOf, turnOf } from './rooms.js';
 import { fitTurn, shapeBar, shapeGhost, turnRoom } from './rooms-ui.js';
 import { node, nodesIn } from './terrain.js';
 import { CAT, P, addTask, pod, puff, rectOf, rigText } from './sim.js';
@@ -62,8 +62,10 @@ export const noGhost=k=>INST.includes(k)&&k!=='pad'||['cat','lights'].includes(k
 export const pipeNodes=()=>[...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks()];
 
 // the free place for a planter or grow light that is closest to the astronaut, lying flat if it can
+// A tree bed looks in every large glass dome, however far away; without a free place its ghost stands in the middle of the nearest one, so you see where it belongs
+const domes=()=>gm.S.rooms.filter(r=>domeCorner(r)&&!turnOf(r)).map(([a,b])=>[BX+a*T+T,BY+b*T+T]).sort((a,b)=>Math.hypot(a[0]-P.x,a[1]-P.y)-Math.hypot(b[0]-P.x,b[1]-P.y));
 function nearSpot(k){const l=[],px=Math.round(P.x/4)*4,py=Math.round(P.y/4)*4;for(let v=-112;v<=112;v+=4)for(let u=-112;u<=112;u+=4)l.push([u,v]);l.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
-const [w,h]=SIZE[k];for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]])for(const [u,v] of l){const r={k,x:px+u-a/2,y:py+v-b/2,w:a,h:b};if(rectDist(r,P.x,P.y)>=4&&fitsOut(r))return r;}return null;}
+const [w,h]=SIZE[k];if(SOIL[k]?.tree){for(const [x,y] of domes()){const c=[];for(let v=-T;v<=T;v+=4)for(let u=-T;u<=T;u+=4)c.push({k,x:x+u-w/2,y:y+v-h/2,w,h});c.sort((a,b)=>rectDist(a,P.x,P.y)-rectDist(b,P.x,P.y));const f=c.find(r=>rectDist(r,P.x,P.y)>=4&&fitsOut(r));if(f)return f;}const [x,y]=domes()[0];return{k,x:x-w/2,y:y-h/2,w,h};}for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]])for(const [u,v] of l){const r={k,x:px+u-a/2,y:py+v-b/2,w:a,h:b};if(rectDist(r,P.x,P.y)>=4&&fitsOut(r))return r;}return null;}
 export function startPlace(k){if(!gm.S.bag[k]||gm.arr)return;if(WALLK[k]){placeWall(k);return;}if(k==='door'){placeDoor();return;}
 if(k==='pad'&&up(k)){no('One is already set up');return;}
 if(k==='aicomp'){if(up(k)){no('One is already set up');return;}if(!owned('lab')){no('Place a research station first');return;}panel(null);addTask({k:'lab'});return;} // you choose its slot at the bench
@@ -80,7 +82,7 @@ if(k==='orerig'){const f=findOre(P.x,P.y,n=>n.a&&RIGORE.includes(n.k),3);if(f){x
 if(isXKey(k)||more===true){if(!inBase()){no(`Go inside your base to place a ${more?'water tank':'machine'}`);return;}x=Math.round((P.x+16)/4)*4;y=Math.round((P.y-4)/4)*4;}
 if(isChest({k})){if(!inBase()){no('Go inside your base to place a chest');return;}x=Math.round((P.x+8)/4)*4;y=Math.round((P.y-8)/4)*4;}
 if(isData({k})){if(!inBase()){no('Go inside your base to place this');return;}const s=gridOf(k),on=v=>Math.round(v/s)*s;x=on(P.x+8);y=on(P.y-8);for(let i=0;i<160;i++){const a=i*.8,d=16+i*.6,u=on(P.x+Math.cos(a)*d-w/2),v=on(P.y+Math.sin(a)*d-h/2);if(fitsOut({k,x:u,y:v,w,h})){x=u;y=v;break;}}}
-if(isGarden({k})){if(!inBase()){no(`Go inside your base to place a ${isLight({k})?'grow light':k==='deepbed'?'deep bed':'planter'}`);return;}const f=nearSpot(k);x=f?f.x:Math.round((P.x+8)/4)*4;y=f?f.y:Math.round((P.y-8)/4)*4;if(f){w=f.w;h=f.h;}}
+if(isGarden({k})){if(!inBase()){no(`Go inside your base to place a ${isLight({k})?'grow light':bedLike(SOIL[k])?SOIL[k].name:'planter'}`);return;}if(SOIL[k]?.tree&&!domes().length){no('A tree bed needs a large glass dome. Build one first');return;}const f=nearSpot(k);x=f?f.x:Math.round((P.x+8)/4)*4;y=f?f.y:Math.round((P.y-8)/4)*4;if(f){w=f.w;h=f.h;}}
 if(k==='beacon'&&inRoom(P.x,P.y)){x=Math.round((P.x+10)/4)*4;y=Math.round((P.y-4)/4)*4;}
 gm.NEW={...(isRoom(k)?more:{}),k,x,y,w,h,e:0,dust:0};startMove('new');gm.arrD.ok=valid('new');gm.camX=x+w/2-gm.VW/2;gm.camY=y+h/2-gm.VH/2;placeCtx('new');}
 
@@ -93,7 +95,7 @@ export function startMove(id){const r=item(id);if(!r)return;if(gm.arr&&id!=='new
 $('ctx').innerHTML='<button class="nope" data-mv="0" aria-label="Cancel move">✕</button>'+(turns(id)||id==='new'&&isPiece(gm.NEW.k)?'<button data-mv="turn" aria-label="Turn it">↻</button>':'')+'<button class="yes" data-mv="1" aria-label="Confirm move">✓</button>';shapeBar();placeCtx(id);sfx('tap');hud();}
 
 export function endMove(keep){const d=gm.arrD,at=d&&d.dev&&{...item(d.id)};finishMove(keep);if(at&&gm.arrD!==d)devPlaced(d,keep,at);}
-function finishMove(keep){if(!gm.arr)return;const d=gm.arrD,r=item(d.id),back=()=>{r.x=d.x;r.y=d.y;if(turns(d.id)){r.w=d.w;r.h=d.h;}};if(keep&&!d.ok){sfx('no');float(!mountOf(d.id)&&lockWhy(()=>valid(d.id),d.id==='new')||'No room there',r.x+r.w/2,r.y);return;}
+function finishMove(keep){if(!gm.arr)return;const d=gm.arrD,r=item(d.id),back=()=>{r.x=d.x;r.y=d.y;if(turns(d.id)){r.w=d.w;r.h=d.h;}};if(keep&&!d.ok){sfx('no');float(!mountOf(d.id)&&lockWhy(()=>valid(d.id),d.id==='new')||domeWhy(r)||'No room there',r.x+r.w/2,r.y);return;}
 // the data cables that do not reach the new spot come along in the backpack; without room for them the ghost stays
 const data=isData(obj(d.id))?d.id:linkOf(d.id)?'g'+linkOf(d.id).id:null,tight=keep&&data?linksOf(data).filter(w=>cableLen(w[0],w[1])>CABLE):[];
 if(keep&&data&&!bagFits({dcable:tight.length,cable:gm.S.wires.filter(w=>w.includes(d.id)&&cableLen(w[0],w[1])>CABLE).length})){no('Make room in your backpack for the cables first');return;}

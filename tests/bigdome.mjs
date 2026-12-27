@@ -84,7 +84,7 @@ try {
   // ---- research and printing ----
   await farm([[6, 4]]);
   ok('it needs Greenhouse, Round rooms and Drip irrigation, and costs 8 of both higher science packs', await ev(`return [D.TECH.bigdome.slice(0,4),['green','shapes','drip'].every(k=>D.TECH[k])]`), [['Farming', 3, 8, ['green', 'shapes', 'drip']], true]);
-  ok('no other project, and nothing you can print, asks for it', await ev(`return [Object.entries(D.TECH).filter(([k,t])=>(t[3]||[]).includes('bigdome')).length,D.RECIPES.filter(r=>r[3].some(c=>c.bigdome)).length]`), [0, 0]);
+  ok('only the Orchard, and nothing you can print, asks for it', await ev(`return [Object.entries(D.TECH).filter(([k,t])=>(t[3]||[]).includes('bigdome')).map(([k])=>k),D.RECIPES.filter(r=>r[3].some(c=>c.bigdome)).length]`), [['apple'], 0]);
   ok('without the project it cannot be printed', await ev(`S.tech={green:1,shapes:1,drip:1};const a=D.known('bigdome');S.tech.bigdome=1;return [a,D.known('bigdome')]`), [false, true]);
   ok('printing takes 16 iron, 16 wafers, 8 glass and 4 alloy, and gives one', await ev(`delete S.off.print;S.up.printer=1;S.power=20;gm.st='base';S.mat={ironbar:17,wafer:16,glass:8,talloy:4};S.out={};W.relayout();M.craft('bigdome',1);for(let i=0;i<6000&&S.job;i++){S.power=20;M.sim(.05);}return [S.out,${some('S.mat')},D.maxN('bigdome','bag')]`), [{ bigdome: 1 }, { ironbar: 1 }, 1]);
 

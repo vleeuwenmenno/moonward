@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 191, notes: [
+    ['new', 'Research the Orchard and print a tree bed for your large glass dome. One apple tree gives three apples at every harvest.'],
+  ] },
   { v: 190, notes: [
     ['fix', 'Repairing a large glass dome in a damaged save no longer guesses missing parts or builds over things that stand outside.'],
   ] },
