@@ -100,7 +100,7 @@ async function checkMovement() {
   const { gm } = await import('/js/state.js');
   const { fresh } = await import('/js/save.js');
   const { MI } = await import('/js/guide.js');
-  const { P, addTask } = await import('/js/sim.js');
+  const { P } = await import('/js/sim.js');
   const { sfx } = await import('/js/audio.js');
   const { cv } = await import('/js/core.js');
   const rate = 48000, ctx = new OfflineAudioContext(1, rate, rate);
@@ -152,10 +152,68 @@ async function checkMovement() {
   }
   await new Promise(resolve => setTimeout(resolve, 50));
   if (ended!==4) throw Error('Movement sources still active');
-  addTask({k:'lab'});
-  sfx('tap');
-  if (tones!==2 || buffers.length!==4) throw Error('Shared taps changed');
+
   return { ended, peak:peak(data) };
+}
+
+async function checkControls() {
+  const { gm } = await import('/js/state.js');
+  const { sfx } = await import('/js/audio.js');
+  const { addTask, spend, payout } = await import('/js/sim.js');
+  const { no, doX } = await import('/js/ui.js');
+  const { benchEvent } = await import('/js/bench.js');
+  const rate=48000, ctx=new OfflineAudioContext(1,rate*2,rate);
+  gm.AC=ctx;
+  gm.sfxG=ctx.createGain();
+  gm.sfxG.connect(ctx.destination);
+  Object.defineProperty(ctx,'state',{value:'running',writable:true});
+  const nodes=[], make=ctx.createBufferSource.bind(ctx);
+  let ended=0;
+  ctx.createBufferSource=()=>{
+    const node=make();
+    nodes.push(node);
+    node.addEventListener('ended',()=>ended++);
+    return node;
+  };
+  ctx.createOscillator=()=>{throw Error('Unexpected UI oscillator');};
+  const keys=['tap','switch','buy','drop','spend','tink','no'];
+  for(const [obj,key,off] of [[gm.S,'ma',1],[gm.S,'sv',0],[gm,'away',true],[ctx,'state','suspended']]){
+    const old=obj[key];obj[key]=off;keys.forEach(k=>sfx(k));obj[key]=old;
+  }
+  if(nodes.length)throw Error('Muted controls');
+  const waits=[.1,.4,.7,1].map(t=>ctx.suspend(t)), render=ctx.startRendering();
+  for(const [i,w] of waits.entries()){
+    await w;
+    if(!i){
+      addTask({k:'lab'});
+      benchEvent('swap');
+      benchEvent('install');
+      gm.S.bag.ironbar=1;
+      doX('shall');
+      spend(5,900,700);
+      const media=window.matchMedia;
+      window.matchMedia=()=>({matches:true}); // Reduced motion credits land immediately.
+      try { payout(5); } finally { window.matchMedia=media; }
+      if(nodes.length!==6 || gm.S.bag.ironbar)throw Error('Action, bench, transfer or credit trigger');
+    }
+    for(let j=0;j<100;j++)for(const k of keys.slice(0,-1))sfx(k);
+    no('Blocked');
+    for(let j=0;j<100;j++)sfx('no');
+    if(nodes.length!==7*(i+1))throw Error('Burst voice count');
+    const durations=nodes.slice(-7).map(n=>Math.round(n.buffer.duration*1000));
+    if(durations.join()!=='55,95,228,136,128,90,204')throw Error('Routing '+durations);
+    await ctx.resume();
+  }
+  const data=(await render).getChannelData(0);
+  await new Promise(r=>setTimeout(r,50));
+  const peak=a=>a.reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+  const levels=nodes.map(n=>peak(n.buffer.getChannelData(0)));
+  if(ended!==28 || new Set(nodes.map(n=>n.buffer)).size!==21 || peak(data.slice(rate*1.3)))throw Error('Cleanup or cache');
+  if(!(peak(data)<.65 && Math.min(...levels)>.04 && Math.max(...levels)<.135))throw Error('UI levels');
+  for(const n of nodes.filter((_,i)=>i%7===6)){
+    if(peak(n.buffer.getChannelData(0).slice(.081*rate))<.07)throw Error('Weak second warning');
+  }
+  return {ended, peak:peak(data), levels:levels.slice(0,7)};
 }
 
 try {
@@ -190,6 +248,11 @@ try {
   });
   if (move.result.exceptionDetails) throw Error(move.result.exceptionDetails.exception.description);
   console.log('Movement', move.result.result.value);
+  const controls = await cdp('Runtime.evaluate', {
+    expression: '(' + checkControls + ')()', awaitPromise: true, returnByValue: true
+  });
+  if (controls.result.exceptionDetails) throw Error(controls.result.exceptionDetails.exception.description);
+  console.log('Controls', controls.result.result.value);
   assert.deepEqual(errors, []);
 } finally {
   ws.close();

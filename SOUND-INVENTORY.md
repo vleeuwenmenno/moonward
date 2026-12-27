@@ -1,6 +1,6 @@
 # Little Moon Farm sound inventory
 
-All paths below are under game/js. Search for the quoted key in audio.js (sfx) and then across that directory for callers. All sounds are procedural. The priorities are a source review of exposed pitches, repetition and layering, not listening results. “Arcade” means an exposed synthetic note or pattern, not literal 8-bit PCM. Batches 1–3 are pending. “Review” means audition in context before changing. Keep the owner's dull mining reference and the spatial bench mix.
+All paths below are under game/js. Search for the quoted key in ui-audio.js (batch 1) or audio.js (sfx) and then across that directory for callers. All sounds are procedural. The priorities are a source review of exposed pitches, repetition and layering, not listening results. “Arcade” means an exposed synthetic note or pattern, not literal 8-bit PCM. Batch 1 is implemented and awaits listening. Batches 2–3 are pending. “Review” means audition in context before changing. Keep the owner's dull mining reference and the spatial bench mix.
 
 ## Movement and input
 
@@ -16,15 +16,17 @@ act clears the old task and queue for empty ground. connect with a wire in hand 
 
 ## Batch 1 • frequent controls and feedback
 
+ui-audio.js caches up to three mono takes per key and context. Each key can play once per buffer duration, even in a burst. Warnings have their own voice. Paused menus still give feedback.
+
 | Key | Trigger and caller | Design |
 |---|---|---|
-| tap | sim.js other queued actions and seed changes, input.js move start/cancel, belt and wire planning, ui.js inventory, selection, gauges and context menus, main.js buttons, windows and research tree, pause.js, dev.js, seed-bar.js, tree.js, rooms-ui.js, field-guide.js, flow.js, sorter.js, terminal.js and ask/keep/link/port/digital UI | Arcade triangle tick |
-| switch | sim.js devices, cables, pipe, print, reversing in lock, input.js rotations, ui.js toggles, rooms-ui.js, buggy.js trunk, digital-ui.js, ask/keep/link UI and bench swap | Arcade falling triangle |
-| no | sim.js refusals, air and power warnings, input.js invalid layout or link, ui.js transfers, rooms-ui.js rotation, buggy.js empty battery or failure, dev.js | Arcade descending triangle. Preserve warning audibility |
-| drop | sim.js load, recovery and ramp finish, input.js placement and removal, ui.js transfers, rooms-ui.js floors, buggy.js, dev.js, digital-ui.js, terminal.js and ask/keep/link UI | Review low sine thump |
-| buy | sim.js manual print completion, deliveries, opening crate and construction, input.js installations and belts, rooms-ui.js floors, buggy.js assembly, ui.js, requests.js, link-ui.js and bench install | Arcade four-note triangle reward |
-| spend | sim.js spend on payment | Arcade paired downward slides |
-| tink | sim.js incoming credit animation and guide.js mission progress | Arcade rising triangle, may repeat per payout |
+| tap | sim.js other queued actions and seed changes, input.js move start/cancel, belt and wire planning, ui.js inventory, selection, gauges and context menus, main.js buttons, windows and research tree, pause.js, dev.js, seed-bar.js, tree.js, rooms-ui.js, field-guide.js, flow.js, sorter.js, terminal.js and ask/keep/link/port/digital UI | **Replaced** Padded button, 55 ms |
+| switch | sim.js devices, cables, pipe, print, reversing in lock, input.js rotations, ui.js toggles, rooms-ui.js, buggy.js trunk, digital-ui.js, ask/keep/link UI and bench swap | **Replaced** Two-part toggle, 95 ms |
+| no | sim.js refusals, air and power warnings, input.js invalid layout or link, ui.js transfers, rooms-ui.js rotation, buggy.js empty battery or failure, dev.js | **Replaced** Double latch knock, 204 ms |
+| drop | sim.js load, recovery and ramp finish, input.js placement and removal, ui.js transfers, rooms-ui.js floors, buggy.js, dev.js, digital-ui.js, terminal.js and ask/keep/link UI | **Replaced** Weighted landing and bounce, 136 ms |
+| buy | sim.js manual print completion, deliveries, opening crate and construction, input.js installations and belts, rooms-ui.js floors, buggy.js assembly, ui.js, requests.js, link-ui.js and bench install | **Replaced** Clasp and loose metal settling, 228 ms |
+| spend | sim.js spend on payment | **Replaced** Sliding token and catch, 128 ms |
+| tink | sim.js incoming credit animation and guide.js mission progress | **Replaced** Small metal tick, 90 ms |
 | coin | no active caller found | Dormant triangle arpeggio, leave unused |
 
 ## Batch 2 • repeated work and connections
@@ -64,4 +66,4 @@ act clears the old task and queue for empty ground. connect with a wire in hand 
 
 Read-only comparison against main at 9bc3401, including local F5–F9 worktrees. F5 plant food reuses plant and recycler inspection uses water. F6 picker and sower controls and transfers reuse existing controls. F7 kitchen follows existing machine actions. F8 seed harvest uses pick and breeding choices use tap. F9 orchard actions reuse plot sounds, farm computer rows use tap/switch/drop and rover inventory uses existing transfers. No new synthesis or distinct rover motor found. Recheck after integration.
 
-Run node tests/mining-audio.mjs for muted offline mining, cable and destination checks, and node tests/lab-art.mjs for the bench. Search for sfx, benchEvent, tone, hiss, createOscillator, createBufferSource and AudioContext when adding a sound. Update both dispatch and indirect callers here.
+Run node tests/mining-audio.mjs for muted offline mining, cable, destination and batch 1 checks, and node tests/lab-art.mjs for the bench. Search for sfx, benchEvent, tone, hiss, createOscillator, createBufferSource and AudioContext when adding a sound. Update both dispatch and indirect callers here.
