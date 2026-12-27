@@ -98,9 +98,9 @@ try {
     await screen(w, h, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, size = `${w} by ${h}`;
     for (const [id, name, n] of PLACES) {
       await garden({ c: 'tomato', g: .3, m: 1, n: 2, h: .8 }, `gm.touchy=${finger};S.bag={plantfood:${n + 1}}`);
-      await menu(id, finger); const b = await ev(`const e=document.querySelector('#ctx [data-cmd="cropFeed"]'),r=e.getBoundingClientRect(),c=document.querySelector('#ctx').getBoundingClientRect();return [e.title.startsWith('Give ${n} plant food'),r.width>=40&&r.height>=40,c.left>=0&&c.right<=innerWidth&&c.top>=0&&c.bottom<=innerHeight]`);
+      await menu(id, finger); const b = await ev(`const e=document.querySelector('#ctx [data-cmd="cropFeed"]'),r=e.getBoundingClientRect(),c=document.querySelector('#ctx').getBoundingClientRect();return [e.title.startsWith('Give ${n} plant food')&&e.innerText.replace(/\\s+/g,' ').trim()==='Plant food${n > 1 ? ' ×' + n : ''}'&&e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1,r.width>=40&&r.height>=40,c.left>=0&&c.right<=innerWidth&&c.top>=0&&c.bottom<=innerHeight]`);
       if (id === 'g6') await shot(`feed-menu-${w}`); await hit('#ctx [data-cmd="cropFeed"]'); await done(); await sleep(450); await menu(id, finger);
-      ok(`${size}, ${name}: its button fits, takes ${n} at once and goes away`, [b, await ev(`const p=W.obj('${id}').plot;return [p.f,S.bag.plantfood,S.objs.filter(o=>o.plot?.f).length,document.querySelectorAll('#ctx [data-cmd="cropFeed"]').length]`), (await text('#cstat')).includes('Plant food A fifth less time')], [[true, true, true], [1, 1, 1, 0], true]);
+      ok(`${size}, ${name}: its button fits, says what it costs, takes ${n} at once and goes away`, [b, await ev(`const p=W.obj('${id}').plot;return [p.f,S.bag.plantfood,S.objs.filter(o=>o.plot?.f).length,document.querySelectorAll('#ctx [data-cmd="cropFeed"]').length]`), (await text('#cstat')).includes('Plant food A fifth less time')], [[true, true, true], [1, 1, 1, 0], true]);
       if (id === 'g6') await shot(`fed-menu-${w}`); await ev(`U.hideCtx()`); await sleep(450);
     }
     await garden({ c: 'tomato', g: .3, m: 1 }, `gm.touchy=${finger};S.bag={plantfood:1}`); await menu('g6', finger); await hit('#ctx [data-cmd="cropFeed"]'); await done();
