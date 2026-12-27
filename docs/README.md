@@ -32,7 +32,7 @@ What the game does today is described in [HANDOFF.md](../HANDOFF.md), never here
 | Logistics phases 1 to 4, digital storage 5A to 6B | Shipped | [LOGISTICS-PLAN.md](../LOGISTICS-PLAN.md), [PHASE5-DESIGN.md](../PHASE5-DESIGN.md) |
 | Farming F1 to F9 | Shipped | [below](#farming-f1-to-f9) |
 | Sound effects redesign | Shipped, listening on real devices still open | [below](#sound-effects) |
-| Original procedural music | In development | [below](#music) |
+| Original procedural music | Shipped in version 263, long listening and real devices still open | [below](#music) |
 | G1 gas pipes and tanks | In development | [G1](GAS-PLAN.md#g1-gas-pipes-and-storage) |
 | G2 to G12 | Approved direction, not started | [GAS-PLAN.md](GAS-PLAN.md) |
 | Oxygen generator repair | Shipped in version 261 | [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026), [measurements](POWER-BALANCE.md#version-261-measured-again) |
@@ -67,7 +67,9 @@ The three batches of new procedural effects are in the game since version 259. [
 - Effects stay audible over the music. The new music changes no effects.
 - No samples or recognisable melodies from other work.
 
-**Acceptance before release:** comparisons by ear between the old and new music, indoors and outdoors, by day and by night; at least one long session of 30 minutes without obvious repetition; all transitions, also during a fade; no growth in audio nodes or processor use over that session; the muted tests; a phone with its own speaker. The owner chooses after listening.
+**Shipped in version 263**, on the owner's decision. `node tests/mining-audio.mjs` checks the crossfade at the airlock, the music switch, a suspended tab, the change of track and that every voice is cleaned up. It renders 90 seconds, so the long session and the listening below are still open.
+
+**Acceptance:** comparisons by ear between the old and new music, indoors and outdoors, by day and by night; at least one long session of 30 minutes without obvious repetition; all transitions, also during a fade; no growth in audio nodes or processor use over that session; the muted tests; a phone with its own speaker. The owner chooses after listening.
 
 ### Deferred ideas
 
