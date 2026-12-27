@@ -2,6 +2,7 @@
 import { gm } from './state.js';
 import { up } from './data.js';
 import { manyOf, spot } from './plots.js';
+import { waterPlants } from './recycler.js';
 import { ITEMS, obj, owned, tanks } from './world.js';
 
 export const tankCap=()=>[12,24,48][up('tank')];
@@ -30,7 +31,7 @@ export const supplyAt=(i,need=1)=>{const {r,i:n}=spot(i),bed=typeof n==='number'
 // what one automatic refill takes out of a tank for each plant (times manyOf); it always fills the soil. Watering by hand takes 1 a plant. Anything else that waters by itself should ask here too
 export const SAVER=.75,refillWater=()=>up('drip2')?SAVER:1;
 // waters bed or planter i from its tank by itself. False, and nothing taken, when no tank has enough
-export function refill(i){const q=spot(i),n=refillWater()*manyOf(q.t),s=supplyAt(q,n);if(!s)return false;addWater(s,-n);q.p.m=1;return true;}
+export function refill(i){const q=spot(i),n=refillWater()*manyOf(q.t),s=supplyAt(q,n);if(!s)return false;waterPlants(s,n);q.p.m=1;return true;}
 
 // after building, piping or loading. Water of a tank that was picked up waits in gm.S.water for the next tank that is placed
 export function settleWater(){const w=gm.S.tankw??={},all=tanks(),cap=tankCap();for(const k in w)if(!all.includes(k)){gm.S.water+=w[k];delete w[k];}

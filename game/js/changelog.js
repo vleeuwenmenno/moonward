@@ -4,6 +4,24 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 199, notes: [
+    ['better', 'Made the checks of the grow light and the water recycler steadier; the game is the same.'],
+  ] },
+  { v: 198, notes: [
+    ['fix', 'Water recyclers now advise one for about 10 plants, because plant food, glass rooms and quick harvests take water sooner.'],
+    ['new', 'The menu of a water recycler warns when it was full and water was lost.'],
+  ] },
+  { v: 197, notes: [
+    ['new', 'Water from a water recycler that you picked up is now shown in the menu of the others, the Field Guide and while you place one.'],
+  ] },
+  { v: 196, notes: [
+    ['fix', 'Extra water recyclers on the same tanks now share the work, so a big farm gets back the full 40% instead of far less.'],
+    ['better', 'The menu of a water recycler says how many plants it serves and when to add another one.'],
+  ] },
+  { v: 195, notes: [
+    ['new', 'Water recycler: an optional Tier 3 project for a machine that gives back 40% of the water your plants take from a tank.'],
+    ['new', 'The recycler only uses power while it works, and the power forecast counts it.'],
+  ] },
   { v: 194, notes: [
     ['better', 'Added checks of water trays and plant food at the pressure of a real base; the game is the same.'],
   ] },

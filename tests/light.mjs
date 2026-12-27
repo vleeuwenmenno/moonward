@@ -163,7 +163,7 @@ try {
   }
   await screen(1440, 900, false); await zoom(2);
   await shelves(1, { c: 'tomato', g: .5, m: .5, l: 1 }); await reload(); ok('a reload keeps shelves, plants and light together', await ev(`S.t=540;S.power=S.core=20;gm.cut=false;M.sim(.01);return [['g3','g5'].map(i=>[W.obj(i).k,W.obj(i).plot.c]),(await import('/js/plots.js')).lightInfo('g9').plants,Math.round(gm.wants.lamps*6000)/100]`), [Array(2).fill(['gshelf', 'tomato']), 4, 6.72]);
-  for (const [lit, used] of [[0, 5.6], [1, 3.36]]) { await shelves(lit, { c: 'tomato', g: 0, m: 1, l: 1 }); ok(`away for 30 s with ${lit} light${lit ? '' : 's'}: two shelves take ${used} kWh`, await ev(`S.t=500;S.power=S.core=20;gm.cut=false;M.catchUp(30);return [Math.round((20-S.power)*100)/100,Math.round(W.obj('g3').plot.g*1000)]`), [used, 83]); }
+  for (const [lit, used] of [[0, 5.6], [1, 3.36]]) { await shelves(lit, { c: 'tomato', g: 0, m: 1, l: 1 }, 'gm.paused=true;'); ok(`away for 30 s with ${lit} light${lit ? '' : 's'}: two shelves take ${used} kWh`, await ev(`S.t=500;S.power=S.core=20;gm.cut=false;M.catchUp(30);gm.paused=false;return [Math.round((20-S.power)*100)/100,Math.round(W.obj('g3').plot.g*1000)]`), [used, 83]); }
 
   // ---- moving ----
   await garden({ c: 'potato', g: .1, m: 1, l: 1 }); const lamps = `S.t=540;S.power=S.core=20;gm.cut=false;M.sim(.01);return Math.round(gm.wants.lamps*6000)/100;`;
@@ -176,8 +176,8 @@ try {
   await garden({ c: 'potato', g: .5, m: .5 }, `S.bag={glight:1}`); await reload();
   ok('a reload keeps light, project and backpack, in a v7 save', await ev(`const o=S.objs.find(o=>o.k==='glight');return [S.v,o.x,o.y,o.w,o.h,S.bag.glight,S.tech.glight,(await import('/js/plots.js')).lightInfo('g9').places]`), [7, LX, LY, 8, 8, 1, 1, 4]);
   ok('a farm from before loads unchanged, and a damaged light gets its size back', await ev(`const f=V.fresh();f.tech={beds:1,potato:1};f.nid=4;f.objs=[{id:3,k:'slim',big:0,x:0,y:0,w:8,h:24,e:0,dust:0,plot:{c:'potato',g:.3,m:.4}}];const t=JSON.stringify(f),a=JSON.parse(t),g=V.merge(JSON.parse(t));f.objs=[{id:3,k:'glight',x:0,y:0,w:99}];return [Object.keys({...a,...g}).filter(k=>JSON.stringify(a[k])!==JSON.stringify(g[k])),V.merge(JSON.parse(JSON.stringify(f))).objs.map(o=>[o.w,o.h])]`), [[], [[8, 8]]]);
-  // 30 s at night on the core alone: 3 lamps of 12.6 or 7.56 kW together
-  const away = has => garden({ c: 'potato', g: 0, m: 1 }, `S.t=500;${has ? '' : `S.objs=S.objs.filter(o=>o.k!=='glight');W.relayout();`}`).then(() => ev(`S.t=500;S.power=S.core=20;gm.cut=false;M.catchUp(30);return [Math.round((20-S.power)*100)/100,Math.round(S.plots[0].g*100)]`));
+  // the game stands still between the setup and the measurement, or the plants already grow in a frame or two. 30 s at night on the core alone: 3 lamps of 12.6 or 7.56 kW together
+  const away = has => garden({ c: 'potato', g: 0, m: 1 }, `gm.paused=true;S.t=500;${has ? '' : `S.objs=S.objs.filter(o=>o.k!=='glight');W.relayout();`}`).then(() => ev(`S.t=500;S.power=S.core=20;gm.cut=false;M.catchUp(30);gm.paused=false;return [Math.round((20-S.power)*100)/100,Math.round(S.plots[0].g*100)]`));
   ok('away at night: 3.78 instead of 6.3 kWh, and the plants grow as much', [await away(true), await away(false)], [[3.78, 25], [6.3, 25]]);
 
   // ---- words ----
