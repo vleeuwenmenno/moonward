@@ -2,7 +2,7 @@
 import { addWater, hasRoom, hasWater, refill, settleWater, supplyAt, supplyOf, waterIn, waterText } from './water.js';
 import { gm } from './state.js';
 import { $, clamp, cv, over, rectDist, rnd } from './core.js';
-import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, KEYS, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, o2Can, o2Rate, o2avg, station, setStation, powerCap, recipeName, rtgNow, seedCost, spr, sunOn, up, worn } from './data.js';
+import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, LEAK, MACH, MATS, MCOL, O2KW, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, o2Can, o2Rate, o2avg, station, setStation, powerCap, recipeName, rtgNow, seedCost, spr, sunOn, up, worn, SELLS, sellOf } from './data.js';
 import { sfx } from './audio.js';
 import {newRoom, spotIn} from './rooms.js';
 import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, blk, cableLen, clearNode, cross, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
@@ -208,8 +208,8 @@ if(t.k==='bike'){if(gm.S.power>=powerCap()-1){no('The batteries are full');retur
 if(t.k==='solar'){const o=obj('g'+t.i);if(!o)return 0;if(o.dust<.08){no('Sparkling clean already');return 0;}return 1.3;}
 if(t.k==='cat')return .3;return 0;}
 
-// every crop in the backpack goes into the rocket's hold
-function loadPad(x,y){let n=0;for(const c of KEYS){const m=gm.S.bag[c]||0;n+=m;gm.S.hold[c]=(gm.S.hold[c]||0)+m;gm.S.pad+=m*CROPS[c].sell;gm.S.bag[c]=0;}gm.S.st.sold+=n;if(n){sfx('drop');puff(x,y+6,'#cfc8dc',8);}}
+// everything in the backpack that Earth buys goes into the rocket's hold
+function loadPad(x,y){let n=0;for(const c of SELLS){const m=gm.S.bag[c]||0;if(!m)continue;n+=m;gm.S.hold[c]=(gm.S.hold[c]||0)+m;gm.S.pad+=m*sellOf(c);gm.S.bag[c]=0;}gm.S.st.sold+=n;if(n){sfx('drop');puff(x,y+6,'#cfc8dc',8);}}
 
 export function finish(t){gm.saveT=Math.max(gm.saveT,9);const r=rectOf(t),x=r.x+r.w/2,y=r.y;
 if(t.k==='xmach'){if(!gm.S.objs.includes(t.o)||rectDist(t.o,P.x,P.y)>20){no('Cannot reach machine');return;}setStation('base');gm.xmId=t.o.id;if(!isOn('machine'))panel('machine');else hud();return;}

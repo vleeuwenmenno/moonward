@@ -239,7 +239,7 @@ try {
   ok('no pick up while something grows', await ev(`U.use('g3','take');const a=S.objs.length;Object.assign(W.obj('g3').plot,{c:null,x:'potato'});U.use('g3','take');return [a,S.objs.length,S.bag.slim||0]`), [2, 2, 0]);
   ok('empty ones go back in the backpack', await ev(`W.obj('g3').plot.x=null;U.use('g3','take');U.use('g4','take');return [S.objs.length,S.bag.slim,S.bag.pot]`), [0, 1, 1]);
   await ev(`${plant(4, 'pot', X0 + 60, Y0 + 28)}S.up.drip=1;U.openMenu('g4')`);
-  ok('the menu tells what a pot is for', await ev(`return [document.querySelector('#cstat').textContent,[...document.querySelectorAll('#ctx [data-sw]')].map(b=>b.dataset.sw)]`), ['PotNothing plantedCrops take2x as longFitsLettuce, Strawberry, Herbs, Tomato'.replace('Pot', 'Plant pot'), ['lamp:g4', 'drip:g4']]);
+  ok('the menu tells what a pot is for', await ev(`return [document.querySelector('#cstat').textContent,[...document.querySelectorAll('#ctx [data-sw]')].map(b=>b.dataset.sw)]`), ['PotNothing plantedCrops take2x as longFitsLettuce, Strawberry, Herbs, Tomato, Wheat'.replace('Pot', 'Plant pot'), ['lamp:g4', 'drip:g4']]);
   await click('[data-sw="lamp:g4"]'); await ev(`run(3)`); ok('and switches its lamp', await ev(`return W.obj('g4').plot.l`), 2);
   ok('it takes no cable or belt, and is no grid of its own', await ev(`U.hideCtx();const o=W.obj('g4');return [W.plugs(o),W.nodeAt(o.x+4,o.y+4),gm.NETS.length,I.beltOK(W.tileKey(o.x+4,o.y+4))]`), [false, 'base', 0, false]);
   ok('a room with a planter in it cannot be taken away', await ev(`S.worn.pack2=1;return U.deconWhy('room:7,4')`), 'Move any chests, planters, grow lights, farm machines or beacons out of this room first');

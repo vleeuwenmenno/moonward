@@ -3,6 +3,7 @@ import { gm } from './state.js';
 import { BOX, GEAR, ITEMN, KEYS, MACH, RECIPES, STK, anyItem, elsewhere, fitN, known, lvl, usedCells } from './data.js';
 import { outFull } from './belts.js';
 import { paintCompost } from './farm-art.js';
+import { paintKitchen } from './kitchen-art.js';
 import { machineDone, orderPrint, printDone, printStarted, wanted } from './mach-link.js';
 export const XDEF={
  xfurnace:{base:'furnace',name:'Furnace',kw:3,t:8,need:1,get make(){return MACH.furnace.make},inOK:k=>['iron','copper','qsand','silicon'].includes(k)},
@@ -10,14 +11,16 @@ export const XDEF={
  xpress:{base:'press',name:'Press',kw:4,t:10,need:1,get make(){return MACH.press.make},inOK:k=>k==='tipow'||k==='uenr'},
  xcentrifuge:{base:'centrifuge',name:'Centrifuge',kw:6,t:15,need:2,get make(){return MACH.centrifuge.make},inOK:k=>k==='upow'},
  xprinter:{base:'printer',name:'3D printer',kw:72,t:8,need:1,make:{},inOK:k=>anyItem(k)},
- xcompost:{base:'compost',name:'Compost bin',kw:1,t:10,need:2,pick:'crop',get make(){return Object.fromEntries(KEYS.map(k=>[k,'plantfood']))},takes:'the crop you choose, 2 at a time',inOK:k=>KEYS.includes(k)}
+ xcompost:{base:'compost',name:'Compost bin',kw:1,t:10,need:2,pick:'crop',get make(){return Object.fromEntries(KEYS.map(k=>[k,'plantfood']))},takes:'the crop you choose, 2 at a time',inOK:k=>KEYS.includes(k)},
+ xkitchen:{base:'kitchen',name:'Kitchen',kw:3,t:10,need:2,make:{strawberry:'jam',grapes:'juice',tomato:'sauce',wheat:'flour'},takes:'strawberries, grapes, tomatoes or wheat, 2 of one kind',inOK:k=>['strawberry','grapes','tomato','wheat'].includes(k)}
 };
 // pick: this machine only takes the material the player chose in it (o.pick), and nothing at all before that. The word says what there is to choose.
 // So ask makes(o) and takes(o, k) about a machine that stands somewhere, and make and inOK only about the kind
 export const makes=o=>{const d=XDEF[o.k];return !d.pick?d.make:o.pick&&d.make[o.pick]?{[o.pick]:d.make[o.pick]}:{};};
 export const takes=(o,k)=>{const d=XDEF[o.k];return !!d.inOK(k)&&(!d.pick||o.pick===k);};
 // what it waits for, in words
-export function waitsFor(o){const d=XDEF[o.k];if(!d.pick)return 'Waiting for '+procOf(d.base).takes;if(!o.pick)return `Choose a ${d.pick} first`;
+export function waitsFor(o){const d=XDEF[o.k];const half=!d.pick&&Object.keys(o.inv||{}).find(k=>o.inv[k]>0&&o.inv[k]<d.need&&d.make[k]);
+ if(half)return `Waiting for ${d.need-o.inv[half]} more ${ITEMN[half].toLowerCase()}`;if(!d.pick)return 'Waiting for '+procOf(d.base).takes;if(!o.pick)return `Choose a ${d.pick} first`;
  const old=Object.keys(o.inv||{}).find(k=>o.inv[k]>0&&k!==o.pick);return old?`Take the ${ITEMN[old].toLowerCase()} out first`:`Waiting for ${ITEMN[o.pick].toLowerCase()}, ${d.need} at a time`;}
 // a damaged save: a choice that this machine does not know is no choice
 export const cleanPicks=things=>{for(const o of things)if(o.pick!==undefined&&isXMach(o)&&!(XDEF[o.k].pick&&typeof o.pick==='string'&&Object.hasOwn(XDEF[o.k].make,o.pick)))delete o.pick;};
@@ -72,5 +75,6 @@ export function paintXMachine(o,R){const x=o.x,y=o.y,w=o.w,h=o.h,on=gm.LINK.has(
  else if(o.k==='xpress'){R(x+1,y+4,w-2,h-4,'#6e6180');R(x+2,y+3,w-4,h-5,'#877a9a');R(x,y,w,3,'#c5bdd3');R(x+3,y+5,w-6,2,'#363043');R(x+w/2-2,y+4,4,run?5+(flick?1:0):4,'#b8bdd1');R(x+4,y+9,w-8,2,'#2f2940');R(x+2,y+2,2,2,run?'#8bd66f':on?'#ffc46b':'#ef6f5b');}
  else if(o.k==='xcentrifuge'){R(x+2,y+2,w-4,h-3,'#8f8ba5');R(x+3,y+1,w-6,h-4,'#b7b2ca');R(x+4,y+3,w-8,4,'#2d3654');const q=run?Math.sin(gm.clock*14+x):0;R(x+w/2-3+Math.round(q*2),y+4,3,2,'#8fdcf2');R(x+w/2+1-Math.round(q*2),y+4,2,2,'#ffe08a');R(x+2,y+9,w-4,3,'#5f5a75');R(x+2,y+2,2,2,run?'#8bd66f':on?'#ffc46b':'#ef6f5b');}
  else if(o.k==='xcompost')paintCompost(o,R,{active:run&&o.prog<1,blackout:gm.lampsOff,clock:gm.clock});
+ else if(o.k==='xkitchen')paintKitchen(o,R,{active:run&&o.prog<1,blackout:gm.lampsOff,clock:gm.clock});
  else {R(x+1,y+4,w-2,h-4,'#46507a');R(x+2,y+3,w-4,h-5,'#5d6b9a');R(x,y,w,3,'#d9e0ef');R(x+3,y+6,w-6,5,'#11182a');R(x+4,y+7,Math.max(1,Math.round((w-8)*p)),3,run?'#ffc46b':'#6bd38a');R(x+2,y+2,2,2,o.job&&!gm.lampsOff?'#ffc46b':on?'#8bd66f':'#ef6f5b');R(x+w-5,y-2,3,5,'#c5cddb');}
 }

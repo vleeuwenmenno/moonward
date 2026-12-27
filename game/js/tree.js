@@ -9,7 +9,7 @@ import { benchBox, benchOK, benchStep, hasAI, installAI, labLeft, needsAI, labRa
 const CW=156,CH=92,TILE=50,PADL=34,PADT=30,GAP=26,STEP=24,SEP=48,HEAD=62; // STEP and SEP: extra room between two tiers, and at the line between the benches
 const TIERS=[1,2,3,4],TINT=['','#86cf62','#8fdcf2','#d8ccff','#ffe08a'],SHORT={sci1:'Field',sci2:'Tech',sci3:'Advanced',sci4:'Deep space'};
 export const BRANCH={Farming:'#86cf62',Industry:'#ff9a5a',Power:'#ffd36e',Logistics:'#74c0f0',Base:'#c59af0',Digital:'#7d8bff'};
-export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',compost:'xcompost',brush:'gear',screens:'wterm',digital:'dterm',dataio:'din',asks:'xprinter',stock:'silo',density4:'disk4f',density16:'disk16f',density64:'disk64f'}[i]||i);
+export const techIcon=i=>ic({autop:'printer',hatch:'hout',routes:'split',sorting:'sort',beds:'bed',compost:'xcompost',kitchen:'xkitchen',brush:'gear',screens:'wterm',digital:'dterm',dataio:'din',asks:'xprinter',stock:'silo',density4:'disk4f',density16:'disk16f',density64:'disk64f'}[i]||i);
 
 // Where every project stands. Each tier has columns of its own, one for each step a project comes after others of the same tier, and each branch has rows of its own.
 // A line leaves a project, changes rows in the lane right behind it and then follows the row of the project it leads to. That stretch of the row is kept free,

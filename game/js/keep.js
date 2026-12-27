@@ -35,9 +35,10 @@ export const keepsOn = c => { const seen = new Set(); return gm.S.keep.filter(q 
 const kindOf = on => procOf(on) ? on : XDEF[obj(on)?.k]?.base;
 const powered = o => !o.on.startsWith('g') || gm.LINK.has(o.on);
 
-// can this machine take the material now, or as soon as it has finished what is in it?
+// can this machine take the material now, or as soon as it has finished what is in it? Half a batch of something else that was put
+// in by hand never finishes. What came from the storage (got) goes back there by itself, see strayOne() in mach-link.js
 const able = (o, m, mat) => !!m.make[mat] && powered(o) && !outFull(m.out, m.make[mat])
-  && (fitN(mat, m.box) + (m.inv[mat] || 0) >= m.need || Object.keys(m.inv).every(k => !m.inv[k] || !!m.make[k] && !outFull(m.out, m.make[k])));
+  && (fitN(mat, m.box) + (m.inv[mat] || 0) >= m.need || Object.keys(m.inv).every(k => !m.inv[k] || !!m.make[k] && !outFull(m.out, m.make[k]) && m.inv[k] % m.need <= (o.got[k] || 0)));
 
 // ---------- what is there and what is coming ----------
 function survey(c) {

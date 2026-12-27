@@ -65,7 +65,7 @@ const garden = (more = '') => farm([[6, 4], [7, 4]], [6, 4, 'W'], `for(let i=0;i
   S.objs.push({id:8,k:'pot',big:0,x:${X0 + 40},y:${Y0 + 40},w:8,h:8,e:0,dust:0,plot:{c:null,g:0,m:0}},{id:9,k:'slim',big:0,x:${X0 + 64},y:${Y0 + 40},w:24,h:8,e:0,dust:0,plot:{c:null,g:0,m:0}});S.nid=20;W.relayout();
   Object.assign(S.up,{potato:1,strawberry:1});Object.assign(M.P,{x:${X0 + 48},y:${Y0 + 34}});document.querySelector('#guide').classList.remove('on');${more}`);
 // crops that do not exist yet, only for this test
-const NEW = [['bean', 'Climbing bean'], ['pepper', 'Pepper'], ['radish', 'Radish'], ['pumpkin', 'Pumpkin', 1], ['mint', 'Mint']];
+const NEW = [['bean', 'Climbing bean'], ['radish', 'Radish'], ['pumpkin', 'Pumpkin', 1], ['mint', 'Mint']];
 const synthetic = () => ev(`for(const [k,n,deep] of ${JSON.stringify(NEW)}){D.CROPS[k]={n,cost:20,sell:60,time:300,...(deep?{deep}:{})};D.KEYS.push(k);D.SPR[k]=D.SPR[D.KEYS.indexOf(k)%2?'strawberry':'lettuce'];}`);
 const own = n => ev(`D.KEYS.forEach((k,i)=>{S.up[k]=i<${n}?1:0;});S.seed='lettuce';U.hud();`);
 const screen = (width, height, mobile) => Promise.all([cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }), cdp('Emulation.setTouchEmulationEnabled', { enabled: mobile })]).then(() => sleep(120));
@@ -277,13 +277,13 @@ try {
   await ev(`document.activeElement.blur()`); await enter(); ok('and then Enter builds it', await ev(`return Object.keys(S.belts).length>0`)); await ev(`gm.lay=null;U.hud()`);
 
   // ---- every screen ----
-  for (const [w, h, mobile] of [[320, 568, true], [360, 740, true], [390, 844, true], [430, 932, true], [844, 390, true], [768, 1024, true], [1024, 768, true], [1440, 900, false]]) for (const n of [1, 3, 7, 12]) {
+  for (const [w, h, mobile] of [[320, 568, true], [360, 740, true], [390, 844, true], [430, 932, true], [844, 390, true], [768, 1024, true], [1024, 768, true], [1440, 900, false]]) for (const n of [1, 3, 8, 12]) {
     await screen(w, h, mobile); await garden(`gm.touchy=${mobile}`); await own(n); await look(X0 + 56, Y0 + 28); await sleep(60);
     const size = `${w}x${h}, ${n} crop${n > 1 ? 's' : ''}`, bad = sel => ev(`const l=[...document.querySelectorAll('${sel}')].filter(e=>e.offsetParent);const r=[];for(const e of l){const b=e.getBoundingClientRect();if(b.left<0||b.right>innerWidth+.5||b.top<0||b.bottom>innerHeight+.5)r.push('outside '+(e.id||e.textContent));if(e.tagName==='BUTTON'&&(b.width<44||b.height<44))r.push('small '+e.textContent+' '+b.width+'x'+b.height);if(e.scrollWidth>e.clientWidth+1)r.push('cut '+(e.id||e.textContent));}return r`);
     ok(`${size}: the bar fits`, await bad('#bar,#bar button'), []);
     const compact = await ev(`return !!document.querySelector('[data-seeds]')`);
     if (n === 1 || w === 1440) ok(`${size}: one row`, compact, false);
-    if (n === 12 && w < 1100 || n === 7 && w < 440 || n === 3 && w < 400) ok(`${size}: one button`, compact, true);
+    if (n === 12 && w < 1100 || n === 8 && w < 440 || n === 3 && w < 400) ok(`${size}: one button`, compact, true);
     if (!compact) { ok(`${size}: every seed in the row`, await ev(`return document.querySelectorAll('#seeds [data-seed]').length`), n); if (n > 2 || w < 400) await shot(`${w}x${h}-${n}`); continue; }
     await (mobile ? tap : click)('[data-seeds]'); await shot(`${w}x${h}-${n}`);
     ok(`${size}: the tray fits below the icons and above the bar`, [await bad('#tray'), await ev(`const t=document.querySelector('#tray').getBoundingClientRect();return [t.top>=document.querySelector('#top').getBoundingClientRect().bottom,t.bottom<=document.querySelector('#bar').getBoundingClientRect().top]`)], [[], [true, true]]);

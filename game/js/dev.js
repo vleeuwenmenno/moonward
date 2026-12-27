@@ -5,7 +5,7 @@ import { addWater, waterText } from './water.js';
 import { item, tanks } from './world.js';
 import { gm } from './state.js';
 import { $, cv, over, setHTML } from './core.js';
-import { ALL, BOX, CYCLE, DAY, FROM, GEAR, ITEMN, KEYS, RGRP, TECH, FURNI, airMax, bagCap, bagCells, canPlace, capOf, fitN, ic, powerCap, stores } from './data.js';
+import { ALL, BOX, CYCLE, DAY, FROM, GEAR, ITEMN, SELLS, RGRP, TECH, FURNI, airMax, bagCap, bagCells, canPlace, capOf, fitN, ic, powerCap, stores } from './data.js';
 import { search } from './handbook.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
@@ -31,7 +31,7 @@ function keep() {
 let tab = 'all', msg = '', tileClick = 0;
 const LINKS = ['cable', 'dcable', 'pipe', 'belt', 'belt2', 'belt3', 'belt4'], AMOUNTS = [1, 8, 64], TABS = { all: 'All', build: 'Build', mats: 'Materials', other: 'Other', cheats: 'Cheats' };
 const builds = k => canPlace(k) || LINKS.includes(k);
-export const sortOf = k => builds(k) ? 'build' : KEYS.includes(k) || GEAR[k] || /^sci/.test(k) ? 'other' : 'mats';
+export const sortOf = k => builds(k) ? 'build' : SELLS.includes(k) || GEAR[k] || /^sci/.test(k) ? 'other' : 'mats';
 const nameOf = k => ITEMN[k] || k, byName = (a, b) => nameOf(a).localeCompare(nameOf(b));
 const tell = t => { msg = t; };
 const query = () => $('devq').value.trim().toLowerCase();

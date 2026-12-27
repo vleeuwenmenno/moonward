@@ -116,7 +116,7 @@ try {
     await ev(`U.panel(null)`);
   }
   await screen(1440, 900, false);
-  ok('the tree puts them in the Farming branch, right of Garden beds, on a row of their own', await ev(`const l=(await import('/js/tree.js')).layout().at;return [D.TECH.herbs[0],l.herbs.x-l.beds.x,Object.keys(l).filter(k=>k!=='herbs'&&l[k].y===l.herbs.y).length]`), ['Farming', 156, 0]);
+  ok('the tree puts them in the Farming branch, right of Garden beds, with no other project or line in their part of the row', await ev(`const l=(await import('/js/tree.js')).layout().at;return [D.TECH.herbs[0],l.herbs.x-l.beds.x,Object.keys(l).filter(k=>k!=='herbs'&&l[k].y===l.herbs.y&&Math.min(l[k].c,...D.TECH[k][3].map(n=>l[n].c))<=l.herbs.c).length]`), ['Farming', 156, 0]);
 
   // ---- the whole life, by mouse and by finger ----
   for (const finger of [false, true]) {

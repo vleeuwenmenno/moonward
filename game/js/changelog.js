@@ -4,6 +4,17 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 192, notes: [
+    ['new', 'A Kitchen turns 2 strawberries, grapes, tomatoes or wheat into jam, juice, sauce or flour. Research it after Strawberries.'],
+    ['new', 'Your rocket also takes food from the kitchen, which sells for more than the crops in it.'],
+    ['better', 'A machine with half a batch in it tells you what it still needs.'],
+  ] },
+  { v: 191, notes: [
+    ['new', 'Wheat, a cheap crop for every bed, planter and pot. The project Wheat is in the Farming research, after Potatoes.'],
+  ] },
+  { v: 190, notes: [
+    ['better', 'Prepared wheat and kitchen artwork without changing how the game plays.'],
+  ] },
   { v: 189, notes: [
     ['fix', 'With the whole research tree in view, every tier keeps its name on small phones and on phones on their side.'],
     ['fix', 'The names of the two benches above the research tree are never cut off.'],

@@ -2,7 +2,7 @@
 import { fillOf, hasRoom, pipeline, refillWater, supplies, supplyAt, supplyOf, waterIn, waterText } from './water.js';
 import { gm } from './state.js';
 import { $, clamp, hit, mini, over, rectDist, setHTML, versionText } from './core.js';
-import { ALL, BELTS, isRig, podOff, podPace, wired, BOX, CROPS, CYCLE, DAY, FROM, FULL, FURNI, GEAR, GSLOT, INFO, INST, ITEMN, KEYS, LEAK, MACH, O2KW, PACKS, PART, PRE, PW, RANGES, RECIPES, RGRP, SHOP, STEPS, STK, TAG, WHERE, WHY, airMax, bagCap, bagCells, bagN, beds, busyWith, canDoff, canPay, canPlace, capOf, cellOf, cellsOf, crateItems, daylight, dim, fitN, fitsNow, genOf, hasPrinter, have, hopCap, hopN, ic, keeps, kindOf, known, leftIn, live, lvl, maxN, mode, o2Can, overlaps, owns, powerCap, recIcon, recState, recipeName, rtgNow, seedCost, spr, up, usedCells, wornIn, jobP, jobLeft, atPod, station, boxAt, setStation, single, elsewhere } from './data.js';
+import { ALL, BELTS, isRig, podOff, podPace, wired, BOX, CROPS, CYCLE, DAY, FROM, FULL, FURNI, GEAR, GSLOT, INFO, INST, ITEMN, KEYS, LEAK, MACH, O2KW, PACKS, PART, PRE, PW, RANGES, RECIPES, RGRP, SHOP, STEPS, STK, TAG, WHERE, WHY, airMax, bagCap, bagCells, bagN, beds, busyWith, canDoff, canPay, canPlace, capOf, cellOf, cellsOf, crateItems, daylight, dim, fitN, fitsNow, genOf, hasPrinter, have, hopCap, hopN, ic, keeps, kindOf, known, leftIn, live, lvl, maxN, mode, o2Can, overlaps, owns, powerCap, recIcon, recState, recipeName, rtgNow, seedCost, spr, up, usedCells, wornIn, jobP, jobLeft, atPod, station, boxAt, setStation, single, elsewhere, SELLS, sellOf } from './data.js';
 import { audio, sfx, vol } from './audio.js';
 import { floorButton, roomHint, roomTitle } from './rooms-ui.js';
 import { boxOnFloor } from './rooms.js';
@@ -48,7 +48,7 @@ if(full){l=[];if(gm.hand&&gm.hand.b===b)gm.hand=null;for(const k of keys.sort((a
 return gm.S[B.l]=l;}
 
 // move the count of an item from one container to another
-export function xfer(a,b,k,n){if(a===b||n<1)return;const A=BOX[a].o(),B=BOX[b].o();if(isDrive(k)&&!(A[k]>=n))return;A[k]-=n;B[k]=(B[k]||0)+n;if(isDrive(k)&&A[k]<1)delete A[k];if(b==='melt')gm.S.st.melt+=n;if(b==='hold'){gm.S.pad+=n*CROPS[k].sell;gm.S.st.sold+=n;}if(a==='hold'){gm.S.pad-=n*CROPS[k].sell;gm.S.st.sold-=n;if(!gm.S.pad&&!gm.S.buy)gm.S.go=0;}}
+export function xfer(a,b,k,n){if(a===b||n<1)return;const A=BOX[a].o(),B=BOX[b].o();if(isDrive(k)&&!(A[k]>=n))return;A[k]-=n;B[k]=(B[k]||0)+n;if(isDrive(k)&&A[k]<1)delete A[k];if(b==='melt')gm.S.st.melt+=n;if(b==='hold'){gm.S.pad+=n*sellOf(k);gm.S.st.sold+=n;}if(a==='hold'){gm.S.pad-=n*sellOf(k);gm.S.st.sold-=n;if(!gm.S.pad&&!gm.S.buy)gm.S.go=0;}}
 
 // a held item still counts as part of the container it came from, until it is put down
 // put gear on, swapping what was there; false when the smaller backpack would overflow
@@ -149,8 +149,8 @@ setHTML($('podinfo'),`<p>Your suit refills while you are inside. Stored: ${gm.po
 
 export function recycle(){const o=pod(),w=podWhy();if(!o)return;if(w){no(w);return;}const n=gm.S.wires.length;P.in=null;gm.S.sh.loop=null;panel(null);setStation('base');regrid(()=>{gm.S.objs=gm.S.objs.filter(b=>b!==o);});gm.S.power=Math.min(powerCap(),gm.S.power+(o.e||0));const c={ironbar:8,copperbar:4,wafer:4,cable:n-gm.S.wires.length};relayout();dropCrate(c,o.x+22,o.y+12);sfx('drop');puff(o.x+22,o.y+14,'#e8dcc8',24,-20);float('Shelter recycled. The parts are in the crate',o.x+22,o.y-10,'#c9f29b');save();hud();}
 
-export function rocketPanel(){const idle=gm.RK.s==='idle',crops=KEYS.some(k=>gm.S.bag[k]);
-setHTML($('rocketinfo'),`${cap(idle?gm.S.go?'Launching!':'Aboard the rocket':`Back in ${backIn()}, crates wait on the pad`)}${idle?'':backBar()}${boxGrid('hold')}${cap(`Backpack ${bagCells()}/${bagCap()}`,crops?'loadall':'','Load all')}${boxGrid('bag')}${handBar(HINT)}
+export function rocketPanel(){const idle=gm.RK.s==='idle',goods=SELLS.some(k=>gm.S.bag[k]);
+setHTML($('rocketinfo'),`${cap(idle?gm.S.go?'Launching!':'Aboard the rocket':`Back in ${backIn()}, crates wait on the pad`)}${idle?'':backBar()}${boxGrid('hold')}${cap(`Backpack ${bagCells()}/${bagCap()}`,goods?'loadall':'','Load all')}${boxGrid('bag')}${handBar(HINT)}
 <div class="foot"><div>${ic('coin')} ${gm.S.pad}<small>when it returns${gm.S.buy?', with your order':''}</small></div><button class="launch" data-x="go" ${!gm.S.pad||!idle||gm.S.go?'disabled':''}>LAUNCH</button></div>`);}
 
 import {isChest,currentChest,capacities} from './chests.js';
@@ -196,7 +196,7 @@ if(a==='xfeed'){const o=currentXM()||currentSower();if(!o)return;const b=xInputB
 if(a==='xoutbag'){const o=currentXM()||currentPicker();if(!o)return;const b=xOutputBox(o);let n=0;for(const i in o.out){const m=Math.min(o.out[i]||0,fitN(i));if(m>0){xfer(b,'bag',i,m);n+=m;}}if(!n)say('No room in your backpack');sfx('drop');save();hud();return;}
 if(a==='half'&&gm.hand){gm.hand.n=Math.ceil(gm.hand.n/2);sfx('tap');}
 if(a==='trash'&&gm.hand&&gm.hand.b==='bag'&&!keeps(gm.hand.k)){gm.S.bag[gm.hand.k]-=gm.hand.n;gm.hand=null;sfx('drop');}
-const every={loadall:['load',KEYS,gm.S.bag],putall:['put',ALL,gm.S.bag],takeall:['take',ALL,gm.S.hop]}[a];
+const every={loadall:['load',SELLS,gm.S.bag],putall:['put',ALL,gm.S.bag],takeall:['take',ALL,gm.S.hop]}[a];
 if(every){const [w,ks,o]=every;for(const c of ks)if(o[c]&&(w==='load'||(w==='put'?fitN(c,'hop'):fitN(c))>0))doX(w+':'+c,true);return;}
 if(a==='load'){xfer('bag','hold',k,Math.min(many,gm.S.bag[k]||0));sfx('drop');}
 if(a==='back'){xfer('hold','bag',k,Math.min(many,gm.S.hold[k]||0,fitN(k)));sfx('drop');}
@@ -387,7 +387,7 @@ if(gm.wire&&gm.wire.pipe)q=gm.wire.a?'Now click what the pipe should go to.':'Cl
 if($('shop').classList.contains('on'))shop();if($('power').classList.contains('on'))powerPanel();look();if($('map').classList.contains('on'))mapPanel();if($('inv').classList.contains('on'))invPanel();if($('store').classList.contains('on'))storePanel();if(isOn('sorter'))sorterPanel();if($('melter').classList.contains('on'))meltPanel();if($('machine').classList.contains('on'))machPanel();if($('atmo').classList.contains('on'))atmoPanel();if($('pod').classList.contains('on'))podPanel();if(isOn('help'))helpPanel();if(isOn('missions'))missionsPanel();if($('craft').classList.contains('on'))craftPanel();if($('tech').classList.contains('on'))techPanel();if($('rocket').classList.contains('on'))rocketPanel();if(isOn('chest'))chestPanel();if(isOn('garage'))garagePanel();if(isOn('trunk'))trunkPanel();if(isOn('digital'))devPanel();if($('hopper').classList.contains('on'))hopperPanel();if(['inv','rocket','chest','digital','hopper','craft','store','melter','machine','trunk'].some(i=>$(i).classList.contains('on')))showHand();else if(!gm.toolD){gm.hand=null;$('hand').style.display='none';$('drop').style.display='none';}if($('build').classList.contains('on'))buildPanel();devRender();for(const [b,p] of [['bbuild','build'],['bmap','map'],['binv','inv'],['bhelp','help'],['bmis','missions']])$(b).classList.toggle('on',$(p).classList.contains('on'));$('bsave').style.display=gm.canSave?'none':'';}
 
 export function shop(){const free=gm.RK.s==='idle'&&!gm.S.buy,it=gm.S.buy&&shopItem(gm.S.buy);let h='<button class="close" data-close aria-label="Close" title="Close">✕</button><h2>Shop</h2>';
-h+=free?`<p>${ic('rocket')} The rocket is ready. An order sends it off${gm.S.pad?', along with the crops aboard':''}.</p>`:`<div class="cap"><span>${ic('rocket')} ${gm.RK.s==='idle'?'Loading coins':'Rocket back in '+backIn()}</span></div>${backBar()}<p><small>${it?'Bringing your order: '+it[1]+'.':'Delivering your crops.'} You can order again once it has landed.</small></p>`;
+h+=free?`<p>${ic('rocket')} The rocket is ready. An order sends it off${gm.S.pad?', along with the goods aboard':''}.</p>`:`<div class="cap"><span>${ic('rocket')} ${gm.RK.s==='idle'?'Loading coins':'Rocket back in '+backIn()}</span></div>${backBar()}<p><small>${it?'Bringing your order: '+it[1]+'.':'Delivering your goods.'} You can order again once it has landed.</small></p>`;
 for(const i of SHOP){if(i.length<2){h+=`<h3>${i[0]}</h3>`;continue;}const [id,n,d,c]=i,l=up(id),max=l>=c.length,pr=id==='printer',lock=(pr&&(gm.S.ship<2||hasPrinter()));
 h+=`<div class="item"><div>${n}${c.length>1?` ${l}/${c.length}`:''}<small>${d}${pr&&gm.S.ship<2&&!max?` Ship lettuce twice first (${gm.S.ship}/2).`:''}</small></div><button data-buy="${id}" ${max||lock||!free||gm.S.cr<c[l]?'disabled':''}>${max?'Owned':gm.S.buy===id?'On its way':pr&&crateItems().includes('printer')?'On the pad':pr&&hasPrinter()?'Unpacked':ic('coin')+' '+c[l]}</button></div>`;}setHTML($('shop'),h);}
 
@@ -520,7 +520,7 @@ return out(o.k==='pole'?[['Cables',gm.S.wires.filter(w=>w.includes(id)).length],
 if(MACH[id]){const i=busyWith(id);return out([['Status',run(id)],['Uses',i&&!gm.lampsOff?MACH[id].kw+' kW':'0 kW']],i?gm.S.prog[id]||0:0,'#ffb347');}
 if(id==='melt'){const on=gm.S.ice>0&&live('melt')&&!gm.lampsOff&&hasRoom(supplyOf('melt'),2)&&supplyOf('melt').length>0;return out([['Ice',gm.S.ice],['Status',!piped('melt','wtank')?'No pipe':on?'Melting':gm.S.ice&&gm.lampsOff?'No power':'Idle'],['Water tank',supplyOf('melt').length?waterText(supplyOf('melt')):'None']],on?gm.S.melt:0,'#8fdcf2');}
 if(id==='o2gen')return out([['Pressure',gm.S.bar.toFixed(2)+' bar'],['Set to',gm.S.setbar.toFixed(1)+' bar'],['Status',gm.genOn?'Making oxygen':gm.S.bar<.5||!o2Can()?airWhy().replace(/\.$/,''):'Holding pressure'],['Uses',gm.genOn?O2KW+' kW':'0 kW']],gm.S.bar/1.2,gm.S.bar<.5?'#ff7468':'#8bd66f');
-if(id==='pad'){const b=rocketBack();return out([['Rocket',gm.S.rocket==='order'?`Lands in ${Math.ceil(gm.S.rkt||0)} s`:!rocketDown()?'None':b===null?'On the pad':`Back in ${backIn()}`],['Crops aboard',`${gm.S.pad} coins`],...(gm.S.crate?[['Delivery','Crate waiting']]:[])]);}
+if(id==='pad'){const b=rocketBack();return out([['Rocket',gm.S.rocket==='order'?`Lands in ${Math.ceil(gm.S.rkt||0)} s`:!rocketDown()?'None':b===null?'On the pad':`Back in ${backIn()}`],['Goods aboard',`${gm.S.pad} coins`],...(gm.S.crate?[['Delivery','Crate waiting']]:[])]);}
 if(id==='print')return out([['Status',job()],['Prints waiting',ALL.reduce((a,k)=>a+(gm.S.out[k]||0),0)]],jobP(),'#ffb347');
 if(id==='lab'){const r=gm.S.res;return out([['Status',r?gm.lampsOff?'No power':`Studying, ${labLeft()} left`.replace('Waiting for power left','waiting for power'):'Idle'],['Bench',hasAI()?'Advanced, all tiers':'Basic, Tiers 1 and 2'],...(hasAI()?[['AI computer',benchView().side==='left'?'Left slot':'Right slot']]:[]),['Uses',r&&!gm.lampsOff?+(labKW()*(gm.pace??1)).toFixed(1)+' kW':'0 kW'],...(r?[['To go',kwhText(labKWh())]]:[]),...(hasAI()?[['Tiers 1 and 2','25% faster']]:[]),...(gm.S.labWide===1?[]:[['Size','Compact. Set up again it grows where there is room']])]);}
 if(id==='bike')return out([['Makes',kw(PEDAL)+' while you pedal']]);
