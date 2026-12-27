@@ -28,7 +28,7 @@ export const VERSION=7;
 const ROVER=['rover','seeder','hangar'];
 function noRover(s,things){for(const o of [s.up,s.bag,s.mat,s.hop,s.out,s.cargo,s.tech,s.sw,s.sh.mat,s.sh.out,s.buggy?.items,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...Object.values(s.drives||{}).map(d=>d?.items),...things.flatMap(o=>[o.items,o.inv,o.out])])if(o&&typeof o==='object')for(const k of ROVER)delete o[k];
 s.rooms=s.rooms.map(r=>r[2]==='hangar'?r.slice(0,2):r);if(ROVER.includes(s.res?.id))s.res=null;for(const o of [s,s.sh])if(ROVER.includes(o.job?.id))o.job=null;if(s.rv){s.pad+=Number.isFinite(s.rv.cargo)?s.rv.cargo:0;delete s.rv;}delete s.auto;}
-export function merge(d){if(d&&d.v<VERSION)throw Error('old save');if(!d||d.v!==VERSION||!Array.isArray(d.rooms)||!Array.isArray(d.plots)||d.plots.length!==12||typeof d.cr!=='number')throw Error('bad save');const f=fresh(),s=Object.assign(fresh(),d);const things=(Array.isArray(s.objs)?s.objs:[]).filter(o=>o&&typeof o==='object');s.st={...f.st,...d.st};s.sh={...f.sh,...d.sh};
+export function merge(d){if(d&&d.v<VERSION)throw Error('old save');if(!d||d.v!==VERSION||!Array.isArray(d.rooms)||!Array.isArray(d.plots)||d.plots.length!==12||typeof d.cr!=='number')throw Error('bad save');const f=fresh(),s=Object.assign(fresh(),d);if(![.5,.75,1,1.25,1.5,1.75,2].includes(s.sensitivity))delete s.sensitivity;const things=(Array.isArray(s.objs)?s.objs:[]).filter(o=>o&&typeof o==='object');s.st={...f.st,...d.st};s.sh={...f.sh,...d.sh};
 for(const k in s.bits)if(typeof s.bits[k]==='number')s.bits[k]={k:'ice',p:s.bits[k]};
 // storage terminals were taken out while Phase 1C was being built
 if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,s.hop,s.out,s.sh.mat,s.sh.out,...things.flatMap(o=>[o.items,o.inv,o.out])])if(o){delete o.store;delete o.wstore;}}
@@ -51,7 +51,7 @@ export const cutText=()=>[...(gm.cameHome?['There was no way back to the airlock
 export const SLOTS=3,slotKey=i=>'moonfarm_'+i,hostKey=i=>'save'+i;
 export const slotRaw=i=>(gm.slots&&gm.slots[i])||null;
 export function slotInfo(raw){try{const d=JSON.parse(raw);if(d&&d.v<VERSION)return{bad:1,old:1};if(!d||d.v!==VERSION||!Array.isArray(d.rooms))return null;return{day:1+Math.floor((d.t||0)/(d.cyc||720)),cr:Math.floor(d.cr||0),rooms:d.rooms.length,last:d.last||0};}catch(e){return null;}}
-export function storeSlot(i,raw){if(!gm.slots)gm.slots={};gm.slots[i]=raw||null;if(gm.host){for(const k of i===1?[hostKey(1),'save']:[hostKey(i)])parent.postMessage({mvl:'storage',op:'set',key:k,value:raw||''},'*');return;}if(!gm.canSave)return;try{if(raw)localStorage.setItem(slotKey(i),raw);else{localStorage.removeItem(slotKey(i));if(i===1)localStorage.removeItem('moonfarm');}}catch(e){gm.canSave=false;}}
+export function storeSlot(i,raw){if(!gm.slots)gm.slots={};gm.slots[i]=raw||null;if(gm.host){for(const k of i===1?[hostKey(1),'save']:[hostKey(i)])parent.postMessage({mvl:'storage',op:'set',key:k,value:raw||''},'*');return;}if(!gm.canSave)return;try{if(raw)localStorage.setItem(slotKey(i),raw);else{localStorage.removeItem(slotKey(i));if(i===1)localStorage.removeItem('moonfarm');}}catch(e){gm.canSave=false;saveInfo();}}
 export function clearSlot(i){storeSlot(i,null);}
 // something that is still being dragged is saved where it stood
 function settled(){const o=gm.arr&&gm.S.objs.find(o=>'g'+o.id===gm.arrD.id);if(!o)return JSON.stringify(gm.S);const {x,y,w,h}=o,d=gm.arrD;Object.assign(o,{x:d.x,y:d.y,w:d.w,h:d.h});const t=JSON.stringify(gm.S);Object.assign(o,{x,y,w,h});return t;}
@@ -59,7 +59,11 @@ function settled(){const o=gm.arr&&gm.S.objs.find(o=>'g'+o.id===gm.arrD.id);if(!
 export function save(){if(!gm.slot)return;gm.S.last=Date.now();markPlace();storeSlot(gm.slot,settled());}
 
 
-export function saveInfo(t){$('saveinfo').textContent=t||(gm.canSave?'Saves by itself in this browser.':'This window blocks automatic saving. Make a save code before you leave.');const el=$('slotinfo');if(el)el.textContent=gm.slot?`Playing in slot ${gm.slot} of ${SLOTS}. It saves by itself; the main menu loads another slot.`:'';}
+export function saveInfo(t=''){
+  $('saveinfo').textContent=t;
+  $('slotinfo').textContent=gm.slot?`Slot ${gm.slot} of ${SLOTS}`:'No active slot';
+  $('saveState').textContent=gm.canSave&&gm.slot?(gm.host?'Autosave on · host storage':'Autosave on · this browser'):'Autosave unavailable. Copy a code before leaving.';
+}
 
 export function copySave(){gm.S.last=Date.now();markPlace();const c=$('code');c.value=btoa(settled().replace(/[\u0080-\uffff]/g,q=>'\\u'+q.charCodeAt(0).toString(16).padStart(4,'0')));c.focus();c.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}saveInfo(ok?'Copied. Paste it into a note to keep it.':'Press Ctrl+C (or long-press, Copy) and paste it into a note.');return ok;}
 

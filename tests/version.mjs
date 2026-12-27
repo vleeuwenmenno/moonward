@@ -88,6 +88,13 @@ try {
     const good = Array(7).fill(true);
     ok(`${name}: every window has one named close control and an icon`, await ev(`return [...document.querySelectorAll('.panel')].filter(p=>p.querySelectorAll('.winhead button.close[aria-label]').length!==1||!p.querySelector('.winhead img.i')).map(p=>p.id)`), []);
     ok(`${name}: settings header`, await header('settings'), good); await shot(`${name}-settings-top`);
+    await hit('#mall');
+    ok(`${name}: mute reaches both switches`, await ev(`return [...document.querySelectorAll('#mixer button')].map(b=>b.ariaPressed)`), ['false','false']);
+    await hit('#mixer [data-pref="mm"]');
+    await hit('[data-pref="steady"]');
+    ok(`${name}: levels and preferences persist`, await ev(`const m=document.querySelector('#mv');m.value=.25;m.dispatchEvent(new Event('input'));return [S.ma,S.mm,S.steady,m.nextElementSibling.textContent,JSON.parse(localStorage.moonfarm_preferences).mv]`), [0,0,1,'25%',.25]);
+    await hit('#defaults');
+    ok(`${name}: defaults leave this farm intact`, await ev(`return [S.mv,S.sv,S.steady,S.landed,gm.slot]`), [.6,.7,0,1,1]);
     await ev(`document.getElementById('settings').scrollTop=1e5`);
     ok(`${name}: header after scrolling`, await header('settings'), good);
     await ev(`const title=document.querySelector('#settings h2');title.textContent='Automatic atmospheric gas separator #1234567890'`);
@@ -113,6 +120,12 @@ try {
     await key('Escape'); ok(`${name}: Escape closes printer`, await ev(`return !U.isOn('craft')`));
     await ev(`U.panel('settings')`);
     await ev(`document.querySelector('#gamever').scrollIntoView({block:'end'})`); await sleep(60); ok(`${name}: it fits there`, await fits('#gamever', true), []); await shot(`${name}-settings`);
+    await hit('#showFarm');
+    ok(`${name}: active slot and autosave`, [await text('#slotinfo'),await text('#saveState')], ['Slot 1 of 3','Autosave on · this browser']);
+    await shot(`${name}-settings-save`);
+    await ev(`gm.canSave=false;V.saveInfo()`);
+    ok(`${name}: no false autosave promise`, (await text('#saveState')).includes('unavailable'));
+    await ev(`gm.canSave=true;V.saveInfo()`);
     await hit('#tomenu'); ok(`${name}: also with a farm to continue`, await fits(`#menu .ver,${log}`, true), []); await shot(`${name}-menu-farm`); const saved = await store(); ok(`${name}: the farm is saved in format 7, without a game version`, await ev(`const d=JSON.parse(localStorage.moonfarm_1);return [d.v,/GAME_VERSION|changelog/.test(localStorage.moonfarm_1)]`), [7, false]);
     await hit(log); await hit(back); ok(`${name}: the changelog leaves a saved farm alone`, await store() === saved); await hit('[data-m="play:1"]'); ok(`${name}: and the farm goes on`, await ev(`return gm.started&&S.landed`), 1);
   }

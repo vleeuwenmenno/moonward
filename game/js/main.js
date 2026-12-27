@@ -27,6 +27,7 @@ import { devClick, devStart } from './dev.js';
 import { wireSorter } from './sorter.js';
 import { pieceState } from './belts.js';
 import { toggleFlow } from './flow.js';
+import { applyPreferences, setupSettings, settingsPage } from './preferences.js';
 import { camT, camTY, draw, leash, shipC, size, starC, zoom, zoomStep } from './render.js';
 import { anyPanel, clickCell, doX, extraPress, fitWin, float, goBack, hideCtx, hud, itemTip, machineInputBox, modal, mute, need, openMenu, panel, placeCtx, putBack, quick, quickMenu, sendCell, showDrop, slotAt, toSink, tapGauge, watts, winAt, winHome } from './ui.js';
 import { closeSeeds, pickSeed, seedOfKey, toggleSeeds } from './seed-bar.js';
@@ -40,7 +41,7 @@ window.addEventListener('error',e=>{const t=$('goal');if(t)t.textContent='Someth
 
 // the three save slots; an older single save (moonfarm) is shown as slot 1
 try{for(let i=1;i<=SLOTS;i++)gm.slots[i]=localStorage.getItem(slotKey(i));if(!gm.slots[1])gm.slots[1]=localStorage.getItem('moonfarm');localStorage.setItem('moonfarm_test','1');}catch(e){try{localStorage.setItem('moonfarm_test','1');}catch(x){gm.canSave=false;}}
-gm.S=fresh();
+gm.S=fresh();applyPreferences();
 
 remap();
 gm.LK=geo(gm.S.lock);
@@ -136,20 +137,17 @@ $('bmis').innerHTML=ic('flag')+'<span>Missions</span>';
 $('bmis').onclick=()=>panel('missions');
 
 $('bset').onclick=()=>quick(!$('quick').classList.contains('on'));
-$('quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset.q;if(q==='pause'){quick(false);pauseOn();}else if(q==='flow'){quick(false);toggleFlow();}else if(q==='more'){quick(false);if(!$('settings').classList.contains('on'))panel('settings');}else if(q==='mm'&&gm.S.ma){gm.S.ma=0;gm.S.mm=0;vol();save();quickMenu();}else mute(q);};
+$('quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset.q;if(q==='pause'){quick(false);pauseOn();}else if(q==='flow'){quick(false);toggleFlow();}else if(q==='more'){quick(false);if(!$('settings').classList.contains('on'))panel('settings');}else mute(q);};
 
-$('mv').value=gm.S.mv;
-$('sv').value=gm.S.sv;
-$('mall').onclick=()=>{mute('ma');$('mall').textContent='All sound: '+(gm.S.ma?'off':'on');};
-$('mv').oninput=e=>{gm.S.mv=+e.target.value;vol();};
-$('sv').oninput=e=>{gm.S.sv=+e.target.value;vol();};
+setupSettings();
+$('centerView').onclick=()=>{gm.panned=false;gm.zT=gm.S.zm=1;size();gm.camX=camT();gm.camY=camTY();};
 $('exp').onclick=copySave;
-$('bsave').onclick=()=>{if(!$('settings').classList.contains('on'))panel('settings');if(copySave())float('Save code copied',gm.camX+gm.VW/2,gm.camY+60,'#c9f29b');};
+$('bsave').onclick=()=>{if(!$('settings').classList.contains('on'))panel('settings');settingsPage(true);if(copySave())float('Save code copied',gm.camX+gm.VW/2,gm.camY+60,'#c9f29b');};
 
-$('imp').onclick=()=>{try{const raw=atob($('code').value.trim()),n=merge(JSON.parse(raw)),fixes=fixText(n,gm.slot,raw);gm.S=n;resetActors();fixes.push(...cutText());rebuild();const l=catchUp(Math.max(0,(Date.now()-gm.S.last)/1000));$('mv').value=gm.S.mv;$('sv').value=gm.S.sv;vol();save();panel(null);modal(fixes.length?'Your farm was repaired':'Welcome back',fixes.length||l.length?[...fixes,...l]:['Everything is just as you left it.'],'Back to the farm');}catch(e){saveInfo(e.message==='old save'?'That code is from an older version of the game and cannot be loaded. Your current farm is unchanged.':'That code could not be read. Your current farm is unchanged.');}};
+$('imp').onclick=()=>{try{const raw=atob($('code').value.trim()),n=merge(JSON.parse(raw)),fixes=fixText(n,gm.slot,raw);gm.S=n;applyPreferences();resetActors();fixes.push(...cutText());rebuild();const l=catchUp(Math.max(0,(Date.now()-gm.S.last)/1000));vol();save();panel(null);modal(fixes.length?'Your farm was repaired':'Welcome back',fixes.length||l.length?[...fixes,...l]:['Everything is just as you left it.'],'Back to the farm');}catch(e){saveInfo(e.message==='old save'?'That code is from an older version of the game and cannot be loaded. Your current farm is unchanged.':'That code could not be read. Your current farm is unchanged.');}};
 $('tomenu').onclick=()=>leaveToMenu();
 $('devopen').onclick=()=>{panel(null);if(!$('dev').classList.contains('on'))panel('dev');};
-$('reset').onclick=e=>{if(Date.now()-gm.sure>4000){gm.sure=Date.now();e.target.textContent='Click again to erase this farm';setTimeout(()=>e.target.textContent='Start over',4000);return;}gm.sure=0;e.target.textContent='Start over';const mv=gm.S.mv,sv=gm.S.sv;gm.S=fresh();gm.S.mv=mv;gm.S.sv=sv;resetActors();rebuild();save();panel(null);};
+$('reset').onclick=e=>{if(Date.now()-gm.sure>4000){gm.sure=Date.now();e.target.textContent='Click again to erase this farm';setTimeout(()=>e.target.textContent='Start over',4000);return;}gm.sure=0;e.target.textContent='Start over';const mv=gm.S.mv,sv=gm.S.sv;gm.S=fresh();gm.S.mv=mv;gm.S.sv=sv;applyPreferences();vol();resetActors();rebuild();save();panel(null);};
 // laying belts: a mouse drags the whole line at once. A finger taps the start and drags the end; anywhere else it moves the map, and two fingers zoom
 const layAt=(x,y)=>{gm.lay.drag.sx=(x-gm.camX)/gm.VW;gm.lay.drag.sy=(y-gm.camY)/gm.VH;};
 cv.addEventListener('pointerdown',e=>{if(!gm.started||gm.paused)return;if(gm.lay&&!gm.arr&&(e.button===0||e.button===2)){audio();if(e.pointerType==='touch'){pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1){gm.lay.drag=gm.lay.wait=null;gm.pan=null;if(pts.size===2)gm.pinch=spread();return;}}try{cv.setPointerCapture(e.pointerId);}catch(x){}const [x,y]=pos(e);if(e.pointerType==='touch'){if(layGrab(x,y,28*gm.VW/cv.getBoundingClientRect().width))layAt(x,y);else gm.lay.wait={x,y,cx:e.clientX,cy:e.clientY,p:e.pointerId};}else if(!inSky(x,y)){if(!layGrab(x,y,5))layDown(x,y,e.button===2);layAt(x,y);}return;}
@@ -169,17 +167,17 @@ cv.addEventListener('pointerup',e=>{if(gm.press&&gm.press.p===e.pointerId){const
 
 for(const n of ['pointerup','pointercancel'])window.addEventListener(n,e=>{pts.delete(e.pointerId);if(pts.size<2)gm.pinch=0;gm.drag=false;gm.pan=null;dropPress();{const w=gm.lay&&gm.lay.wait;if(w&&w.p===e.pointerId){gm.lay.wait=null;if(n==='pointerup'&&!inSky(w.x,w.y))layTap(w.x,w.y);}}if(gm.lay&&gm.lay.drag)layUp(n==='pointerup'&&e.pointerType!=='touch');if(gm.arr&&gm.arrD.drag){gm.arrD.drag=false;placeCtx(gm.arrD.id);}});
 
-cv.addEventListener('pointermove',e=>{if(!gm.started)return;if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1){if(gm.pinch&&pts.size===2){const d=spread(),[a,b]=[...pts.values()];zoom(d/gm.pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);gm.pinch=d;}return;}
+cv.addEventListener('pointermove',e=>{if(!gm.started)return;if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1){if(gm.pinch&&pts.size===2){const d=spread(),[a,b]=[...pts.values()];zoom((d/gm.pinch)**(gm.S.sensitivity||1),(a[0]+b[0])/2,(a[1]+b[1])/2);gm.pinch=d;}return;}
 const [x,y]=pos(e);gm.ptr=e.pointerType==='mouse'?[x,y]:null;if(gm.lay&&!gm.arr){const w=gm.lay.wait;if(w&&w.p===e.pointerId&&Math.hypot(e.clientX-w.cx,e.clientY-w.cy)>6){gm.lay.wait=null;gm.pan={x:w.cx,y:w.cy,cam:gm.camX,camY:gm.camY};}if(gm.lay.drag){gm.lay.drag.sx=(x-gm.camX)/gm.VW;gm.lay.drag.sy=(y-gm.camY)/gm.VH;layMove(x,y);return;}if(!gm.pan){$('tip').style.display='none';return;}}if(gm.arr){if(gm.arrD.drag){gm.arrD.sx=(x-gm.camX)/gm.VW;gm.arrD.sy=(y-gm.camY)/gm.VH;dragItem(x,y);}return;}
 if(gm.press){if(Math.hypot(e.clientX-gm.press.cx,e.clientY-gm.press.cy)<10)return;const a=gm.wire||inSky(gm.press.x,gm.press.y)?null:pick(gm.press.x,gm.press.y),sx=gm.press.cx,press0=gm.press.cy;dropPress();if(a&&a.k==='plot'){gm.drag=true;gm.swept=new Set();addTask(a);}else gm.pan={x:sx,y:press0,cam:gm.camX,camY: gm.camY};}
 if(gm.pan){gm.camX=gm.pan.cam-(e.clientX-gm.pan.x)/cv.getBoundingClientRect().width*gm.VW;gm.camY=gm.pan.camY-(e.clientY-gm.pan.y)/cv.getBoundingClientRect().height*gm.VH;gm.panned=true;gm.S.did.pan=1;if(leash()&&gm.clock-(gm.leashT||-9)>6){gm.leashT=gm.clock;float('Open the map to look further',gm.camX+gm.VW/2,gm.camY+gm.VH*.4,'#ffe08a');}hideCtx();return;}
 if(gm.menuId)return;const sky=inSky(x,y),t=sky?null:pick(x,y);if(gm.drag&&t&&t.k==='plot')sweep(t);if(e.pointerType!=='mouse')return;let s='';if(t){if(t.k==='plot'){const at=spot(t.i),{p,t:soil}=at,n=manyOf(soil),got=p.c?yieldOf(soil,p.c):1,two=n>1?n+' × ':'';s=p.x?'Clear the withered plants':!p.c?cropWhy(soil,gm.S.seed)||`Plant ${two}${CROPS[gm.S.seed].n.toLowerCase()}, ${billText(nextBill(gm.S.seed,n,t.i),n)}`:p.g>=1?'Harvest '+(got>1?got+' × ':'')+CROPS[p.c].n.toLowerCase():`${CROPS[p.c].n}, ${grownUp(p)?`${nextOf(p.c)} ${Math.floor(p.g*100)}%`:`${Math.floor(p.g*100)}% grown`}${trouble(p).map((k,i,l)=>(grownUp(p)&&!i&&!l.includes('air')?', paused: ':', ')+WHY[k]).join('')}${(p.h??1)<.99?`, health ${Math.ceil(p.h*100)}%`:''}${atHome(at)?'':', waits for a large glass dome'}${p.f&&p.g<1?', with plant food':''}${isBred(p.c)?', bred: '+bredText(p.c):''}`;}if(t.k==='melt')s=`Melter: ${gm.S.ice} ice, 1 ice makes 2 water`;if(t.k==='pad')s='Load crops and open the launch console';if(t.k==='btn')s='Launch console';if(t.k==='bug')s=`${driving()?'Open the trunk':'Climb into the buggy'}, battery ${Math.round(gm.S.buggy.e*10)}%`;if(t.k==='garage')s=gm.S.buggy?'Hangar':'Hangar: build a buggy';if(t.k==='salv')s='Salvage crate';if(t.k==='sorter')s=ITEMN[gm.S.hat[t.i].t]+': '+pieceState(t.i).toLowerCase();if(t.k==='lab')s=gm.S.res?`Research station, ${Math.ceil(labSecs())}s left`:'Research station';if(t.k==='hop')s=`Airlock hopper, ${hopN()}/${hopCap()}`;if(t.k==='chest')s=t.o.label||ITEMN[t.o.k];if(t.k==='data')s=devTip(t.o);if(t.k==='xmach')s=ITEMN[t.o.k]+(isPicker(t.o)?': '+pickerText(t.o).toLowerCase():isSower(t.o)?': '+sowerText(t.o).toLowerCase():isCart(t.o)?': '+cartText(t.o).toLowerCase():isPc(t.o)?': '+pcText(t.o).toLowerCase():'');if(t.k==='cat')s='Pet the cat';if(t.k==='ore')s=`${ITEMN[node(t.i).k]}, ${nodeLeft(t.i)} left`;if(t.k==='print')s='3D printer';if(t.k==='rig')s=rigText(t.o);if(t.k==='ent')s=t.i==='pod'?'Shelter, climb in':'Rocket: cargo hold and air';if(t.k==='mach')s=ITEMN[t.m];if(t.k==='atmo')s=`Oxygen generator, ${gm.S.bar.toFixed(2)} bar`;if(t.k==='tank')s=isRecycler(t.o)?`Water recycler: ${recyclerState(t.o).toLowerCase()}`:`Water tank, ${waterText(supplyOf(t.i))}`;if(t.k==='term')s='Shop terminal';if(t.k==='crate')s='Unpack the delivery';if(t.k==='bike')s='Pedal for power';if(t.k==='wreck')s=`Broken panel, 1 ${WKIND[t.i]} to salvage`;if(t.k==='solar'){const o=obj('g'+t.i);s=`${PART[kindOf(o)]}, ${watts(genOf(o,daylight()))} now`+(o.dust<.08?'':`, ${Math.round((o.dust||0)*55)}% lost to dust`)+(wired('g'+t.i)?'':', no cable');}}const ob=sky?null:objAt(x,y);if(!t&&ob)s=ob.k==='rtg'?`${PART[kindOf(ob)]}, ${Math.round(genOf(ob,1)*60)} kW${wired('g'+ob.id)?'':', no cable'}`:ob.k==='bat'?`${PART[kindOf(ob)]}, ${Math.round(ob.e)}/${capOf(ob)} kWh${wired('g'+ob.id)?'':', no cable'}`:ob.k==='beacon'?`Beacon${indoorB(ob)?'':wired('g'+ob.id)?', on':', needs a cable'}`:'Cable pole';const q=$('tip');q.style.display=s?'block':'none';if(s){q.textContent=s;q.style.left=clamp((x-gm.camX)/gm.VW*100,2,72)+'%';q.style.top=clamp((y-gm.camY)/gm.VH*100+5,2,92)+'%';}});
 
-cv.addEventListener('wheel',e=>{e.preventDefault();if(!gm.started)return;zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-120,120)*.0015),e.clientX,e.clientY);},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(!gm.started)return;zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-120,120)*.0015*(gm.S.sensitivity||1)),e.clientX,e.clientY);},{passive:false});
 
 cv.addEventListener('pointerleave',()=>$('tip').style.display='none');
 
-window.addEventListener('keydown',e=>{if(/TEXTAREA|INPUT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k==='enter'&&e.target.closest?.('button'))return; // Enter presses the button that has the focus and does nothing else
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.closest?.('#settings')){panel(null);$('bset').focus();return;}if(/TEXTAREA|INPUT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k==='enter'&&e.target.closest?.('button'))return; // Enter presses the button that has the focus and does nothing else
 if(gm.paused){if(k==='escape'&&pauseBack())pauseOff();return;}if(!gm.started)return;if(k==='`'||k==='~'){panel('dev');return;}{const s=seedOfKey(k);if(s)pickSeed(s);}if(k==='b'&&!gm.arr&&shops().length){P.queue=[];P.cur=null;P.path=[];const d=o=>rectDist(o.r,P.x,P.y);addTask({k:'term',i:shops().sort((a,b)=>d(a)-d(b))[0].i});}if(k==='p')panel('power');if(k==='n')panel('map');if(k==='l'){if(anyPanel())panel(null);toggleFlow();}if(k==='h')panel('help');if(k==='j')panel('missions');if(k==='e')panel('inv');if(gm.lay&&gm.lay.a&&k==='enter'){e.preventDefault();layCmd('ok');}if(gm.arr&&k==='enter'){e.preventDefault();endMove(true);}if(k==='m')mute();if(k==='r'&&gm.lay)layCmd('turn');if(k==='r'&&gm.arr)turnNew();if(k==='s')nextShape();if(k==='escape'){if(closeSeeds(true))return;if($('tech').classList.contains('on')&&closePop()||termBack()||guideEscape())return;if(gm.lay&&gm.lay.a&&!anyPanel()){layCmd('clear');return;}if((gm.lay||gm.wire)&&!anyPanel()){putAway();return;}if(gm.flow&&!anyPanel()){toggleFlow();return;}gm.lay=null;P.queue=[];P.cur=null;P.path=[];if(anyPanel())goBack();else pauseOn();}});
 new ResizeObserver(()=>{size();if(gm.arr)placeCtx(gm.arrD.id);else hideCtx();}).observe($('stage'));
 gm.zT=gm.S.zm||1;
@@ -217,9 +215,9 @@ hud();
 const HKEYS=[hostKey(1),hostKey(2),hostKey(3),'save'],seen=new Set();
 function hostDone(force){if(gm.menuShown)return;if(!force)for(const k of HKEYS)if(!seen.has(k))return;if(!gm.slots[1]&&gm.hostLegacy)gm.slots[1]=gm.hostLegacy;saveInfo();showMenu('main');window.bootDone?.();}
 window.addEventListener('message',e=>{const d=e.data;if(e.source!==parent||parent===window||!d||!HKEYS.includes(d.key))return;
-if(d.mvl==='storage-error'){gm.storageErr='Saving failed: '+d.error+'. Make a save code to be safe.';gm.canSave=false;gm.host=false;if(gm.menuShown)showMenu(gm.menuView||'main');return;}
+if(d.mvl==='storage-error'){gm.storageErr='Saving failed: '+d.error+'. Make a save code to be safe.';gm.canSave=false;gm.host=false;saveInfo();if(gm.menuShown)showMenu(gm.menuView||'main');return;}
 if(d.mvl!=='storage'||!('value' in d))return;
-gm.host=true;gm.canSave=true;if(d.key==='save')gm.hostLegacy=d.value||null;else gm.slots[+d.key.slice(4)]=d.value||null;
+gm.host=true;gm.canSave=true;if(gm.started)saveInfo();if(d.key==='save')gm.hostLegacy=d.value||null;else gm.slots[+d.key.slice(4)]=d.value||null;
 seen.add(d.key);hostDone(false);if(gm.menuShown&&!gm.started)showMenu(gm.menuView||'main');});
 if(parent!==window){for(const k of HKEYS)askSlot(k);const again=setInterval(()=>{if(gm.menuShown){clearInterval(again);return;}for(const k of HKEYS)askSlot(k);},350);setTimeout(()=>{clearInterval(again);hostDone(true);},1500);}
 else hostDone(true);
