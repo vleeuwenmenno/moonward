@@ -190,6 +190,19 @@ try {
   ok('phone: hold and drag to a slot', await ev(`return [S.bag.copper,S.inv.some(s=>s.k==='copper'&&s.x===1&&s.y===1)]`), [8, true]);
   await tap(inBox('bag', 'Iron ore')); await shot('term-phone-hand'); await tap('[data-x="dstore:hand"]');
   ok('phone: tap a stack and Store', await ev(`return [S.bag.iron,gm.hand]`), [0, null]);
+
+  // every tab on narrow and wide screens, with the backpack at its biggest: nothing sticks out sideways
+  const wide = [];
+  await ev(`S.up.pack=3;S.tech.asks=S.tech.stock=1;U.hud()`);
+  for (const [width, height, phone] of [[320, 568, 1], [360, 640, 1], [390, 844, 1], [568, 320, 1], [844, 390, 1], [700, 600], [1440, 900]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: !!phone }); await sleep(150);
+    for (const t of ['all', 'mats', 'make', 'keep']) {
+      const bad = await ev(`document.querySelector('[data-x="dtab:${t}"]').click();U.hud();const p=document.querySelector('#digital'),r=p.getBoundingClientRect(),end=r.left+p.clientLeft+p.clientWidth;return [r.left<0||r.right>innerWidth,p.scrollWidth>p.clientWidth,document.documentElement.scrollWidth>innerWidth,[...p.querySelectorAll('button,input,.inv,#diggrid')].filter(e=>e.offsetParent&&(e.getBoundingClientRect().right>end+.5||e.getBoundingClientRect().left<r.left)).map(e=>e.textContent||e.id)]`);
+      if (bad[0] || bad[1] || bad[2] || bad[3].length) wide.push([width, height, t, bad]);
+    }
+    if (width < 400) { await ev(`document.querySelector('[data-x="dtab:all"]').click()`); await shot('term-' + width); }
+  }
+  ok('the window never scrolls sideways', wide, []);
 } catch (e) { failed++; console.log('FAIL', e.message); }
 ok('no errors on the page', errors, []);
 console.log(failed ? `${failed} failed` : 'all passed');

@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 275, notes: [
+    ['fix', 'The storage terminal fits on a narrow phone: its tabs go on two lines and nothing scrolls sideways.'],
+  ] },
   { v: 274, notes: [
     ['fix', 'The mission in the corner no longer covers the title of the map; it comes back when you close the map.'],
   ] },
