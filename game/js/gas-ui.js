@@ -79,13 +79,22 @@ export function gasRows(o) {
 }
 export const flipLabel = o => isValve(o) ? o.on ? 'Close' : 'Open' : o.on ? 'Switch off' : 'Switch on';
 
-// ---------- in the world. number(text, x, y, color) writes the small signs of a battery ----------
-// what a tank says on its plate: the gas, or MIX. The level is in the gauge above it. A gas without a short sign of its own shows how full the tank is
-const SIGNS = /^[CHIMNOX0-9]{1,3}$/, plate = (rows, full) => !rows.length ? '' : rows.length > 1 ? 'MIX' : SIGNS.test(rows[0].f) ? rows[0].f : String(Math.round(full * 100));
-export function drawGas(o, R, number) {
-  if (!isGasTank(o)) { paintGas(o, R, { on: !!o.on, run: !!o.id && isPump(o) && pumpWorks(o), clock: gm.clock }); return; }
-  const rows = mixRows(o.gas || {}), full = rows.reduce((a, r) => a + r.amount, 0) / GASDEV[o.k].cap;
-  paintGas(o, R, { rows, full, number: (x, y, c) => number(plate(rows, full), x, y, c) });
+// Use the same art for a placement ghost, without taking gas from storage or querying a missing network.
+export function drawGas(o, R) {
+  const { x, y, w, h } = o, dev = GASDEV[o.k];
+  if (isGasTank(o)) {
+    const contents = o.id ? o.gas : gm.S.gasKept?.find(q => q.k === o.k)?.gas;
+    const rows = mixRows(contents || {}), fill = rows.reduce((a, r) => a + r.amount, 0) / dev.cap;
+    const gas = rows.length > 1 ? 'M' : rows[0]?.f[0] || '-';
+    paintGas(R, o.k === 'gtankl' ? 'largeTank' : 'tank', { x, y: y - 8, w, h: h + 8 },
+      { gas, fill, color: rows.length === 1 ? rows[0].c : undefined });
+  } else if (isValve(o)) {
+    paintGas(R, 'valve', { x, y: y - 2, w, h: h + 2 }, { closed: !o.on });
+  } else if (isPump(o)) {
+    paintGas(R, 'pump', o, { powered: !o.id || !gm.lampsOff && gm.pace > 0,
+      off: !o.on, flow: o.id && pumpWorks(o), phase: gm.clock });
+  }
+  for (const p of dev.ports) paintPort([x + p.x, y + p.y], R);
 }
 export function drawGasPipes(R) {
   for (const l of gm.S.gasPipes) {

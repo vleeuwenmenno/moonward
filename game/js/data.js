@@ -195,7 +195,7 @@ deepbed:['.G..G.G.','.gGGgGg.','KKKKKKKK','OtjjjjtO','OtnonotO','OtnonntO','Ottt
 gshelf:['.G..G...','gGg.Ggg.','wwwwwwww','sSsjsSsf','.t.c..t.','.t.C..t.','KkkkkkkK','j......j'],
 slim:['........','........','.G.GG.G.','gGggGggG','wwwwwwww','eEEEEEEe','eeyeeyee','.k....k.'],
 watertray:farmSprites.watertray,
-wrecycle:farmSprites.wrecycle,...gasSprites,
+wrecycle:farmSprites.wrecycle,gtank:gasSprites.tank,gtankl:gasSprites.largeTank,gvalve:gasSprites.valve,gpump:gasSprites.pump,gpipe:gasSprites.pipe,
 glight:['..SSSS..','.StsttS.','sQQqqQQs','.q.KK.q.','q..Kt..q','...Kt...','..Stts..','.fssssf.'],
 pot:['..G..G..','.GGgGGg.','..gGGg..','.BBBBBB.','.OOOOOb.','..OOOb..','..OOOb..','..bbbb..'],
 shelf:['.gG.....','.nn.....','bbbbbbbb','brbybebb','bbbbbbbb','bebrbybb','bbbbbbbb','n......n'],

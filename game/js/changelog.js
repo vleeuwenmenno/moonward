@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 270, notes: [
+    ['better', 'Gas equipment now has matching build icons and previews, with tank levels and moving arrows on working pipes.'],
+  ] },
   { v: 269, notes: [
     ['fix', 'A gas pipe, valve or pump now also warns when gases would mix further on, behind pumps that are running.'],
     ['fix', 'If the gas changed while you walked over, the pipe stays in your backpack and you are asked again.'],

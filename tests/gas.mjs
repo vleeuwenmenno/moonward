@@ -101,6 +101,7 @@ try {
     for (const [k, x, y] of [['gtank', 8, 12], ['gvalve', 32, 20], ['gtankl', 40, -28]]) {
       await hit('#bbuild'); await hit(`[data-place="${k}"]`);
       ok(`${who}: the ghost of ${k} starts on a free spot ${k === 'gtankl' ? 'outside' : 'inside'}`, await ev(`return [gm.arr,gm.arrD?.ok,W.inRoom(gm.NEW.x+4,gm.NEW.y+4)]`), [true, true, k !== 'gtankl']);
+      await shot(`preview-${k}-${who}`);
       await ev(`Object.assign(gm.NEW,{x:${X0 + x},y:${Y0 + y}});gm.arrD.ok=I.valid('new');U.placeCtx('new')`); await hit('[data-mv="1"]'); await ev(`run(60,()=>S.objs.some(o=>o.k==='${k}'))`);
     }
     const ids = await ev(`return Object.fromEntries(S.objs.map(o=>[o.k,'g'+o.id]))`);
@@ -299,10 +300,16 @@ try {
 
   // ---- the farm with gas for trying things out ----
   const code = saveCode(gasFarm());
-  await ev(`U.panel('settings');document.querySelector('#code').value=${JSON.stringify(code)};document.querySelector('#imp').click();gm.paused=true;document.querySelector('#modal').style.display='none'`); await sleep(100); await zoom(2);
+  await ev(`U.panel('settings');document.querySelector('#code').value=${JSON.stringify(code)};document.querySelector('#imp').click();gm.paused=true;document.querySelector('#modal').style.display='none'`); await sleep(100); await zoom(1);
   ok('the farm of the fixture opens without repairs, everything in place', await gas(`return [S.fixes||[],all(),S.gasPipes.length,S.objs.filter(q=>G.isGasDev(q)&&!W.fitsOut(q,'g'+q.id)).map(q=>q.k)]`), [[], { co2: 20, h2: 90, o2: 80 }, 4, []]);
   await ev(`Object.assign(M.P,{x:${X0 + 108},y:${Y0 + 34}});gm.panned=true;gm.camX=${X0 + 112}-gm.VW/2;gm.camY=${Y0 + 28}-gm.VH/2;U.hud()`); await sleep(200); await shot('farm-off');
   ok('its valve and pump work', await gas(`G.setGas(o(2),1);G.setGas(o(5),1);go(20);return [has(1),has(3),has(4),has(6),all()]`), [{ h2: 15 }, { h2: 75 }, { o2: 40 }, { co2: 20, o2: 40 }, { co2: 20, h2: 90, o2: 80 }]); await sleep(200); await shot('farm-on');
+  if (shots) {
+    await screen(390, 844, true); await zoom(1);
+    await ev(`gm.touchy=true;gm.camX=${X0 + 156}-gm.VW/2;gm.camY=${Y0 + 28}-gm.VH/2;U.hud()`);
+    await sleep(200); await shot('farm-on-phone');
+    await ev(`gm.lampsOff=true`); await sleep(200); await shot('farm-blackout-phone');
+  }
   ok('nothing in the game gives gas: the dev window has the things, not the gas', await ev(`const t=await (await fetch('/js/dev.js')).text();return /addGas|gas\\.js/.test(t)`), false);
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
