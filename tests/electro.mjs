@@ -254,7 +254,11 @@ try {
 
   // ---- in the world ----
   await plant({ o2: { o2: 30 }, h2: { h2: 50 } }); await gas(`go(1);gm.panned=true;gm.camX=${X0 + 62}-gm.VW/2;gm.camY=${Y0 + 24}-gm.VH/2;Object.assign(M.P,{x:${X0 + 150},y:${Y0 + 40}});U.panel(null)`); await sleep(200); await shot('e-world-run');
-  ok('both draw in every state', await gas(`const T=await import('/js/gas-art.js');let n=0;const R=()=>{n++;};for(const powered of [true,false])for(const running of [true,false])for(const blocked of ['','H','O']){T.paintGas(R,'electrolyser',{x:0,y:0,w:24,h:19},{powered,running,blocked,phase:3.3});T.paintVent(R,{x:0,y:0,w:12,h:10},{running,phase:3.3});}return n>100`), true);
+  // the vent shows what it does: oxygen flows, at rest above the setting, nothing to give, and at rest as a ghost
+  const drawn = id => `(()=>{const l=[];Y.drawGas(${id},(...a)=>l.push(a));return JSON.stringify(l);})()`, looks = [];
+  for (const [tanks, bar] of [[{ o2: { o2: 30 } }, .8], [{ o2: { o2: 30 } }, 1.2], [{}, 1], [{ o2: { h2: 30 } }, 1]]) { await plant({ ...tanks, el: { on: 0 } }); looks.push(await gas(`const Y=await import('/js/gas-ui.js');calm();S.bar=${bar};M.sim(.05);gm.clock=1;return [E.ventBlocked(o(4)),${drawn('o(4)')}]`)); }
+  ok('the vent shows whether it works, rests or has no oxygen', [looks.map(l => l[0]), new Set(looks.map(l => l[1])).size, looks[2][1] === looks[3][1], await gas(`const Y=await import('/js/gas-ui.js');return ${drawn("{...o(4),id:0}")}`) === looks[1][1]], [[false, false, true, true], 3, true, true]);
+  ok('both draw in every state', await gas(`const T=await import('/js/gas-art.js');let n=0;const R=()=>{n++;};for(const powered of [true,false])for(const running of [true,false])for(const blocked of ['','H','O']){T.paintGas(R,'electrolyser',{x:0,y:0,w:24,h:19},{powered,running,blocked,phase:3.3});T.paintGas(R,'vent',{x:0,y:0,w:12,h:15},{running,blocked,phase:3.3});}return n>100`), true);
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

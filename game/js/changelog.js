@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 273, notes: [
+    ['better', 'The Oxygen vent has its own picture and icon, and shows whether it works, rests or has no oxygen to give.'],
+  ] },
   { v: 272, notes: [
     ['better', 'Noted that the gas pump, tank and pipe rules are approved; the game is the same.'],
   ] },

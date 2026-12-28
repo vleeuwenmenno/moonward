@@ -6,9 +6,9 @@ import { sfx } from './audio.js';
 import { CABLE } from './world.js';
 import { save } from './save.js';
 import { bagFits, give, hud, isOn, panel, say, span, windowTitle } from './ui.js';
-import { paintGas, paintGasPipe, paintPort, paintVent } from './gas-art.js';
+import { paintGas, paintGasPipe, paintPort } from './gas-art.js';
 import { capIn, supplyOf, waterIn, waterText } from './water.js';
-import { FILLS, KEEPS, MODES, SPLIT, airLasts, fillOf, keepOf, keptText, modeOf, splitBlocked, splitPart, splitState, splitWorks, ventState, ventWorks, waterKept } from './electro.js';
+import { FILLS, KEEPS, MODES, SPLIT, airLasts, fillOf, keepOf, keptText, modeOf, splitBlocked, splitPart, splitState, splitWorks, ventBlocked, ventState, ventWorks, waterKept } from './electro.js';
 import { AIRKEEP, GAS, GASDEV, agreed, airKeep, canFlip, currentGas, cutPipes, fillText, flowText, gasDevs, gasFill, gasIn, gasInfo, gasMix, gasNet, isGasTank, isLoose, isPump, isSplitter, isValve, isVent, keptGas, mixRows, mixText, otherPort, pctText, pipeLen, portAt, portFlow, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, sameNet, setGas, turnMix, unitText } from './gas.js';
 
 const upper = t => t[0].toUpperCase() + t.slice(1), slow = () => gm.pace < .995 && !gm.lampsOff ? ', slower on low power' : '';
@@ -137,7 +137,8 @@ export function drawGas(o, R) {
     paintGas(R, 'electrolyser', { x, y: y - 3, w, h: h + 3 }, { powered: !o.id || !!o.on && !gm.lampsOff && gm.pace > 0,
       running: !!o.id && splitWorks(o), blocked: o.id ? splitBlocked(o) : '', phase: gm.clock });
   } else if (isVent(o)) {
-    paintVent(R, o, { running: !!o.id && portFlow(portId(o, 'in')) < 0, phase: gm.clock });
+    // blocked: there is no pure oxygen on its pipe. At rest it has some, but the pressure is high enough. A ghost shows it at rest
+    paintGas(R, 'vent', { x, y: y - 5, w, h: h + 5 }, { running: !!o.id && portFlow(portId(o, 'in')) < 0, blocked: o.id && ventBlocked(o) ? 'O' : '', phase: gm.clock });
   }
   for (const p of dev.ports) paintPort([x + p.x, y + p.y], R);
 }

@@ -57,17 +57,17 @@ try {
       function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
       R(0,0,112,184,'#29263d');
       const sizes={pipe:[12,12],port:[8,8],valve:[12,12],pump:[12,12],gauge:[14,14],
-        tank:[14,18],largeTank:[22,26],electrolyser:[24,18]};
-      for(const [id,key] of Object.entries({gtank:'tank',gtankl:'largeTank',gvalve:'valve',gpump:'pump',gpipe:'pipe'}))
+        tank:[14,18],largeTank:[22,26],electrolyser:[24,18],vent:[12,15]};
+      for(const [id,key] of Object.entries({gtank:'tank',gtankl:'largeTank',gvalve:'valve',gpump:'pump',gpipe:'pipe',electrolyser:'electrolyser',gvent:'gvent'}))
         if(D.SPR[id]!==gasSprites[key])throw Error(id+' icon');
       if(D.SPR.pipe===gasSprites.pipe)throw Error('water pipe icon replaced');
       for(const [i,key] of Object.keys(sizes).entries()){
-        const rows=gasSprites[key];
+        const rows=gasSprites[key==='vent'?'gvent':key];
         if(rows.length!==8||rows.some(row=>row.length!==8)) return key;
         rows.forEach((row,j)=>[...row].forEach((c,k)=>{
           if(c==='.')return;
           if(!D.PAL[c])throw Error(c);
-          R(3+i*14+k,5+j,1,1,D.PAL[c]);
+          R(3+i*12+k,5+j,1,1,D.PAL[c]);
         }));
       }
       function draw(kind,x,y,state){
@@ -81,8 +81,9 @@ try {
       for(const kind in sizes)for(let rot=0;rot<4;rot++)
         draw(kind,0,20,{rot,flow:1,gas:'M',fill:1,running:true});
       for(const [key,state] of Object.entries({tank:{fill:1},largeTank:{fill:.5},
-        valve:{closed:true},pump:{powered:false},gauge:{flow:-1},electrolyser:{blocked:'H'}}))
+        valve:{closed:true},pump:{powered:false},gauge:{flow:-1},electrolyser:{blocked:'H'},vent:{blocked:'O'}}))
         if(draw(key,0,20,{})===draw(key,0,20,state))return key;
+      if(new Set([{},{running:true},{blocked:'O'}].map(s=>draw('vent',0,20,s))).size<3)return 'vent states';
       for(let i=0;i<5;i++){
         const y=18+i*33;
         R(0,y,112,31,i%2?'#66576b':'#867484');
@@ -98,8 +99,9 @@ try {
           draw('largeTank',87,y+3,state);
         }else if(i===3){
           for(let j=0;j<3;j++){
-            const x=7+j*37;
+            const x=j*37;
             draw('electrolyser',x,y+9,{running:true,powered:j!==1,blocked:j===2?'O':''});
+            draw('vent',x+25,y+9,{running:j===0,blocked:j===2?'O':'',phase:1.5});draw('port',x+26,y+18,{gas:'O'});
             draw('port',x+2,y+2,{gas:'H'});draw('port',x+14,y+2,{gas:'O'});
             draw('port',x+8,y+23,{gas:'W'});
           }

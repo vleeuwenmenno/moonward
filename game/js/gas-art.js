@@ -10,7 +10,7 @@ export const gasSprites = {
   gauge:['..jjjj..','.jwwwtj.','.jwrrtj.','.jwrwtj.','jjttttjj','wojjjjow','..jEEj..','..jjjj..'],
   tank:['...oo...','..jwwj..','.jwlltj.','.jooOOj.','.jwCctj.','.jwCctj.','.jttttj.','.j....j.'],
   largeTank:['..jooj..','.jwwlltj','jwlltttj','jyoOooOj','jwccjttj','jwCCjttj','jttttttj','.jj..jj.'],
-  gvent:['........', '.tttttt.', '.tjjjjt.', '.tttttt.', 'ootjjjjt', 'oottttt.', '.tjjjjt.', '.tttttt.'], // placeholder
+  gvent:['.w...w..','...w...w','.jjjjjj.','jyooooyj','jwjjjjwj','jtwwwwtj','jtjjjjtj','.jjOOjj.'],
   electrolyser:['.cc..ww.','.Cj..tj.','jwwwwwwj','jcCjlljj','jCcjlTjj','jcCjlljj','jtttooyj','.jj..jj.'],
 };
 
@@ -52,6 +52,21 @@ export function paintGas(R,kind,{x,y,w,h},{
     box(mx-3,my-3,6,6,ink); box(mx-2,my-2,4,4,brass); box(mx-2,my-2,4,1,gold);
     if(flow) arrow(mx-1+(tick%2),my,flow,light);
     else if(gas!=='-') badge(mx,my,gas,color);
+    return;
+  }
+  if(kind==='vent'){
+    // The three rows on top are open air, where the oxygen drifts away
+    box(0,4,W,H-5,ink); box(1,3,W-2,H-3,ink);
+    box(1,5,W-2,H-7,steel); box(1,5,1,H-7,light); box(2,H-2,W-4,1,steel);
+    box(2,5,W-4,6,ink);
+    for(let b=0;b<2;b++) box(3,6+b*2,W-6,1,running?gases.O:blocked?ink:steel);
+    if(blocked) badge(mx,7,'X',red);
+    box(1,4,W-2,1,brass); box(2,4,W-4,1,gold);
+    if(running&&!blocked) for(let i=0;i<4;i++){
+      const up=(tick+i*3)%8;
+      box(2+i*2+(up>>2&1),7-up,1,1,up&1&&up<5?gases.H:gases.O);
+    }
+    box(W-3,H-3,2,1,blocked?red:running?live:gold);
     return;
   }
   box(0,1,W,H-2,ink); box(2,0,W-4,H,ink);
@@ -140,12 +155,4 @@ export function paintPort([x,y],R,color=brass){
   R(x-2,y-2,5,5,ink);
   R(x-1,y-1,3,3,color);
   R(x-1,y-1,2,1,light);
-}
-
-// Placeholder for the oxygen vent, until it gets art of its own. running: oxygen flows into the base, phase: elapsed seconds
-export function paintVent(R, { x, y, w, h }, { running = false, phase = 0 } = {}) {
-  R(x + 1, y + h - 1, w, 2, '#4a354066');
-  R(x, y, w, h, ink); R(x + 1, y + 1, w - 2, h - 2, steel); R(x + 1, y + 1, w - 2, 1, light);
-  for (let i = 0; i < 2; i++) R(x + 2, y + 3 + i * 2, w - 4, 1, ink);
-  if (running) for (let i = 0; i < 3; i++) R(x + 2 + i * 3 + (phase * 2 + i | 0) % 2, y - 1 - (phase * 7 + i * 3 | 0) % 5, 1, 1, '#d9f7ff');
 }

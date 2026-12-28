@@ -34,7 +34,7 @@ What the game does today is described in [HANDOFF.md](../HANDOFF.md), never here
 | Sound effects redesign | Shipped, listening on real devices still open | [below](#sound-effects) |
 | Original procedural music | Shipped in version 263, long listening and real devices still open | [below](#music) |
 | G1 gas pipes and tanks | Shipped in version 268, choices approved | [G1](GAS-PLAN.md#g1-gas-pipes-and-storage), [how it works](../HANDOFF.md#gas-engineering-first-part-28-december-2026) |
-| G2 electrolyser and stored oxygen | Shipped in version 271, choices approved by the owner, the vent needs a picture of its own | [G2](GAS-PLAN.md#g2-electrolyser), [how it works](../HANDOFF.md#electrolysis-and-stored-oxygen-28-december-2026) |
+| G2 electrolyser and stored oxygen | Shipped in version 271, choices approved by the owner, the vent got its own picture in version 273 | [G2](GAS-PLAN.md#g2-electrolyser), [how it works](../HANDOFF.md#electrolysis-and-stored-oxygen-28-december-2026) |
 | G3 to G12 | Approved direction, not started | [GAS-PLAN.md](GAS-PLAN.md) |
 | Oxygen generator repair | Shipped in version 261 | [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026), [measurements](POWER-BALANCE.md#version-261-measured-again) |
 | Battery efficiency | Open, needs a decision; the generator repair is done | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |

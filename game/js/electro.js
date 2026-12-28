@@ -139,7 +139,9 @@ export function breatheStored(dt) {
 // oxygen that waits for the base, and the seconds it lasts to hold the pressure
 export const airStored = () => airNets().reduce((a, n) => a + (gasMix(n).o2 || 0), 0);
 export const airLasts = () => airStored() / (LEAK * gm.S.setbar * rooms());
-export const ventWorks = o => { const p = portId(o, 'in'), n = gasNet(p); return !!n?.cap && breathable(n) && gasIn(p) > 1e-6 && gm.S.bar <= gm.S.setbar + .001; };
+// no tank, no gas or no pure oxygen on its pipe: it has nothing to give
+export const ventBlocked = o => { const p = portId(o, 'in'), n = gasNet(p); return !(n?.cap && breathable(n) && gasIn(p) > 1e-6); };
+export const ventWorks = o => !ventBlocked(o) && gm.S.bar <= gm.S.setbar + .001;
 export function ventState(o) {
   const n = gasNet(portId(o, 'in')), l = Object.keys(gasMix(n));
   return n.ports.length < 2 ? 'Needs a gas pipe to an oxygen tank' : !n.cap ? 'No gas tank on its pipe' : !l.length ? 'No oxygen left, the generator takes over' : !breathable(n) ? `Waits for pure oxygen: there is ${l.map(k => gasInfo(k).n.toLowerCase()).join(' and ')}`
