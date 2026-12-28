@@ -50,7 +50,7 @@ work-audio.js renders 24 kHz mono gestures through the same three-take cache and
 | door | input.js lander exit, sim.js airlock doors and entering/leaving shelter or ship, ui.js exit, buggy.js boarding and leaving | Piston, sliding seal and closing stop |
 | helmet | sim.js suit changes involving level 4 and ui.js dispatch | Pressure seal and paired catches |
 | zip | sim.js other suit changes and ui.js gear handling | Fabric and accelerating teeth with a small stop |
-| air | sim.js lock vent and loss of base air | Keep both noise bands for a distinct pressure warning |
+| air | sim.js lock vent and loss of base air, gas-ui.js emptying a gas tank | Keep both noise bands for a distinct pressure warning |
 | heart | sim.js empty oxygen fade every 800 ms | Keep the recognizable paired low heartbeat, independent of other voices |
 | rocket | sim.js intro, launch and return | Overlapping turbulent exhaust bursts. Only the opening second of the current visible, audible intro waits for audio to resume. |
 | thud | sim.js first touchdown | Keep the one-time heavy landing. Its brief triangle is buried in the impact, separate from repeated flight |

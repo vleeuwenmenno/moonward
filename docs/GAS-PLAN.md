@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 268 and G2 since version 271, the rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271 and G3 since version 273, the rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -141,7 +141,7 @@ A phase is done when all of these are true, together with its own list:
 - Pipes, valves and pumps hold no gas, as recommended.
 - A tank that is picked up keeps its own share for the next tank of that size, instead of pushing it into the network or asking. Nothing is ever released, also when there is no room elsewhere.
 
-There is no separate gauge to build: every tank, valve and pump has one in its window. A pipe, valve or pump that would mix gases, there or behind running pumps, warns first, because nothing separates them before G3. The electrolyser of G2 is the first machine that makes gas.
+There is no separate gauge to build: every tank, valve and pump has one in its window. A pipe, valve or pump that would mix gases, there or behind running pumps, warns first, because taking them apart again takes the filter of G3. The electrolyser of G2 is the first machine that makes gas.
 
 **Checks:** joining, splitting and joining again keeps the exact total. A closed valve holds for 8 hours. Two gases meeting give a mixture with the right shares. Gas and water pipes never join. Moving a tank too far away leaves a loose pipe, as cables do. A large network does not slow down drawing on a phone.
 
@@ -179,7 +179,7 @@ There is no separate gauge to build: every tank, valve and pump has one in its w
 
 ## G3 Mixing and filtering
 
-*Tier 3. Needs G2.*
+*Tier 3. Needs G2. Shipped in version 273, see [HANDOFF.md](../HANDOFF.md#mixing-and-filtering-gases-29-december-2026).*
 
 **Approved**
 
@@ -188,16 +188,33 @@ There is no separate gauge to build: every tank, valve and pump has one in its w
 - A filter takes one gas out of a mixture.
 - **Any mixture can be recovered.** With filters, or by emptying a network on purpose.
 - Tanks can be reserved for one gas.
+- **A generous range for fuel mixture** (29 December 2026), so rounding never stops a machine. Building and tuning a mixer should still mean something: a visible target, a gauge that shows whether the blend is in range, and a clear reason when it waits.
+- **Fuel mixture is a gas of its own** (29 December 2026), so a filter and a mixer do not fight.
+- **Releasing gas costs nothing but the gas** (29 December 2026).
 
-**Tuning:** a mixer is set to two parts hydrogen and one part oxygen by default. Speeds and power are open.
+**Tuning:** none of these numbers have been tried in a full playthrough yet.
+
+| What | Number |
+|---|---|
+| Blend | 2 to 1 by default, 55 to 80% hydrogen is good enough |
+| Dial | 12 parts over the two inlets, so with clean gases 7, 8 and 9 are in range |
+| Gas mixer | 2 units a second, 2 kW while it mixes; 1 unit of gas becomes 1 unit of fuel mixture |
+| Gas filter | 1 unit a second, 3 kW while it filters |
+| Leftovers that stop nothing | 5% of the gas at an inlet, or 1 unit when that is more (an electrolyser: 1%, or 1 unit) |
+| Research | Tier 3, 5 tech and 5 advanced packs, after Electrolysis |
+| Gas filter costs | 4 iron plates, 2 copper ingots, 2 glass, 2 wafers |
+| Gas mixer costs | 5 iron plates, 4 copper ingots, 3 wafers |
 
 **How it works.** A network has shares, for example 70% hydrogen and 30% oxygen. A machine checks whether those shares suit it. A reserved tank refuses anything else and says so. Life support accepts oxygen only.
 
-**Open**
+**What was built, and turned out differently.**
 
-- How exact must a fuel mixture be? Recommendation: a generous range, so rounding never stops a furnace.
-- Is fuel mixture a gas of its own, or simply the right shares? Recommendation: a product of its own, so a filter and a mixer do not fight.
-- Does releasing gas cost anything besides the gas?
+- An inlet of the mixer may hold a mixture. The blend is counted from what really arrives, and the dial puts it right. So swapped pipes need another setting, not another farm.
+- Every blend in the range makes the same fuel. Leaning to one side saves the gas that is short.
+- A reserved tank is refused where a pipe or valve would join it to another gas. When a pump brings another gas, the tank closes its port, keeps its own gas and opens again when the pipe is clean.
+- Reserving and emptying need no research, because they help most before there is a filter.
+- The question before mixing from G1 stays: taking gases apart takes a machine, time and power. It never forbids anything, and now names the filter as the way back.
+- Nothing burns fuel mixture before G4.
 
 **Checks:** a network of any two or three gases can be cleaned to separate tanks with nothing missing. Connecting the wrong pipe by accident and undoing it takes no rebuilding. Tiny leftovers do not block a machine forever. No mixture can hurt the player or damage a building.
 

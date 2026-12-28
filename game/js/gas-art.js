@@ -7,6 +7,8 @@ export const gasSprites = {
   port:['........','..jjjj..','.jywwOj.','.jwjjoj.','.jojjoj.','.jOOOjj.','..jjjj..','........'],
   valve:['..rrrr..','...jj...','..joOj..','jjywwyjj','woojjoow','ttyooytt','..jjjj..','........'],
   pump:['........','..jjjj..','.jwtttj.','jjjyjjjj','wojyyjow','ttjyjjtt','.jttttj.','..jjjj..'],
+  filter:['........','..jjjj..','.jytytj.','jjtytyjj','woytytow','ttjytjtt','.jjjjjj.','........'],
+  mixer:['cc....ww','Cjjjjjjt','jjooyyjj','.jowwyjr','.jywwoRR','jjyyoojr','Cjjjjjjj','ww.jj...'],
   gauge:['..jjjj..','.jwwwtj.','.jwrrtj.','.jwrwtj.','jjttttjj','wojjjjow','..jEEj..','..jjjj..'],
   tank:['...oo...','..jwwj..','.jwlltj.','.jooOOj.','.jwCctj.','.jwCctj.','.jttttj.','.j....j.'],
   largeTank:['..jooj..','.jwwlltj','jwlltttj','jyoOooOj','jwccjttj','jwCCjttj','jttttttj','.jj..jj.'],
@@ -16,13 +18,13 @@ export const gasSprites = {
 
 const ink='#332e42', steel='#79839e', rim='#b9c6d6', light='#fff6e0',
   brass='#cd753e', gold='#ffcb71', live='#91efcb', red='#ff806c';
-const gases={H:'#8fdcf2',O:'#ffffff',M:'#ffd17e',C:'#c3bbc8',N:'#ceb0ff'};
+const gases={H:'#8fdcf2',O:'#ffffff',M:'#ffd17e',F:'#ffa94d',C:'#c3bbc8',N:'#ceb0ff'};
 const letters={H:[5,5,7,5,5],O:[7,5,5,5,7],M:[5,7,7,5,5],C:[7,4,4,4,7],N:[5,7,7,7,5],
-  X:[5,5,2,5,5],W:[5,5,5,7,5],'-':[0,0,7,0,0]};
+  F:[7,4,6,4,4],X:[5,5,2,5,5],W:[5,5,5,7,5],'-':[0,0,7,0,0]};
 
 export function paintGas(R,kind,{x,y,w,h},{
   rot=0,mask=10,gas='-',fill=0,flow=0,phase=0,closed=false,powered=true,
-  off=false,running=false,blocked='',color=gases[gas]||gold
+  off=false,running=false,blocked='',reserved='',shut=false,share=null,good=false,color=gases[gas]||gold
 }={}) {
   const turn=rot&3, W=turn&1?h:w, H=turn&1?w:h;
   // Round shared edges once so adjacent plates meet on odd-sized footprints.
@@ -32,12 +34,13 @@ export function paintGas(R,kind,{x,y,w,h},{
     else if(turn===3) R(x+b,y+W-a-u,v,u,c);
     else R(x+a,y+b,u,v,c);
   }
-  function badge(a,b,key,tint) {
+  function badge(a,b,key,tint,plate=ink) {
     const cx=Math.floor(x+[a,H-b,W-a,b][turn]),cy=Math.floor(y+[b,a,H-b,W-a][turn]);
-    R(cx-2,cy-3,5,7,ink);
+    R(cx-2,cy-3,5,7,plate);
     (letters[key]||letters.X).forEach((row,j)=>{
       for(let i=0;i<3;i++) if(row&(4>>i)) R(cx+i-1,cy+j-2,1,1,tint);
     });
+    return [cx,cy];
   }
   const mx=W>>1,my=H>>1,tick=Math.floor(phase*4);
   function arrow(a,b,d,c) {
@@ -93,6 +96,27 @@ export function paintGas(R,kind,{x,y,w,h},{
     box(mx+1,H-4-f,3,f,color);
     for(let b=5;b<H-4;b+=3) box(mx+3,b,1,1,ink);
     badge(mx-2,my,gas,color);
+    // reserved for one gas: a label in its colour with a dark letter, clear of the level and the port, and a red bar at the foot while the port is closed
+    if(reserved){
+      const tint=gases[reserved]||gold, [cx,cy]=badge(mx-2,5,reserved,ink,tint);
+      R(cx-2,cy-4,5,1,ink);
+      if(shut) {box(1,H-2,W-2,2,red); box(1,H-2,W-2,1,light);}
+    }
+    return;
+  }
+  if(kind==='mixer'){
+    // two inlets on the left, a round chamber and the fuel outlet on the right. share: how much of the blend is hydrogen, on the small gauge below
+    for(const [b,key] of [[4,'H'],[H-5,'O']]){
+      box(0,b-2,7,5,ink); box(0,b-1,6,3,blocked===key?red:gases[key]); box(0,b-1,6,1,light);
+    }
+    box(W-7,my-2,7,5,ink); box(W-6,my-1,6,3,gases.F); box(W-6,my-1,6,1,gold);
+    box(mx-5,2,10,H-6,ink); box(mx-6,4,12,H-10,ink); box(mx-4,3,8,H-8,steel); box(mx-5,5,10,H-12,steel);
+    const turnAt=running?tick&3:0, spots=[[0,-3],[3,0],[0,3],[-3,0]];
+    spots.forEach(([a,b],i)=>box(mx-1+a,my-2+b,2,2,gases[(i+turnAt)%4===0?'O':(i+turnAt)%4===2?'F':'H']));
+    if(!powered) badge(mx,my-1,'X',red); else box(mx-1,my-2,2,2,running?live:gold);
+    box(4,H-4,W-8,3,ink); box(5,H-3,W-10,1,steel);
+    box(5+Math.round((W-10)*.55),H-3,Math.max(2,Math.round((W-10)*.25)),1,live);
+    if(share!==null) box(5+Math.round((W-11)*Math.max(0,Math.min(1,share))),H-4,1,3,good?light:red);
     return;
   }
   if(kind==='electrolyser'){
@@ -122,6 +146,12 @@ export function paintGas(R,kind,{x,y,w,h},{
       arrow(mx,my,1,flow?live:off?steel:gold);
       if(flow) box(2+tick%2,my-1,1,3,live);
     }
+  } else if(kind==='filter'){
+    // a sieve with the letter of the gas that goes through
+    for(let i=3;i<W-3;i+=2) for(let j=2+(i>>1)%2;j<H-2;j+=2) box(i,j,1,1,steel);
+    box(1,1,W-2,1,rim); box(1,H-2,W-2,1,color);
+    if(running) for(let i=0;i<3;i++) box(1+(tick*2+i*5)%(W-2),my,1,1,color);
+    badge(mx,my,powered?gas:'X',powered?off?steel:color:red);
   } else if(kind==='gauge'){
     badge(mx-2,my-1,gas,color);
     if(flow) arrow(mx+2,my-1,flow,live);

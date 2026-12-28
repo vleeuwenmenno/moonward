@@ -4,14 +4,22 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 275, notes: [
+  { v: 276, notes: [
     ['fix', 'The storage terminal fits on a narrow phone: its tabs go on two lines and nothing scrolls sideways.'],
   ] },
-  { v: 274, notes: [
+  { v: 275, notes: [
     ['fix', 'The mission in the corner no longer covers the title of the map; it comes back when you close the map.'],
   ] },
-  { v: 273, notes: [
+  { v: 274, notes: [
     ['better', 'The Oxygen vent has its own picture and icon, and shows whether it works, rests or has no oxygen to give.'],
+  ] },
+  { v: 273, notes: [
+    ['new', 'Research Gas mixing to build a Gas filter, which takes one gas out of a mixture, down to the last bit.'],
+    ['new', 'A Gas mixer makes fuel mixture from hydrogen and oxygen. A dial and a gauge show whether the blend is in range.'],
+    ['new', 'Reserve a gas tank for one gas in its window: it gets a label and refuses everything else.'],
+    ['new', 'Empty a gas tank and all tanks joined to it from its window. It asks first and costs only the gas.'],
+    ['better', 'The question before gases mix now says that a filter can take them apart again.'],
+    ['better', 'A leftover of up to 1 unit of another gas no longer stops an electrolyser or an oxygen vent.'],
   ] },
   { v: 272, notes: [
     ['better', 'Noted that the gas pump, tank and pipe rules are approved; the game is the same.'],
