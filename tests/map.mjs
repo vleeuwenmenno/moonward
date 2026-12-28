@@ -103,6 +103,10 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 }); await sleep(300);
   await tap('#bmap'); await sleep(1200); await shot('5-phone');
   ok('phone: controls are on the screen and free', await ev(`return [...document.querySelectorAll('#mapbtn button')].every(b=>{const r=b.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.width>=44&&r.height>=44&&r.right<=innerWidth&&b.contains(h);})`));
+  for (const [width, height] of [[320, 568], [360, 640], [568, 320], [390, 844]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }); await sleep(300);
+    ok(`phone ${width} by ${height}: the title bar is clear of the gauges, and the rest of the map is below it`, await ev(`U.hud();const r=q=>document.querySelector(q).getBoundingClientRect(),bar=r('#mapbtn>.winhead');return [[...document.querySelectorAll('#hud>*')].every(e=>e.getBoundingClientRect().bottom<=bar.top),r('#mapinfo').top>=bar.bottom,r('#maptools').top>=bar.bottom,r('#maptools').bottom<=r('#bar').top]`), [true, true, true, true]);
+  }
   for (const rate of [1, 4]) {
     await cdp('Emulation.setCPUThrottlingRate', { rate });
     for (const z of [.03, .1, .25, .45, .9, 2]) {

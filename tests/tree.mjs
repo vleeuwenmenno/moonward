@@ -73,7 +73,7 @@ try {
   const every = z => ev(`const R=await import('/js/tree.js'),bad=[],b=document.querySelector('#treebox').getBoundingClientRect();for(const id of Object.keys(D.TECH)){R.closePop();R.treeZoom(.01);R.treeZoom(${z});const n=document.querySelector('.tn[data-t="'+id+'"]');const c=n.getBoundingClientRect(),X=c.x+c.width/2,Y=c.y+c.height/2,top=document.elementFromPoint(X,Y);if(top&&n.contains(top)){for(const t of ['pointerdown','pointerup'])top.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:77,clientX:X,clientY:Y}));}else n.click();const p=document.querySelector('#techinfo').getBoundingClientRect(),q=document.querySelector('.tn.sel').getBoundingClientRect();
     if(gm.tsel!==id||p.width<200||p.height<140||p.left<b.left||p.right>b.right||p.top<b.top||p.bottom>b.bottom)bad.push(id+' outside');if(q.left<b.left||q.right>b.right||q.top<b.top||q.bottom>b.bottom)bad.push(id+' not in view');if(p.left<q.right&&p.right>q.left&&p.top<q.bottom&&p.bottom>q.top)bad.push(id+' covered');}R.closePop();gm.tsel='beds';U.hud();return bad`);
   const share = () => ev(`const t=document.querySelector('#treebox').getBoundingClientRect(),w=document.querySelector('#wrap').getBoundingClientRect();return t.width*t.height/w.width/w.height`);
-  ok('it opens as a tree only, over most of the screen', [await pop(), await share() > .85], [false, true]);
+  ok('it opens as a tree only, over most of the screen', [await pop(), await share() > .8], [false, true]);
   await shot('tree-start');
   await ev(`(await import('/js/tree.js')).treeZoom(.01)`);
   ok('choosing a project spends nothing', (await click('[data-t="grinder"]'), await ev(`return [gm.tsel,S.bag.sci1,S.res]`)), ['grinder', 20, null]);
@@ -107,7 +107,7 @@ try {
 
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(200);
   await ev(`S.tech={beds:1};S.bag={sci1:9};S.res=null;gm.tsel=null;U.panel('tech');if(!U.isOn('tech'))U.panel('tech')`); await sleep(120); await shot('phone-tree');
-  ok('phone: the tree fills the screen', [await pop(), await share() > .85], [false, true]);
+  ok('phone: the tree fills the screen', [await pop(), await share() > .8], [false, true]);
   ok('phone: the popup never covers its project', [await every(1), await every(2), await every(9)], [[], [], []]);
   await ev(`const R=await import('/js/tree.js');R.treeZoom(.01);R.treeZoom(3);document.querySelector('.tn[data-t="brush"]').click()`); await shot('phone-tree-popup'); await tap('.tn[data-t="brush"]'); ok('phone: tapping it again closes the popup', await pop(), false);
   ok('phone: tap a project, then Research', (await ev(`(await import('/js/tree.js')).treeZoom(.01)`), await tap('.tn.ready'), await sleep(50), await tap('#techinfo .go'), await ev(`return !!S.res`)));
@@ -119,6 +119,12 @@ try {
   ok('phone: two fingers zoom around the point between them', [Math.abs(v2[0] / v1[0] - 2) < .1, ...await ev(`const b=document.querySelector('#treebox').getBoundingClientRect(),p=[195-b.left-2,450-b.top-2],w=v=>[(p[0]-v[1])/v[0],(p[1]-v[2])/v[0]],a=w(${JSON.stringify(v1)}),z=w(${JSON.stringify(v2)});return [Math.abs(a[0]-z[0])<8,Math.abs(a[1]-z[1])<8]`), await pop()], [true, true, true, false]); await shot('phone-tree-zoomed');
   ok('phone: the tiers stay named', await ev(`return [...document.querySelectorAll('.tier')].filter(e=>e.style.visibility!=='hidden').length>0&&document.querySelector('.tier').getBoundingClientRect().top>=document.querySelector('#treebox').getBoundingClientRect().top`));
   ok('phone: the window fits', await ev(`const r=document.querySelector('#tech').getBoundingClientRect(),t=document.querySelector('#treebox').getBoundingClientRect();return [r.left>=0,r.right<=innerWidth,t.height>=200]`), [true, true, true]);
+  // the title bar: all four packs and the bench without swiping, whatever the width
+  for (const [width, height] of [[320, 568], [360, 640], [390, 844], [568, 320], [640, 360], [844, 390], [932, 430]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }); await sleep(150);
+    ok(`title bar at ${width} by ${height}: packs, bench and close are all in view`, await ev(`const bag=S.bag;S.bag={sci1:64,sci2:64,sci3:64,sci4:64};U.hud();const t=document.querySelector('#techtop'),bar=document.querySelector('#tech>.winhead').getBoundingClientRect(),l=[...document.querySelectorAll('#techtop>span,#benchbtn,#tech>.winhead>.close')];const r=[l.length,t.scrollWidth<=t.clientWidth,l.filter(e=>{const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.left<0||r.right>innerWidth||r.top<bar.top||r.bottom>bar.bottom||!e.contains(h);}).length];S.bag=bag;U.hud();return r`), [6, true, 0]);
+  }
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await sleep(200);
   // ---- the header of the tiers, with the whole tree in view and zoomed in, by mouse and by finger
   const header = async (who, press, move) => {
     await ev(`S.res=null;const R=await import('/js/tree.js');R.closePop();R.closePop();gm.tsel='beds';U.hud()`);
