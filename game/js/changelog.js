@@ -4,6 +4,12 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 271, notes: [
+    ['new', 'Research Electrolysis to build an Electrolyser, which splits water into hydrogen and oxygen for your gas tanks.'],
+    ['new', 'It can run on spare power alone, by day or always, and it leaves water for your plants and air.'],
+    ['new', 'An Oxygen vent fills your base from an oxygen tank before the oxygen generator does, also in a blackout.'],
+    ['fix', 'The recipes of the gas tanks show how much they really hold and where they stand.'],
+  ] },
   { v: 270, notes: [
     ['better', 'Gas equipment now has matching build icons and previews, with tank levels and moving arrows on working pipes.'],
   ] },

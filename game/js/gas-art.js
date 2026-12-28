@@ -10,6 +10,7 @@ export const gasSprites = {
   gauge:['..jjjj..','.jwwwtj.','.jwrrtj.','.jwrwtj.','jjttttjj','wojjjjow','..jEEj..','..jjjj..'],
   tank:['...oo...','..jwwj..','.jwlltj.','.jooOOj.','.jwCctj.','.jwCctj.','.jttttj.','.j....j.'],
   largeTank:['..jooj..','.jwwlltj','jwlltttj','jyoOooOj','jwccjttj','jwCCjttj','jttttttj','.jj..jj.'],
+  gvent:['........', '.tttttt.', '.tjjjjt.', '.tttttt.', 'ootjjjjt', 'oottttt.', '.tjjjjt.', '.tttttt.'], // placeholder
   electrolyser:['.cc..ww.','.Cj..tj.','jwwwwwwj','jcCjlljj','jCcjlTjj','jcCjlljj','jtttooyj','.jj..jj.'],
 };
 
@@ -139,4 +140,12 @@ export function paintPort([x,y],R,color=brass){
   R(x-2,y-2,5,5,ink);
   R(x-1,y-1,3,3,color);
   R(x-1,y-1,2,1,light);
+}
+
+// Placeholder for the oxygen vent, until it gets art of its own. running: oxygen flows into the base, phase: elapsed seconds
+export function paintVent(R, { x, y, w, h }, { running = false, phase = 0 } = {}) {
+  R(x + 1, y + h - 1, w, 2, '#4a354066');
+  R(x, y, w, h, ink); R(x + 1, y + 1, w - 2, h - 2, steel); R(x + 1, y + 1, w - 2, 1, light);
+  for (let i = 0; i < 2; i++) R(x + 2, y + 3 + i * 2, w - 4, 1, ink);
+  if (running) for (let i = 0; i < 3; i++) R(x + 2 + i * 3 + (phase * 2 + i | 0) % 2, y - 1 - (phase * 7 + i * 3 | 0) % 5, 1, 1, '#d9f7ff');
 }

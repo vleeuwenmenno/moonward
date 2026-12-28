@@ -1,4 +1,4 @@
-// A farm with real gas in its tanks, to try gas engineering while no machine in the game makes any. It only exists here: the game has no button, cheat or recipe that gives gas.
+// A farm with real gas in its tanks, to try gas engineering without waiting for an electrolyser. It only exists here: the game has no button or cheat that gives gas.
 // node tests/fixtures/gas-farm.mjs   prints a save code. Paste it in the game under Settings, Load code; use an empty slot, because it replaces the farm there
 const X = 24 + 56 * 6, Y = 80 + 56 * 4; // the top left of room 6,4
 const thing = (id, k, x, y, w, h, more = {}) => ({ id, k, big: 0, x: X + x, y: Y + y, w, h, e: 0, dust: 0, ...more });

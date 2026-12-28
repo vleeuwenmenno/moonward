@@ -2,10 +2,12 @@
 // This has nothing to do with the air in the base (gm.S.air), the oxygen generator or the water pipes (gm.S.pipes).
 // Where gas is: only in a vessel, as o.gas on the object ({ h2: 12.5, o2: 3 }, in units), or in gm.S.gasKept while its tank is picked up. Pipes, valves and pumps hold none,
 // so taking them away never loses any. Every change goes through draw(), pour() and spread() below, and they keep the amount of each gas.
+// Who makes or uses gas has its own file: electro.js has the electrolyser and the oxygen vent.
 // Later machines need two things: a row in GASDEV, and addGas / takeGas / takeOnly / moveGas on their ports. A new gas is one row in GASES. See "Gas" in HANDOFF.md
 import { gm } from './state.js';
 import { SIZE } from './data.js';
 import { CABLE, obj } from './world.js';
+import { splitState, ventState } from './electro.js';
 
 export const GASES = {
   h2: { n: 'Hydrogen', f: 'H2', c: '#9fd8ff' },
@@ -20,17 +22,21 @@ export const gasInfo = k => Object.hasOwn(GASES, k) ? GASES[k] : { n: k.toUpperC
 export const GAS = { rate: 2, kw: 1.5 };
 
 // What has gas ports. ports: id, name for the player, and the place on the object where the pipe goes in. cap: how many units it holds, on the port called in `store` or else the first; without cap it holds nothing. out: it stands outside the base.
+// On a port, gives: the only gas a machine puts in there, takes: the only gas it takes out. life: an oxygen vent, which keeps back a part of its tanks for the air of the base.
 // joins(o): the groups of its ports that are one space right now. More ports, more vessels and other machines fit in here without changes below
 export const GASDEV = {
   gtank: { cap: 100, ports: [{ id: 'io', n: 'Tank port', x: 7, y: 13 }] },
   gtankl: { cap: 500, out: 1, ports: [{ id: 'io', n: 'Tank port', x: 13, y: 13 }] },
   gvalve: { ports: [{ id: 'a', n: 'Left side', x: 1, y: 5 }, { id: 'b', n: 'Right side', x: 10, y: 5 }], joins: o => o.on ? [['a', 'b']] : [] },
   gpump: { ports: [{ id: 'in', n: 'Inlet', x: 1, y: 8 }, { id: 'out', n: 'Outlet', x: 14, y: 8 }] },
+  electrolyser: { ports: [{ id: 'h2', n: 'Hydrogen outlet', x: 5, y: 13, gives: 'h2' }, { id: 'o2', n: 'Oxygen outlet', x: 17, y: 13, gives: 'o2' }] },
+  gvent: { life: 1, ports: [{ id: 'in', n: 'Oxygen inlet', x: 5, y: 7, takes: 'o2' }] },
 };
 export const isGasDev = o => !!o && Object.hasOwn(GASDEV, o.k);
 export const isGasTank = o => isGasDev(o) && GASDEV[o.k].cap > 0;
 export const gasInside = o => isGasDev(o) && !GASDEV[o.k].out; // stands in the base
-export const isValve = o => o?.k === 'gvalve', isPump = o => o?.k === 'gpump';
+export const isValve = o => o?.k === 'gvalve', isPump = o => o?.k === 'gpump', isSplitter = o => o?.k === 'electrolyser', isVent = o => o?.k === 'gvent';
+export const canFlip = o => isValve(o) || isPump(o) || isSplitter(o); // has a switch
 export const gasDevs = () => gm.S.objs.filter(isGasDev);
 export const currentGas = () => gm.S.objs.find(o => o.id === gm.xmId && isGasDev(o));
 
@@ -41,7 +47,7 @@ export const portOf = id => { const o = portObj(id); return isGasDev(o) && GASDE
 export const portsOf = o => GASDEV[o.k].ports.map(p => portId(o, p.id));
 export const portAt = id => { const o = portObj(id), p = portOf(id); return [o.x + p.x, o.y + p.y]; };
 export const portName = id => `${portOf(id).n.toLowerCase()} of ${gasName(portObj(id))}`;
-export const gasName = o => ({ gtank: 'gas tank', gtankl: 'large gas tank', gvalve: 'gas valve', gpump: 'gas pump' })[o.k] + ' #' + o.id;
+export const gasName = o => ({ gtank: 'gas tank', gtankl: 'large gas tank', gvalve: 'gas valve', gpump: 'gas pump', electrolyser: 'electrolyser', gvent: 'oxygen vent' })[o.k] + ' #' + o.id;
 // the port of o that is closest to this point
 export const nearPort = (o, x, y) => GASDEV[o.k].ports.map(p => [Math.hypot(o.x + p.x - x, o.y + p.y - y), portId(o, p.id)]).sort((a, b) => a[0] - b[0])[0][1];
 
@@ -55,7 +61,7 @@ export const portSpot = id => { const q = nets().own.get(id); return q ? { o: q.
 export const isLoose = l => nets().loose.has(l);
 // call while a machine is dragged: only when a pipe gets too long or fits again the networks change
 export function stretchGas() { const l = longPipes(), old = nets().loose; if (l.length !== old.size || l.some(p => !old.has(p))) settleGas(); }
-// { of: the network of every port, pumps, loose: pipes that are too long, own: { o, p }, the machine and the place of every port }. A network: { ports, tanks: [{ o, cap }], cap }. Kept until things, pipes or valves change; relink() makes a new gm.LINK after building, moving and loading
+// { of: the network of every port, pumps, loose: pipes that are too long, own: { o, p }, the machine and the place of every port }. A network: { ports, tanks: [{ o, cap }], cap, gives: the gases that machines put in, vents: the oxygen vents on it }. Kept until things, pipes or valves change; relink() makes a new gm.LINK after building, moving and loading
 let known = null;
 function nets() {
   const { objs, gasPipes } = gm.S, k = known;
@@ -74,9 +80,12 @@ function build(gasPipes, loose, isOn = o => o.on) {
   }
   for (const l of gasPipes) if (!loose.has(l)) join(...l);
   for (const p of next.keys()) if (!of.has(p)) {
-    const n = { ports: [p], tanks: [], cap: 0 };
+    const n = { ports: [p], tanks: [], cap: 0, gives: new Set(), vents: [] };
     of.set(p, n);
     for (const q of n.ports) {
+      const { o, p: port } = own.get(q);
+      if (port.gives) n.gives.add(port.gives);
+      if (GASDEV[o.k].life) n.vents.push(o);
       if (tanks.has(q)) { n.tanks.push(tanks.get(q)); n.cap += tanks.get(q).cap; }
       for (const r of next.get(q)) if (!of.has(r)) { of.set(r, n); n.ports.push(r); }
     }
@@ -88,6 +97,13 @@ export const gasNet = port => nets().of.get(port) || null;
 export function gasMix(n) { const m = {}; for (const { o } of n?.tanks || []) for (const k in o.gas) m[k] = (m[k] || 0) + o.gas[k]; return m; }
 const held = n => { let a = 0; for (const { o } of n.tanks) for (const k in o.gas) a += o.gas[k]; return a; };
 const roomIn = n => Math.max(0, n.cap - held(n));
+// Life support comes first. An oxygen vent keeps this part of the tanks it is piped to, in percent. Pumps and machines never take that last oxygen, only the vent does
+export const AIRKEEP = { def: 25, all: [25, 50, 75] };
+export const airKeep = o => o.keep ?? AIRKEEP.def;
+// what counts as oxygen to breathe: almost pure, so that a trace of something else stops nobody
+export const breathable = n => { const m = gasMix(n), all = sum(m); return all > TINY && (m.o2 || 0) >= all * .95; };
+export const kept = n => n?.vents.length && breathable(n) ? n.cap * Math.max(...n.vents.map(airKeep)) / 100 : 0;
+const free = n => n.vents.length ? Math.max(0, held(n) - kept(n)) : held(n);
 export const gasIn = port => { const n = gasNet(port); return n ? held(n) : 0; };
 export const gasRoom = port => { const n = gasNet(port); return n ? roomIn(n) : 0; };
 // how full the tanks behind a port are, 0 to 1. Joined tanks are always equally full
@@ -118,14 +134,14 @@ const real = m => Object.fromEntries(Object.entries(m || {}).filter(([k, v]) => 
 // Puts gas a machine really made into the network of its port. Returns what went in, which is less when the tanks are full: the machine must keep or not make the rest
 export function addGas(port, mix) { const n = gasNet(port), m = real(mix), room = n ? roomIn(n) : 0; if (!(room > 0) || !(sum(m) > 0)) return {}; const part = portion(m, room); pour(n, part); return part; }
 // takes up to n units of whatever is there, every gas by its share. Returns what came out
-export function takeGas(port, n) { const w = gasNet(port); if (!w || !(n > 0) || !(held(w) > 0)) return {}; const part = portion(gasMix(w), n); draw(w, part); return part; }
-// takes up to n units of one gas and leaves the others: for filters, burners and cold storage. Returns how much
-export function takeOnly(port, k, n) { const w = gasNet(port), m = w ? gasMix(w)[k] || 0 : 0, out = Math.min(m, n); if (!(out > 0)) return 0; draw(w, { [k]: out }); return out; }
+export function takeGas(port, n) { const w = gasNet(port); n = Math.min(n, w ? free(w) : 0); if (!(n > 0)) return {}; const part = portion(gasMix(w), n); draw(w, part); return part; }
+// takes up to n units of one gas and leaves the others: for filters, burners and cold storage. Returns how much. life: for the air of the base, which may use what is kept for it
+export function takeOnly(port, k, n, life) { const w = gasNet(port), m = w ? gasMix(w)[k] || 0 : 0, out = Math.min(m, n, w && k === 'o2' && !life ? free(w) : m); if (!(out > 0)) return 0; draw(w, { [k]: out }); return out; }
 // from one network to another, never more than fits. only: one gas instead of the mixture. Returns what moved
 export function moveGas(from, to, n, only) {
   const a = gasNet(from), b = gasNet(to);
   if (!a || !b || a === b || !(n > 0)) return {};
-  const m = gasMix(a), src = only ? { [only]: m[only] || 0 } : m, most = Math.min(n, sum(src), roomIn(b));
+  const m = gasMix(a), src = only ? { [only]: m[only] || 0 } : m, most = Math.min(n, sum(src), free(a), roomIn(b));
   if (!(most > 0)) return {};
   const part = portion(src, most);
   draw(a, part); pour(b, part);
@@ -140,7 +156,7 @@ export function pumping(dt) {
   if (!pumps.length) return l;
   for (const { o, a, b } of pumps) if (o.on && gm.LINK.has('g' + o.id) && of.get(a) !== of.get(b)) l.push({ o, a, b, A: of.get(a), B: of.get(b), n: 0 });
   const have = new Map(), room = new Map(), row = l.some(p => l.some(q => p.B === q.A));
-  for (const { A, B } of l) for (const n of [A, B]) if (!have.has(n)) { have.set(n, held(n)); room.set(n, roomIn(n)); }
+  for (const { A, B } of l) for (const n of [A, B]) if (!have.has(n)) { have.set(n, free(n)); room.set(n, roomIn(n)); }
   for (let turn = 0; turn < (row ? 2 : 1); turn++) for (const p of l) {
     const n = Math.min(GAS.rate * dt - p.n, have.get(p.A), room.get(p.B));
     if (n < TINY) continue;
@@ -158,22 +174,27 @@ export function pump(l, dt, wt) {
   for (let i = 0; i < turns; i++) for (const p of l) moveGas(p.a, p.b, p.n * wt / dt / turns);
 }
 // for the forecast: the seconds each pump still works
-export function pumpLoad() { const l = pumping(1), ring = l.row; return l.map(p => ring ? Infinity : Math.min(held(p.A), roomIn(p.B)) / GAS.rate); }
+export function pumpLoad() { const l = pumping(1), ring = l.row; return l.map(p => ring ? Infinity : Math.min(free(p.A), roomIn(p.B)) / GAS.rate); }
 
 const piped = p => gm.S.gasPipes.some(l => l.includes(p));
 export function pumpState(o) {
   const a = portId(o, 'in'), b = portId(o, 'out'), A = gasNet(a), B = gasNet(b);
   return !piped(a) ? 'Needs a gas pipe on the inlet' : !piped(b) ? 'Needs a gas pipe on the outlet' : A === B ? 'Inlet and outlet are one network' : !o.on ? 'Switched off' : !powered() ? 'No power'
-    : !A.cap ? 'No tank on the inlet side' : !B.cap ? 'No tank on the outlet side' : held(A) < TINY ? 'Nothing left to pump' : roomIn(B) < TINY ? 'The outlet side is full' : 'Pumping';
+    : !A.cap ? 'No tank on the inlet side' : !B.cap ? 'No tank on the outlet side' : held(A) < TINY ? 'Nothing left to pump' : free(A) < TINY ? 'The rest is kept for the air in your base' : roomIn(B) < TINY ? 'The outlet side is full' : 'Pumping';
 }
 export const pumpWorks = o => pumpState(o) === 'Pumping';
-// what pumps bring to and take from the network of a port right now, in units a second
+// what other machines put in (+) or take out (-) at a port right now, in units a second. They tell it here themselves in every step
+const flows = new Map();
+export const noteFlow = (port, n) => { if (n) flows.set(port, n); else flows.delete(port); };
+export const portFlow = port => flows.get(port) || 0;
+// what goes in and out of the network of a port right now, in units a second
 export function gasFlow(port) {
   const n = gasNet(port), f = { in: 0, out: 0 };
   if (n && powered()) for (const p of pumping(1)) { if (p.B === n) f.in += p.n * gm.pace; if (p.A === n) f.out += p.n * gm.pace; }
+  for (const [p, v] of n ? flows : []) if (gasNet(p) === n) { if (v > 0) f.in += v; else f.out -= v; }
   return f;
 }
-export function flowText(port) { const f = gasFlow(port), d = f.in - f.out; return !f.in && !f.out ? 'No flow' : Math.abs(d) < .05 ? 'Gas flows through' : `Gas flows ${d > 0 ? 'in' : 'out'}, ${unitText(Math.abs(d))} a second`; }
+export function flowText(port) { const f = gasFlow(port), d = f.in - f.out; return !f.in && !f.out ? 'No flow' : f.in && f.out && Math.abs(d) < .05 ? 'Gas flows through' : `Gas flows ${d > 0 ? 'in' : 'out'}, ${unitText(Math.abs(d))} a second`; }
 
 // ---------- connecting ----------
 export const hasGasPipe = (a, b) => gm.S.gasPipes.some(l => l.includes(a) && l.includes(b));
@@ -183,11 +204,11 @@ export const gasWhy = (a, b) => !portOf(a) || !portOf(b) ? 'That is gone' : port
 // ---------- what a change would mix ----------
 // Where all gas ends up once the pumps that are on have done their work, with these pipes added and this valve or pump (turn) on or off. Power and full tanks do not
 // count, they can change by themselves. Nor does a pipe that is too long while its machine is moved: it may fit again. For every network with tanks:
-// own: the gases in it now, to: itself and every network its gas can reach, end: the gases that will be in it. Pumps may go round in a loop
+// own: the gases in it now and those a machine such as an electrolyser puts in, also while it is off or has no tank yet, to: itself and every network its gas can reach, end: the gases that will be in it. Pumps may go round in a loop
 function outcome(pipes, turn, on) {
   const isOn = o => o === turn ? on : !!o.on, { of, pumps } = build([...gm.S.gasPipes, ...pipes], new Set(), isOn);
-  const all = new Set([...of.values()].filter(n => n.cap)), next = new Map(), own = new Map(), to = new Map(), end = new Map();
-  for (const n of all) { const m = gasMix(n); own.set(n, Object.keys(m).filter(k => m[k] > .01).sort()); next.set(n, []); end.set(n, new Set()); }
+  const all = new Set([...of.values()].filter(n => n.cap || n.gives.size)), next = new Map(), own = new Map(), to = new Map(), end = new Map();
+  for (const n of all) { const m = gasMix(n); own.set(n, [...new Set([...Object.keys(m).filter(k => m[k] > .01), ...n.gives])].sort()); next.set(n, []); end.set(n, new Set()); }
   for (const { o, a, b } of pumps) if (isOn(o) && all.has(of.get(a)) && all.has(of.get(b))) next.get(of.get(a)).push(of.get(b));
   for (const n of all) {
     const l = new Set([n]);
@@ -198,7 +219,7 @@ function outcome(pipes, turn, on) {
   for (const n of all) end.set(n, [...end.get(n)].sort());
   return { of, all, own, to, end };
 }
-// What mixes in the outcome now that did not mix in was: null, or { text, ok }. ok: the gases that end up together, for every tank by id. It is what the player agrees to
+// What mixes in the outcome now that did not mix in was: null, or { text, ok }. ok: the gases that end up together, for every tank by id and every outlet of a machine by its port. It is what the player agrees to
 function mixing(was, now) {
   const at = n => now.of.get(n.ports[0]), parts = new Map([...now.all].map(n => [n, []])), ok = new Map(), text = new Map();
   for (const d of was.all) parts.get(at(d)).push(d);
@@ -211,6 +232,7 @@ function mixing(was, now) {
       // this mixture was made already, or was going to be, and only spreads to an empty tank or to more of the same
       if ((!old || old === key) && [...went].some(n => was.end.get(n).join() === key && now.to.get(at(n)).has(D))) continue;
       for (const { o } of d.tanks) ok.set(o.id, end);
+      for (const p of d.ports) if (portOf(p).gives) ok.set(p, end);
       if (!text.has(key)) text.set(key, `${kindsText(mine)} with ${kindsText(end.filter(k => !mine.includes(k)))}`);
     }
   }
@@ -235,7 +257,7 @@ export const fillText = p => `${pctText(p)} full`;
 export const mixRows = m => { const all = sum(m); return Object.keys(m).filter(k => m[k] > 0).map(k => ({ k, ...gasInfo(k), amount: m[k], part: m[k] / all })).sort((a, b) => b.amount - a.amount); };
 export const pctText = p => p > .995 && p < 1 - TINY ? '>99%' : p > 0 && p < .005 ? '<1%' : Math.round(p * 100) + '%';
 export const mixText = m => mixRows(m).map((r, i, l) => l.length > 1 ? `${pctText(r.part)} ${r.n.toLowerCase()}` : r.n).join(', ') || 'Empty';
-export const gasTip = o => isGasTank(o) ? `${fillText(gasFill(portsOf(o)[0]))}${sum(o.gas || {}) > 0 ? `, ${mixText(o.gas).toLowerCase()}` : ''}` : isValve(o) ? o.on ? 'open' : 'closed' : isPump(o) ? pumpState(o).toLowerCase() : '';
+export const gasTip = o => isGasTank(o) ? `${fillText(gasFill(portsOf(o)[0]))}${sum(o.gas || {}) > 0 ? `, ${mixText(o.gas).toLowerCase()}` : ''}` : isValve(o) ? o.on ? 'open' : 'closed' : isPump(o) ? pumpState(o).toLowerCase() : isSplitter(o) ? splitState(o).toLowerCase() : isVent(o) ? ventState(o).toLowerCase() : '';
 
 // ---------- a tank that is picked up ----------
 // Its own gas waits apart for the next tank of the same size that is placed, so nothing is lost and nothing is mixed. Returns how much that was
@@ -254,7 +276,7 @@ export function cleanGas(s, things) {
     [o.w, o.h] = SIZE[o.k];
     const m = isGasTank(o) && cleanMix(o.gas, GASDEV[o.k].cap);
     if (m) o.gas = m; else delete o.gas;
-    if (o.on && !isGasTank(o)) o.on = 1; else delete o.on;
+    if (o.on && canFlip(o)) o.on = 1; else delete o.on;
     for (const p of portsOf(o)) ports.add(p);
   }
   const seen = new Set();

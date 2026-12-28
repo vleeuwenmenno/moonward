@@ -1,6 +1,6 @@
 # Little Moon Farm | Plans and roadmap
 
-Status of 28 December 2026, game version 270. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
+Status of 28 December 2026, game version 271. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
 
 ## How to read the plans
 
@@ -34,7 +34,8 @@ What the game does today is described in [HANDOFF.md](../HANDOFF.md), never here
 | Sound effects redesign | Shipped, listening on real devices still open | [below](#sound-effects) |
 | Original procedural music | Shipped in version 263, long listening and real devices still open | [below](#music) |
 | G1 gas pipes and tanks | Shipped in version 268, four choices wait for the owner | [G1](GAS-PLAN.md#g1-gas-pipes-and-storage), [how it works](../HANDOFF.md#gas-engineering-first-part-28-december-2026) |
-| G2 to G12 | Approved direction, not started | [GAS-PLAN.md](GAS-PLAN.md) |
+| G2 electrolyser and stored oxygen | Shipped in version 271, choices approved by the owner, the vent needs a picture of its own | [G2](GAS-PLAN.md#g2-electrolyser), [how it works](../HANDOFF.md#electrolysis-and-stored-oxygen-28-december-2026) |
+| G3 to G12 | Approved direction, not started | [GAS-PLAN.md](GAS-PLAN.md) |
 | Oxygen generator repair | Shipped in version 261 | [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026), [measurements](POWER-BALANCE.md#version-261-measured-again) |
 | Battery efficiency | Open, needs a decision; the generator repair is done | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |
 | Travel beyond the Moon | Approved direction, after the industrial expansion | [SPACE-PLAN.md](SPACE-PLAN.md) |
