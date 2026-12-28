@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 272, notes: [
+    ['better', 'Noted that the gas pump, tank and pipe rules are approved; the game is the same.'],
+  ] },
   { v: 271, notes: [
     ['new', 'Research Electrolysis to build an Electrolyser, which splits water into hydrogen and oxygen for your gas tanks.'],
     ['new', 'It can run on spare power alone, by day or always, and it leaves water for your plants and air.'],

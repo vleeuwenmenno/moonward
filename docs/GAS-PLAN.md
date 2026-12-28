@@ -134,7 +134,7 @@ A phase is done when all of these are true, together with its own list:
 - Do pipes hold gas themselves? Recommendation: no, only tanks do.
 - What happens to gas in a tank that is picked up?
 
-**What was built, and turned out differently.** The game had to do something on the four open points. These choices are easy to change and still wait for a yes from the owner:
+**What was built, and turned out differently.** The game had to do something on the four open points. The owner approved these choices on 29 December 2026:
 
 - A pump uses 1.5 kW, only while it moves gas, and moves 2 units a second.
 - Only the amount counts, shown as units and a fill level, as recommended.
