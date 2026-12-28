@@ -170,6 +170,13 @@ try {
   await open(); await wander(); await key('n'); ok('a setting can ask for motion', (await ev(`gm.still=false`), (await film()).length > 10));
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   await open(); await wander(); await key('n'); ok('or for none', (await ev(`gm.still=true`), (await film()).length), 1); await ev(`gm.still=null`);
+  // the setting itself, pressed as a player does, and what it does to opening
+  const press = () => ev(`document.querySelector('[data-pref="steady"]').click();return gm.S.steady`), first = async () => { await ev(`U.panel('map')`); const f = await tick(16); return [f.on, near(f.z, A_TO), f.x === f.px]; };
+  await open(); const A_TO = await ev(`return A.mapView().to`); await key('n'); await film();
+  ok('Reduce shake is off: the map opens step by step', (await first())[1], false); await settle(); await key('n'); await film();
+  ok('Reduce shake is on: it opens at once, around the astronaut', [await press(), await first()], [1, [true, true, true]]);
+  await wander(); await key('n'); ok('and closes at once', [(await film()).length, await game()], [1, before]);
+  ok('off again: it moves again', [await press(), (await open(), await wander(), await key('n'), await film()).length > 10], [0, true]);
   await open(); await wander(); await key('n'); await tick(48); ok('leaving for the menu ends it', await ev(`(await import('/js/menu.js')).leaveToMenu();tick(16);return [gm.started,gm.mapOn,document.querySelector('#map').classList.contains('shut')]`), [false, false, false]);
   ok('no errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }

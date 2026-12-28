@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 267, notes: [
+    ['better', 'With Reduce shake on in Settings, the map now opens and closes at once instead of gliding.'],
+  ] },
   { v: 266, notes: [
     ['fix', 'On a phone the Research window shows all your packs and the bench button without swiping.'],
     ['fix', 'On a very narrow phone the gauges no longer cover the title of the map.'],

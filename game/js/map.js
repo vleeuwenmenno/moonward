@@ -60,8 +60,8 @@ fogC.getContext('2d').putImageData(fogI,0,0);x.drawImage(fogC,Math.round((i0*NP-
 
 // Opening and closing move the camera in screen steps that feel even at every zoom: the scale changes by a factor, slow at both ends.
 const OPEN=.28,ease=q=>q*q*(3-2*q),fingers=new Map();
-// a setting for less motion can set gm.still to true or false; until then the system decides
-const still=()=>gm.still??matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Reduce shake in Settings (gm.S.steady) or the system asks for less motion; gm.still overrules both, see state.js
+const still=()=>gm.still??(!!gm.S.steady||matchMedia('(prefers-reduced-motion: reduce)').matches);
 // what the game looks at without the map: the astronaut, or the lander while they are still inside
 const aim=high=>gm.S.stepped?[P.x,P.y-10]:[108,150-high*.12];
 // the game has its camera back. keep: something is being placed, and the view stays with that
@@ -76,7 +76,7 @@ const e=ease(1-M.t/M.len),[x,y]=aim(c.clientHeight/to);M.z=M.from*Math.pow(to/M.
 // called every frame before the game itself is drawn, because the camera follows the map while it is open
 export function drawMap(dt=0){const open=isOn('map');if(!gm.mapOn&&!open)return;if(open&&M.shut&&M.S!==gm.S)leave();if(!open&&!closing(dt))return;const c=$('mapc'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
 if(open&&(!M.open||M.shut)){if(M.S!==gm.S){M.S=gm.S;M.last=.4;}M.to=Math.min(M.last,gameScale()*.5);
-if(!M.shut){M.x=gm.camX+gm.VW/2;M.y=gm.camY+gm.VH/2;M.z=gameScale()*(gm.S.zm||1);}M.open=gm.mapOn=true;M.shut=false;$('map').classList.remove('shut');M.from=M.z;M.t=OPEN;M.follow=true;M.glow=gm.mapOut;}
+if(!M.shut){M.x=gm.camX+gm.VW/2;M.y=gm.camY+gm.VH/2;M.z=gameScale()*(gm.S.zm||1);}M.open=gm.mapOn=true;M.shut=false;$('map').classList.remove('shut');M.from=M.z;M.t=OPEN;M.follow=true;M.glow=gm.mapOut;if(still()){M.t=0;M.z=M.to;}}
 // it opens by zooming out from what was on the screen, also when it was still closing
 if(open)gm.mapOut=0;if(!open);else if(M.t>0){M.t=Math.max(0,M.t-dt);const e=ease(1-M.t/OPEN);gm.mapOut=M.glow*(1-e);M.z=M.from*Math.pow(M.to/M.from,e);M.x+=(P.x-M.x)*e;M.y+=(P.y-M.y)*e;}else if(M.follow){M.x=P.x;M.y=P.y;}
 if(base!==gm.HS){base=gm.HS;rough.clear();fine.clear();edges.clear();}
