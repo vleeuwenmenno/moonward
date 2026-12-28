@@ -253,7 +253,7 @@ export function hereNet(){if(P.in==='pod')return gm.podNet;if(indoors(P.x,P.y))r
 export function regrid(change){sync();change();gm.S.wires=gm.S.wires.filter(w=>w.every(i=>i==='base'||obj(i)));relink();count();}
 
 
-export const topOf=o=>isChest(o)?3:isPlanter(o)?SOIL[o.k].rise:isLight(o)?10:isRecycler(o)?0:isGasDev(o)?({gtank:8,gtankl:8,gvalve:4,electrolyser:3,gvent:0})[o.k]??2:o.k==='breeder'?3:isData(o)?riseOf(o):o.k==='shelter'?14:o.k==='garage'?20:o.k==='solar'?0:o.k==='bat'||o.k==='wtank'?6:o.k==='rtg'?8:13,objAt=(x,y,p=2)=>gm.S.objs.find(o=>hit(o,x,y))||gm.S.objs.find(o=>hit({x:o.x,y:o.y-topOf(o),w:o.w,h:o.h+topOf(o)},x,y,p));
+export const topOf=o=>isChest(o)?3:isPlanter(o)?SOIL[o.k].rise:isLight(o)?10:isRecycler(o)?0:isGasDev(o)?({gtank:8,gtankl:8,gvalve:4,electrolyser:3,gmixer:3,gvent:0})[o.k]??2:o.k==='breeder'?3:isData(o)?riseOf(o):o.k==='shelter'?14:o.k==='garage'?20:o.k==='solar'?0:o.k==='bat'||o.k==='wtank'?6:o.k==='rtg'?8:13,objAt=(x,y,p=2)=>gm.S.objs.find(o=>hit(o,x,y))||gm.S.objs.find(o=>hit({x:o.x,y:o.y-topOf(o),w:o.w,h:o.h+topOf(o)},x,y,p));
 
 export const nodeAt=(x,y)=>{const o=objAt(x,y,4);return passive(o)?null:o&&!isChest(o)&&!isGarden(o)&&!indoorB(o)?'g'+o.id:inRoom(x,y)?'base':null;};
 

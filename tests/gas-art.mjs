@@ -53,12 +53,12 @@ try {
       const {paintGas,gasSprites}=await import('/js/gas-art.js');
       const {zlim}=await import('/js/render.js');
       const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d');
-      sheet.width=112;sheet.height=184;
+      sheet.width=142;sheet.height=184;
       function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
-      R(0,0,112,184,'#29263d');
+      R(0,0,142,184,'#29263d');
       const sizes={pipe:[12,12],port:[8,8],valve:[12,12],pump:[12,12],gauge:[14,14],
-        tank:[14,18],largeTank:[22,26],electrolyser:[24,18]};
-      for(const [id,key] of Object.entries({gtank:'tank',gtankl:'largeTank',gvalve:'valve',gpump:'pump',gpipe:'pipe'}))
+        tank:[14,18],largeTank:[22,26],electrolyser:[24,18],filter:[16,12],mixer:[24,19]};
+      for(const [id,key] of Object.entries({gtank:'tank',gtankl:'largeTank',gvalve:'valve',gpump:'pump',gpipe:'pipe',gfilter:'filter',gmixer:'mixer'}))
         if(D.SPR[id]!==gasSprites[key])throw Error(id+' icon');
       if(D.SPR.pipe===gasSprites.pipe)throw Error('water pipe icon replaced');
       for(const [i,key] of Object.keys(sizes).entries()){
@@ -81,8 +81,11 @@ try {
       for(const kind in sizes)for(let rot=0;rot<4;rot++)
         draw(kind,0,20,{rot,flow:1,gas:'M',fill:1,running:true});
       for(const [key,state] of Object.entries({tank:{fill:1},largeTank:{fill:.5},
-        valve:{closed:true},pump:{powered:false},gauge:{flow:-1},electrolyser:{blocked:'H'}}))
+        valve:{closed:true},pump:{powered:false},gauge:{flow:-1},electrolyser:{blocked:'H'},filter:{powered:false},mixer:{blocked:'O'}}))
         if(draw(key,0,20,{})===draw(key,0,20,state))return key;
+      for(const [a,b] of [[{},{reserved:'H'}],[{reserved:'H'},{reserved:'O'}],[{reserved:'H'},{reserved:'H',shut:true}]])for(const key of ['tank','largeTank'])if(draw(key,0,20,a)===draw(key,0,20,b))return key+' reserved';
+      if(draw('mixer',0,20,{share:.67,good:true})===draw('mixer',0,20,{share:.4})||draw('mixer',0,20,{running:true})===draw('mixer',0,20,{running:true,phase:.25}))return 'mixer gauge';
+      R(0,16,112,168,'#29263d');
       for(let i=0;i<5;i++){
         const y=18+i*33;
         R(0,y,112,31,i%2?'#66576b':'#867484');

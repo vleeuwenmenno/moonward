@@ -198,7 +198,7 @@ export const linkAt=(x,y)=>gm.wire.gas?(o=>o?nearPort(o,x,y):null)(gasAt(x,y)):g
 
 export function putAway(){gm.wire=null;gm.lay=null;sfx('tap');hud();}
 
-function connect(x,y){const w=gm.wire,n=linkAt(x,y),a=w.a,k=w.gas?'gpipe':w.data?'dwire':w.pipe?'pipe':'wire',tank=i=>tanks().includes(i),bad=s=>{float(s,x,y,'#ffc2b0');sfx('no');};let mix=null;
+function connect(x,y){const w=gm.wire,n=linkAt(x,y),a=w.a,k=w.gas?'gpipe':w.data?'dwire':w.pipe?'pipe':'wire',tank=i=>tanks().includes(i),bad=s=>{float(s,x,y,'#ffc2b0');sfx('no');},waits=()=>linkJobs(k).map(t=>[t.a,t.b]);let mix=null;
 if(!n&&w.data&&machAt(x,y)){bad('Install a data link in this machine first');return;}
 if(!n&&w.gas&&objAt(x,y)){bad('Choose a gas tank or gas machine');return;}
 if(!n&&!w.gas&&(w.data?objAt(x,y):!w.pipe&&passive(objAt(x,y)))){bad(w.data?'Choose a data device':'This takes a data cable, not a power cable');return;}
@@ -209,9 +209,9 @@ else if(n===a){w.a=null;sfx('tap');}
 else if((w.gas?gm.S.gasPipes:w.data?gm.S.dataLinks:w.pipe?gm.S.pipes:gm.S.wires).some(p=>p.includes(a)&&p.includes(n))||linkJobs(k).some(t=>[t.a,t.b].includes(a)&&[t.a,t.b].includes(n))){w.a=null;bad('Already connected');}
 else if(w.pipe&&!tank(a)&&!tank(n))bad('Run it through a water tank');
 else if(w.data&&linkWhy(a,n))bad(linkWhy(a,n));
-else if(w.gas&&gasWhy(a,n))bad(gasWhy(a,n));
-// mixed gases cannot be taken apart yet, so that takes a second press on the same port. The pipes that still wait count too, and finish() in sim.js looks again
-else if(w.gas&&(mix=joinMix(a,n,linkJobs(k).map(t=>[t.a,t.b])))&&!(w.mix?.to===a+n&&agreed(w.mix.ok,mix))){w.mix={to:a+n,ok:mix.ok};bad(`Mixes ${mix.text}. ${gm.touchy?'Tap':'Click'} again to join`);}
+else if(w.gas&&gasWhy(a,n,waits()))bad(gasWhy(a,n,waits()));
+// taking mixed gases apart again takes a filter and time, so mixing takes a second press on the same port. The pipes that still wait count too, and finish() in sim.js looks again
+else if(w.gas&&(mix=joinMix(a,n,waits()))&&!(w.mix?.to===a+n&&agreed(w.mix.ok,mix))){w.mix={to:a+n,ok:mix.ok};bad(`Mixes ${mix.text}. ${gm.touchy?'Tap':'Click'} again to join`);}
 else if(!w.pipe&&!w.gas&&cableLen(a,n)>CABLE)bad('Too far. Add a cable pole');
 else{if(w.data){const p=netOf(obj(a)),q=netOf(obj(n));if(p!==q&&p.ctrls.length&&q.ctrls.length)float('Joining these networks will lock both controllers',x,y-10,'#ffc2b0');}addTask(w.pipe?{k,a,b:n,m:n,i:a+n}:{k,a,b:n,i:a+n,ok:mix?.ok});w.a=null;if(linksLeft()<1)gm.wire=null;}
 hud();}

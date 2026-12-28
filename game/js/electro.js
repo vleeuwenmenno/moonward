@@ -4,7 +4,7 @@
 import { gm } from './state.js';
 import { LEAK } from './data.js';
 import { addWater, capIn, supplyOf, waterIn } from './water.js';
-import { addGas, airKeep, AIRKEEP, breathable, gasIn, gasInfo, gasMix, gasNet, gasDevs, gasRoom, isSplitter, isVent, kept, noteFlow, portId, takeOnly, unitText } from './gas.js';
+import { addGas, airKeep, AIRKEEP, breathable, gasIn, gasInfo, gasMix, gasNet, gasDevs, gasRoom, isSplitter, isVent, kept, noteFlow, portId, refuses, SLACK, takeOnly, unitText } from './gas.js';
 
 // water: how much it splits in a second at full speed, for kw. h2 and o2: units out of 1 water. So 1 water costs 4 kWh and gives 8 hydrogen and 4 oxygen.
 // low, start: with less than low kWh stored it stops, except on surplus power, and it goes on from start. Below 6 kWh all machines slow down
@@ -28,10 +28,12 @@ const spareWater = (o, s) => Math.max(0, waterIn(s) - waterKept(o, s));
 function pipeWhy(o) {
   if (!supplyOf('g' + o.id).length) return 'Needs a water pipe to a water tank';
   for (const [k, n] of [['o2', 'Oxygen'], ['h2', 'Hydrogen']]) {
-    const w = gasNet(portId(o, k)), other = Object.entries(gasMix(w)), all = other.reduce((a, e) => a + e[1], 0), bad = other.find(([g, v]) => g !== k && v > all * .01);
+    const w = gasNet(portId(o, k)), other = Object.entries(gasMix(w)), all = other.reduce((a, e) => a + e[1], 0), bad = other.find(([g, v]) => g !== k && v > Math.max(all * .01, SLACK.units));
     if (w.gives.size > 1) return 'Hydrogen and oxygen would meet in the same pipes';
     if (bad) return `The tanks for ${n.toLowerCase()} hold ${gasInfo(bad[0]).n.toLowerCase()}`;
-    if (!w.cap && !(k === 'h2' && o.let)) return `${n} outlet needs a gas tank`;
+    const no = refuses(w, [k]);
+    if (!w.every.length && !(k === 'h2' && o.let)) return `${n} outlet needs a gas tank`;
+    if (no) return `${n} outlet: ${no[0].toLowerCase()}${no.slice(1)}`;
   }
   return '';
 }
@@ -67,7 +69,7 @@ function ready(ice = 0) {
     const bad = pipeWhy(o);
     if (bad) { last.set(o, { part: 0, why: 'pipes' }); quiet(o); continue; }
     const s = supplyOf('g' + o.id), key = [...s].sort()[0], H = gasNet(portId(o, 'h2')), O = gasNet(portId(o, 'o2'));
-    for (const [n, p] of [[H, 'h2'], [O, 'o2']]) if (!room.has(n)) room.set(n, gasRoom(portId(o, p)));
+    for (const [n, p] of [[H, 'h2'], [O, 'o2']]) if (!room.has(n)) room.set(n, gasRoom(portId(o, p), [p]));
     if (!water.has(key)) water.set(key, waterIn(s) + (ice && supplyOf('melt').includes(key) ? ice : 0));
     l.push({ o, s, key, H, O, room, water, mode: modeOf(o), fill: fillOf(o), low: o.low });
   }
@@ -98,7 +100,7 @@ export const splitUse = (l, dt) => l.reduce((a, u) => a + u.n, 0) * KWH / dt;
 export function split(l, dt, wt) {
   for (const { o, s, n } of l) {
     const h2 = portId(o, 'h2'), o2 = portId(o, 'o2');
-    const w = Math.min(n * wt / dt, spareWater(o, s), gasRoom(o2) / SPLIT.o2, o.let ? Infinity : gasRoom(h2) / SPLIT.h2);
+    const w = Math.min(n * wt / dt, spareWater(o, s), gasRoom(o2, ['o2']) / SPLIT.o2, o.let ? Infinity : gasRoom(h2, ['h2']) / SPLIT.h2);
     if (!(w > 0)) { quiet(o); continue; }
     addWater(s, -w);
     addGas(o2, { o2: w * SPLIT.o2 });
