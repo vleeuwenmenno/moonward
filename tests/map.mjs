@@ -99,6 +99,15 @@ try {
   await click('#mapbtn [data-close]'); await closed(); ok('✕ closes the map', await ev(`return [U.isOn('map'),gm.mapOn]`), [false, false]);
   ok('looking at the map does not change the save', await ev(`gm.paused=true;U.hud();const a=JSON.stringify(S);U.panel('map');for(const z of [.03,.1,.4,1.6]){A.mapView().t=0;A.mapView().z=z;A.drawMap(0);if(gm.mapLive)R.draw();}U.panel(null);A.drawMap(0);gm.paused=false;const p=JSON.parse(a),q=JSON.parse(JSON.stringify(S));for(const k in q)if(JSON.stringify(p[k])!==JSON.stringify(q[k])&&k!=='did')return k;return ''`), '');
 
+  // ---------- the mission in the corner ----------
+  for (const [width, height] of [[1440, 900], [1000, 730], [700, 600]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); await sleep(200);
+    const seen = () => ev(`U.hud();const e=document.querySelector('#guide');return !!e.offsetParent&&e.getBoundingClientRect().height>0`), keep = await ev(`const k=[S.gh,S.mi,S.gx];S.gh=0;S.mi=8;S.gx=1;return k`);
+    const before = await seen(); await ev(`U.panel('map')`); const during = await seen(), title = await ev(`const h=document.querySelector('#mapbtn h2'),r=h.getBoundingClientRect(),q=document.elementFromPoint(r.left+30,r.top+r.height/2);return h===q||h.contains(q)`); await ev(`U.panel(null)`); await closed();
+    ok(`${width} by ${height}: the mission makes room for the title of the map and comes back`, [before, during, title, await seen()], [true, false, true, true]);
+    await ev(`[S.gh,S.mi,S.gx]=${JSON.stringify(keep)}.map(v=>v??undefined);U.hud()`);
+  }
+
   // ---------- phone and speed ----------
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 }); await sleep(300);
   await tap('#bmap'); await sleep(1200); await shot('5-phone');

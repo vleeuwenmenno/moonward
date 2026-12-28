@@ -206,13 +206,13 @@ export function newLessons(){for(const l of LES)if(!gm.S.les[l[0]]&&lesWhen(l))g
 export function readLessons(){for(const l of LES)if(gm.S.les[l[0]]===2)gm.S.les[l[0]]=1;}
 function badge(n){const b=$('bhelp'),t=n?`Field Guide, ${n} new ${n===1?'page':'pages'}`:'Field Guide';setHTML(b,'?'+(n?`<i>${n}</i>`:''));if(b.title!==t){b.title=t;b.setAttribute('aria-label',t);}}
 
-// the mission: one line in the corner that opens when you press it. It stays under the windows, and on a phone it goes away while one is open, and always while the Missions or the Field Guide are
+// the mission: one line in the corner that opens when you press it. It stays under the windows, and on a phone it goes away while one is open, and always while the Missions, the Field Guide or the map are
 
 export function guide(){const el=$('guide');if(!gm.started||!gm.S.landed){el.className='';hint(null);badge(0);return;}badge(newLessons().length);
 let up1=0;while(gm.S.mi<MI.length&&MI[gm.S.mi][3]()){gm.S.mi++;up1=1;}if(up1)sfx('tink');
 const m=MI[gm.S.mi],open=anyPanel();if(gm.S.gh||!m){el.className='';hint(null);return;}
 const wide=gm.S.gx??gm.S.mi<3,step=`${m[0]} ${MI.slice(0,gm.S.mi+1).filter(x=>x[0]===m[0]).length}/${MI.filter(x=>x[0]===m[0]).length}`; // the first three open by themselves, until you choose
-el.className=open&&phone()||isOn('missions')||isOn('help')?'':'on'+(wide?'':' line');el.style.top=$('top').offsetHeight+(phone()?0:8)+'px';
+el.className=open&&phone()||['missions','help','map'].some(isOn)?'':'on'+(wide?'':' line');el.style.top=$('top').offsetHeight+(phone()?0:8)+'px';
 setHTML(el,wide?`<div class="ghead"><b>${m[1]}</b><button class="gmin" data-x="gopen:0" aria-label="Make this smaller" title="Make smaller">−</button></div><p>${how(m[2])}</p><div class="gact"><em>${step}</em><button data-x="ghide:1">Hide missions</button><button data-x="gskip:1">Skip</button></div>`
 :`<button class="gline" data-x="gopen:1" aria-expanded="false" title="Show what to do"><b>${m[1]}</b><em>${step}</em><i>▾</i></button>`);
 {const h=m&&!gm.S.gh&&!gm.arr?m[5]&&m[5]():null;hint(h||(m&&!gm.S.gh&&!gm.arr&&!open&&P.in==='pod'&&m[4]&&m[4]()===pod()?'[data-x="pod:pod"]':null));}}
