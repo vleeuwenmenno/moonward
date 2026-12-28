@@ -4,6 +4,13 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 269, notes: [
+    ['fix', 'A gas pipe, valve or pump now also warns when gases would mix further on, behind pumps that are running.'],
+    ['fix', 'If the gas changed while you walked over, the pipe stays in your backpack and you are asked again.'],
+  ] },
+  { v: 268, notes: [
+    ['new', 'Research Gas engineering to build gas tanks, pipes, valves and pumps with gauges. No machine makes gas yet, so you can leave it for later.'],
+  ] },
   { v: 267, notes: [
     ['better', 'With Reduce shake on in Settings, the map now opens and closes at once instead of gliding.'],
   ] },
