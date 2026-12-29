@@ -5,7 +5,8 @@ import { energyText } from './units.js';
 import { logPower } from './history.js';
 export { logPower };
 import { $, clamp, cv, hit, over, rectDist, rnd } from './core.js';
-import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, MACH, MATS, MCOL, O2KW, O2WATER, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, barAfter, o2Can, o2Need, station, setStation, powerCap, recipeName, rtgNow, seedBill,seedOf, sellOf, spr, sunOn, up, worn, SELLS } from './data.js';
+import { ALL, podOff, stores, wired, CROPS, FURNI, GEAR, ITEMN, MACH, MATS, MCOL, O2KW, O2WATER, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, barAfter, o2Can, o2Need, station, setStation, powerCap, recipeName, rtgNow, seedBill, seedOf, sellOf, spr, sunOn, up, worn, SELLS } from './data.js';
+import { CYCLE, timeText } from './time.js';
 import { sfx } from './audio.js';
 import {newRooms, spotIn} from './rooms.js';
 import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, atLarge, blk, cableLen, clearNode, cross, cutOff, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
@@ -23,7 +24,7 @@ import { restorePlace, save } from './save.js';
 import {burnFuel} from './gas-furnace.js';
 import {currentXM,needsPower,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,procs,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
 import { camT, camTY, leash, rocketSmoke, size, skyH, wiltC } from './render.js';
-import { float, give, hideCtx, hud, isOn, modal, near, no, panel, settle, shopItem, sideOf, span, spotRect, use } from './ui.js';
+import { float, give, hideCtx, hud, isOn, modal, near, no, panel, settle, shopItem, sideOf, spotRect, use } from './ui.js';
 import { ctxRect, dragItem, endMove, layMove } from './input.js';
 import { SORT_KW, beltItem, beltStep, isPiece, outFull, pieceOK, setPiece, smartAt } from './belts.js';
 import { openSorter } from './sorter.js';
@@ -199,7 +200,7 @@ export function reap(i){const {p,t}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0
 export function catchUp(sec){sec=Math.min(sec,28800);gm.introRocket=null;gm.away=true;const c0=gm.S.cr;let dark=0;for(let s=0;s<sec;s++){const on=sim(1);logPower(1);if(!on)dark++;}
 gm.away=false;let got='';if((gm.S.go&&gm.S.pad)||gm.S.flying||gm.S.buy){gm.S.cr+=gm.S.flying;if(gm.S.go){gm.S.cr+=gm.S.pad;gm.S.pad=0;if(gm.S.hold.lettuce)gm.S.ship++;gm.S.hold={};}gm.S.go=0;gm.S.flying=0;gm.RK={s:'idle',t:0};if(gm.S.buy)got=deliver();}
 const pl=spots(),ripe=pl.filter(({p})=>p.c&&p.g>=1),dry=pl.filter(({p})=>p.c&&p.g<1&&p.m<=0),empty=pl.filter(({p})=>!p.c&&!p.x),l=[];const dcr=Math.round(gm.S.cr-c0);
-if(got)l.push(`Your order arrived: ${got}.`);if(dcr)l.push(`Your balance changed by ${dcr>0?'+':''}${dcr} credits.`);if(ripe.length)l.push(count(ripe)+' ready to harvest.');if(dry.length)l.push(count(dry)+' waiting for water.');if(empty.length)l.push(count(empty)+' empty.');if(dark>60)l.push(`The lamps rested for ${Math.round(dark/60)} minutes without power.`);return l;}
+if(got)l.push(`Your order arrived: ${got}.`);if(dcr)l.push(`Your balance changed by ${dcr>0?'+':''}${dcr} credits.`);if(ripe.length)l.push(count(ripe)+' ready to harvest.');if(dry.length)l.push(count(dry)+' waiting for water.');if(empty.length)l.push(count(empty)+' empty.');if(dark>60)l.push(`The lamps rested for ${timeText(dark)} without power.`);return l;}
 
 // A press on an empty bed or planter means planting, with the seed that is chosen at that moment (t.seed). Any other press there never plants, whatever happens before its turn.
 // Pressing a bed that still waits for its seed again, with another seed chosen, changes that seed. And when a picker took the fruit of a harvest that still waits, a new press on the empty bed turns it into planting
@@ -397,8 +398,8 @@ if(gm.S.power<1&&bal<=0)return['Empty',1];
 if(bal>.005&&!gm.lampsOff&&gm.S.power>=powerCap()-.05)return['Full',0];
 if(!gm.lampsOff&&gm.pace<.995)return[`Low power, machines at ${pct()}`,0];
 if(bal>.005)return[gm.lampsOff?'Charging, machines still off':'Charging',0];
-if(gm.lampsOff)return[gm.FC.dead===null?'Machines off, air is safe':`Machines off, air power for ${span(gm.FC.dead)}`,1];
-if(gm.FC.off!==null)return[`${span(gm.FC.off)} at full speed`,gm.FC.off<60?1:0];
+if(gm.lampsOff)return[gm.FC.dead===null?'Machines off, air is safe':`Machines off, air power for ${timeText(gm.FC.dead)}`,1];
+if(gm.FC.off!==null)return[`${timeText(gm.FC.off)} at full speed`,gm.FC.off<60?1:0];
 return[bal<-.005&&daylight()<.5?'Lasts until sunrise':'',0];}
 
 
@@ -438,6 +439,6 @@ export function rigsDigging(){return gm.S.objs.filter(o=>isRig(o.k)&&!o.buf&&wir
 export const patchLeft=a=>a?a.ids.reduce((n,i)=>n+nodeLeft(i),0):0;
 
 export const rigText=o=>`${o.k==='orerig'?'Ore rig':'Ice rig'}, ${rigState(o)}`;
-export function rigState(o){const i=rigNode(o),ore=o.k==='orerig',a=ore&&rigPatch(o),w=a&&gm.S.wait[a.id];return(!wired('g'+o.id)?'needs a cable':(gm.LINK.has('g'+o.id)?gm.lampsOff:gm.B.off)?'no power':o.buf?(leads(o).length?'belt is full':around(o).some(([k])=>gm.S.belts[k]!==undefined)?'needs a plain belt that leads away':'needs a belt'):ore&&!a?'no ore here any more, move it':i===null?ore?w>0?`waiting for a meteor, about ${w>90?Math.ceil(w/60)+' min':Math.ceil(w/10)*10+' s'}`:'a meteor is coming':'waiting for more frost':ore?`digging, ${patchLeft(a)} ${ITEMN[a.k].toLowerCase()} left`:'digging, '+nodeLeft(i)+' ice left');}
+export function rigState(o){const i=rigNode(o),ore=o.k==='orerig',a=ore&&rigPatch(o),w=a&&gm.S.wait[a.id];return(!wired('g'+o.id)?'needs a cable':(gm.LINK.has('g'+o.id)?gm.lampsOff:gm.B.off)?'no power':o.buf?(leads(o).length?'belt is full':around(o).some(([k])=>gm.S.belts[k]!==undefined)?'needs a plain belt that leads away':'needs a belt'):ore&&!a?'no ore here any more, move it':i===null?ore?w>0?`waiting for a meteor, about ${timeText(w>90?Math.ceil(w/60)*60:Math.ceil(w/10)*10)}`:'a meteor is coming':'waiting for more frost':ore?`digging, ${patchLeft(a)} ${ITEMN[a.k].toLowerCase()} left`:'digging, '+nodeLeft(i)+' ice left');}
 
 

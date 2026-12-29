@@ -9,6 +9,7 @@ import { EVERY, SPEED, feeds, isOut, isRoute, mate, pieceState, portAt, smartAt,
 import { sfx } from './audio.js';
 import { R } from './render.js';
 import { anyPanel, hud, say } from './ui.js';
+import { perHour } from './time.js';
 
 // ---------- counting ----------
 const STEP = 5, N = 12; // twelve parts of five seconds: the last minute
@@ -120,7 +121,7 @@ export function flowRows(k) {
   const n = Math.round(rate(k)), most = rated(k), l = lineOf(k), why = stuck(k) && cause(k);
   return [
     ...(why && why.k !== k ? [['Reason', why.t]] : []),
-    ['Flow', most ? `${n} of ${most} a min, ${Math.min(100, Math.round(n / most * 100))}%` : `${n} a min`],
+    ['Flow', most ? `${n} of ${perHour(most)}, ${Math.min(100, Math.round(n / most * 100))}%` : `${perHour(n)}`],
     ...(l.from && !isOut(gm.S.hat[k]?.t) ? [['Comes from', l.from]] : []), ...(gm.S.hat[k]?.t === 'hin' || branch(k) ? [] : [['Goes to', l.to || 'Nowhere yet']]),
     ...(l.n > 1 ? [['This line', `${l.n} pieces, ${l.items} item${l.items === 1 ? '' : 's'}`]] : []),
   ];

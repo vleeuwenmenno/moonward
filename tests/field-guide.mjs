@@ -3,6 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { start } from './lib/browser.mjs';
+import { DAY, DUSK } from '../game/js/time.js';
 
 const { at, cdp, click, crash, errors, ev, finish, load, mouse, ok, quick, shot, sleep, tap, touch } = await start();
 const shift = sel => click(sel, { modifiers: 8 });
@@ -71,7 +72,7 @@ try {
   for (const touch of [false, true]) ok(`every page opens, its links work and nothing is left over (${touch ? 'touch' : 'mouse'})`, await ev(`gm.touchy=${touch};const F=await import('/js/field-guide.js'),bad=[],ids=[...document.querySelectorAll('#helplist .fgrow')].map(b=>b.dataset.x.slice(8)),have=new Set(ids);
     for(const id of ids){F.guideCmd('open:'+id);const p=document.querySelector('#helppage');if(!p.querySelector('h3')?.textContent||p.textContent.length<30)bad.push('empty '+id);const m=p.textContent.match(/.{0,30}(undefined|NaN|object O|[{}|]).{0,20}/);if(m)bad.push(id+': '+m[0]);if([...p.querySelectorAll('img')].some(i=>!i.src.startsWith('data:')))bad.push('icon '+id);for(const b of p.querySelectorAll('[data-x^="fg:go:"]'))if(!have.has(b.dataset.x.slice(6)))bad.push(id+' links to '+b.dataset.x);}
     gm.touchy=false;return bad`), []);
-  ok('power numbers match the simulation', await ev(`const kw=o=>Math.round(D.genOf(o,1)*60),day=k=>{let s=0;for(let t=0;t<D.CYCLE;t+=.5)s+=D.genOf({k,dust:0},D.daylight(t))*.5;return Math.round(s);};return [kw({k:'shelter'}),kw({k:'solar'}),kw({k:'solar',big:1}),kw({k:'rtg'}),kw({k:'rtg',big:1}),day('solar'),Math.round(M.PEDAL*60)]`), [3, 6, 15, 12, 30, 34, 12]);
+  ok('power numbers match the simulation', await ev(`const kw=o=>Math.round(D.genOf(o,1)*60),day=k=>{let s=0;for(let t=0;t<D.CYCLE;t+=.5)s+=D.genOf({k,dust:0},D.daylight(t))*.5;return Math.round(s);};return [kw({k:'shelter'}),kw({k:'solar'}),kw({k:'solar',big:1}),kw({k:'rtg'}),kw({k:'rtg',big:1}),day('solar'),Math.round(M.PEDAL*60)]`), [3, 6, 15, 12, 30, Math.round(.1 * (DAY - DUSK / 2)), 12]);
   ok('a new crop, item and project get their pages, links and uses by themselves', await ev(`const F=await import('/js/field-guide.js');D.CROPS.basil={n:'Basil',cost:3,sell:9,time:60};D.KEYS.push('basil');D.ITEMN.basil='Basil';D.SPR.basil=D.SPR.lettuce;D.TECH.basil=['Farming',1,2,['beds'],'Another crop','Basil'];D.RECIPES.push(['trough','Trough','Grows basil.',[{basil:2,ironbar:1}]]);D.GATE.trough='basil';D.ITEMN.trough='Trough';D.SPR.trough=D.SPR.chest;
     const see=id=>{F.guideCmd('open:'+id);const p=document.querySelector('#helppage');return [p.querySelector('h3').textContent,[...p.querySelectorAll('[data-x^="fg:go:"]')].map(b=>b.dataset.x.slice(6))];},r=[];
     let a=see('crop:basil');r.push(a[0],a[1].includes('rec:trough'),a[1].includes('tech:basil'));a=see('rec:trough');r.push(a[0],a[1].includes('crop:basil'));a=see('tech:basil');r.push(a[1].includes('rec:trough'),a[1].includes('crop:basil'),a[1].includes('tech:beds'));
@@ -93,7 +94,7 @@ try {
   await type('strawberry'); await click(cat('Crops')); ok('another filter keeps the words', [await ev(`return document.querySelector('#helpq').value`), await rowIds(), await title()], ['strawberry', ['crop:strawberry', 'mat:seedStrawberry'], 'Strawberry']);
   await type('uranium'); await click('#helplist [data-x="fg:cat:All"]'); ok('nothing in this filter: search everywhere', (await title()), 'Uranium');
   await type(''); await click(cat('Recipes')); await click(open('rec:solar')); await shot('desktop-recipes');
-  ok('a recipe has its cost, time and energy from the game', await ev(`const p=document.querySelector('#helppage');return [p.querySelector('.fgstats').textContent,[...p.querySelectorAll('.fgmats button')].map(b=>b.textContent.trim()),p.querySelector('.fghero em').textContent]`), ['8 s per print72 kW9.6 kWh each', ['Iron plate × 2', 'Silicon wafer × 3'], 'Missing']);
+  ok('a recipe has its cost, time and energy from the game', await ev(`const p=document.querySelector('#helppage');return [p.querySelector('.fgstats').textContent,[...p.querySelectorAll('.fgmats button')].map(b=>b.textContent.trim()),p.querySelector('.fghero em').textContent]`), ['8 min per print72 kW9.6 kWh each', ['Iron plate × 2', 'Silicon wafer × 3'], 'Missing']);
   await ev(`S.mat={ironbar:2,wafer:3};U.hud()`); ok('and changes when you have the materials', await ev(`return [document.querySelector('.fghero em').textContent,document.querySelector('${open('rec:solar')} em').textContent]`), ['Ready', 'Ready']);
   await ev(`S.up.beds=2;U.hud()`); await click(open('rec:beds')); ok('steps that cost more each time are all there', await ev(`return document.querySelectorAll('#helppage .htier').length===D.RECIPES.find(r=>r[0]==='beds')[3].length`));
   await click(open('rec:locker')); ok('a locked recipe names its project and links to it', [await ev(`return document.querySelector('.fghero em').textContent`), await ev(`return !!document.querySelector('${go('tech:locker')}')`)], ['Needs Storage chest', true]);

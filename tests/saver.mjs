@@ -122,7 +122,7 @@ try {
   ok('with it a refill is 0.75 water', all.filter(([, b]) => Math.abs(b.used - b.refills * .75) > 1e-6).length, 0);
   ok('time, refills, power and health stay the same', all.filter(([a, b]) => ['s', 'refills', 'lamp', 'pipe', 'h'].some(k => a[k] !== b[k])).length, 0);
   ok('no refill was free and no tank went below zero', all.flat().filter(r => r.free || r.low < 0).length, 0);
-  const night = await ev(`${GROW}return [0,'g3','g5','g4'].map(i=>[0,1].map(saver=>grow(i,'tomato',0,{saver,t:540})))`);
+  const night = await ev(`${GROW}return [0,'g3','g5','g4'].map(i=>[0,1].map(saver=>grow(i,'tomato',0,{saver,t:D.DAY+180})))`);
   ok('at night the lamps use the same power', [night.every(([a, b]) => a.lamp > 0 && a.lamp === b.lamp && a.pipe === b.pipe && a.s === b.s), night.every(([a, b]) => Math.abs(b.used - a.used * .75) < 1e-6)], [true, true]);
   ok('watering by hand still takes 1', await ev(`S.up.drip=0;S.up.drip2=1;S.tankw={wtank:5};S.t=60;Object.assign(S.plots[0],{c:'lettuce',g:.1,m:.2,h:1});M.finish({k:'plot',i:0,seed:null});return [S.tankw.wtank,S.plots[0].m]`), [4, 1]);
   ok('and does not work with less than 1', await ev(`S.tankw={wtank:.9};Object.assign(S.plots[0],{c:'lettuce',g:.1,m:.2,h:1});M.finish({k:'plot',i:0,seed:null});return [S.tankw.wtank,S.plots[0].m]`), [.9, .2]);
@@ -174,9 +174,9 @@ try {
 
   // ---- switches and power ----
   await garden();
-  ok('switches: off waters nothing, sun only just by day', await ev(`${DRY}S.tankw={wtank:9};return [one({p:{d:0}}),one({p:{d:2},t:540}),S.tankw.wtank,one({p:{d:2}}),S.tankw.wtank]`), [false, false, 9, true, 8.25]);
-  ok('without power it takes no water, as before', await ev(`${DRY}S.tankw={wtank:9};S.objs=S.objs.filter(o=>o.k!=='solar');return [one({power:0,t:540}),S.tankw.wtank]`), [false, 9]);
-  ok('the power forecast does not change', await ev(`${DRY}S.tankw={wtank:9};const f=v=>{one({t:540});S.up.drip2=v;S.power=S.core=20;M.sim(.05);return [JSON.stringify(M.forecast()),gm.wants.drip];};S.power=20;const a=f(0),b=f(1);return JSON.stringify(a)===JSON.stringify(b)`));
+  ok('switches: off waters nothing, sun only just by day', await ev(`${DRY}S.tankw={wtank:9};return [one({p:{d:0}}),one({p:{d:2},t:D.DAY+180}),S.tankw.wtank,one({p:{d:2}}),S.tankw.wtank]`), [false, false, 9, true, 8.25]);
+  ok('without power it takes no water, as before', await ev(`${DRY}S.tankw={wtank:9};S.objs=S.objs.filter(o=>o.k!=='solar');return [one({power:0,t:D.DAY+180}),S.tankw.wtank]`), [false, 9]);
+  ok('the power forecast does not change', await ev(`${DRY}S.tankw={wtank:9};const f=v=>{one({t:D.DAY+180});S.up.drip2=v;S.power=S.core=20;M.sim(.05);return [JSON.stringify(M.forecast()),gm.wants.drip];};S.power=20;const a=f(0),b=f(1);return JSON.stringify(a)===JSON.stringify(b)`));
 
   // ---- saving and being away ----
   await garden({ c: 'potato', g: .2, m: .5 }, `S.up.drip=S.up.drip2=1;S.tankw={wtank:7.25};S.tech.drip=S.tech.drip2=1`); await reload();

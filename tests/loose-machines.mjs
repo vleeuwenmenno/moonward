@@ -81,7 +81,7 @@ try {
 
   // ---------- placing, windows ----------
   ok('indoors only, and no cable', await ev(farm + `return [W.fitsOut({k:'xfixture',x:0,y:320,w:16,h:13}),W.indoorB(bin),W.plugs(bin),gm.LINK.has('g7')]`), [false, true, false, true]);
-  ok('the facts for its page', await ev(farm + `const H=await import('/js/handbook.js');return [H.fact('xfixture'),H.fact('xgrinder')===H.fact('grinder'),H.fact('xprinter')]`), ['<p>Uses 2 kW while working, 6 s for each item. Takes lettuce or strawberries, 2 at a time.</p>', true, '<p>Uses 72 kW while printing.</p>']);
+  ok('the facts for its page', await ev(farm + `const H=await import('/js/handbook.js');return [H.fact('xfixture'),H.fact('xgrinder')===H.fact('grinder'),H.fact('xprinter')]`), ['<p>Uses 2 kW while working, 6 min for each item. Takes lettuce or strawberries, 2 at a time.</p>', true, '<p>Uses 72 kW while printing.</p>']);
   await ev(farm + `S.bag={lettuce:5};S.inv=[];M.P.x=448;M.P.y=330;gm.xmId=7;U.panel('machine');U.hud();`);
   ok('its window', await ev(`return [document.querySelector('#mtitle').textContent,document.querySelector('#mstat p').textContent,[...document.querySelectorAll('[data-x^="mlfeed:"]')].map(e=>e.textContent)]`), ['Test bin #7', 'Waiting for lettuce or strawberries, 2 at a time', ['Nothing', 'Mulch from lettuce', 'Mulch from strawberry']]);
   await click('[data-x="xfeed"]');

@@ -63,17 +63,17 @@ const run = (c, o) => ev(`const c=${JSON.stringify(c)},o=${JSON.stringify(o)},pa
     const want=e+gm.net*dt,drip=beds.filter((i,k)=>S.plots[i].m>wet[k]).length;m.t+=dt;m.made+=gm.genNow*dt;m.used+=gm.useNow*dt;m.lost+=Math.max(0,want-cap);m.unpaid+=Math.max(0,-want);
     if(gm.net>0)m.stored+=S.power-e;m.o2+=gm.draws.o2*dt;m.water+=12-S.tankw.wtank-drip;if(gm.pace<.995)m.slow+=dt;if(gm.cut||S.power<=0)m.off+=dt;m.min=Math.min(m.min,S.power);m.bar=Math.min(m.bar,S.bar);if(S.bar<.5)m.thin+=dt;return dt;};
   const go=s=>{for(let t=0;t<s-1e-6;)t+=step();};
-  go(720*o.settle);crops=plates=0;const e0=S.power;m={t:0,made:0,used:0,lost:0,unpaid:0,stored:0,o2:0,water:0,slow:0,off:0,min:1e9,bar:9,thin:0};go(720*o.cycles);
-  const r={...m,cap,crops,plates};for(const k of ['made','used','lost','unpaid','stored','o2','water','slow','off','thin','crops','plates'])r[k]/=m.t/720;r.gap=m.made+m.unpaid-m.used-m.lost-(S.power-e0);
+  go(D.CYCLE*o.settle);crops=plates=0;const e0=S.power;m={t:0,made:0,used:0,lost:0,unpaid:0,stored:0,o2:0,water:0,slow:0,off:0,min:1e9,bar:9,thin:0};go(D.CYCLE*(o.cycles||o.hours*3600/D.CYCLE));
+  const r={...m,cap,crops,plates};for(const k of ['made','used','lost','unpaid','stored','o2','water','slow','off','thin','crops','plates'])r[k]/=m.t/D.CYCLE;r.gap=m.made+m.unpaid-m.used-m.lost-(S.power-e0);
   // from sunset with 60% charge and fresh plants in every bed (the forecast counts the lamps that are lit at that moment): when the forecast says that machines slow down, and when they do
-  m=null;gm.away=false;if(!o.away){Object.assign(S,{power:cap*.6,t:360,bar:1,air:1});gm.cut=gm.lampsOff=false;gm.genOn=true;for(const i of beds)Object.assign(Q.emptyPlot(S.plots[i]),{c:c.crop,g:0,m:1,h:1});step();r.says=M.forecast().off;let t=0;while(t<720&&!(gm.pace<.99))t+=step();r.real=t<720?t:null;}
+  m=null;gm.away=false;if(!o.away){Object.assign(S,{power:cap*.6,t:D.DAY,bar:1,air:1});gm.cut=gm.lampsOff=false;gm.genOn=true;for(const i of beds)Object.assign(Q.emptyPlot(S.plots[i]),{c:c.crop,g:0,m:1,h:1});step();r.says=M.forecast().off;let t=0;while(t<D.CYCLE&&!(gm.pace<.99))t+=step();r.real=t<D.CYCLE?t:null;}
   return r;`);
 const f = (v, d = 1) => (Object.is(+(+v).toFixed(d), -0) ? 0 : +v).toFixed(d), uneven = [1 / 60, 1 / 144, .1, .031, 1 / 60, .0071, .05, 1 / 144, .1, .0123];
-const WAYS = { 'live, steps of 0.1 s': { pace: [.1], settle: 12, cycles: 6 }, 'live, 60 fps': { pace: [1 / 60], settle: 12, cycles: 6 }, 'live, 144 fps': { pace: [1 / 144], settle: 12, cycles: 6 }, 'live, uneven frames': { pace: uneven, settle: 12, cycles: 6 }, '8 hours away': { pace: [1], settle: 4, cycles: 40, away: 1 } };
+const WAYS = { 'live, steps of 0.1 s': { pace: [.1], settle: 12, cycles: 6 }, 'live, 60 fps': { pace: [1 / 60], settle: 12, cycles: 6 }, 'live, 144 fps': { pace: [1 / 144], settle: 12, cycles: 6 }, 'live, uneven frames': { pace: uneven, settle: 12, cycles: 6 }, '8 hours away': { pace: [1], settle: 4, hours: 8, away: 1 } };
 try {
   await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Page.navigate', { url });
   for (let i = 0; i < 80; i++) { await sleep(100); if (await ev('return !!gm.menuShown').catch(() => 0)) break; }
-  console.log(`Game version ${await ev(`return (await import('/js/changelog.js')).GAME_VERSION`)}. All totals are for one cycle of 720 s. "gap" is the energy of the whole run that is not accounted for: made + unpaid - used - lost because full - change in charge.`);
+  console.log(`Game version ${await ev(`return (await import('/js/changelog.js')).GAME_VERSION`)}. All totals are for one cycle of ${await ev('return D.CYCLE')} s. "gap" is the energy of the whole run that is not accounted for: made + unpaid - used - lost because full - change in charge.`);
   for (const [way, o] of Object.entries(WAYS)) {
     console.log(`\n## ${way}\n\n| Farm | Made kWh | Used kWh | Generator kWh | Generator water | Stored kWh | Lost, full kWh | Unpaid kWh | Slowed s | Stopped s | Lowest charge | Lowest bar | Under 0.5 bar s | Crops | Plates | Forecast s | Slows after s | Gap kWh |\n|${'---|'.repeat(18)}`);
     for (const name in FARMS) { const r = await run(FARMS[name], o); console.log(`| ${[name, f(r.made), f(r.used), f(r.o2), f(r.water), f(r.stored), f(r.lost), f(r.unpaid), f(r.slow, 0), f(r.off, 0), f(r.min), f(r.bar, 2), f(r.thin, 0), f(r.crops, 2), f(r.plates), r.says ?? 'none', r.real == null ? 'never' : f(r.real), f(r.gap, 6)].join(' | ')} |`); }

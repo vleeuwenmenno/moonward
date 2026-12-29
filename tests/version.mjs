@@ -47,7 +47,7 @@ try {
       return [Math.abs(h.left-a.left-p.clientLeft)<1,Math.abs(h.width-p.clientWidth)<1,Math.abs(h.top-a.top-p.clientTop)<1,
         Math.abs(r.top+r.bottom-h.top-h.bottom)<3,r.width>=44&&r.height>=44,b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),p.scrollWidth<=p.clientWidth+1]`);
     const good = Array(7).fill(true);
-    ok(`${name}: every window has one named close control and an icon`, await ev(`return [...document.querySelectorAll('.panel')].filter(p=>p.querySelectorAll('.winhead button.close[aria-label]').length!==1||!p.querySelector('.winhead img.i')).map(p=>p.id)`), []);
+    ok(`${name}: every window has one named close control and an icon, and the map only the control`, await ev(`return [...document.querySelectorAll('.panel')].filter(p=>p.id==='map'?p.querySelector('.winhead')||p.querySelectorAll('button[data-close][aria-label]').length!==1:p.querySelectorAll('.winhead button.close[aria-label]').length!==1||!p.querySelector('.winhead img.i')).map(p=>p.id)`), []);
     ok(`${name}: settings header`, await header('settings'), good); await shot(`${name}-settings-top`);
     await hit('#mall');
     ok(`${name}: mute reaches both switches`, await ev(`return [...document.querySelectorAll('#mixer button')].map(b=>b.ariaPressed)`), ['false','false']);
