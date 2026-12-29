@@ -1,11 +1,13 @@
 // js/terrain.js - Little Moon Farm: the endless ground. Regions, terrain types, ores and boulders all follow from the seed and the coordinates alone
-import { roughTone } from './heightmap.js';
+import { CH, RG, fromHome, ground, hash, noise, roughTone, setLand } from './relief.js';
+export { CH, RG, fromHome, ground, hash, noise };
 import { grounded } from './relief-art.js';
 import { gm } from './state.js';
+import { fineTile } from './land.js';
 import { LIM, clamp, over } from './core.js';
 import { BX, BY, T } from './world.js';
 
-export const RG=400,CH=200,EDGE=10,KEEP=220,CHUNKS=80;
+export const EDGE=10,KEEP=220,CHUNKS=80;
 export const TERRAIN=['Open plains','Bright highlands','Dark basalt','Boulder field','Crater field','Dust plains','Frosty lowlands'];
 //        ground colour, craters, pebbles, boulders, how many ore patches
 const LAND=[[[142,137,156],.27,.1,.03,1],[[172,167,184],.36,.25,.14,1],[[98,93,119],.12,.12,.06,1],[[130,121,136],.22,1,.85,1.1],[[124,119,142],1,.3,.1,1.1],[[171,154,152],.07,.06,.02,.7],[[141,157,185],.16,.35,.05,1.1]];
@@ -14,19 +16,11 @@ const LIKES=[{},{silicon:2.6,quartz:2,iron:.6},{iron:2.6,titanium:2},{copper:2.4
 const NEAR={ice:1,iron:2,silicon:2,copper:1,quartz:.4},MIDDLE={ice:1,iron:1,silicon:1,copper:2,titanium:1,quartz:.6},FAR={ice:1,iron:1,silicon:.6,copper:1,titanium:2,uranium:1.2,quartz:.8};
 
 // ---------- numbers from the seed ----------
-export const hash=(x,y,c)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(c,1442695041)+gm.HS|0;h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>15,-2048144789);return((h^h>>>16)>>>0)/4294967296;};
 export function rng(s){s=s|0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-export const noise=(x,y,c)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const a=hash(i,j,c),b=hash(i+1,j,c),d=hash(i,j+1,c),e=hash(i+1,j+1,c);return a+(b-a)*u+(d-a)*v+(a-b-d+e)*u*v;};
-const ramp=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 
 // the landing site: open plains, no ore patches and no boulders
-export const fromHome=(x,y)=>Math.hypot(x-280,y-168),atHome=(x,y)=>x>-320&&x<520&&y>-260&&y<460;
+export const atHome=(x,y)=>x>-320&&x<520&&y>-260&&y<460;
 
-// weight of every terrain type at a spot, in the order they are painted over each other; 7 is the line field for rilles and ridges, 8 soft light and shade
-export function ground(x,y,o=new Float32Array(9)){const wx=x+(noise(x/310,y/310,1)-.5)*230,wy=y+(noise(x/310,y/310,2)-.5)*230,far=ramp(480,840,fromHome(wx,wy)+(noise(x/230,y/230,12)-.5)*420);
-const e=noise(wx/1050,wy/1050,3)*.7+noise(wx/420,wy/420,4)*.3,r=noise(wx/900,wy/900,5)*.7+noise(wx/380,wy/380,6)*.3,f=noise(wx/1250,wy/1250,7)*.72+noise(wx/460,wy/460,8)*.28;
-o[0]=1;o[1]=far*ramp(.54,.61,e);o[2]=far*ramp(.46,.39,e);o[3]=far*ramp(.6,.67,r);o[4]=far*ramp(.4,.33,r);o[5]=far*ramp(.37,.31,f);o[6]=far*ramp(.63,.69,f);
-o[7]=noise(wx/520,wy/520,9);o[8]=(noise(x/240,y/240,10)-.5)*18+(noise(x/70,y/70,11)-.5)*9;return o;}
 const typeOf=o=>{for(let i=6;i>0;i--)if(o[i]>.5)return i;return 0;};
 export const terrainAt=(x,y)=>typeOf(ground(x,y));
 // blend one number per terrain type by the weights
@@ -48,7 +42,7 @@ put('iron',rg(565,610),rg(125,205),6,62);put('silicon',rg(78,260),rg(515,555),6,
 circle('copper',430,650);circle('copper',500,750);circle('ice',480,720);circle('titanium',700,950);circle('titanium',800,1050);circle('uranium',950,1200);circle('uranium',1050,1300);
 for(const [a,b] of [[300,460],[430,640],[600,850],[750,1100],[850,1250]])circle('quartz',a,b,4,40);return l;}
 
-export function newTerrain(){gm.HS=gm.S.map|0;regions.clear();chunks.clear();gm.gridV=(gm.gridV||0)+1;gm.oreV=(gm.oreV||0)+1;gm.START=startPatches();}
+export function newTerrain(){gm.HS=gm.S.map|0;setLand(gm.HS,peek);regions.clear();chunks.clear();far.clear();marks.clear();gm.gridV=(gm.gridV||0)+1;gm.oreV=(gm.oreV||0)+1;gm.START=startPatches();}
 
 function build(rx,ry){const X=rx*RG,Y=ry*RG,big=greatCrater(rx,ry),rr=rng(seedOf(rx,ry)^0x5bd1e995),rg=(a,b)=>a+rr()*(b-a),o=new Float32Array(9),at=(x,y,n)=>blend(ground(x,y,o),n);
 const R={rx,ry,x:X,y:Y,big,nodes:[],areas:[],craters:[],obs:[],deco:[],mask:new Uint8Array(2500),used:0};
@@ -81,6 +75,14 @@ const m=R.mask,q=[0],seen=new Uint8Array(2500);seen[0]=1;for(let h=0;h<q.length;
 const shut=[];for(let c=0;c<2500;c++)if(!m[c]&&!seen[c])shut.push({x:R.x+c%50*8-6,y:R.y+(c/50|0)*8-6,w:20,h:20});if(!shut.length)return;R.obs=turn<5?R.obs.filter(b=>!shut.some(s=>over(s,b))):[];}}
 
 export function region(rx,ry){const k=rkey(rx,ry);let R=regions.get(k);if(!R){R=build(rx,ry);regions.set(k,R);if(regions.size>KEEP){const old=[...regions].sort((a,b)=>a[1].used-b[1].used);for(let i=0;i<40;i++)if(old[i][1]!==R)regions.delete(old[i][0]);}}R.used=++tick;return R;}
+// A region only to look at, for the ground and the map. It never pushes out one that the game itself uses, and nothing about paths has to be worked out again.
+// half: only when it is there already
+const far=new Map(),marks=new Map(),PEEK=300,falls=R=>R.areas.map(a=>[a.id,gm.S.fallen[a.id]]),fits=e=>e.falls.every(([id,f])=>gm.S.fallen[id]===f);
+export function peek(rx,ry,there){const k=rkey(rx,ry),R=regions.get(k);if(R)return R;let e=far.get(k);if(e){far.delete(k);far.set(k,e);return e;}if(there)return null;
+const v=gm.gridV;e=build(rx,ry);gm.gridV=v;far.set(k,e);if(far.size>PEEK)far.delete(far.keys().next().value);if(!marks.has(k))marks.set(k,{nodes:e.nodes,falls:falls(e)});return e;}
+// the ores of a region for the map, kept for as many regions as anyone has visited. null when there is no time left to work them out
+export function oresOf(rx,ry,until){const k=rkey(rx,ry),R=regions.get(k);if(R)return R.nodes;let m=marks.get(k);if(m&&fits(m))return m.nodes;if(performance.now()>until)return null;
+far.delete(k);marks.delete(k);peek(rx,ry);m=marks.get(k);if(marks.size>8000)marks.delete(marks.keys().next().value);return m.nodes;}
 export const regionAt=(x,y)=>region(Math.floor(clamp(x,-LIM,LIM)/RG),Math.floor(clamp(y,-LIM,LIM)/RG));
 
 // ores and boulders touching a rectangle; both always lie inside their own region
@@ -94,31 +96,37 @@ export const node=id=>byKey(id,'nodes'),area=id=>byKey(id,'areas'),homeOf=n=>{co
 
 // ---------- painting the ground ----------
 // a chunk starts as a rough tile in the tones of the ground and gets its detail over a few frames, see heightmap.js
-export const chunks=new Map();const ckey=(cx,cy)=>(cy+16384)*32768+cx+16384;
+export const chunks=new Map();export const ckey=(cx,cy)=>(cy+16384)*32768+cx+16384;
 export function chunkAt(cx,cy,make){
   const k=ckey(cx,cy);
   let c=chunks.get(k);
   if(c){chunks.delete(k);chunks.set(k,c);return c;}
   if(!make)return null;
-  const o=new Float32Array(9),cv=document.createElement('canvas');
-  cv.width=cv.height=25;
-  const x=cv.getContext('2d'),im=x.createImageData(25,25);
+  const o=new Float32Array(9),cv=document.createElement('canvas'),half=fineTile(cx,cy);
+  // the tile of the map is a much better start, when there is one
+  cv.width=cv.height=half?half.width:25;
+  const x=cv.getContext('2d');
+  if(half)x.drawImage(half,0,0);else rough(x,cx,cy,o);
+  chunks.set(k,c={cx,cy,cv,done:false,work:null});
+  if(chunks.size>CHUNKS)chunks.delete(chunks.keys().next().value);
+  return c;
+}
+function rough(x,cx,cy,o){
+  const im=x.createImageData(25,25);
   for(let j=0;j<25;j++)for(let i=0;i<25;i++){
     const rgb=roughTone(ground(cx*CH+i*8,cy*CH+j*8,o)),d=(j*25+i)*4;
     im.data[d]=rgb>>16;im.data[d+1]=rgb>>8&255;im.data[d+2]=rgb&255;im.data[d+3]=255;
   }
   x.putImageData(im,0,0);
-  chunks.set(k,c={cx,cy,cv,done:false,work:null});
-  if(chunks.size>CHUNKS)chunks.delete(chunks.keys().next().value);
-  return c;
 }
 
 // ---------- boulders ----------
 const ROCK=[['#4f4860','#6f6474','#857a88','#aaa4bb'],['#6d6886','#8d879f','#a9a3b8','#d9d3e6'],['#2b2640','#443e56','#5b5570','#7f7998'],['#4a4050','#6b5a68','#857480','#aa9aa4'],['#47425e','#625c78','#7f7998','#a49eb6'],['#6b5a5c','#8a7674','#a8928e','#cdb8b2'],['#4d6480','#7390ac','#93b2ca','#d9f0fa']],stones={};
 // A rounded top with its own bulge left and right of the highest point, never a straight edge. Two empty rows on top keep the outline whole
-const TOP=2;
+const TOP=2,shapeOf=b=>[b.w,b.h,b.v,b.t].join();
+export const drawn=b=>!!stones[shapeOf(b)];
 export function stone(b){
-  const key=[b.w,b.h,b.v,b.t].join();
+  const key=shapeOf(b);
   if(stones[key])return stones[key];
   const up=Math.round(b.h*.3)+2+TOP,H=b.h+up,c=document.createElement('canvas');
   c.width=b.w+4;c.height=H+3;
