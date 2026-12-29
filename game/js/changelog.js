@@ -1,9 +1,12 @@
-// js/changelog.js - Little Moon Farm: the version of the game and what changed in each one.
+// js/changelog.js - Moonward: the version of the game and what changed in each one.
 // This is the only place that holds the version. It has nothing to do with VERSION in save.js, which is the format of a save.
 // Every change adds a release on top, numbered one higher, also one to documents, tests or tools; see AGENTS.md. Check with: node version.mjs
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 281, notes: [
+    ['better', 'The game is now called Moonward. Your farms and settings stay as they are.'],
+  ] },
   { v: 280, notes: [
     ['better', 'Choose how far back a power or gas graph goes from one small list, and every farm on this device remembers it.'],
     ['better', 'The networks of a machine are a tidy list that shows what goes in and out of each one right now.'],

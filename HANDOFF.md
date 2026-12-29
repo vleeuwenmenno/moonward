@@ -1,4 +1,4 @@
-# Little Moon Farm | Handoff to a local coding agent
+# Moonward | Handoff to a local coding agent
 25 December 2026 · baseline v137 · MvL OS game c7ac09f9647e65f0
 
 ## Read this first
@@ -19,6 +19,11 @@ Menno paused implementation to switch tools. At that point no Phase 1C changes h
 - This file describes the game as it is. Plans belong in `docs/`, each fact in one place, with links instead of copies.
 - Read the plan and its open decisions before starting a phase. Every plan separates what the owner approved, example numbers (Tuning) and open decisions. Do not settle an open decision in code without asking.
 - A release that ships a phase also updates its status in `docs/README.md`, and moves how it works and what was not verified to this file.
+
+## The name (29 December 2026)
+- The game is called **Moonward** since version 281. Before that it was Little Moon Farm. The comment at the top of most scripts and the folder of the project still use the old name; players do not see those. Moonward is a working name, see [`docs/README.md`](docs/README.md#the-name).
+- **The keys in the browser did not change.** `moonfarm_1` to `moonfarm_3`, `moonfarm` (one save from before slots), `moonfarm_backup_<slot>`, `moonfarm_preferences`, `moonfarm_dev` and `moonfarm_test` keep the old prefix. Players never see them, and with other keys their farms and settings would seem lost. So nothing is copied or moved. The keys inside MvL OS (`save1` to `save3`, `save`, `backup<slot>`) never held the name.
+- The game has no app manifest and no saving to a file, so there was no name to change there.
 
 ## Version and changelog (27 December 2026)
 - `game/js/changelog.js` holds the version of the game (`GAME_VERSION`, from the first entry of `RELEASES`) and the notes of every version. The numbers go on from v137, the last one before the project moved to Git. `EARLIER` lists what came between 137 and 138 by date, because those changes never had a number. `VERSION` in `save.js` is the save format and stays 7.

@@ -61,7 +61,7 @@ try {
   for (const [name, w, h, phone] of [['desktop', 1440, 900], ['phone', 390, 844, 1], ['small', 320, 568, 1], ['landscape', 844, 390, 1]]) {
     const hit = phone ? tap : click;
     await size(w, h, phone); await load(); await ev(`localStorage.clear();gm.touchy=${!!phone}`); await load(); await font(); const empty = await store(), fresh = await farm();
-    ok(`${name}: starts on the main menu, no changelog`, [await text('#menu h1'), await ev(`return !document.querySelector('#loglist')`)], ['Little Moon Farm', true]);
+    ok(`${name}: starts on the main menu, no changelog`, [await ev(`return document.title`), await text('#menu h1'), await ev(`return !document.querySelector('#loglist')`)], ['Moonward', 'Moonward', true]);
     ok(`${name}: the main menu shows the version`, await text('#menu .ver'), want); ok(`${name}: it is on the first screen`, await fits(`#menu .ver,${log}`, true), []); ok(`${name}: the menu fits`, await fits('#menu :is(.mbox,button)'), []); await shot(`${name}-menu`);
 
     await hit(log); ok(`${name}: the changelog opens with the same version`, [await text('#menu h1'), await text('#menu .ver')], ['Changelog', want]);
@@ -73,8 +73,8 @@ try {
     const a = await top(); ok(`${name}: ${phone ? 'a swipe' : 'the wheel'} scrolls`, a > 50, true); await shot(`${name}-changelog-scrolled`);
     if (!phone) { ok('the list has the keyboard focus', await focus(), 'loglist'); await key('ArrowDown'); await sleep(400); ok('and the arrow keys scroll it', await top() > a); }
     await ev(`const l=document.querySelector('#loglist');l.scrollTop=1e6`); ok(`${name}: the last note can be read`, await ev(`const l=document.querySelector('#loglist').getBoundingClientRect(),e=[...document.querySelectorAll('#loglist li')].at(-1).getBoundingClientRect();return e.bottom<=l.bottom`));
-    await hit(back); ok(`${name}: Back returns to the menu, with the focus on Changelog`, [await text('#menu h1'), await focus()], ['Little Moon Farm', 'view:log']);
-    if (!phone) { await key('Enter'); ok('Enter opens it', await text('#menu h1'), 'Changelog'); await key('Escape'); ok('Escape goes back', [await text('#menu h1'), await focus()], ['Little Moon Farm', 'view:log']); await key('Escape'); ok('Escape on the menu does nothing', await text('#menu h1'), 'Little Moon Farm'); }
+    await hit(back); ok(`${name}: Back returns to the menu, with the focus on Changelog`, [await text('#menu h1'), await focus()], ['Moonward', 'view:log']);
+    if (!phone) { await key('Enter'); ok('Enter opens it', await text('#menu h1'), 'Changelog'); await key('Escape'); ok('Escape goes back', [await text('#menu h1'), await focus()], ['Moonward', 'view:log']); await key('Escape'); ok('Escape on the menu does nothing', await text('#menu h1'), 'Moonward'); }
     await hit('[data-m="view:settings"]'); ok(`${name}: Settings of the main menu`, await text('#menu .ver'), want); await shot(`${name}-menu-settings`); await hit(back);
     ok(`${name}: looking around saved nothing and left the farm alone`, [await store(), await farm()], [empty, fresh]);
 

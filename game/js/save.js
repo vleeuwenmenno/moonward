@@ -50,6 +50,7 @@ export const fixText=(s,i,raw)=>s.fixes.length?[...s.fixes,keepBackup(i,raw)?'Th
 // what the player should know about rooms that are cut off. Call after resetActors(), which brings the astronaut back (comeHome in world.js)
 export const cutText=()=>[...(gm.cameHome?['There was no way back to the airlock from where you stood, so you are in the main part of your base again.']:[]),...(gm.S.lostDome&&gm.CUT?['Some rooms are cut off from your base. Join them again with new rooms, or use Move to take things out of them.']:[])];
 
+// The browser keys keep the prefix 'moonfarm' from the old name of the game: with another one, farms would seem lost. See HANDOFF.md.
 // three save slots: localStorage (browser) or the host's storage (save1..save3).
 // A single save from before slots ('moonfarm' in the browser, 'save' on the host) shows up as slot 1.
 export const SLOTS=3,slotKey=i=>'moonfarm_'+i,hostKey=i=>'save'+i;

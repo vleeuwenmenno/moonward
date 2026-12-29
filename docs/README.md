@@ -1,6 +1,10 @@
-# Little Moon Farm | Plans and roadmap
+# Moonward | Plans and roadmap
 
 Status of 29 December 2026, game version 277. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
+
+## The name
+
+The game was called Little Moon Farm until version 280. **Moonward is a working name.** A mobile role-playing game called "MoonWard" (Slate Games) already exists, so the final public name must be checked before a release in any store.
 
 ## How to read the plans
 

@@ -1,4 +1,4 @@
-# Little Moon Farm sound inventory
+# Moonward sound inventory
 
 All paths below are under game/js. Search for the quoted key in ui-audio.js (batch 1), work-audio.js (batch 2), world-audio.js (batch 3) or audio.js (sfx) and then across that directory for callers. All sounds are procedural. The priorities are a source review of exposed pitches, repetition and layering, not listening results. “Arcade” means an exposed synthetic note or pattern, not literal 8-bit PCM. All three batches await listening. Checked dispatch, indirect calls and synthesis against the released farm at 66c6443 and the three integrated batches. Keep the owner's dull mining reference and the spatial bench mix.
 

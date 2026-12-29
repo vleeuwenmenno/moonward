@@ -1,4 +1,4 @@
-// js/menu.js - Little Moon Farm: main menu and the three save slots
+// js/menu.js - Moonward: main menu and the three save slots
 import { applyPreferences, bindPreferences, soundControls } from './preferences.js';
 import { gm } from './state.js';
 import { $, setHTML, versionText } from './core.js';
@@ -23,7 +23,7 @@ function logHTML(){return `<div class="mbox wide log">${pageHead('book','Changel
 <div id="loglist" role="region" aria-labelledby="logtitle" tabindex="0">${RELEASES.map((r,i)=>release('Version '+r.v,i?'':'this version',r.notes)).join('')}<p class="logpart">After version 137, before changes had numbers</p>${EARLIER.map(e=>release(e.date,'',e.notes)).join('')}</div></div>`;}
 const sink=`<div class="mbox"><div class="mlogo"><img src="icon.svg" alt=""></div>`;
 function mainHTML(){const c=best(),any=[1,2,3].some(i=>slotRaw(i));
-return `${sink}<h1>Little Moon Farm</h1><p class="sub ver">${versionText}</p><p class="sub">${note()}</p>${c?`<button class="big mgo" data-m="play:${c}">Continue<small>Slot ${c} · ${line(info(c))}</small></button>`:''}<button class="${c?'':'big'}" data-m="view:new">New game</button><button data-m="view:load" ${any?'':'disabled'}>Load game</button><div class="pair"><button data-m="view:settings">Settings</button><button data-m="view:log">Changelog</button></div></div>`;}
+return `${sink}<h1>Moonward</h1><p class="sub ver">${versionText}</p><p class="sub">${note()}</p>${c?`<button class="big mgo" data-m="play:${c}">Continue<small>Slot ${c} · ${line(info(c))}</small></button>`:''}<button class="${c?'':'big'}" data-m="view:new">New game</button><button data-m="view:load" ${any?'':'disabled'}>Load game</button><div class="pair"><button data-m="view:settings">Settings</button><button data-m="view:log">Changelog</button></div></div>`;}
 function audioHTML(){return `<div class="pbox">${pageHead('gear','Settings',back)}<p class="sub">Sound</p>
 ${soundControls("a")}
 <p class="sub ver">${versionText}</p>

@@ -1,4 +1,4 @@
-# Little Moon Farm | Detailed design and implementation plan
+# Moonward | Detailed design and implementation plan
 25 Dec 2026 · v137 snapshot · read HANDOFF.md first
 
 ## 1. Intent and scope
