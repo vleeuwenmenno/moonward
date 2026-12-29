@@ -90,6 +90,7 @@ try {
   // ---- project, recipe, numbers ----
   ok('the project: Tier 3, after the gas furnace', await ev(`const t=D.TECH.alloys;return [t[0],t[1],t[3],D.costOf('alloys'),t[5]]`), ['Industry', 3, ['gasfurnace'], { sci2: 8, sci3: 8 }, 'Advanced materials']);
   ok('hardened steel: 2 iron plates and 1 titanium, 8 s, twice the fuel of an ordinary item', await gas(`const q={k:'xgasfurnace',pick:'steel'};return [D.MIXES.steel,Q.makes(q),Q.usesOf(q,'steel'),Q.secsOf(q),Q.fuelOf(q),Q.fuelOf({k:'xgasfurnace'})]`), [{ cost: { ironbar: 2, titanium: 1 }, t: 8 }, { steel: 'steel' }, { ironbar: 2, titanium: 1 }, 8, 2.5, 1.25]);
+  ok('ceramics: 3 quartz and 1 ice, 6 s. Reinforced glass: 2 glass and 1 titanium, 8 s', await gas(`return [D.MIXES.ceramic,Q.mixFuel('ceramic'),D.MIXES.rglass,Q.mixFuel('rglass'),Object.keys(D.MIXES)]`), [{ cost: { quartz: 3, ice: 1 }, t: 6 }, 1.875, { cost: { glass: 2, titanium: 1 }, t: 8 }, 2.5, ['steel', 'ceramic', 'rglass']]);
   ok('every material of several ingredients has a name, a picture, a project and a page', await ev(`const G=await import('/js/guide.js'),l=Object.values(G.helpBook()).flat();return Object.keys(D.MIXES).filter(k=>!(D.ITEMN[k]&&D.INFO[k]&&D.MATS.includes(k)&&D.canStore(k)&&D.gatesOf(k).every(t=>D.TECH[t])&&D.SPR[k].length===8&&D.SPR[k].every(r=>r.length===8&&[...r].every(c=>c==='.'||D.PAL[c]))&&l.find(e=>e.id==='mat:'+k)))`), []);
   // the rule of the plan: what could be made before still can, without a gas furnace. NEW lists what this phase added
   const NEW = await ev(`return Object.keys(D.MIXES)`);
@@ -175,6 +176,17 @@ try {
       const d=S.drives[1].items,sum=k=>(d[k]||0)+S.objs.reduce((a,q)=>a+(q.inv?.[k]||0)+(q.out?.[k]||0),0),s=sum('steel'),can=Math.min(Math.floor((I+hi)/2),T+ht);
       if(sum('ironbar')+2*s!==I+hi||sum('titanium')+s!==T+ht)bad.push(['lost',r]);if(s>want+own||(d.steel||0)>Math.max(want,send?own:0))bad.push(['too much',r,s,want,own,d.steel]);
       if((d.steel||0)<Math.min(want,Math.floor(I/2),T))bad.push(['too little',r,d.steel,want,I,T]);if(S.mlinks.some(l=>Object.keys(l.got).length))bad.push(['left',r,S.mlinks.map(l=>l.got)]);if(bad.length>3)break;}return bad`), []);
+
+  // ---- every material does the same: by hand, on one belt, from the storage ----
+  for (const p of await ev(`return Object.keys(D.MIXES)`)) {
+    const { cost, t: secs } = await ev(`return D.MIXES.${p}`), [A, B] = Object.keys(cost), name = await ev(`return D.ITEMN.${p}`), times = n => ({ [A]: n * cost[A], [B]: n * cost[B] });
+    await lab(...mix(times(3), { pick: p })); ok(`${name}: three of them take ${3 * secs} s`, await gas(`go(${3 * secs - .2});const a=o(1).out.${p};go(.3);return [a,mix(o(1).inv),mix(o(1).out),r6(100-has(2).fuel)]`), [2, {}, { [p]: 3 }, 3 * 1.25 * secs / 4]);
+    for (const [first, last] of [[A, B], [B, A]]) { await line({ [first]: 100, [last]: 20 }, { more: `S.objs[0].pick='${p}';` }); ok(`${name}: ${first} far ahead on the belt blocks nothing`, await gas(`const c0=o(4);go(560);const s=c0.items.${p}||0,sum=k=>S.objs.reduce((a,q)=>a+(q.items?.[k]||0)+(q.inv?.[k]||0)+(q.out?.[k]||0),0);return [Object.keys(S.bits).length,s>=${Math.floor(20 / cost[last]) - 1},sum('${first}')+${cost[first]}*sum('${p}'),sum('${last}')+${cost[last]}*sum('${p}')]`), [0, true, 100, 20]); }
+    await net(times(20), [1, 2, 3], `for(const q of S.objs)if(q.pick)q.pick='${p}';`); ok(`${name}: Keep 5 in stock with three furnaces makes exactly 5`, await gas(`${LK}go(.1);L.setKeep(o(13),'${p}',5);let most=0;for(let i=0;i<70;i++){go(1);most=Math.max(most,sum('${p}'));}return [some(d),most,say()]`), [{ ...times(15), [p]: 5 }, 5, ['In stock']]);
+  }
+  await net({ iron: 20, titanium: 20, glass: 20 }, [1, 2], `S.objs.find(q=>q.id===2).pick='rglass';S.objs.push({id:14,k:'xgasfurnace',x:${X0 + 60},y:${Y0 + 12},w:24,h:16,inv:{},out:{},prog:0});S.mlinks.push(K.newLink(25,'g14'));S.dataLinks.push(['g12','g25']);S.gasPipes.push(['g14:fuel','g9:io']);`);
+  ok('two materials at once, each in its own furnace, and plates in a third', await gas(`${LK}go(.1);L.setKeep(o(13),'steel',3);L.setKeep(o(13),'rglass',3);go(90);return [some(d),say()]`), [{ iron: 14, titanium: 14, glass: 14, steel: 3, rglass: 3 }, ['In stock', 'In stock']]);
+  await lab(...oven(FUEL), `S.tech.alloys=1;`); ok('changing from one material to another gives back what is inside', await gas(`win(1);U.doX('xpick:steel');o(1).inv={ironbar:2,titanium:1};go(3);U.doX('xpick:ceramic');const a=[o(1).pick,o(1).prog,o(1).inv,S.bag];o(1).inv={quartz:3,ice:1};go(6.1);return [...a,o(1).out]`), ['ceramic', 0, {}, { ironbar: 2, titanium: 1 }, { ceramic: 1 }]);
 
   // ---- nothing lost, frame rates, away ----
   const ends = []; for (const dt of [1 / 144, 1 / 60, .05, .37, 1]) { await lab(...mix({ ironbar: 40, titanium: 20 }, {}, { fuel: 60 })); ends.push(await gas(`go(37,${dt});return [o(1).out.steel,has(2).fuel]`)); }

@@ -291,8 +291,8 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 | Material | Ingredients for one | Time | Fuel mixture |
 |---|---|---|---|
 | Hardened steel | 2 iron plates and 1 titanium | 8 s | 2.5 units |
-| Industrial ceramics, next | 3 quartz and 1 ice | 6 s | 1.875 units |
-| Reinforced glass, next | 2 glass and 1 titanium | 8 s | 2.5 units |
+| Industrial ceramics | 3 quartz and 1 ice | 6 s | 1.875 units |
+| Reinforced glass | 2 glass and 1 titanium | 8 s | 2.5 units |
 
 - Only in a gas furnace. It burns by the second, 0.3125 units, so a material that takes twice as long takes twice the fuel. That follows from G4 and was not chosen separately.
 - The titanium is the raw one from the rocks. It can be mined long before the gas furnace.
