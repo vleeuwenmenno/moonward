@@ -4,10 +4,16 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 282, notes: [
+  { v: 283, notes: [
     ['better', 'The map opens with its land already painted: the game does that quietly after your farm loads.'],
     ['better', 'Zooming and moving the map no longer paints the same land again, so it stays smooth.'],
     ['fix', 'Zooming far out over a lot of explored land no longer makes the map stutter.'],
+  ] },
+  { v: 282, notes: [
+    ['better', 'The bar at the bottom shows what you carry and can place, instead of a row of buttons that say 0.'],
+    ['new', 'Build opens a window with everything you can make, by category, with what it costs.'],
+    ['new', 'With Print requests, ask a 3D printer for one or five straight from the Build window, or see what is missing.'],
+    ['new', 'Press Q for Build, and Shift with 1 to 9 for the things in the bar.'],
   ] },
   { v: 281, notes: [
     ['better', 'The game is now called Moonward. Your farms and settings stay as they are.'],
