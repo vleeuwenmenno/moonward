@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 285, notes: [
+    ['fix', 'On a slow phone the map now shows the ores of all the land you explored, also when you zoom far out.'],
+  ] },
   { v: 284, notes: [
     ['better', 'The map opens with its land already painted: the game does that quietly after your farm loads.'],
     ['better', 'Zooming and moving the map no longer paints the same land again, so it stays smooth.'],
