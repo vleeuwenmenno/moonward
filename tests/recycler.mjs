@@ -163,8 +163,8 @@ try {
   await field();
   ok('a blackout stops it halfway, and power finishes it', await ev(`${KIT}hand(0);go(1);const a=[lvl('wtank'),pend(20)],e=go(30,.05,0),b=[lvl('wtank'),pend(20),e,C.recyclerState(G(20))];go(3);return [a,b,lvl('wtank'),pend(20)]`), [[5.2, .2], [5.2, .2, 0, 'No power'], 5.4, 0]);
   ok('watering without power catches nothing, also not later', await ev(`${KIT}bare();S.tankw={wtank:6};calm(0);hand(0);const a=pend(20);go(5);return [a,lvl('wtank')]`), [0, 5]);
-  ok('low power: slower, for the same energy', await ev(`${KIT}bare();S.tankw={wtank:6};calm();hand(0);let e=0,t=0,slow=1;for(;G(20).pend&&t<400;t+=.05){S.t=600;S.power=S.core=4;M.sim(.05);slow=Math.min(slow,gm.pace);e+=(gm.draws.recycle||0)*.05;}return [slow<.5&&slow>0,t>4,lvl('wtank'),Math.abs(e-4/60)<1e-4]`), [true, true, 5.4, true]);
-  ok('the forecast counts water that waits', await ev(`${KIT}bare();S.objs=S.objs.filter(o=>!['solar','rtg'].includes(o.k));W.relayout();const f=p=>{if(p)G(20).pend=p;else delete G(20).pend;S.tankw={wtank:1};S.t=460;S.power=S.core=7.5;M.sim(.05);S.power=S.core=7.5;return M.forecast().off;},a=f(0),b=f(8);delete G(20).pend;return b>0&&(a===null||a>b+30)`));
+  ok('low power: slower, for the same energy', await ev(`${KIT}bare();S.tankw={wtank:6};calm();hand(0);let e=0,t=0,slow=1;for(;G(20).pend&&t<400;t+=.05){S.t=D.DAY+240;S.power=S.core=4;M.sim(.05);slow=Math.min(slow,gm.pace);e+=(gm.draws.recycle||0)*.05;}return [slow<.5&&slow>0,t>4,lvl('wtank'),Math.abs(e-4/60)<1e-4]`), [true, true, 5.4, true]);
+  ok('the forecast counts water that waits', await ev(`${KIT}bare();S.objs=S.objs.filter(o=>!['solar','rtg'].includes(o.k));W.relayout();const f=p=>{if(p)G(20).pend=p;else delete G(20).pend;S.tankw={wtank:1};S.t=D.DAY+100;S.power=S.core=7.5;M.sim(.05);S.power=S.core=7.5;return M.forecast().off;},a=f(0),b=f(8);delete G(20).pend;return b>0&&(a===null||a>b+30)`));
   ok('and the watering that drip irrigation will do', await ev(`${KIT}bare();S.up.drip=1;S.tankw={wtank:9};Object.assign(S.plots[0],{c:'lettuce',g:.1,m:.5});const a=r3(C.recycleLoad()[0].flow);S.up.drip=0;return [a,C.recycleLoad()[0].flow]`), [+(2 / 60).toFixed(6), 0]);
 
   // ---- big farms ----
@@ -201,7 +201,7 @@ try {
   const fast = [];
   for (const [kind, crop, glass, saver, day] of [['watertray', 'lettuce', 1, 0, 1], ['watertray', 'lettuce', 1, 0, 0], ['watertray', 'lettuce', 1, 1, 1], ['watertray', 'lettuce', 0, 0, 1], ['deepbed', 'potato', 0, 0, 1], ['deepbed', 'carrot', 1, 1, 0]]) {
     const per = saver ? 13 : 10, res = [];
-    for (const [n, u] of [[per, 1], [2 * per, 2], [2 * per, 1]]) { await fleet(n, u, PLANTS(kind, glass, saver)); res.push(await ev(`${CYCLES}return cycles(720,.05,{crop:'${crop}',f:1,day:${day}})`)); }
+    for (const [n, u] of [[per, 1], [2 * per, 2], [2 * per, 1]]) { await fleet(n, u, PLANTS(kind, glass, saver)); res.push(await ev(`${CYCLES}return cycles(${day ? 720 : 'D.CYCLE'},.05,{crop:'${crop}',f:1,day:${day}})`)); }
     fast.push([kind, crop, glass, saver, day, ...res.map(r => r.part)]);
     ok(`${crop} with plant food in a ${kind}${glass ? ' in glass' : ''}, harvested and planted again for 12 minutes, saver ${saver ? 'on' : 'off'}${day ? '' : ', with a night'}: ${per} plants for each recycler lose almost nothing`, [res.map(r => r.need), res[0].part >= .38 && res[0].part <= .4, res[1].part >= .38 && res[1].part <= .4, res[2].part < res[1].part, res[2].lost, res[0].crops >= 5], [[1, 2, 2], true, true, true, 1, true]);
   }
@@ -322,7 +322,7 @@ try {
   ok('being away returns the same water as playing', [fine, off], [[6.3, 0, 6.3], [6.3, 0, 6.3]]);
   await field();
   ok('and one step of a second costs as much as twenty short ones', await ev(`${KIT}const f=dt=>{S.tankw={wtank:6};G(20).pend=.5;return [go(4,dt),lvl('wtank'),pend(20)];};return [f(.05),f(1)]`), [[+(5 / 60).toFixed(6), 6.5, 0], [+(5 / 60).toFixed(6), 6.5, 0]]);
-  ok('away without power nothing comes back', await ev(`${KIT}bare();S.objs=S.objs.filter(o=>o.k!=='solar');W.relayout();S.tankw={wtank:6};G(20).pend=.4;S.power=S.core=0;gm.cut=true;S.t=400;M.catchUp(60);return [lvl('wtank'),pend(20)]`), [6, .4]);
+  ok('away without power nothing comes back', await ev(`${KIT}bare();S.objs=S.objs.filter(o=>o.k!=='solar');W.relayout();S.tankw={wtank:6};G(20).pend=.4;S.power=S.core=0;gm.cut=true;S.t=D.DAY+40;M.catchUp(60);return [lvl('wtank'),pend(20)]`), [6, .4]);
 
   // ---- moving, taking away and saving keep every drop ----
   await field(T2);

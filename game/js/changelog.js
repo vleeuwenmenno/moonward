@@ -4,6 +4,11 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 282, notes: [
+    ['better', 'Days and nights are twice as long.'],
+    ['better', 'Farms you already have keep their day number and time of day.'],
+    ['better', 'A night takes twice as much from your batteries, so a small farm can use one more battery or panel.'],
+  ] },
   { v: 281, notes: [
     ['better', 'The game is now called Moonward. Your farms and settings stay as they are.'],
   ] },

@@ -404,7 +404,7 @@ try {
   ok('also when it ripens while the watering can is out', await ev(`M.finish({k:'plot',i:0});S.plots[0].g=1;M.finish({k:'plot',i:0});return [S.plots[0].g,S.plots[0].n,S.bag.strawberry||0]`), [1, 2, 0]);
 
   // ---- rest instead of withering ----
-  for (const [i, , name] of PLACES) ok(`${name}: once picked it rests without water, and without light, and then goes on`, await ev(`${RUN}const p=Q.spot(${JSON.stringify(i)}).p,r=[];for(const o of [{water:0},{t:540,power:0}]){for(const s of Q.spots())Object.assign(s.p,{c:null,x:null});Object.assign(p,{c:'strawberry',n:1,g:.4,m:o.water===0?0:1,h:1,dry:0,dark:0,w:0});go(900,o);r.push([p.c,Math.round(p.g*100),p.h,p.w]);p.m=1;go(20);r.push(p.g>.4);}return r`), [['strawberry', 40, 1, 0], true, ['strawberry', 40, 1, 0], true]);
+  for (const [i, , name] of PLACES) ok(`${name}: once picked it rests without water, and without light, and then goes on`, await ev(`${RUN}const p=Q.spot(${JSON.stringify(i)}).p,r=[];for(const o of [{water:0},{t:D.DAY+180,power:0}]){for(const s of Q.spots())Object.assign(s.p,{c:null,x:null});Object.assign(p,{c:'strawberry',n:1,g:.4,m:o.water===0?0:1,h:1,dry:0,dark:0,w:0});go(900,o);r.push([p.c,Math.round(p.g*100),p.h,p.w]);p.m=1;go(20);r.push(p.g>.4);}return r`), [['strawberry', 40, 1, 0], true, ['strawberry', 40, 1, 0], true]);
   ok('one that was never picked still withers without water', await ev(`${RUN}const p=S.plots[0];Object.assign(p,{c:'strawberry',g:.4,m:0,h:1,dry:0});delete p.n;go(260,{water:0});return [p.c,p.x]`), [null, 'strawberry']);
   ok('without air it is lost too, and the count goes with it', await ev(`${RUN}const p=S.plots[0];Object.assign(p,{c:'strawberry',n:3,g:1,m:1,h:1,x:null});go(200,{air:.2});return [p.c,p.x,'n' in p,p.g]`), [null, 'strawberry', false, 0]);
   await press('p0'); await ev(`S.seed='strawberry'`); await press('p0'); ok('a new plant starts with its first crop', await ev(`const p=S.plots[0];return [p.c,'n' in p,(await import('/js/plots.js')).growTime(p)]`), ['strawberry', false, 280]);
@@ -413,7 +413,7 @@ try {
 
   // ---- lamp, greenhouse, drip irrigation, power ----
   await garden();
-  ok('lamp, greenhouse and drip irrigation work as for any crop', await ev(`${RUN}const p=S.plots[0],one=(o,room)=>{Object.assign(p,{c:'strawberry',n:1,g:0,m:1,h:1,l:1});S.rooms[1][2]=room||'room';if(!room)S.rooms[1].length=2;W.relayout();go(10,o);return Math.round(p.g*3600);},r=[one({}),one({},'green'),one({t:540})];p.l=0;const g=p.g;go(10,{t:540});r.push(p.g===g);one({});S.up.drip=1;S.tankw={wtank:5};Object.assign(p,{g:.2,m:0,d:1});for(const s of Q.spots())if(s.p!==p)s.p.d=0;go(1,{water:0});r.push(Math.round(S.tankw.wtank),p.m>.9);return r`), [100, 150, 100, true, 4, true]);
+  ok('lamp, greenhouse and drip irrigation work as for any crop', await ev(`${RUN}const p=S.plots[0],one=(o,room)=>{Object.assign(p,{c:'strawberry',n:1,g:0,m:1,h:1,l:1});S.rooms[1][2]=room||'room';if(!room)S.rooms[1].length=2;W.relayout();go(10,o);return Math.round(p.g*3600);},r=[one({}),one({},'green'),one({t:D.DAY+180})];p.l=0;const g=p.g;go(10,{t:D.DAY+180});r.push(p.g===g);one({});S.up.drip=1;S.tankw={wtank:5};Object.assign(p,{g:.2,m:0,d:1});for(const s of Q.spots())if(s.p!==p)s.p.d=0;go(1,{water:0});r.push(Math.round(S.tankw.wtank),p.m>.9);return r`), [100, 150, 100, true, 4, true]);
   await garden({ c: 'strawberry', g: .2, m: 0, n: 1 }); await press('g4'); ok('and so does watering by hand', await ev(`return [W.obj('g4').plot.m>.9,W.obj('g4').plot.n,Math.round(S.tankw.wtank)]`), [true, 1, 11]);
 
   // ---- saving, old farms, being away, moving ----
@@ -454,7 +454,7 @@ try {
   const look = [[{ g: .5 }], [{ g: 1 }], [{ g: .1, n: 1 }], [{ g: .5, n: 1 }], [{ g: .8, n: 1 }], [{ g: 1, n: 1 }]].map(([o]) => ({ c: 'strawberry', m: 1, ...o }));
   await farm([[6, 6], [7, 6], [8, 6], [6, 7], [7, 7], [8, 7]], [6, 6, 'W'], look.map((c, i) => plant(10 + i, 'slim', X0 + 8 + i * 26, Y0 + 170, 0, c) + plant(20 + i, 'pot', X0 + 8 + i * 26, Y0 + 194, 0, c) + `delete S.off.p${i};S.pos.p${i}=[${X0 + 8 + i * 26},${Y0 + 144}];Object.assign(S.plots[${i}],${JSON.stringify(c)});`).join('') + `S.up.beds=8;W.applyPos();W.relayout();S.t=100;gm.panned=true;gm.paused=true`);
   await zoom(3.4); await ev(`gm.camX=${X0 + 84}-gm.VW/2;gm.camY=${Y0 + 172}-gm.VH/2`); await sleep(250); await shot('stages-day');
-  await ev(`gm.paused=false;S.t=600;S.power=S.core=20`); await sleep(200); await ev(`gm.paused=true`); await shot('stages-night'); await ev(`gm.paused=false`); await zoom(2);
+  await ev(`gm.paused=false;S.t=D.DAY+240;S.power=S.core=20`); await sleep(200); await ev(`gm.paused=true`); await shot('stages-night'); await ev(`gm.paused=false`); await zoom(2);
 
   // ---- phone ----
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(200); await zoom(1.6);

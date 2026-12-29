@@ -173,7 +173,7 @@ try {
     put(0,${X0 + 12},${Y0 + 56},0,{});put(1,${X0 + 44},${Y0 + 12},0,{c:'lettuce',g:.4,m:1});put(2,${X0 + 76},${Y0 + 12},0,{c:'potato',g:1,m:1});put(3,${X0 + 108},${Y0 + 12},0,{c:'strawberry',g:.8,m:0,h:.6});put(4,${X0 + 140},${Y0 + 12},0,{x:'lettuce'});
     put(5,${X0 + 16},${Y0 + 78},1,{m:1});put(6,${X0 + 48},${Y0 + 56},1,{c:'lettuce',g:.4,m:1});put(7,${X0 + 80},${Y0 + 56},1,{c:'potato',g:1,m:1});put(8,${X0 + 112},${Y0 + 56},1,{c:'strawberry',g:.8,m:0,h:.6});put(9,${X0 + 144},${Y0 + 56},1,{x:'lettuce'});put(10,${X0 + 136},${Y0 + 84},0,{c:'lettuce',g:1,m:1});W.applyPos();W.relayout();M.P.x=${X0 + 36};M.P.y=${Y0 + 94};`;
   await farm([[6, 4]], [6, 4, 'W'], beds); await zoom(3); await look(X0 + 84, Y0 + 44); await sleep(250); await shot('beds-day');
-  await ev(`S.t=600;S.power=20;S.core=20`); await sleep(250); await shot('beds-night');
+  await ev(`S.t=D.DAY+240;S.power=20;S.core=20`); await sleep(250); await shot('beds-night');
   await ev(`gm.paused=true;S.power=0;S.core=0;gm.lampsOff=true;gm.pace=0`); await sleep(250); await ev(`(await import('/js/render.js')).draw()`); await shot('beds-dark'); await ev(`gm.paused=false;S.power=S.core=20;gm.lampsOff=false`);
   ok('a flat bed is drawn as before, and a turned one stays inside its own frame', await ev(`const R=await import('/js/render.js'),C=await import('/js/core.js'),box=i=>{const r=W.ITEMS['p'+i],c=C.cv.getContext('2d'),seen=[],f=c.fillRect;c.fillRect=function(x,y,w,h){seen.push([x-r.x,y-r.y,x+w-r.x,y+h-r.y]);};try{R.drawPlot(i);}finally{c.fillRect=f;}return [Math.min(...seen.map(s=>s[0])),Math.min(...seen.map(s=>s[1])),Math.max(...seen.map(s=>s[2])),Math.max(...seen.map(s=>s[3]))];};return [box(0),box(5)]`), [[-1, -1, 25, 18], [-1, -1, 17, 26]]);
 

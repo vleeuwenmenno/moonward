@@ -98,7 +98,7 @@ try {
     await sleep(100);
     for(const state of ['active','ripe','dry','blackout']){
       const signs=await art(`
-        gm.lampsOff=${state==='blackout'};S.t=gm.lampsOff?480:90;
+        gm.lampsOff=${state==='blackout'};S.t=gm.lampsOff?D.DAY+120:90;
         for(const {plot:p} of S.objs)Object.assign(p,{m:${state==='dry'?0:40},g:${state==='ripe'?1:.7}});
         S.zm=gm.zT=${width<500?1.45:2};R.size();gm.camX=428-gm.VW/2;gm.camY=332-gm.VH*.68;
         U.hud();R.draw();

@@ -77,7 +77,7 @@ const SOILS = [0, 'g1', 'g2', 'g4', 'g6', 'g3'];
 const near = (a, b, by) => Math.abs(a - b) <= by, done = () => ev(`run(12,()=>!M.P.cur&&!M.P.queue.length)`);
 const LIB = `const Q=await import('/js/plots.js'),H=await import('/js/water.js'),B=await import('/js/breeding.js');const calm=()=>{S.power=S.core=20;gm.cut=false;S.air=S.bar=S.setbar=1;gm.genOn=false;},wet=()=>H.waterIn(W.tanks());
 // grows one plant at night with drip irrigation, everything else empty: seconds, refills, water, and kWh of the lamp and of the irrigation
-const grow=(i,k,{f=0,l=0,v=0,t=540,n=0,dt=.05}={})=>{S.objs=S.objs.filter(o=>o.k!=='glight');if(l)S.objs.push({id:9,k:'glight',big:0,x:${LX - 12},y:${LY - 6},w:8,h:8});S.up.drip=1;S.up.drip2=v;W.relayout();for(const q of Q.spots())Object.assign(Q.emptyPlot(q.p),{l:1,d:q.i===i?1:0});const p=Object.assign(Q.spot(i).p,{c:k});if(f)p.f=1;if(n)p.n=n;let used=0,refills=0,lamp=0,pipe=0,c=0;gm.away=true;
+const grow=(i,k,{f=0,l=0,v=0,t=D.DAY+180,n=0,dt=.05}={})=>{S.objs=S.objs.filter(o=>o.k!=='glight');if(l)S.objs.push({id:9,k:'glight',big:0,x:${LX - 12},y:${LY - 6},w:8,h:8});S.up.drip=1;S.up.drip2=v;W.relayout();for(const q of Q.spots())Object.assign(Q.emptyPlot(q.p),{l:1,d:q.i===i?1:0});const p=Object.assign(Q.spot(i).p,{c:k});if(f)p.f=1;if(n)p.n=n;let used=0,refills=0,lamp=0,pipe=0,c=0;gm.away=true;
 for(;p.g<1&&c<20000;c++){S.t=t;calm();if(S.tankw.wtank<6)S.tankw={wtank:12,g50:12};const w=wet(),m=p.m;M.sim(dt);used+=w-wet();if(p.m>m)refills++;lamp+=(gm.wants.lamps||0)*dt;pipe+=(gm.wants.drip||0)*dt;}
 gm.away=false;return {s:c*dt,refills,used,lamp,pipe};};`;
 const count = sel => ev(`return document.querySelectorAll(${JSON.stringify(sel)}).length`);
@@ -122,10 +122,10 @@ try {
   const day = (how, more = '') => garden({}, `S.up.drip=1;S.breed={lettuce:{fast:2,water:3},strawberry:{fast:3,water:1}};S.tankw={wtank:12,g50:12};S.t=30;S.power=S.core=20;S.objs.push({id:30,k:'rtg',big:1,x:560,y:420,w:24,h:16,e:0,dust:0},{id:31,k:'rtg',big:1,x:590,y:420,w:24,h:16,e:0,dust:0});S.wires.push(['base','g30'],['base','g31']);W.relayout();for(const [i,k] of [[0,'lettuce'],[1,'strawberry'],[2,'lettuce'],[3,'strawberry'],[4,'lettuce'],[5,'lettuce']])Object.assign(i?S.objs[i-1].plot:S.plots[0],{c:k,g:0,m:1});${more}`).then(() => lv(`${how};return [S.plots[0],...S.objs.filter(o=>o.plot).map(o=>o.plot)].map(p=>p.g).concat(wet())`));
   const home = await day(`gm.away=true;for(let i=0;i<800;i++)M.sim(.05);gm.away=false`), away = await day(`M.catchUp(40)`);
   ok('40 seconds away grow and drink as much as 40 seconds at home', [home.every((v, i) => near(v, away[i], .03)), home[0] > .5], [true, true]);
-  const dark = await day(`S.t=540;gm.away=true;for(let i=0;i<400;i++){S.power=S.core=0;S.wires=[];M.sim(.05);}gm.away=false`, `S.objs=S.objs.filter(o=>o.k!=='rtg');S.wires=[];W.relayout();`);
+  const dark = await day(`S.t=D.DAY+180;gm.away=true;for(let i=0;i<400;i++){S.power=S.core=0;S.wires=[];M.sim(.05);}gm.away=false`, `S.objs=S.objs.filter(o=>o.k!=='rtg');S.wires=[];W.relayout();`);
   ok('a blackout stops them like any plant, and nothing drinks', [dark.slice(0, 6).every(g => g < .01), dark[6]], [true, 24]);
   await garden({ c: 'lettuce', g: .2, m: 1 });
-  ok('lamps and irrigation take 1/0.85 as much while it grows, and the forecast sees it', await lv(`S.up.drip=1;S.t=540;const at=()=>{calm();M.sim(.0001);return [gm.wants.lamps,gm.wants.drip]};const a=at(),fa=M.forecast();S.breed={lettuce:{fast:3}};const b=at(),fb=M.forecast();const end=f=>f.off??f.empty??JSON.stringify(f);return [b.map((v,i)=>Math.abs(v/a[i]-1/.85)<1e-6),JSON.stringify(fa)!==JSON.stringify(fb)]`), [[true, true], true]);
+  ok('lamps and irrigation take 1/0.85 as much while it grows, and the forecast sees it', await lv(`S.up.drip=1;S.t=D.DAY+180;const at=()=>{calm();M.sim(.0001);return [gm.wants.lamps,gm.wants.drip]};const a=at(),fa=M.forecast();S.breed={lettuce:{fast:3}};const b=at(),fb=M.forecast();const end=f=>f.off??f.empty??JSON.stringify(f);return [b.map((v,i)=>Math.abs(v/a[i]-1/.85)<1e-6),JSON.stringify(fa)!==JSON.stringify(fb)]`), [[true, true], true]);
 
   // ---------- the window ----------
   const bag = `S.bag={lettuce:20,plantfood:6,iron:8,copper:8};S.inv=[];`, pay = () => ev(`return [S.bag.lettuce,S.bag.plantfood,S.cr,S.breed]`);

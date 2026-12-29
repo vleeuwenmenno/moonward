@@ -12,6 +12,7 @@ import { kitchenSprites } from './kitchen-art.js';
 import { seedSprites } from './seed-art.js';
 import { gm } from './state.js';
 import { energyText, powerText } from './units.js';
+import { CYCLE, DAY, DUSK } from './time.js';
 import { T, gxOf, gyOf, owned } from './world.js';
 import { isGreen } from './rooms.js';
 import { orchardSprites } from './orchard-art.js';
@@ -28,7 +29,8 @@ import { extra, linkState, printLink, wanted } from './mach-link.js';
 // tree: one tree that only grows in a tree bed (tree in SOIL, plots.js), and nothing else grows there. yield: how many of it one plant gives at a harvest, when that is more than one: read it through yieldOf()
 export const CROPS={lettuce:{n:'Lettuce',cost:2,sell:6,time:45},potato:{n:'Potato',cost:5,sell:16,time:120,deep:1},strawberry:{n:'Strawberry',cost:12,sell:42,time:280,again:360},herbs:{n:'Herbs',one:'Herb',cost:6,sell:8,time:120,again:120,small:1,gives:'leaves'},carrot:{n:'Carrot',cost:4,sell:13,time:90,deep:1},tomato:{n:'Tomato',cost:15,sell:26,time:240,again:240,held:.8},grapes:{n:'Grapes',one:'Grape',cost:40,sell:72,time:600,again:480,vine:1},wheat:{n:'Wheat',cost:3,sell:14,time:150},apple:{n:'Apples',one:'Apple',cost:60,sell:28,time:900,again:480,gives:'apples',tree:1,yield:3}};
 
-export const KEYS=Object.keys(CROPS),DAY=360,CYCLE=720;
+export {CYCLE,DAY,DUSK};
+export const KEYS=Object.keys(CROPS);
 // what the kitchen makes, with its price. They grow nowhere, so they are no crops; see xkitchen in machines.js
 export const FOODS={jam:105,juice:180,sauce:65,flour:36};
 // everything Earth buys, and what it pays for one. Anything about the hold of the rocket asks these two, never CROPS
@@ -106,7 +108,7 @@ export const seedCost=(k,n=1,cr=gm.S.cr)=>k==='lettuce'&&cr<CROPS[k].cost*n?0:CR
 // what planting n of crop k by hand takes: seeds of it from the backpack first, and coins for the others. have and cr: what there is
 export const seedBill=(k,n=1,have=gm.S.bag[seedOf(k)]||0,cr=gm.S.cr)=>{const seeds=Math.min(n,Math.max(0,have));return{seeds,cost:seedCost(k,n-seeds,cr)};};
 
-export function daylight(at=gm.S.t){const t=at%CYCLE;if(t<20)return .5+t/40;if(t<DAY-20)return 1;if(t<DAY+20)return 1-(t-DAY+20)/40;if(t>CYCLE-20)return (t-CYCLE+20)/40;return 0;}
+export function daylight(at=gm.S.t){const t=at%CYCLE,h=DUSK/2;if(t<h)return .5+t/DUSK;if(t<DAY-h)return 1;if(t<DAY+h)return 1-(t-DAY+h)/DUSK;if(t>CYCLE-h)return (t-CYCLE+h)/DUSK;return 0;}
 
 // ---------- pixel sprites ----------
 export const PAL={'q':'#f0a8d0','Q':'#fff0f8','s':'#8f7ad6','S':'#d8ccff','e':'#3fae8c','E':'#a8f0d4','t':'#9aa3c4','T':'#ffffff','u':'#7acb3e','U':'#e2ffb0','k':'#8a7f86','K':'#c0b4b6','j':'#554c5c','g':'#4f9a4a','G':'#86cf62','f':'#5b3f9e','d':'#2f6b3d','b':'#b07a45','B':'#d9a968','n':'#7a5030','r':'#d8434e','R':'#ff7d78','y':'#ffe08a','w':'#fff6e0','c':'#8fdcf2','C':'#4aa3d8','l':'#d9f7ff','o':'#ffb347','O':'#d97b2d'};

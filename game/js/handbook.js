@@ -1,7 +1,8 @@
 // js/handbook.js - Little Moon Farm: "How things work" pages, item facts and the search of the Field Guide
 import { MOST } from './requests.js';
 import { MOSTK } from './keep.js';
-import { BATC, CORE, CROPS, CYCLE, DAY, FROM, ITEMN, KEYS, LEAK, MACH, O2KW, RECIPES, SEEDS_PER, SHOP, STK, TECH, ic, sellOf, severalOf } from './data.js';
+import { BATC, CORE, CROPS, FROM, ITEMN, KEYS, LEAK, MACH, O2KW, RECIPES, SEEDS_PER, SHOP, STK, TECH, ic, sellOf, severalOf } from './data.js';
+import { CYCLE, DAY, DUSK } from './time.js';
 import { rawOf } from './ui.js';
 import { XDEF, givesOf, procOf, procs } from './machines.js';
 import { PICK_KW, PICK_R, PICK_S } from './picker.js';
@@ -34,12 +35,12 @@ const more=()=>Math.round((1/FED-1)*100)+'%';
 const KINDS_TEXT=kind=>[1,2,3].map(n=>breedText(kind,n).split(' ')[0]).join(', ')+' less '+(kind==='fast'?'time':'water');
 export const SEC_HOW='How things work';
 // wording for {computer|touch} goes through how() in guide.js
-export function topics(){const day=min(DAY),sun=34; // a clean panel: 0.1 kWh a second for 320 s, plus two 20 s ramps
+export function topics(){const day=min(DAY),sun=Math.round(.1*(DAY-DUSK/2)); // a clean panel: 0.1 kWh a second at full sun, and half of that while the sun comes up and goes down
 return [
 {t:'Day and night',ic:'bulb',k:'day night cycle clock time sun sunrise sunset dawn dusk dark darkness light daylight moon hour long length',h:
  ps(`One full day lasts ${min(CYCLE)} minutes: ${day} minutes of light, then ${min(CYCLE-DAY)} minutes of dark. The strip at the top shows where you are and counts down to nightfall or sunrise.`)+
  rows([['Solar panels','Fade in after sunrise, stop at night'],['Crops in the dark','Need a powered grow lamp'],['Greenhouse bonus','Daytime only'],['Shelter reactor, RTGs, bike','Work day and night']])+
- ps('<b>Before nightfall:</b> fill your batteries. Something that uses '+powerText(1)+' all night needs '+energyText(min(CYCLE-DAY))+'. One room of lights and air is about '+energyText(2)+' a night; one lit garden bed is about '+energyText(25)+'.')},
+ ps('<b>Before nightfall:</b> fill your batteries. Something that uses '+powerText(1)+' all night needs '+energyText(min(CYCLE-DAY))+'. One room of lights and air is about '+energyText(Math.round(.3*(CYCLE-DAY)/60))+' a night; one lit garden bed is about '+energyText(Math.round(4.2*(CYCLE-DAY)/60))+'.')},
 {t:'Power system',ic:'power',k:'slow slower speed low brownout power energy electricity electric kw kwh watt grid network supply demand consumption basics overview',h:
  ps('Power is made, stored and used in one network. <b>'+UNIT.power+'</b> is how fast it flows. <b>'+UNIT.energy+'</b> is how much is stored. A thousandth of them is a W and a Wh. '+powerText(1)+' fills or drains '+energyText(1)+' every minute.',
  'Everything joined by cables is one network and shares its power. Machines inside the base are connected already, things outside need a cable.','<b>The shelter and your base are separate</b> until you run a cable between them. Standing next to one shows its power at the top. Without a cable to a panel, battery or the shelter, your rooms stay dark.',

@@ -80,7 +80,7 @@ const GROW = `const Q=await import('/js/plots.js'),H=await import('/js/water.js'
 const calm=()=>{S.power=S.core=20;gm.cut=false;S.air=S.bar=S.setbar=1;gm.genOn=false;},wet=()=>H.waterIn(W.tanks());
 const set=(l,s)=>{S.objs=S.objs.filter(o=>o.k!=='glight');if(l)S.objs.push({id:9,k:'glight',big:0,x:${LX},y:${LY},w:8,h:8,e:0,dust:0});S.up.drip2=s?1:0;W.relayout();};
 const only=(i,o)=>{for(const q of Q.spots())Object.assign(Q.emptyPlot(q.p),{l:1,d:q.i===i?1:0});return Object.assign(Q.spot(i).p,o);};
-const grow=(i,k,f,l,v,t=540,n=0,dt=.05)=>{set(l,v);const p=only(i,{c:k});if(f)p.f=1;if(n)p.n=n;let used=0,refills=0,lamp=0,pipe=0,c=0;gm.away=true;
+const grow=(i,k,f,l,v,t=D.DAY+180,n=0,dt=.05)=>{set(l,v);const p=only(i,{c:k});if(f)p.f=1;if(n)p.n=n;let used=0,refills=0,lamp=0,pipe=0,c=0;gm.away=true;
 for(;p.g<1&&c<20000;c++){S.t=t;calm();if(S.tankw.wtank<6)S.tankw={wtank:12,g50:12};const w=wet(),m=p.m;M.sim(dt);used+=w-wet();if(p.m>m)refills++;lamp+=(gm.wants.lamps||0)*dt;pipe+=(gm.wants.drip||0)*dt;}
 gm.away=false;return {s:c*dt,refills,used,lamp,pipe,f:p.f??0,h:p.h??1};};`;
 
@@ -122,15 +122,15 @@ try {
     ok(`${name}: the same refills and water, ${n} or ${n * .75} each time`, bad((a, b, j) => a.refills === b.refills && near(b.used, a.used, 1e-6) && near(b.used, b.refills * n * (j > 1 ? .75 : 1), 1e-6)), []);
     ok(`${name}: the same lamp and pump energy, and 60% of it for the lamp in reach of the light`, CROPS.filter((k, i) => !r[i].every(([a, b], j) => a.lamp > 0 && a.pipe > 0 && near(b.lamp / a.lamp, 1, .01) && near(b.pipe / a.pipe, 1, .01) && near(b.lamp / r[i][0][1].lamp, j % 2 ? .6 : 1, .001))), []);
   }
-  ok('the same number of refills with plant food at every step size', await ev(`${GROW}return ['g6','g3'].map(i=>['herbs','tomato'].map(k=>[...new Set([1/60,.05,.1,.25,1/3,.5,1].map(dt=>[0,1].map(f=>grow(i,k,f,0,0,540,0,dt).refills).join()))]))`), Array(2).fill([['2,2'], ['4,4']]));
-  const KW = `${GROW}const kw=(i,k,f,l=0)=>{set(l,0);const p=only(i,{c:k,g:.1,m:1});if(f)p.f=1;S.t=540;calm();M.sim(.05);return [gm.wants.lamps,gm.wants.drip].map(v=>Math.round(v*60*1e4)/1e4);};`;
+  ok('the same number of refills with plant food at every step size', await ev(`${GROW}return ['g6','g3'].map(i=>['herbs','tomato'].map(k=>[...new Set([1/60,.05,.1,.25,1/3,.5,1].map(dt=>[0,1].map(f=>grow(i,k,f,0,0,D.DAY+180,0,dt).refills).join()))]))`), Array(2).fill([['2,2'], ['4,4']]));
+  const KW = `${GROW}const kw=(i,k,f,l=0)=>{set(l,0);const p=only(i,{c:k,g:.1,m:1});if(f)p.f=1;S.t=D.DAY+180;calm();M.sim(.05);return [gm.wants.lamps,gm.wants.drip].map(v=>Math.round(v*60*1e4)/1e4);};`;
   ok('in kW: more at a time, both plants counted', await ev(`${KW}return [kw('g6','lettuce',0),kw('g6','lettuce',1),kw('g6','lettuce',1,1),kw('g6','herbs',1),kw('g3','lettuce',0),kw('g3','lettuce',1),kw('g3','herbs',1)]`), [[5.6, .8], [7, 1], [4.2, 1], [10.5, 1.5], [5.25, .75], [6.5625, .9375], [6.5625, .9375]]);
 
   // ---- tray, plant food and glass ----
   await garden({}, `S.rooms[1]=[7,4,'green'];W.relayout()`);
-  ok('a water tray with plant food under glass: .8 x .8 / 1.5 by day, and no bonus of glass at night', await ev(`${GROW}return [['lettuce',45],['strawberry',280],['herbs',120],['tomato',240]].map(([k,s])=>[60,540].map(t=>Math.round(grow('g3',k,1,0,0,t).s/s*1000)/1000))`).then(l => l.map(([d, n]) => [near(d, .4267, .003), near(n, .64, .003)])), Array(4).fill([true, true]));
+  ok('a water tray with plant food under glass: .8 x .8 / 1.5 by day, and no bonus of glass at night', await ev(`${GROW}return [['lettuce',45],['strawberry',280],['herbs',120],['tomato',240]].map(([k,s])=>[60,D.DAY+180].map(t=>Math.round(grow('g3',k,1,0,0,t).s/s*1000)/1000))`).then(l => l.map(([d, n]) => [near(d, .4267, .003), near(n, .64, .003)])), Array(4).fill([true, true]));
   ok('a shelf under glass by day: 1.5 x .8 / 1.5', await ev(`${GROW}return Math.round(grow('g6','tomato',1,0,0,60).s)`), 192);
-  ok('at night with the same water as without plant food, and by day glass saves as much as ever', await ev(`${GROW}return [[0,540],[1,540],[0,60],[1,60]].map(([f,t])=>[grow('g3','tomato',f,0,0,t).used,grow('g6','tomato',f,0,1,t).used].map(v=>Math.round(v*100)/100))`), [[4, 6], [4, 6], [3, 4.5], [3, 4.5]]);
+  ok('at night with the same water as without plant food, and by day glass saves as much as ever', await ev(`${GROW}return [[0,D.DAY+180],[1,D.DAY+180],[0,60],[1,60]].map(([f,t])=>[grow('g3','tomato',f,0,0,t).used,grow('g6','tomato',f,0,1,t).used].map(v=>Math.round(v*100)/100))`), [[4, 6], [4, 6], [3, 4.5], [3, 4.5]]);
 
   // ---- one harvest ----
   for (const [id, name, n] of PLACES) {
@@ -143,7 +143,7 @@ try {
   await garden({ c: 'lettuce', g: .3, m: 0, h: .01, f: 1 }, `S.tankw={wtank:0,g50:0}`); ok('and so does withering', await ev(`${GROW}for(let i=0;i<2400;i++){S.t=60;calm();M.sim(.05);}return ['g6','g3'].map(i=>[W.obj(i).plot.x,W.obj(i).plot.f??0])`), [['lettuce', 0], ['lettuce', 0]]);
 
   // ---- water, pump and blackouts ----
-  const step = `${GROW}const step=(tanks,dark)=>{const p=W.obj('g6').plot,q=W.obj('g3').plot;p.m=q.m=0;S.tankw={...tanks};S.t=540;calm();if(dark){S.power=S.core=0;gm.cut=true;}M.sim(.05);return [p.m>0,q.m>0,p.f,q.f,+wet().toFixed(6)];};set(0,0);for(const i of ['g7','g5'])Q.emptyPlot(W.obj(i).plot);`;
+  const step = `${GROW}const step=(tanks,dark)=>{const p=W.obj('g6').plot,q=W.obj('g3').plot;p.m=q.m=0;S.tankw={...tanks};S.t=D.DAY+180;calm();if(dark){S.power=S.core=0;gm.cut=true;}M.sim(.05);return [p.m>0,q.m>0,p.f,q.f,+wet().toFixed(6)];};set(0,0);for(const i of ['g7','g5'])Q.emptyPlot(W.obj(i).plot);`;
   await garden({ c: 'lettuce', g: .3, m: 1, f: 1 }, `gm.paused=true`);
   ok('a blackout pours nothing and keeps the plant food', await ev(`${step}return step({wtank:5,g50:5},1)`), [false, false, 1, 1, 10]);
   ok('then a shelf takes 2 and a tray 1, or 1.5 and .75 with the Water saver', await ev(`${step}const a=step({wtank:5,g50:5});set(0,1);return [a,step({wtank:5,g50:5})]`), [[true, true, 1, 1, 7], [true, true, 1, 1, 7.75]]);
@@ -157,7 +157,7 @@ try {
   await garden({ c: 'tomato', g: .4, m: .5, n: 2, f: 1 }, `S.bag={plantfood:3}`); await reload();
   ok('a reload keeps it on both plants, in a v7 save', await ev(`const Q=await import('/js/plots.js');return [S.v,...['g6','g7','g3','g5'].map(i=>{const q=Q.spot(i);return [q.p.c,q.p.f,q.p.n,Q.manyOf(q.t),q.t.fed,!!q.t.auto];}),S.bag.plantfood]`), [7, ['tomato', 1, 2, 2, .8, false], ['tomato', 1, 2, 2, .8, false], ['tomato', 1, 2, 1, .8, true], ['tomato', 1, 2, 1, .8, true], 3]);
   ok('a wrong value in a save is no plant food', await ev(`return [2,true,'1',null].map(f=>{const d=JSON.parse(JSON.stringify(S));for(const o of d.objs)if(o.plot)o.plot.f=f;return V.merge(d).objs.filter(o=>o.plot&&'f' in o.plot).length;})`), [0, 0, 0, 0]);
-  const cast = f => garden({ c: 'tomato', g: 0, m: 1, ...f ? { f: 1 } : {} }).then(() => ev(`${GROW}set(0,0);S.t=460;calm();M.sim(.05);S.power=S.core=20;const c=M.forecast().off;let t=0;for(;gm.pace>=.99&&t<400;t+=.25)M.sim(.25);return [c,t]`)), [c0, c1] = [await cast(0), await cast(1)];
+  const cast = f => garden({ c: 'tomato', g: 0, m: 1, ...f ? { f: 1 } : {} }).then(() => ev(`${GROW}set(0,0);S.t=D.DAY+100;calm();M.sim(.05);S.power=S.core=20;const c=M.forecast().off;let t=0;for(;gm.pace>=.99&&t<400;t+=.25)M.sim(.25);return [c,t]`)), [c0, c1] = [await cast(0), await cast(1)];
   ok('the forecast counts the faster lamps and pumps, and comes true', [c1[0] < c0[0], near(...c0, 6), near(...c1, 6)], [true, true, true]);
 
   // ---- words and pictures ----

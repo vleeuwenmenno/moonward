@@ -2,7 +2,8 @@
 import { drink, fillOf, hasRoom, pipeline, supplies, supplyAt, supplyOf, waterIn, waterText } from './water.js';
 import { gm } from './state.js';
 import { $, clamp, hit, mini, over, rectDist, setHTML, versionText } from './core.js';
-import { AFTER, ALL, BELTS, RIG, isRig, podOff, podPace, wired, BOX, CROPS, CYCLE, DAY, FROM, FULL, FURNI, GEAR, GSLOT, INFO, INST, ITEMN, KEYS, LEAK, MACH, O2KW, PACKS, PART, PRE, RECIPES, RGRP, SHOP, STEPS, STK, TAG, WHERE, WHY, airMax, bagCap, bagCells, bagN, beds, busyWith, canDoff, canPay, canPlace, capOf, cellOf, cellsOf, crateItems, daylight, dim, fitN, fitsNow, genOf, hasPrinter, have, hopCap, hopN, ic, keeps, kindOf, known, leftIn, live, lvl, maxN, mode, overlaps, owns, powerCap, recIcon, recState, recipeName, rtgNow, SEEDS_PER, seedOf, sellOf, spr, up, usedCells, wornIn, jobP, jobLeft, atPod, station, boxAt, setStation, single, elsewhere, SELLS } from './data.js';
+import { AFTER, ALL, BELTS, RIG, isRig, podOff, podPace, wired, BOX, CROPS, FROM, FULL, FURNI, GEAR, GSLOT, INFO, INST, ITEMN, KEYS, LEAK, MACH, O2KW, PACKS, PART, PRE, RECIPES, RGRP, SHOP, STEPS, STK, TAG, WHERE, WHY, airMax, bagCap, bagCells, bagN, beds, busyWith, canDoff, canPay, canPlace, capOf, cellOf, cellsOf, crateItems, daylight, dim, fitN, fitsNow, genOf, hasPrinter, have, hopCap, hopN, ic, keeps, kindOf, known, leftIn, live, lvl, maxN, mode, overlaps, owns, powerCap, recIcon, recState, recipeName, rtgNow, SEEDS_PER, seedOf, sellOf, spr, up, usedCells, wornIn, jobP, jobLeft, atPod, station, boxAt, setStation, single, elsewhere, SELLS } from './data.js';
+import { CYCLE, DAY } from './time.js';
 import { settingsPage, togglePreference } from './preferences.js';
 import { audio, sfx } from './audio.js';
 import { floorButton, roomHint, roomTitle } from './rooms-ui.js';

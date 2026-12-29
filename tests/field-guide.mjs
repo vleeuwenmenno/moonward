@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isDeepStrictEqual } from 'node:util';
 import { extname, join, normalize } from 'node:path';
+import { DAY, DUSK } from '../game/js/time.js';
 
 const root = join(import.meta.dirname, '..', 'game'), shots = process.argv[2];
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
@@ -111,7 +112,7 @@ try {
   for (const touch of [false, true]) ok(`every page opens, its links work and nothing is left over (${touch ? 'touch' : 'mouse'})`, await ev(`gm.touchy=${touch};const F=await import('/js/field-guide.js'),bad=[],ids=[...document.querySelectorAll('#helplist .fgrow')].map(b=>b.dataset.x.slice(8)),have=new Set(ids);
     for(const id of ids){F.guideCmd('open:'+id);const p=document.querySelector('#helppage');if(!p.querySelector('h3')?.textContent||p.textContent.length<30)bad.push('empty '+id);const m=p.textContent.match(/.{0,30}(undefined|NaN|object O|[{}|]).{0,20}/);if(m)bad.push(id+': '+m[0]);if([...p.querySelectorAll('img')].some(i=>!i.src.startsWith('data:')))bad.push('icon '+id);for(const b of p.querySelectorAll('[data-x^="fg:go:"]'))if(!have.has(b.dataset.x.slice(6)))bad.push(id+' links to '+b.dataset.x);}
     gm.touchy=false;return bad`), []);
-  ok('power numbers match the simulation', await ev(`const kw=o=>Math.round(D.genOf(o,1)*60),day=k=>{let s=0;for(let t=0;t<D.CYCLE;t+=.5)s+=D.genOf({k,dust:0},D.daylight(t))*.5;return Math.round(s);};return [kw({k:'shelter'}),kw({k:'solar'}),kw({k:'solar',big:1}),kw({k:'rtg'}),kw({k:'rtg',big:1}),day('solar'),Math.round(M.PEDAL*60)]`), [3, 6, 15, 12, 30, 34, 12]);
+  ok('power numbers match the simulation', await ev(`const kw=o=>Math.round(D.genOf(o,1)*60),day=k=>{let s=0;for(let t=0;t<D.CYCLE;t+=.5)s+=D.genOf({k,dust:0},D.daylight(t))*.5;return Math.round(s);};return [kw({k:'shelter'}),kw({k:'solar'}),kw({k:'solar',big:1}),kw({k:'rtg'}),kw({k:'rtg',big:1}),day('solar'),Math.round(M.PEDAL*60)]`), [3, 6, 15, 12, 30, Math.round(.1 * (DAY - DUSK / 2)), 12]);
   ok('a new crop, item and project get their pages, links and uses by themselves', await ev(`const F=await import('/js/field-guide.js');D.CROPS.basil={n:'Basil',cost:3,sell:9,time:60};D.KEYS.push('basil');D.ITEMN.basil='Basil';D.SPR.basil=D.SPR.lettuce;D.TECH.basil=['Farming',1,2,['beds'],'Another crop','Basil'];D.RECIPES.push(['trough','Trough','Grows basil.',[{basil:2,ironbar:1}]]);D.GATE.trough='basil';D.ITEMN.trough='Trough';D.SPR.trough=D.SPR.chest;
     const see=id=>{F.guideCmd('open:'+id);const p=document.querySelector('#helppage');return [p.querySelector('h3').textContent,[...p.querySelectorAll('[data-x^="fg:go:"]')].map(b=>b.dataset.x.slice(6))];},r=[];
     let a=see('crop:basil');r.push(a[0],a[1].includes('rec:trough'),a[1].includes('tech:basil'));a=see('rec:trough');r.push(a[0],a[1].includes('crop:basil'));a=see('tech:basil');r.push(a[1].includes('rec:trough'),a[1].includes('crop:basil'),a[1].includes('tech:beds'));

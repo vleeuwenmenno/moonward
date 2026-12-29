@@ -149,7 +149,7 @@ try {
   ok('nothing hangs on the open sides inside', await ev(`S.lockOff=1;return [W.outer([8,4,'E']),W.outer([8,4,'S']),W.fitsLock([9,5,'N'])]`), [false, false, false]);
 
   // ---- growing ----
-  ok('beds and planters grow 50% faster by day anywhere inside', await ev(`${R}S.lockOff=0;S.lock=[6,4,'W'];S.off.p0=0;delete S.off.p0;W.relayout();const p=S.plots[0],r=W.ITEMS.p0,grow=(x,y,t)=>{r.x=x-r.w/2;r.y=y-r.h/2;Object.assign(p,{c:'lettuce',g:0,m:1,h:1,l:1});S.air=S.bar=1;S.power=20;S.t=t;M.sim(1);return p.g;};const c=${JSON.stringify(heart(8, 4))},a=grow(${mid(6, 4)},60),n=grow(${mid(6, 4)},540);return [[-20,-20],[20,-20],[20,20],[-20,20],[0,0]].map(([u,v])=>[Math.round(grow(c[0]+u,c[1]+v,60)/a*100),Math.round(grow(c[0]+u,c[1]+v,540)/n*100)])`), Array(5).fill([150, 100]));
+  ok('beds and planters grow 50% faster by day anywhere inside', await ev(`${R}S.lockOff=0;S.lock=[6,4,'W'];S.off.p0=0;delete S.off.p0;W.relayout();const p=S.plots[0],r=W.ITEMS.p0,grow=(x,y,t)=>{r.x=x-r.w/2;r.y=y-r.h/2;Object.assign(p,{c:'lettuce',g:0,m:1,h:1,l:1});S.air=S.bar=1;S.power=20;S.t=t;M.sim(1);return p.g;};const c=${JSON.stringify(heart(8, 4))},a=grow(${mid(6, 4)},60),n=grow(${mid(6, 4)},D.DAY+180);return [[-20,-20],[20,-20],[20,20],[-20,20],[0,0]].map(([u,v])=>[Math.round(grow(c[0]+u,c[1]+v,60)/a*100),Math.round(grow(c[0]+u,c[1]+v,D.DAY+180)/n*100)])`), Array(5).fill([150, 100]));
 
   // ---- a place for something that has to stand in one dome ----
   await farm([[6, 4], [7, 4, 'tube'], ...dome(8, 4), ...dome(10, 4), [8, 6, 'gdome']]);
@@ -199,7 +199,7 @@ try {
   // ---- pictures ----
   const plants = `S.up.beds=8;const put=(i,x,y,o)=>{delete S.off['p'+i];S.pos['p'+i]=[x,y];S.plots[i]={c:null,g:0,m:0,h:1,...o};};put(0,${c8[0] - 32},${c8[1] - 28},{c:'lettuce',g:1,m:1});put(1,${c8[0] + 8},${c8[1] - 28},{c:'potato',g:.7,m:1});put(2,${c8[0] - 32},${c8[1] + 8},{c:'strawberry',g:1,m:1});W.applyPos();W.relayout();`;
   await farm(town, `S.t=100;${plants}`); await look(...heart(8, 4)); await zoom(3); await sleep(300); await shot('bigdome-day');
-  await ev(`S.t=600;S.power=S.core=20`); await sleep(300); await shot('bigdome-night');
+  await ev(`S.t=D.DAY+240;S.power=S.core=20`); await sleep(300); await shot('bigdome-night');
   ok('without power daylight comes in through the glass', await ev(`gm.paused=true;S.t=100;S.power=0;gm.lampsOff=true;(await import('/js/render.js')).draw();const a=(c,x,y)=>c.getContext('2d').getImageData(x-gm.BQ.x,y-gm.BQ.y,1,1).data[3],r=[[${c8}],[${c8[0] - 24},${c8[1] - 24}],[${mid(6, 4)}]].map(([x,y])=>[a(gm.darkLit,x,y)>0,a(gm.darkWin,x,y)>0]);return r`), [[true, false], [true, false], [false, true]]);
   await sleep(100); await shot('bigdome-dark'); await ev(`gm.paused=false;gm.lampsOff=false;S.power=20`); await zoom(2);
   ok('it is on the map', await ev(`U.panel('map');U.hud();return document.querySelector('#map')?.classList.contains('on')??true`), true); await sleep(200); await shot('bigdome-map'); await ev(`U.panel(null);for(let i=0;i<600&&gm.mapOn;i++)await new Promise(requestAnimationFrame)`); // presses count again once the map is back at the game

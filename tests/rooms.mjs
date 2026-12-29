@@ -163,7 +163,7 @@ try {
   const big = [[5, 6, 'dome', 0, 'hex'], [6, 6, 'tube', 0], [7, 6, 'cross', 0, 'steel'], [7, 7, 'half', 2, 'moss'], [7, 5, 'arc', 0], [8, 5, 'tube', 0], [9, 5, 'dome', 0, 'stars'], [8, 6, 'soft', 0, 'carpet'], [9, 6, 'room', 0, 'oak'], [9, 7, 'soft', 0, 'terrazzo'], [8, 7, 'soft', 0, 'stone'], [10, 6, 'half', 1, 'check'], [6, 7, 'bend', 0, 'grate'], [6, 8, 'half', 3, 'tiles']].map(([x, y, ...r]) => [x, y + 3, ...r]).filter(r => r[2] !== 'half' || r[0] !== 6);
   await farm(big, `S.lock=[5,9,'W'];S.lockOff=0;S.wall=[{id:1,k:'window',at:[9,8,'N']},{id:2,k:'window',at:[6,9,'N']},{id:3,k:'wterm',at:[5,9,'S']},{id:4,k:'wbeacon',at:[10,9,'S']}];S.t=100;obj(701,'locker',24+56*8+20,80+56*9+14);obj(702,'xfurnace',24+56*9+18,80+56*10+20);obj(703,'chest',24+56*5+24,80+56*9+12);W.relayout();P.x=24+56*7+28;P.y=80+56*9+30;`);
   await look(...mid(8, 9)); await sleep(300); await shot('rooms-day');
-  await ev(`S.t=600;S.power=20`); await sleep(300); await shot('rooms-night');
+  await ev(`S.t=D.DAY+240;S.power=20`); await sleep(300); await shot('rooms-night');
   await ev(`S.power=0;gm.lampsOff=true`); await sleep(200); await shot('rooms-dark');
   ok('the ground outside a rounded corner is not painted over', await ev(`const c=W.baseC.getContext('2d'),a=(x,y)=>c.getImageData(x-gm.BQ.x,y-gm.BQ.y,1,1).data[3];return [a(24+56*5+1,80+56*9+1),a(24+56*5+28,80+56*9+28),a(24+56*9+2,80+56*8+2)]`), [0, 255, 0]);
 
