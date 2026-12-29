@@ -431,7 +431,7 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **Data links:** `side(o).uses(work)` gives the materials for one piece of work, also for the stations. `needs()` asks for what there is least of, counted in pieces of work. `auto` is now `{k: work, n: {material: number}}`.
 - **Keep in stock:** a furnace that is set to a mix is a kind of its own (`mix:steel`) and no longer counts as a furnace for plates. Only whole batches count as coming. What is left in a furnace is a part of a batch that only that furnace can use, so `share()` gives it back the batches that were planned with those parts (`at`). That is why several furnaces never make too much or wait for each other.
 - **Saves** stay v:7. An older copy of the game does not know the choice or the new goods, so do not go back with such a farm.
-- **What they are for** (version 291), all behind `alloys`:
+- **What they are for** (version 292), all behind `alloys`:
   - **Steel gas tank** (`gtanks`): a row in `GASDEV` with `out: 1`, so it does everything a large tank does.
   - **Furnace lining** (`lining`): `o.lined = 1` on the gas furnace, and `fuelOf()` multiplies by `LINED`. `liningRow()` and `setLining()` in `js/gas-ui.js`. `cleanPicks()` takes it off anything else.
   - **Reinforced panes** (`panes`): a sixth part, `r[5] === 1`, on all four quarters of a large glass dome. Ask `paned(r)`, and always build a room with `packRoom()`. `gm.PN` holds the squares, `sunOf()` in `js/data.js` gives the growth by day (`GLASS` or `PANES`). `mendDomes()` keeps them when one quarter still knows; a dome that cannot be repaired loses them.
