@@ -1,53 +1,13 @@
 // The merged farm in headless Chromium: a farm of version 219 plays on and gets a large glass dome, apple trees, the Farm rover, the Farm computer and a Seed table; a mixed harvest by hand and by machines, trees that lost their dome, a damaged dome with a recycler, and the power forecast.
 // node tests/farm-merge.mjs [screenshot folder]
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { isDeepStrictEqual } from 'node:util';
-import { extname, join, normalize } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { start } from './lib/browser.mjs';
 
-const root = join(import.meta.dirname, '..', 'game'), shots = process.argv[2];
-const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-const server = http.createServer((q, r) => {
-  try {
-    const p = normalize(new URL(q.url, 'http://x').pathname), f = join(root, p === '/' ? 'index.html' : p);
-    const body = readFileSync(f);
-    r.writeHead(200, { 'content-type': TYPE[extname(f)] || 'text/plain', 'cache-control': 'no-store' }).end(body);
-  } catch { r.writeHead(404).end(); }
-});
-await new Promise(r => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/`, profile = mkdtempSync(join(tmpdir(), 'moonfarm-'));
-const browser = spawn('chromium', ['--headless=new', '--mute-audio', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
-// silent, and never left running: also not after Ctrl+C, a timeout or a crash
-process.on('exit', () => browser.kill('SIGKILL'));
-for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
-const port = await new Promise((r, x) => { let s = ''; browser.on('error', x); browser.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) r(m[1]); }); });
-const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let n = 0, failed = 0; const wait = new Map(), errors = [];
-ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
-const cdp = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
-const ev = async code => {
-  const m = await cdp('Runtime.evaluate', { expression: `(async()=>{const {gm}=await import('/js/state.js'),D=await import('/js/data.js'),U=await import('/js/ui.js'),I=await import('/js/input.js'),M=await import('/js/sim.js'),V=await import('/js/save.js'),W=await import('/js/world.js');const S=gm.S,run=(s,stop)=>{for(let i=0;i<s*20&&!(stop&&stop());i++)M.update(.05);U.hud();};${code}})()`, awaitPromise: true, returnByValue: true });
-  if (m.result.exceptionDetails) throw Error(m.result.exceptionDetails.exception.description);
-  return m.result.result.value;
-};
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const ok = (name, got, want = true) => { const good = isDeepStrictEqual(got, want); if (!good) failed++; console.log(good ? 'ok  ' : 'FAIL', name, good ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
-const at = async sel => { const p = await ev(`U.hud();const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(q=>!q.closest('.panel')||q.closest('.panel.on'));if(!e)return null;e.scrollIntoView({block:'center'});for(let q=document.querySelector('#stage');q;q=q.parentElement)q.scrollTop=q.scrollLeft=0;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:!!h&&(e.contains(h)||h.contains(e)||(!!e.dataset.cell&&h.closest('[data-cell]')?.dataset.cell===e.dataset.cell)),top:h&&h.outerHTML.slice(0,120)}`); if (!p) throw Error('missing ' + sel); if (!p.hit) throw Error(`covered ${sel} by ${p.top}`); return p; };
-const mouse = (type, p, o = {}) => cdp('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...o });
-// a yes to clearing a plant only counts when the question has been there for a moment (ASKED in ui.js)
-const PAUSE = 450, read = sel => /crop(Yes|Ripe)/.test(sel) && sleep(PAUSE);
-const click = async (sel, o) => { await read(sel); const p = await at(sel); await mouse('mousePressed', p, o); await mouse('mouseReleased', p, o); await sleep(60); };
-const tap = async sel => { await read(sel); const p = await at(sel); await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(120); };
-const shot = async name => { if (!shots) return; const m = await cdp('Page.captureScreenshot'); writeFileSync(join(shots, name + '.png'), Buffer.from(m.result.data, 'base64')); };
-const load = async () => { await cdp('Page.navigate', { url }); for (let i = 0; i < 50; i++) { await sleep(100); if (await ev(`return !!gm.menuShown`).catch(() => 0)) return; } throw Error('menu never opened'); };
+const { cdp, crash, errors, ev, finish, load, mouse, ok, sleep, touch } = await start();
 const zoom = z => ev(`gm.S.zm=gm.zT=${z};(await import('/js/render.js')).size()`);
 // a press only lands where it should once a frame was drawn with the camera in its new place (skyOff in render.js)
 const spot = (x, y) => ev(`await new Promise(f=>requestAnimationFrame(()=>requestAnimationFrame(f)));const r=document.querySelector('#c').getBoundingClientRect();return {x:r.left+(${x}-gm.camX)/gm.VW*r.width,y:r.top+(${y}-gm.camY)/gm.VH*r.height}`);
-const touch = (type, p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
 const text = sel => ev(`return document.querySelector(${JSON.stringify(sel)}).innerText.replace(/\\s+/g,' ')`);
 const screen = async (width, height, mobile) => { await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: mobile }); await sleep(200); };
 // press the middle of a thing on the ground, as a player does, and wait until the astronaut is done
@@ -82,7 +42,7 @@ const GROW = `for(const k of D.KEYS)S.up[k]=1;for(const k of ['shapes','green','
   S.objs.find(o=>o.id===9).pc=420;S.nid=500;{const K=await import('/js/mach-link.js');S.mlinks.push(K.newLink(434,'g433'));S.dataLinks.push(['g1','g434']);}gm.S=V.merge(JSON.parse(JSON.stringify(S)));M.resetActors();gm.started=true;W.relayout();`;
 
 try {
-  await cdp('Runtime.enable'); await cdp('Page.enable'); await screen(1440, 900, false); await load();
+   await screen(1440, 900, false); await load();
 
   // ---- a farm that the game of version 219 (commit 53d0d04) saved itself ----
   ok('a farm of version 219 loads without repairs and keeps every field it had, apart from the plan of Keep in stock, which is made again', await ev(`const d=JSON.parse(${JSON.stringify(OLD)}),g=V.merge(JSON.parse(${JSON.stringify(OLD)})),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);for(const l of d.mlinks)delete l.auto;return [g.fixes.length,Object.keys(d).filter(k=>k!=='fixes'&&!same(d[k],JSON.parse(JSON.stringify(g[k]??null))))]`), [0, []]);
@@ -122,9 +82,6 @@ try {
 
   // ---- the forecast knows every farm machine ----
   ok('the forecast counts the rover, the Farm computer, the sowers and a recycler that waits', await go(`S.t=540;S.power=S.core=8;gm.genOn=false;S.objs=S.objs.filter(o=>o.k!=='rtg'&&o.k!=='solar');W.relayout();for(const q of Q.spots())q.p.l=0;const off=(w,p=0)=>{gm.wants=w;id(30).pend=p;S.tankw.wtank=2;S.power=S.core=8;return M.forecast().dead??1e6;},a=off({});return [a>0,['farmcart','farmpc','sower'].map(k=>off({[k]:.03})<a),off({},8)<a]`), [true, [true, true, true], true]);
-} catch (e) { failed++; console.log('FAIL', e.stack); await shot('failure'); }
+} catch (e) { await crash(e); }
 ok('no errors on the page', errors, []);
-console.log(failed ? `${failed} failed` : 'all passed');
-ws.close(); browser.kill('SIGKILL'); server.close(); await sleep(200);
-try { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch { /* still closing */ }
-process.exit(failed ? 1 : 0);
+await finish();

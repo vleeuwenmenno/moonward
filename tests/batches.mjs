@@ -1,43 +1,11 @@
 // Batches of 2 in a linked machine that are part by hand and part from the storage: every recipe that takes 2 (the four of the kitchen, the
 // compost bin, and both centrifuges), with Auto-store on and off, targets that compete, reloads, cuts in the power and random farms.
 // Run: node tests/batches.mjs
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { isDeepStrictEqual } from 'node:util';
-import { extname, join, normalize } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { start } from './lib/browser.mjs';
 
-const root = join(import.meta.dirname, '..', 'game');
-const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-const server = http.createServer((q, r) => {
-  try {
-    const p = normalize(new URL(q.url, 'http://x').pathname), f = join(root, p === '/' ? 'index.html' : p);
-    const body = readFileSync(f);
-    r.writeHead(200, { 'content-type': TYPE[extname(f)] || 'text/plain', 'cache-control': 'no-store' }).end(body);
-  } catch { r.writeHead(404).end(); }
-});
-await new Promise(r => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/`, profile = mkdtempSync(join(tmpdir(), 'moonfarm-'));
-const browser = spawn('chromium', ['--headless=new', '--mute-audio', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
-// silent, and never left running: also not after Ctrl+C, a timeout or a crash
-process.on('exit', () => browser.kill('SIGKILL'));
-for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
-const port = await new Promise((r, x) => { let s = ''; browser.on('error', x); browser.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) r(m[1]); }); });
-const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let n = 0, failed = 0; const wait = new Map(), errors = [];
-ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
-const cdp = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
-const ev = async code => {
-  const m = await cdp('Runtime.evaluate', { expression: `(async()=>{const {gm}=await import('/js/state.js'),D=await import('/js/data.js'),U=await import('/js/ui.js'),I=await import('/js/input.js'),M=await import('/js/sim.js'),V=await import('/js/save.js');const S=gm.S,run=(s,stop)=>{for(let i=0;i<s*20&&!(stop&&stop());i++)M.update(.05);U.hud();};${code}})()`, awaitPromise: true, returnByValue: true });
-  if (m.result.exceptionDetails) throw Error(m.result.exceptionDetails.exception.description);
-  return m.result.result.value;
-};
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const ok = (name, got, want = true) => { const good = isDeepStrictEqual(got, want); if (!good) failed++; console.log(good ? 'ok  ' : 'FAIL', name, good ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
-const load = async () => { await cdp('Page.navigate', { url }); for (let i = 0; i < 50; i++) { await sleep(100); if (await ev(`return !!gm.menuShown`).catch(() => 0)) return; } throw Error('menu never opened'); };
+const { cdp, crash, errors, ev, finish, load, ok, sleep } = await start();
 
 // a base of three rooms with the player inside; b = the backpack
 const base = readFileSync(join(import.meta.dirname, 'drives.mjs'), 'utf8').match(/^const base = `(.*)`;$/m)[1];
@@ -49,7 +17,6 @@ S.nid=20;S.drives={1:{tier:'disk1',items:{}}};S.nextDrive=2;S.up.printer=1;delet
 S.mlinks=[K.newLink(10,'print'),K.newLink(11,'g5')];S.wires=[['g1','base']];S.dataLinks=[['g1','g2'],['g2','g10'],['g10','g11']];S.les=Object.fromEntries((await import('/js/guide.js')).LES.map(l=>[l[0],1]));gm.craftN=1;W.applyPos();W.relayout();
 const sim=(s,h=.05,p=20)=>{for(let i=0;i<Math.round(s/h);i++){S.power=p;M.sim(h);}},items=S.drives[1].items,have=o=>{Object.assign(items,o);N.relinkData();},l=S.mlinks[0],f=S.mlinks[1],fur=S.objs[2],full=o=>Object.fromEntries(Object.entries(o).filter(e=>e[1]));
 const cost=D.RECIPES.find(r=>r[0]==='solar')[3][0],all=k=>(items[k]||0)+(S.mat[k]||0)+(S.out[k]||0)+(S.bag[k]||0)+(S.job?cost[k]*((S.job.n||1)-(S.job.done||0)):0),need=n=>Object.fromEntries(Object.keys(cost).map(k=>[k,cost[k]*n])),parts=Object.values(cost).reduce((a,b)=>a+b,0);sim(.1);`;
-
 
 // set() first lets the network come online, which takes a few steps after a cut in the power, and stops the test when the target is refused.
 // That network with a terminal (4), and one machine (7, link 13) that takes 2 of raw for 1 made. inv(), out() are what is in it, tot() is everything in raw material
@@ -70,7 +37,6 @@ const lab = ([, k, raw, made], more = '') => {
 const zero = o => Object.fromEntries(Object.entries(o).filter(e => e[1]));
 
 try {
-  await cdp('Runtime.enable'); await cdp('Page.enable');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await load(); await ev(`document.querySelector('[data-m="view:new"]').click()`); await ev(`document.querySelector('[data-m="new:1"]').click()`); await sleep(100);
   ok('every recipe that takes more than one is in here', await ev(`const X=await import('/js/machines.js');return X.procs().filter(b=>(X.procOf(b).need||1)>1).flatMap(b=>X.procOf(b).pick?[b]:Object.keys(X.procOf(b).make).map(k=>b+':'+k)).sort()`), ['centrifuge:upow', 'compost', 'kitchen:grapes', 'kitchen:strawberry', 'kitchen:tomato', 'kitchen:wheat']);
@@ -109,9 +75,6 @@ try {
   ok('two bins with their own crop: each finishes what was started by hand', await ev(lab(KINDS[4], `S.objs.push({id:8,k:'xcompost',x:416,y:304,w:16,h:16,pick:'lettuce',inv:{lettuce:1},out:{},prog:0});S.mlinks.push(K.newLink(14,'g8'));S.dataLinks.push(['g13','g14']);W.relayout();for(const o of S.mlinks)o.send=0;have({potato:5,lettuce:5});inv().potato=1;set(made,2);go(90);const o=W.obj('g8');return [store().plantfood,store().potato+store().lettuce+(inv().potato||0)+(o.inv.lettuce||0),link().got,S.mlinks.at(-1).got,full(out()),full(o.out)]`)), [2, 8, {}, {}, {}, {}]);
   // what the hatch adds can pair up with the last wheat from the storage before that goes back, which makes one more for the storage and never more
   ok('a hatch that brings wheat while the storage does too: the target is met, with one more at most, and nothing is lost', await ev(lab(wheat, `link().send=0;have({wheat:9});set('flour',2);let n=0;for(let i=0;i<60;i++){go(1);if(i%9===4&&n<5&&Bt.portAt(W.tileKey(448,312)).room('wheat')){Bt.portAt(W.tileKey(448,312)).put('wheat');n++;}}go(60);return [store().flour===2||store().flour===3,tot(),n,link().got,(inv().wheat||0)<2]`)), [true, 14, 5, {}, true]);
-} catch (e) { failed++; console.log('FAIL', e.stack); }
+} catch (e) { await crash(e); }
 ok('no errors on the page', errors, []);
-console.log(failed ? `${failed} failed` : 'all passed');
-ws.close(); browser.kill('SIGKILL'); server.close(); await sleep(200);
-try { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch { /* still closing */ }
-process.exit(failed ? 1 : 0);
+await finish();

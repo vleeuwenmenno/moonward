@@ -1,55 +1,15 @@
 // Water tank checks in headless Chromium: separate and joined tanks, pipes, moving and picking up. Also laying several cables, pipes and belts in one go.
 // node tests/tanks.mjs [screenshot folder]
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { isDeepStrictEqual } from 'node:util';
-import { extname, join, normalize } from 'node:path';
+import { start } from './lib/browser.mjs';
 
-const root = join(import.meta.dirname, '..', 'game'), shots = process.argv[2];
-const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-const server = http.createServer((q, r) => {
-  try {
-    const p = normalize(new URL(q.url, 'http://x').pathname), f = join(root, p === '/' ? 'index.html' : p);
-    const body = readFileSync(f);
-    r.writeHead(200, { 'content-type': TYPE[extname(f)] || 'text/plain', 'cache-control': 'no-store' }).end(body);
-  } catch { r.writeHead(404).end(); }
-});
-await new Promise(r => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/`, profile = mkdtempSync(join(tmpdir(), 'moonfarm-'));
-const browser = spawn('chromium', ['--headless=new', '--mute-audio', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
-// silent, and never left running: also not after Ctrl+C, a timeout or a crash
-process.on('exit', () => browser.kill('SIGKILL'));
-for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
-const port = await new Promise((r, x) => { let s = ''; browser.on('error', x); browser.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) r(m[1]); }); });
-const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let n = 0, failed = 0; const wait = new Map(), errors = [];
-ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
-const cdp = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
-const ev = async code => {
-  const m = await cdp('Runtime.evaluate', { expression: `(async()=>{const {gm}=await import('/js/state.js'),D=await import('/js/data.js'),U=await import('/js/ui.js'),I=await import('/js/input.js'),M=await import('/js/sim.js'),V=await import('/js/save.js');const S=gm.S,run=(s,stop)=>{for(let i=0;i<s*20&&!(stop&&stop());i++)M.update(.05);U.hud();};${code}})()`, awaitPromise: true, returnByValue: true });
-  if (m.result.exceptionDetails) throw Error(m.result.exceptionDetails.exception.description);
-  return m.result.result.value;
-};
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const ok = (name, got, want = true) => { const good = isDeepStrictEqual(got, want); if (!good) failed++; console.log(good ? 'ok  ' : 'FAIL', name, good ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
-const at = async sel => { const p = await ev(`U.hud();const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(q=>!q.closest('.panel')||q.closest('.panel.on'));if(!e)return null;e.scrollIntoView({block:'center'});for(let q=document.querySelector('#stage');q;q=q.parentElement)q.scrollTop=q.scrollLeft=0;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:!!h&&(e.contains(h)||h.contains(e)||(!!e.dataset.cell&&h.closest('[data-cell]')?.dataset.cell===e.dataset.cell)),top:h&&h.outerHTML.slice(0,120)}`); if (!p) throw Error('missing ' + sel); if (!p.hit) throw Error(`covered ${sel} by ${p.top}`); return p; };
-const mouse = (type, p, o = {}) => cdp('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...o });
-const click = async (sel, o) => { const p = await at(sel); await mouse('mousePressed', p, o); await mouse('mouseReleased', p, o); await sleep(60); };
+const { at, cdp, click, crash, errors, ev, finish, load, mouse, ok, quick, shot, sleep, tap } = await start();
 const shift = sel => click(sel, { modifiers: 8 });
 const right = sel => click(sel, { button: 'right', buttons: 2 });
 const drag = async (a, b) => { const p = await at(a), q = await at(b); await mouse('mousePressed', p); await mouse('mouseMoved', { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); await mouse('mouseMoved', q); await mouse('mouseReleased', q); await sleep(60); };
-const tap = async sel => { const p = await at(sel); await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(120); };
-const shot = async name => { if (!shots) return; const m = await cdp('Page.captureScreenshot'); writeFileSync(join(shots, name + '.png'), Buffer.from(m.result.data, 'base64')); };
-const load = async () => { await cdp('Page.navigate', { url }); for (let i = 0; i < 50; i++) { await sleep(100); if (await ev(`return !!gm.menuShown`).catch(() => 0)) return; } throw Error('menu never opened'); };
 const inBox = (b, name) => `[data-box="${b}"] .it[aria-label^="${name}"]`;
 const some = o => `Object.fromEntries(Object.entries(${o}).filter(e=>e[1]))`;
 
 try {
-  await cdp('Runtime.enable'); await cdp('Page.enable');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await load(); await click('[data-m="view:new"]'); await click('[data-m="new:1"]');
   await ev(`S.landed=S.stepped=S.blasted=1;S.les=Object.fromEntries((await import('/js/guide.js')).LES.map(l=>[l[0],1]));S.gh=1;gm.genOn=false`);
@@ -126,7 +86,8 @@ try {
   ok('an upgrade doubles every tank', await base(two + `S.up.tank=2;S.pipes=[['wtank','g50']];W.relayout();const r=Q.capIn(Q.supplyOf('wtank'));S.up.tank=0;return r`), 96);
   ok('saving keeps every tank', await base(two + `S.tankw={wtank:4,g50:8};W.relayout();const m=V.merge(JSON.parse(JSON.stringify(S)));return [m.tankw,m.objs.some(o=>o.k==='wtank')]`), [{ wtank: 4, g50: 8 }, true]);
   ok('a farm that still shared its water gets it divided', await base(two + `S.water=17;const d=JSON.parse(JSON.stringify(S));delete d.tankw;Object.assign(S,V.merge(d));W.relayout();return [S.tankw,S.water]`), [{ wtank: 12, g50: 5 }, 0]);
-  ok('8 hours away: no water appears or goes missing', await base(two + `S.tankw={wtank:12,g50:5};S.pipes=[];W.relayout();const t=performance.now();M.catchUp(28800);return [amt('wtank'),amt('g50'),performance.now()-t<4000]`), [12, 5, true]);
+  let kept; await quick('8 hours away is worked out in under 4 seconds', 4000, async () => { kept = await base(two + `S.tankw={wtank:12,g50:5};S.pipes=[];W.relayout();const t=performance.now();M.catchUp(28800);return [amt('wtank'),amt('g50'),performance.now()-t]`); return kept[2]; });
+  ok('8 hours away: no water appears or goes missing', kept.slice(0, 2), [12, 5]);
   ok('a room with a tank stays', await base(two + `W.relayout();return U.deconWhy('room:8,4')!==''`));
   ok('full backpack: the tank stays', await base(two + `S.pipes=[['g50','o2gen']];W.relayout();S.bag=Object.fromEntries(['iron','copper','quartz','ironbar','copperbar','glass','wafer','ice','qsand','lettuce','titan','cable','alloy','tipow','sci1','sci2'].map(k=>[k,8]));U.use('g50','take');const r=[S.objs.some(o=>o.k==='wtank'),S.pipes.length];S.bag={};return r`), [true, 1]);
 
@@ -141,7 +102,5 @@ try {
   await tap('[data-wire]'); await tapAt(408, 326); await tapAt(423, 347); await sleep(100); await shot('phone-cable'); ok('phone: cable stays in hand', await bar(), [true, true, ' 1 leftDone']);
   await tapAt(448, 326); await tapAt(423, 347); await idle(); ok('phone: two cables in one go', await ev(`return [S.wires.length,gm.wire]`), [2, null]);
   ok('no script errors', errors, []);
-} catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
-finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
-console.log(failed ? `${failed} failed` : 'all passed');
-process.exit(failed ? 1 : 0);
+} catch (e) { await crash(e); }
+await finish();

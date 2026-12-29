@@ -1,54 +1,15 @@
 // Keep in stock: amounts at a storage terminal that linked machines keep up, parts included, and the Keep tab.
 // Run: node tests/stock.mjs [folder for screenshots]
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { isDeepStrictEqual } from 'node:util';
-import { extname, join, normalize } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { start } from './lib/browser.mjs';
 
-const root = join(import.meta.dirname, '..', 'game'), shots = process.argv[2];
-const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-const server = http.createServer((q, r) => {
-  try {
-    const p = normalize(new URL(q.url, 'http://x').pathname), f = join(root, p === '/' ? 'index.html' : p);
-    const body = readFileSync(f);
-    r.writeHead(200, { 'content-type': TYPE[extname(f)] || 'text/plain', 'cache-control': 'no-store' }).end(body);
-  } catch { r.writeHead(404).end(); }
-});
-await new Promise(r => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/`, profile = mkdtempSync(join(tmpdir(), 'moonfarm-'));
-const browser = spawn('chromium', ['--headless=new', '--mute-audio', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
-// silent, and never left running: also not after Ctrl+C, a timeout or a crash
-process.on('exit', () => browser.kill('SIGKILL'));
-for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
-const port = await new Promise((r, x) => { let s = ''; browser.on('error', x); browser.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) r(m[1]); }); });
-const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let n = 0, failed = 0; const wait = new Map(), errors = [];
-ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
-const cdp = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
-const ev = async code => {
-  const m = await cdp('Runtime.evaluate', { expression: `(async()=>{const {gm}=await import('/js/state.js'),D=await import('/js/data.js'),U=await import('/js/ui.js'),I=await import('/js/input.js'),M=await import('/js/sim.js'),V=await import('/js/save.js');const S=gm.S,run=(s,stop)=>{for(let i=0;i<s*20&&!(stop&&stop());i++)M.update(.05);U.hud();};${code}})()`, awaitPromise: true, returnByValue: true });
-  if (m.result.exceptionDetails) throw Error(m.result.exceptionDetails.exception.description);
-  return m.result.result.value;
-};
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const ok = (name, got, want = true) => { const good = isDeepStrictEqual(got, want); if (!good) failed++; console.log(good ? 'ok  ' : 'FAIL', name, good ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
-const at = async sel => { const p = await ev(`U.hud();const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(q=>!q.closest('.panel')||q.closest('.panel.on'));if(!e)return null;e.scrollIntoView({block:'center'});for(let q=document.querySelector('#stage');q;q=q.parentElement)q.scrollTop=q.scrollLeft=0;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:!!h&&(e.contains(h)||h.contains(e)||(!!e.dataset.cell&&h.closest('[data-cell]')?.dataset.cell===e.dataset.cell)),top:h&&h.outerHTML.slice(0,120)}`); if (!p) throw Error('missing ' + sel); if (!p.hit) throw Error(`covered ${sel} by ${p.top}`); return p; };
-const mouse = (type, p, o = {}) => cdp('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...o });
-const click = async (sel, o) => { const p = await at(sel); await mouse('mousePressed', p, o); await mouse('mouseReleased', p, o); await sleep(60); };
+const { at, cdp, click, crash, errors, ev, finish, load, mouse, ok, quick, shot, sleep, tap } = await start();
 const shift = sel => click(sel, { modifiers: 8 });
 const right = sel => click(sel, { button: 'right', buttons: 2 });
 const drag = async (a, b) => { const p = await at(a), q = await at(b); await mouse('mousePressed', p); await mouse('mouseMoved', { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); await mouse('mouseMoved', q); await mouse('mouseReleased', q); await sleep(60); };
-const tap = async sel => { const p = await at(sel); await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(120); };
-const shot = async name => { if (!shots) return; const m = await cdp('Page.captureScreenshot'); writeFileSync(join(shots, name + '.png'), Buffer.from(m.result.data, 'base64')); };
-const load = async () => { await cdp('Page.navigate', { url }); for (let i = 0; i < 50; i++) { await sleep(100); if (await ev(`return !!gm.menuShown`).catch(() => 0)) return; } throw Error('menu never opened'); };
 const inBox = (b, name) => `[data-box="${b}"] .it[aria-label^="${name}"]`;
 const some = o => `Object.fromEntries(Object.entries(${o}).filter(e=>e[1]))`;
-
-const touch = (type, p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
 
 // a base of three rooms with the player inside; b = the backpack
 const base = readFileSync(join(import.meta.dirname, 'drives.mjs'), 'utf8').match(/^const base = `(.*)`;$/m)[1];
@@ -65,7 +26,6 @@ const cost=D.RECIPES.find(r=>r[0]==='solar')[3][0],all=k=>(items[k]||0)+(S.mat[k
 const two = `${net}const Q=await import('/js/requests.js');S.objs.push({id:4,k:'dterm',x:500,y:344,w:16,h:12},{id:6,k:'xprinter',x:492,y:320,w:20,h:16,inv:{},out:{},inList:[],outList:[],job:null,recipe:'solar'});S.mlinks.push(K.newLink(12,'g6'));S.dataLinks.push(['g11','g12'],['g4','g12']);S.asks=[];S.tech.asks=1;W.relayout();sim(.1);const t=S.objs[3],p2=S.objs[4],l2=S.mlinks[2],T=await import('/js/terminal.js'),total=k=>all(k)+(p2.inv[k]||0)+(p2.job?cost[k]:0);`;
 
 try {
-  await cdp('Runtime.enable'); await cdp('Page.enable');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await load();
   await click('[data-m="view:new"]'); await click('[data-m="new:1"]');
@@ -126,9 +86,7 @@ try {
   const away = await ev(net3 + `have({iron:900,copper:900,silicon:900,quartz:900});set('solar',40);set('cable',80);set('glass',30);set('dcable',40);const n0=['iron','ironbar'].reduce((a,k)=>a+(items[k]||0),0),t0=performance.now();gm.away=true;for(let i=0;i<28800;i++){S.power=20;M.sim(1);}gm.away=false;return [items.solar,items.cable,items.glass,items.dcable,S.asks.length,(performance.now()-t0)/1000]`);
   console.log(`     eight hours away with four targets: ${away[5].toFixed(2)} s`);
   ok('eight hours away: everything in stock, not one too many', away.slice(0, 5), [40, 80, 30, 40, 0]);
-  const worst = await ev(net3 + `have({iron:900,copper:900,silicon:900,quartz:900});for(const k in D.TECH)S.tech[k]=1;for(const k of Z.keepable().slice(0,24))set(k,9999);const L=[];for(let i=0;i<200;i++){const t0=performance.now();Z.planKeeps();L.push(performance.now()-t0);}L.sort((a,b)=>a-b);return L[190]`);
-  console.log(`     one plan with 24 targets: ${worst.toFixed(2)} ms`);
-  ok('planning a full list is quick', worst < 6);
+  await quick('planning a full list of 24 targets is quick', 6, () => ev(net3 + `have({iron:900,copper:900,silicon:900,quartz:900});for(const k in D.TECH)S.tech[k]=1;for(const k of Z.keepable().slice(0,24))set(k,9999);const L=[];for(let i=0;i<200;i++){const t0=performance.now();Z.planKeeps();L.push(performance.now()-t0);}L.sort((a,b)=>a-b);return L[100]`));
 
   // ---------- the window ----------
   const open = net3 + `S.mi=99;S.bag={ice:3};S.inv=[];have({iron:30,...need(2)});M.P.x=508;M.P.y=338;Y.openDevice(t);`;
@@ -147,9 +105,6 @@ try {
   await ev(open + `gm.touchy=true;U.hud();`); await sleep(150); await tap('[data-x="dtab:keep"]'); await tap('[data-keep="ironbar"]'); await tap('[data-x="keepn:10"]'); await tap('[data-keep="glass"]'); await tap('[data-x="keepn:1"]');
   ok('phone: works, and buttons are big enough and inside the screen', await ev(`U.hud();return [S.keep.map(q=>q.n),[...document.querySelectorAll('#digtabs button,#digact button,#diginfo button')].filter(b=>{const r=b.getBoundingClientRect();return r.height<39.5||r.left<0||r.right>390;}).map(b=>b.textContent)]`), [[10, 1], []]);
   await shot('keep-phone');
-} catch (e) { failed++; console.log('FAIL', e.message); }
+} catch (e) { await crash(e); }
 ok('no errors on the page', errors, []);
-console.log(failed ? `${failed} failed` : 'all passed');
-ws.close(); browser.kill('SIGKILL'); server.close(); await sleep(200);
-try { rmSync(profile, { recursive: true, force: true }); } catch { /* still closing */ }
-process.exit(failed ? 1 : 0);
+await finish();

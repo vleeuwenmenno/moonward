@@ -1,49 +1,8 @@
 // The Farm rover, in headless Chromium: project, recipe, placing, the way it drives, loads and chests, hatches and other rovers in competition, blocked ways, blackouts, moving, saving, being away and words, by mouse and finger.
 // node tests/farmcart.mjs [screenshot folder]
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { isDeepStrictEqual } from 'node:util';
-import { extname, join, normalize } from 'node:path';
+import { start } from './lib/browser.mjs';
 
-const root = join(import.meta.dirname, '..', 'game'), shots = process.argv[2];
-const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-const server = http.createServer((q, r) => {
-  try {
-    const p = normalize(new URL(q.url, 'http://x').pathname), f = join(root, p === '/' ? 'index.html' : p);
-    const body = readFileSync(f);
-    r.writeHead(200, { 'content-type': TYPE[extname(f)] || 'text/plain', 'cache-control': 'no-store' }).end(body);
-  } catch { r.writeHead(404).end(); }
-});
-await new Promise(r => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/`, profile = mkdtempSync(join(tmpdir(), 'moonfarm-'));
-const browser = spawn('chromium', ['--headless=new', '--mute-audio', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
-// silent, and never left running: also not after Ctrl+C, a timeout or a crash
-process.on('exit', () => browser.kill('SIGKILL'));
-for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
-const port = await new Promise((r, x) => { let s = ''; browser.on('error', x); browser.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) r(m[1]); }); });
-const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let n = 0, failed = 0; const wait = new Map(), errors = [];
-ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
-const cdp = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
-const ev = async code => {
-  const m = await cdp('Runtime.evaluate', { expression: `(async()=>{const {gm}=await import('/js/state.js'),D=await import('/js/data.js'),U=await import('/js/ui.js'),I=await import('/js/input.js'),M=await import('/js/sim.js'),V=await import('/js/save.js'),W=await import('/js/world.js');const S=gm.S,run=(s,stop)=>{for(let i=0;i<s*20&&!(stop&&stop());i++)M.update(.05);U.hud();};${code}})()`, awaitPromise: true, returnByValue: true });
-  if (m.result.exceptionDetails) throw Error(m.result.exceptionDetails.exception.description);
-  return m.result.result.value;
-};
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const ok = (name, got, want = true) => { const good = isDeepStrictEqual(got, want); if (!good) failed++; console.log(good ? 'ok  ' : 'FAIL', name, good ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
-const at = async sel => { const p = await ev(`U.hud();const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(q=>!q.closest('.panel')||q.closest('.panel.on'));if(!e)return null;e.scrollIntoView({block:'center'});for(let q=document.querySelector('#stage');q;q=q.parentElement)q.scrollTop=q.scrollLeft=0;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:!!h&&(e.contains(h)||h.contains(e)||(!!e.dataset.cell&&h.closest('[data-cell]')?.dataset.cell===e.dataset.cell)),top:h&&h.outerHTML.slice(0,120)}`); if (!p) throw Error('missing ' + sel); if (!p.hit) throw Error(`covered ${sel} by ${p.top}`); return p; };
-const mouse = (type, p, o = {}) => cdp('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...o });
-// a yes to clearing a plant only counts when the question has been there for a moment (ASKED in ui.js)
-const PAUSE = 450, read = sel => /crop(Yes|Ripe)/.test(sel) && sleep(PAUSE);
-const click = async (sel, o) => { await read(sel); const p = await at(sel); await mouse('mousePressed', p, o); await mouse('mouseReleased', p, o); await sleep(60); };
-const tap = async sel => { await read(sel); const p = await at(sel); await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(120); };
-const shot = async name => { if (!shots) return; const m = await cdp('Page.captureScreenshot'); writeFileSync(join(shots, name + '.png'), Buffer.from(m.result.data, 'base64')); };
-const load = async () => { await cdp('Page.navigate', { url }); for (let i = 0; i < 50; i++) { await sleep(100); if (await ev(`return !!gm.menuShown`).catch(() => 0)) return; } throw Error('menu never opened'); };
+const { at, cdp, click, crash, errors, ev, finish, load, mouse, ok, PAUSE, quick, shot, sleep, tap, touch } = await start();
 const X0 = 24 + 56 * 6, Y0 = 80 + 56 * 4; // the top left of room 6,4
 // a base of these rooms with an airlock and nothing in it; the lander, the ores and the boulders around it are gone. The astronaut stands inside
 const farm = (rooms, lock, more = '') => ev(`S.landed=S.stepped=S.blasted=1;S.map=7;S.mi=99;S.gh=1;S.off={};for(const k in W.ITEMS)if(!/^p\\d/.test(k)||k<'p4'&&k.length<3)S.off[k]=1;Object.assign(S.up,{printer:0,furnace:0,lab:0,grinder:0,rug:0,beds:0,pad:0,drip:0});
@@ -54,7 +13,6 @@ const farm = (rooms, lock, more = '') => ev(`S.landed=S.stepped=S.blasted=1;S.ma
 const zoom = z => ev(`gm.S.zm=gm.zT=${z};(await import('/js/render.js')).size()`);
 const spot = (x, y) => ev(`const r=document.querySelector('#c').getBoundingClientRect();return {x:r.left+(${x}-gm.camX)/gm.VW*r.width,y:r.top+(${y}-gm.camY)/gm.VH*r.height}`);
 const key = async k => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, text: k.length > 1 ? undefined : k }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k }); await sleep(30); };
-const touch = (type, p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
 // press the middle of a thing on the ground, as a player does, and wait until the astronaut is done
 const press = async (id, finger) => {
   await ev(`const r=W.item('${id}');gm.panned=true;gm.camX=r.x+r.w/2-gm.VW/2;gm.camY=r.y+r.h/2-gm.VH/2;`);
@@ -97,7 +55,7 @@ const base = (out = {}, { more = '', items = {}, rooms = ROOMS, lock = [7, 4, 'S
   ${chest(11, DX0, Y0 + 8, items)}${dock(9, DX0, DY0, dockMore)}${picker(10, EX + 24, Y0 + 8, out)}Object.assign(M.P,{x:${X0 + 44},y:${Y0 + 44}});${more}`);
 
 try {
-  await cdp('Runtime.enable'); await cdp('Page.enable'); await screen(1440, 900, false);
+   await screen(1440, 900, false);
   await load(); await click('[data-m="view:new"]'); await click('[data-m="new:1"]'); await zoom(2);
 
   // ---- the project and the recipe ----
@@ -267,14 +225,13 @@ try {
   const farm8 = () => base({}, { rooms: [[6, 4], [7, 4], [8, 4]], more: big });
   await farm8(); await shot('eight');
   const live8 = await cart(`let bad=0;for(let i=0;i<288000;i++){S.bar=S.air=1;M.sim(.1);if(i%50===0&&(!legal(o)||all('herbs')!==S.st.harvest||C.cartLoad(o)>8))bad++;}return {bad,got:S.st.harvest,box:box.items.herbs+(W.obj('g13').items.herbs||0)}`);
-  await farm8(); const away8 = await cart(`const t=performance.now();M.catchUp(28800);return {ms:performance.now()-t,got:S.st.harvest,box:box.items.herbs+(W.obj('g13').items.herbs||0),whole:all('herbs')===S.st.harvest,legal:legal(o),parts:gm.parts.length}`);
+  let away8; await quick('8 hours away is worked out in under 3 seconds', 3000, async () => { await farm8(); away8 = await cart(`const t=performance.now();M.catchUp(28800);return {ms:performance.now()-t,got:S.st.harvest,box:box.items.herbs+(W.obj('g13').items.herbs||0),whole:all('herbs')===S.st.harvest,legal:legal(o),parts:gm.parts.length}`); return away8.ms; });
   await farm8(); await ev(`S.objs=S.objs.filter(q=>q.id!==9);W.relayout()`); const bare = await ev(`const t=performance.now();M.catchUp(28800);return performance.now()-t`);
   console.log(`     8 hours: at home ${live8.box} of ${live8.got} brought in; away ${away8.box} of ${away8.got}, in ${Math.round(away8.ms)} ms (${Math.round(bare)} ms without a rover)`);
   ok('8 hours at home: always on the floor, never more than 8, and every harvested crop is somewhere', live8.bad, 0);
   ok('8 hours away: nothing lost, and as much brought in within 2%', [away8.whole, away8.legal, live8.box > 500, Math.abs(away8.box / live8.box - 1) < .02], [true, true, true, true]);
-  ok('worked out in under 3 seconds', away8.ms < 3000);
   await base({ lettuce: 20 }); ok('away without power it stands still, and nothing moves', await cart(`S.power=S.core=0;M.catchUp(120);return [C.cartHome(o)||C.cartLoad(o)===0,box.items.lettuce||0,all('lettuce')]`), [true, 0, 20]);
-  await base({ lettuce: 400 }, { rooms: U3, lock: [7, 5, 'S'], more: `for(let i=0;i<8;i++)S.objs.push({id:60+i,k:'farmcart',x:${X0 + 64}+i%4*20,y:${Y0 + 66}+(i/4|0)*20,w:16,h:16});S.objs.push({id:80,k:'silo',x:${X0 + 24},y:${Y0 + 90},w:22,h:14,items:{}});W.relayout();` }); const many = await cart(`const t=performance.now();for(let i=0;i<3600;i++){S.power=S.core=20;S.bar=S.air=1;M.sim(1);}return [(performance.now()-t)/3600,all('lettuce')]`); console.log(`     9 rovers: ${many[0].toFixed(3)} ms a step`); ok('nine rovers stay cheap', [many[0] < 1, many[1]], [true, 400]);
+  await base({ lettuce: 400 }, { rooms: U3, lock: [7, 5, 'S'], more: `for(let i=0;i<8;i++)S.objs.push({id:60+i,k:'farmcart',x:${X0 + 64}+i%4*20,y:${Y0 + 66}+(i/4|0)*20,w:16,h:16});S.objs.push({id:80,k:'silo',x:${X0 + 24},y:${Y0 + 90},w:22,h:14,items:{}});W.relayout();` }); let many; await quick('nine rovers stay cheap', 1, async () => { many = await cart(`const t=performance.now();for(let i=0;i<3600;i++){S.power=S.core=20;S.bar=S.air=1;M.sim(1);}return [(performance.now()-t)/3600,all('lettuce')]`); return many[0]; }); ok('and lose nothing', many[1], 400);
 
   // ---- in the large glass dome ----
   // The dome stands right against room 6,4, with its middle at CX, CY. The dock and its chest are in that room, a picker with a crop of its own is in every quarter
@@ -354,7 +311,5 @@ try {
   }
 
   ok('no script errors', errors, []);
-} catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
-finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
-console.log(failed ? `${failed} failed` : 'all passed');
-process.exit(failed ? 1 : 0);
+} catch (e) { await crash(e); }
+await finish();

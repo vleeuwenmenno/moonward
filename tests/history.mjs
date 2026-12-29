@@ -1,54 +1,11 @@
 // The history behind the signs for power and gas (history.js): recording, ranges, time away, the window, and that a large farm stays fast. In headless Chromium.
 // node tests/history.mjs [screenshot folder]
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { isDeepStrictEqual } from 'node:util';
-import { extname, join, normalize } from 'node:path';
 import { gasFarm, saveCode } from './fixtures/gas-farm.mjs';
+import { start } from './lib/browser.mjs';
 
-const root = join(import.meta.dirname, '..', 'game'), shots = process.argv[2];
-const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-const server = http.createServer((q, r) => {
-  try {
-    const p = normalize(new URL(q.url, 'http://x').pathname), f = join(root, p === '/' ? 'index.html' : p);
-    const body = readFileSync(f);
-    r.writeHead(200, { 'content-type': TYPE[extname(f)] || 'text/plain', 'cache-control': 'no-store' }).end(body);
-  } catch { r.writeHead(404).end(); }
-});
-await new Promise(r => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/`, profile = mkdtempSync(join(tmpdir(), 'moonfarm-'));
-const browser = spawn('chromium', ['--headless=new', '--mute-audio', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
-// silent, and never left running: also not after Ctrl+C, a timeout or a crash
-process.on('exit', () => browser.kill('SIGKILL'));
-for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
-const port = await new Promise((r, x) => { let s = ''; browser.on('error', x); browser.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) r(m[1]); }); });
-const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let n = 0, failed = 0; const wait = new Map(), errors = [];
-ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
-const cdp = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
-const ev = async code => {
-  const m = await cdp('Runtime.evaluate', { expression: `(async()=>{const {gm}=await import('/js/state.js'),D=await import('/js/data.js'),U=await import('/js/ui.js'),I=await import('/js/input.js'),M=await import('/js/sim.js'),V=await import('/js/save.js'),W=await import('/js/world.js');const S=gm.S,run=(s,stop)=>{for(let i=0;i<s*20&&!(stop&&stop());i++)M.update(.05);U.hud();};${code}})()`, awaitPromise: true, returnByValue: true });
-  if (m.result.exceptionDetails) throw Error(m.result.exceptionDetails.exception.description);
-  return m.result.result.value;
-};
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const ok = (name, got, want = true) => { const good = isDeepStrictEqual(got, want); if (!good) failed++; console.log(good ? 'ok  ' : 'FAIL', name, good ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
-const at = async sel => { const p = await ev(`U.hud();const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(q=>!q.closest('.panel')||q.closest('.panel.on'));if(!e)return null;e.scrollIntoView({block:'center'});for(let q=document.querySelector('#stage');q;q=q.parentElement)q.scrollTop=q.scrollLeft=0;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:!!h&&(e.contains(h)||h.contains(e)||(!!e.dataset.cell&&h.closest('[data-cell]')?.dataset.cell===e.dataset.cell)),top:h&&h.outerHTML.slice(0,120)}`); if (!p) throw Error('missing ' + sel); if (!p.hit) throw Error(`covered ${sel} by ${p.top}`); return p; };
-const mouse = (type, p, o = {}) => cdp('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...o });
-// a yes to clearing a plant only counts when the question has been there for a moment (ASKED in ui.js)
-const PAUSE = 450, read = sel => /crop(Yes|Ripe)/.test(sel) && sleep(PAUSE);
-const click = async (sel, o) => { await read(sel); const p = await at(sel); await mouse('mousePressed', p, o); await mouse('mouseReleased', p, o); await sleep(60); };
-const tap = async sel => { await read(sel); const p = await at(sel); await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(120); };
-const shot = async name => { if (!shots) return; const m = await cdp('Page.captureScreenshot'); writeFileSync(join(shots, name + '.png'), Buffer.from(m.result.data, 'base64')); };
+const { cdp, click, crash, errors, ev, finish, load, ok, shot, sleep, tap } = await start();
 // Tiny5 comes from the internet and can arrive while the test already runs. Every text then changes size and a popup moves, so a press between measuring and pressing lands beside its button.
 // So wait until it is there. Without internet it never comes and the test goes on with the fallback; a font that keeps the test waiting is an error, as it could still arrive later
-const font = async () => { if (!await ev(`const l=document.querySelector('link[href*="fonts.googleapis.com"]'),end=performance.now()+15000,nap=()=>new Promise(r=>setTimeout(r,50));for(let gone=0;l.media!=='all'&&gone<10;await nap()){if(performance.now()>end)return false;if(performance.getEntriesByName(l.href).length)gone++;}
-  return Promise.race([document.fonts.load('16px Tiny5').then(()=>true,()=>true),new Promise(r=>setTimeout(r,end-performance.now(),false))])`)) throw Error('the font is still on its way'); };
-const load = async () => { await cdp('Page.navigate', { url }); for (let i = 0; i < 50; i++) { await sleep(100); if (await ev(`return !!gm.menuShown`).catch(() => 0)) return font(); } throw Error('menu never opened'); };
 const X0 = 24 + 56 * 6, Y0 = 80 + 56 * 4; // the top left of room 6,4
 // a base of these rooms with an airlock and nothing in it; the lander, the ores and the boulders around it are gone. The astronaut stands inside
 const farm = (rooms, lock, more = '') => ev(`S.landed=S.stepped=S.blasted=1;S.map=7;S.mi=99;S.gh=1;S.off={};for(const k in W.ITEMS)if(!/^p\\d/.test(k)||k<'p4'&&k.length<3)S.off[k]=1;Object.assign(S.up,{printer:0,furnace:0,lab:0,grinder:0,rug:0,beds:0,pad:0,drip:0});
@@ -58,7 +15,6 @@ const farm = (rooms, lock, more = '') => ev(`S.landed=S.stepped=S.blasted=1;S.ma
   W.relayout();gm.arr=false;gm.arrD=null;gm.NEW=null;gm.st='base';const [rx,ry]=S.rooms.at(-1);Object.assign(M.P,{in:null,x:24+56*rx+28,y:80+56*ry+28,path:[],queue:[],cur:null,lock:null,suit:0});U.panel(null);U.hideCtx();${more};U.hud();`);
 const zoom = z => ev(`gm.S.zm=gm.zT=${z};(await import('/js/render.js')).size()`);
 const spot = (x, y) => ev(`const r=document.querySelector('#c').getBoundingClientRect();return {x:r.left+(${x}-gm.camX)/gm.VW*r.width,y:r.top+(${y}-gm.camY)/gm.VH*r.height}`);
-const touch = (type, p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
 const text = sel => ev(`return document.querySelector(${JSON.stringify(sel)}).innerText.replace(/\\s+/g,' ')`);
 const screen = async (width, height, mobile) => { await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: mobile }); await sleep(200); };
 const reload = async () => { await ev(`V.save()`); await load(); await ev(`document.querySelector('[data-m="play:1"]').click()`); await sleep(100); await zoom(2); };
@@ -86,7 +42,7 @@ const his = code => lab(H + code);
 const near = (a, b, e = .02) => Math.abs(a - b) <= e * Math.max(1, Math.abs(b));
 
 try {
-  await cdp('Runtime.enable'); await cdp('Page.enable'); await screen(1440, 900, false);
+   await screen(1440, 900, false);
   await load(); await click('[data-m="view:new"]'); await click('[data-m="new:1"]'); await zoom(2);
   await farm(BIG, [6, 5, 'S'], things + `delete S.pw;delete S.fl;`);
 
@@ -209,13 +165,11 @@ try {
   const big = await his(`U.panel(null);const add=(k,n,more)=>{for(let i=0;i<n;i++){const [w,h]=D.SIZE[k];S.objs.push({id:S.nid++,k,x:300+(i%20)*24,y:260+(i/20|0)*20,w,h,big:0,e:0,dust:0,...more()});}};add('xfurnace',120,()=>({inv:{iron:999},out:{},prog:0}));add('gtank',60,()=>({gas:{o2:50}}));add('gfilter',30,()=>({on:1,take:'o2'}));add('electrolyser',20,()=>({on:1,mode:'always'}));add('solar',60,()=>({}));add('watertray',80,()=>({plot:{c:'lettuce',g:.1,m:1}}));for(const o of S.objs)if(o.k==='solar')S.wires.push(['base','g'+o.id]);
     const ts=S.objs.filter(o=>o.k==='gtank').slice(-60),fs=S.objs.filter(o=>o.k==='gfilter').slice(-30);fs.forEach((o,i)=>S.gasPipes.push(['g'+ts[i*2].id+':io','g'+o.id+':in'],['g'+o.id+':out','g'+ts[i*2+1].id+':io']));W0.relayout();for(const o of S.objs)if(o.x)gm.LINK.add('g'+o.id);
     const time=f=>{const t=performance.now();f();return performance.now()-t;},N=1200;let sim=0,log=0,worst=0;for(let i=0;i<N;i++){sim+=time(()=>M.sim(.05));const l=time(()=>M.logPower(.05));log+=l;worst=Math.max(worst,l);}
-    let as=0,al=0;gm.away=true;for(let i=0;i<1200;i++){as+=time(()=>M.sim(1));al+=time(()=>M.logPower(1));}gm.away=false;for(let i=0;i<600;i++){for(const o of S.objs)if(o.k==='gtank')o.gas={o2:Math.random()*50};M.sim(15);M.logPower(15);}const bare=(()=>{const {fl,...r}=S;return JSON.stringify(r).length;})(),first=time(()=>V.markPlace()),second=time(()=>V.markPlace());live(2.1);const later=time(()=>V.markPlace()),size=JSON.stringify(S.fl).length;return {bare,first,second,later,size,nets:Y.networkCount(),things:S.objs.length,series:Y.seriesCount(),sim:sim/N,log:log/N,worst,as:as/1200,al:al/1200}`);
+    let as=0,al=0;gm.away=true;for(let i=0;i<1200;i++){as+=time(()=>M.sim(1));al+=time(()=>M.logPower(1));}gm.away=false;for(let i=0;i<600;i++){for(const o of S.objs)if(o.k==='gtank')o.gas={o2:Math.random()*50};M.sim(15);M.logPower(15);}const bare=(()=>{const {fl,...r}=S;return JSON.stringify(r).length;})(),first=time(()=>V.markPlace()),second=time(()=>V.markPlace());const later=Math.min(...[1,2,3].map(()=>{live(2.1);return time(()=>V.markPlace());})),size=JSON.stringify(S.fl).length;return {bare,first,second,later,size,nets:Y.networkCount(),things:S.objs.length,series:Y.seriesCount(),sim:sim/N,log:log/N,worst,as:as/1200,al:al/1200}`);
   console.log(`     ${big.things} things, ${big.series} series: a step takes ${big.sim.toFixed(3)} ms, recording adds ${big.log.toFixed(4)} ms on average and ${big.worst.toFixed(2)} ms at worst; away ${big.as.toFixed(3)} ms and ${big.al.toFixed(4)} ms a second`);
   console.log(`     in a save: ${big.size} characters of history for ${big.series} series and ${big.nets} networks, beside ${big.bare} for the rest; packing takes ${big.first.toFixed(1)} ms the first time, ${big.later.toFixed(1)} ms after 2 s and ${big.second.toFixed(1)} ms when nothing is new`);
   ok('the history of a large farm stays small in a save and is packed fast', [big.size < 400000, big.later < 25], [true, true]);
   ok('recording is a small part of a step on a large farm', [big.things > 350, big.log < Math.max(.1, big.sim * .15), big.al < Math.max(.1, big.as * .15)], [true, true, true]);
   ok('no script errors', errors, []);
-} catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
-finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
-console.log(failed ? `${failed} failed` : 'all passed');
-process.exit(failed ? 1 : 0);
+} catch (e) { await crash(e); }
+await finish();

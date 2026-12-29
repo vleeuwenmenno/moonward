@@ -1,41 +1,9 @@
 // Repairing large glass domes in damaged saves, in headless Chromium: when a missing part may come back, what stands outside and inside, and random farms loaded twice.
 // node tests/dome-repair.mjs [number of random farms] [seed]
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { isDeepStrictEqual } from 'node:util';
-import { extname, join, normalize } from 'node:path';
+import { start } from './lib/browser.mjs';
 
-const root = join(import.meta.dirname, '..', 'game'), COUNT = +process.argv[2] || 600, SEED = +process.argv[3] || 189;
-const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-const server = http.createServer((q, r) => {
-  try {
-    const p = normalize(new URL(q.url, 'http://x').pathname), f = join(root, p === '/' ? 'index.html' : p);
-    const body = readFileSync(f);
-    r.writeHead(200, { 'content-type': TYPE[extname(f)] || 'text/plain', 'cache-control': 'no-store' }).end(body);
-  } catch { r.writeHead(404).end(); }
-});
-await new Promise(r => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/`, profile = mkdtempSync(join(tmpdir(), 'moonfarm-'));
-const browser = spawn('chromium', ['--headless=new', '--mute-audio', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
-// silent, and never left running: also not after Ctrl+C, a timeout or a crash
-process.on('exit', () => browser.kill('SIGKILL'));
-for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
-const port = await new Promise((r, x) => { let s = ''; browser.on('error', x); browser.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) r(m[1]); }); });
-const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let n = 0, failed = 0; const wait = new Map(), errors = [];
-ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
-const cdp = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
-const ev = async code => {
-  const m = await cdp('Runtime.evaluate', { expression: `(async()=>{const {gm}=await import('/js/state.js'),D=await import('/js/data.js'),U=await import('/js/ui.js'),I=await import('/js/input.js'),M=await import('/js/sim.js'),V=await import('/js/save.js'),W=await import('/js/world.js'),R=await import('/js/rooms.js'),B=await import('/js/belts.js');${code}})()`, awaitPromise: true, returnByValue: true });
-  if (m.result.exceptionDetails) throw Error(m.result.exceptionDetails.exception.description);
-  return m.result.result.value;
-};
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const ok = (name, got, want = true) => { const good = isDeepStrictEqual(got, want); if (!good) failed++; console.log(good ? 'ok  ' : 'FAIL', name, good ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+const COUNT = +process.argv[2] || 600, SEED = +process.argv[3] || 189;
+const { cdp, crash, errors, ev, finish, ok, load: openGame } = await start({ modules: { R: 'rooms', B: 'belts' }, shots: '' });
 
 const dome = (x, y, floor) => [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map(([a, b], i) => floor ? [a, b, 'bigdome', i, floor] : i ? [a, b, 'bigdome', i] : [a, b, 'bigdome']);
 const blank = l => l.map(([x, y]) => [x, y, 'bigdome', 9]), X = x => 24 + 56 * x, Y = y => 80 + 56 * y, tile = (x, y, i, j) => `${3 + x * 7 + i},${10 + y * 7 + j}`;
@@ -50,9 +18,7 @@ const check = async (name, rooms, want, notes, more) => ok(name, await load(room
 const greens = (l, as = {}) => l.map(([x, y, , t, f], i) => as[i] ? [x, y, ...as[i]] : f ? [x, y, 'green', 0, f] : [x, y, 'green']);
 
 try {
-  await cdp('Runtime.enable'); await cdp('Page.enable');
-  await cdp('Page.navigate', { url });
-  for (let i = 0; ; i++) { await sleep(100); if (await ev(`return !!gm.menuShown`).catch(() => 0)) break; if (i > 80) throw Error('menu never opened'); }
+  await openGame();
   await ev(`document.querySelector('[data-m="view:new"]').click();document.querySelector('[data-m="new:1"]').click()`);
 
   // ---- how much has to be there ----
@@ -188,7 +154,5 @@ try {
   console.log('    ', JSON.stringify(res.count));
   if (COUNT >= 300) ok('and all sorts of repairs came by', Object.entries(res.count).filter(([, v]) => v < 10).map(([k]) => k), []);
   ok('no script errors', errors, []);
-} catch (e) { failed++; console.log('FAIL', e.message, errors); }
-finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
-console.log(failed ? `${failed} failed` : 'all passed');
-process.exit(failed ? 1 : 0);
+} catch (e) { await crash(e); }
+await finish();
