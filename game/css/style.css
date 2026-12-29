@@ -34,7 +34,7 @@ em{font-style:normal;color:#b8abc9}.warn,.warn em{color:#ff9a90}.stat.warn{borde
 .box{background:#211b35;border:3px solid #ffc46b;border-radius:6px;padding:22px;max-width:410px;max-height:100%;overflow:auto;text-align:center}.box h1{margin:0 0 10px;font-size:33px;font-weight:400;color:#ffd9a0}.box p{line-height:1.45;margin:10px 0}
 .big{font-size:20px;background:#a4553f;border-color:#ffb27a}.big:hover{background:#bb6549}
 #ctx{position:absolute;display:none;gap:8px;z-index:4;transform:translateX(-50%);white-space:nowrap;flex-wrap:wrap;justify-content:center;width:max-content;max-width:96%}#ctx button{min-width:44px;min-height:44px;box-shadow:0 3px 0 #120f20}#ctx .yes{background:#3f7a4a;border-color:#9df08a}#ctx .nope{background:#8a3f45;border-color:#ff9a90}
-canvas{-webkit-touch-callout:none;-webkit-user-select:none}#pinfo svg{width:100%;height:64px;background:#17132a;display:block;margin:8px 0}#pinfo p{margin:5px 0}
+canvas{-webkit-touch-callout:none;-webkit-user-select:none}.pgraph{width:100%;height:64px;background:#17132a;display:block;margin:8px 0}#pinfo p{margin:5px 0}
 textarea{width:100%;height:70px;background:#17132a;color:inherit;border:2px solid #5b4d7c;user-select:text;-webkit-user-select:text}label{display:block;margin:8px 0}input[type=range]{width:100%;accent-color:#ffc46b}
 
 .panel{max-height:min(calc(100% - 16px),max(300px,calc(100% - 130px)));border-width:2px;border-radius:10px;box-shadow:0 4px 0 #120f20}
@@ -80,7 +80,7 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 .need{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #3a3154}.need div{flex:1}.need img.i{width:24px;height:24px}.need b{font-weight:400;font-size:18px}.need.ok b{color:#9df08a}.need.no b{color:#ff9a90}#cdet h4.bad{color:#ff9a90}#cdet p{margin:6px 0}
 #cdet .go{width:100%;min-height:46px;margin-top:10px;font-size:18px;background:#3f7a4a;border-color:#9df08a}#cdet .go:disabled{background:#3a3154;border-color:#5b4d7c}#cdet .printbar .go:disabled{opacity:1;background:#3a3154;border-color:#5b4d7c}#cdet .printbar.busy .go:disabled{background:linear-gradient(90deg,#2f6b3a 0 var(--p),#3a3154 var(--p) 100%);border-color:#9df08a}
 @media(max-width:600px){#cinfo .craft{grid-template-columns:1fr}#clist{max-height:220px}}
-#pinfo .cats{margin:10px 0 6px;gap:4px}#pinfo .cats button{flex:1;padding:5px 0;min-width:36px}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:15px}.legend i{display:inline-block;width:10px;height:10px;margin-right:5px}#pinfo svg{margin:4px 0}
+#pinfo .cats{margin:10px 0 6px;gap:4px}#pinfo .cats button{flex:1;padding:5px 0;min-width:36px}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:15px}.legend i{display:inline-block;width:10px;height:10px;margin-right:5px}.pgraph{margin:4px 0}
 #itip{position:fixed;z-index:40;pointer-events:none;display:none;max-width:230px;background:#120f20f5;border:2px solid #ffc46b;border-radius:6px;padding:6px 10px;line-height:1.25}#itip b{display:block;font-weight:400;color:#ffe08a;font-size:17px}#itip small{display:block;color:#b8abc9}
 .inv .slot:hover{border-color:#ffc46b}
 .print{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}.print img{width:28px;height:28px;image-rendering:pixelated}.print span{flex:1;min-width:90px}.print.all{justify-content:flex-end}
@@ -426,3 +426,9 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 .gasseg button{min-height:44px;min-width:0}.gaspick{flex-wrap:wrap}.gaspick button{flex:1 1 40%}.gaslet{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.gaslet button{min-height:44px;flex:1 1 120px}
 .blend{position:relative;height:18px;margin:6px 0 2px;border:2px solid #17132a;background:linear-gradient(90deg,#f4f7ff55,#9fd8ff55)}.blend i{position:absolute;top:0;bottom:0;background:#3f7a4a}.blend u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#9df08a}.blend b{position:absolute;top:-4px;bottom:-4px;width:6px;margin-left:-3px;border:1px solid #17132a;background:#ff9a90}.blend b.ok{background:#fff6e0}
 .blendends{display:flex;justify-content:space-between;color:#b8abc9}.gasdial{display:flex;align-items:center;gap:8px;margin:6px 0}.gasdial b{flex:1;text-align:center;font-weight:400;font-size:18px}.gasdial button{min-height:44px;min-width:96px}.gaswater{display:flex;align-items:center;gap:8px;justify-content:space-between}.gaswater button{min-width:84px;min-height:44px}#machine .gaswater p{margin:4px 0}
+
+/* the signs for a flow of power or gas, see js/meter.js */
+.meter{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;vertical-align:middle;font-size:inherit;line-height:1.1}.meter img.i,.meter svg.cloud{flex:none;width:18px;height:auto;margin:0}.meter .arr{flex:none;width:12px;height:12px}
+.meter svg.cloud{width:20px}.meter>span{color:#8b83a6;margin-left:2px}.meter.in>span{color:#ffb3a8}.meter.out>span{color:#9df08a}.meter.by>span{color:#8fdcf2}.meter:not(.in):not(.out):not(.by) img.i,.meter:not(.in):not(.out):not(.by) .cloud{opacity:.6}
+.meters{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:6px 0;font-size:17px}.meters.lead{font-size:20px}.meters>span:not(.meter){color:#b8abc9}
+.item>.meter{flex:none}#cstat .meter{gap:2px}#cstat .meter+.meter{margin-left:8px}#cstat .meter img.i,#cstat .meter svg.cloud{width:14px}#cstat .meter .arr{width:9px;height:9px}#gcard .meters{margin:6px 0 0}.bkw em .meter{gap:2px;justify-content:center}.bkw em .meter .arr{width:9px;height:9px}

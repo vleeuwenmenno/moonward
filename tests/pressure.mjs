@@ -97,7 +97,7 @@ try {
   ok('a lower setting lets air out first and then holds, a higher one fills up', await ev(`${AIR}const a=air(5,[.05],{S:{setbar:.8,bar:1}}),off=a.part[0],b=air(120,[.05],{S:{setbar:.8,bar:1}}),c=air(30,[.05],{S:{setbar:1.2,bar:.8}});return [off,a.kwh,b.low,b.bar,c.bar]`), [0, 0, .8, .8, 1.2]);
   ok('the forecast counts filling and holding as the game charges them', await ev(`${AIR}const out=[];for(const bar of [0,1]){S.objs=S.objs.filter(o=>o.id!==78);S.job={id:'cable',t:4000,n:1,done:0};S.up.printer=1;delete S.off.print;W.relayout();air(.05,[.05],{S:{bar,power:20}});const f=M.forecast().off;let t=0;while(gm.pace>=.99&&t<720){M.sim(.05);t+=.05;}out.push(Math.abs(f-t)<=3&&f!==null&&t<720);}S.job=null;S.up.printer=0;S.off.print=1;W.relayout();return out`), [true, true]);
   ok('the windows show what it really uses', await ev(`${AIR}air(1,[.05]);U.panel('atmo');U.hud();const hold=document.querySelector('#atmoinfo').textContent,kw=Math.round(gm.draws.o2*600)/10;U.panel('power');U.powerPanel();const p=document.querySelector('#pinfo').textContent;air(.1,[.05],{S:{bar:0}});U.powerPanel();const q=document.querySelector('#pinfo').textContent;U.panel(null);
-    return [hold.includes('Holding pressure'),kw,/Oxygen generatorholding the pressure0\\.3/.test(p),/Oxygen generatorfilling the base8/.test(q),M.airState()]`), [true, .3, true, true, 'Making oxygen']);
+    return [hold.includes('Holding pressure'),kw,/Oxygen generatorholding the pressure267 W/.test(p),/Oxygen generatorfilling the base8 kW/.test(q),M.airState()]`), [true, .3, true, true, 'Making oxygen']);
   ok('it adds nothing to a save', await ev(`return [Object.keys(S).filter(k=>/o2part|genOn/.test(k)),S.v]`), [[], 7]);
   ok('while you are away it takes no power or water and the pressure stays', await ev(`${AIR}air(.1,[.05],{S:{bar:.7}});S.bar=S.air=.7;S.power=20;const w=S.tankw.g50;M.catchUp(600);return [S.bar,S.tankw.g50===w,S.power,gm.draws.o2]`), [.7, true, 20, 0]);
   const live = await ev(`${GROW}return ['60 fps','uneven'].map(k=>grow(0,'tomato',${JSON.stringify(PACES)}[k]))`);
@@ -160,7 +160,7 @@ try {
   for (const [name, width, height, mobile] of [['desktop', 1440, 900, false], ['phone', 390, 844, true]]) {
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }); await sleep(200);
     await base(); await ev(`(await import('/js/menu.js')).hideMenu();S.pipes=[['g50','o2gen']];for(let i=0;i<20;i++){S.power=20;M.sim(.05);}U.panel('power');U.hud();U.powerPanel()`); await sleep(100); await shot('power-' + name);
-    ok(`${name}: the power window shows the generator and nothing sticks out`, await ev(`const p=document.querySelector('#pinfo'),r=p.getBoundingClientRect(),row=[...p.querySelectorAll('.item')].find(e=>e.textContent.startsWith('Oxygen generator')),q=row.getBoundingClientRect();return [row.textContent,q.left>=0&&q.right<=innerWidth,p.scrollWidth<=p.clientWidth+1]`), ['Oxygen generatorholding the pressure0.3', true, true]);
+    ok(`${name}: the power window shows the generator and nothing sticks out`, await ev(`const p=document.querySelector('#pinfo'),r=p.getBoundingClientRect(),row=[...p.querySelectorAll('.item')].find(e=>e.textContent.startsWith('Oxygen generator')),q=row.getBoundingClientRect();return [row.textContent,q.left>=0&&q.right<=innerWidth,p.scrollWidth<=p.clientWidth+1]`), ['Oxygen generatorholding the pressure267 W', true, true]);
     await ev(`U.panel('atmo');U.hud()`); await sleep(100); await shot('air-' + name); await ev(`U.panel(null)`);
   }
   ok('no script errors', errors, []);

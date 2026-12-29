@@ -2,10 +2,11 @@
 import { gm } from './state.js';
 import { $, setHTML } from './core.js';
 import { CROPS, ITEMN, KEYS, ic, owns } from './data.js';
+import { powerRow } from './flows.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
 import { isSower } from './plots.js';
-import { FIRSTN, MOSTN, MOSTROWS, PC_KW, connect, currentPc, disconnect, dropRow, pcOf, pcText, raiseRow, setRow, sowersOf, survey } from './farmpc.js';
+import { FIRSTN, MOSTN, MOSTROWS, connect, currentPc, disconnect, dropRow, pcOf, pcText, raiseRow, setRow, sowersOf, survey } from './farmpc.js';
 import { currentSower, rowText, sowerInfo, sowerText } from './sower.js';
 import { hud, windowTitle } from './ui.js';
 
@@ -17,7 +18,7 @@ const chosen = o => o.rows.find(r => open?.id === o.id && open.k === r.k);
 export function pcPanel(o) {
   const seen = survey(), mine = sowersOf(o), all = gm.S.objs.filter(isSower), can = KEYS.filter(k => owns(k) && !o.rows.some(r => r.k === k)), sel = chosen(o);
   windowTitle('mtitle', o.k, `${ITEMN.farmpc} #${o.id}`);
-  setHTML($('mstat'), `<div class="item pcrow"><div>${pcText(o)}<small>${mine.length ? `Steers ${mine.length} sower${mine.length === 1 ? '' : 's'}, ${PC_KW} kW` : 'Steers nothing yet'}</small></div><button data-x="pcoff" aria-pressed="${!!o.off}">${o.off ? 'Resume' : 'Pause'}</button></div>`);
+  setHTML($('mstat'), `<div class="item pcrow"><div>${pcText(o)}<small>${mine.length ? `Steers ${mine.length} sower${mine.length === 1 ? '' : 's'}` : 'Steers nothing yet'}</small></div><button data-x="pcoff" aria-pressed="${!!o.off}">${o.off ? 'Resume' : 'Pause'}</button></div>${powerRow('g' + o.id)}`);
   setHTML($('minv'), `<div class="cap"><span>Keep ${o.rows.length}/${MOSTROWS}</span></div>` + o.rows.map((r, i) => {
     const s = rowText(o, r, seen), way = seen.way[r.k] || 0, on = r === sel;
     return `<div class="item pcrow ${on ? 'on' : ''}"><button class="pcsel" data-x="pcsel:${r.k}" aria-expanded="${on}">${ic(r.k)}<span>${CROPS[r.k].n}<b>${num(seen.stock[r.k] || 0)} of ${num(r.n)}</b><small class="${s.on ? '' : 'off'}">${way ? num(way) + ' on the way · ' : ''}${s.t}</small></span></button>${i ? `<button data-x="pcup:${r.k}" aria-label="${CROPS[r.k].n} goes first" title="Goes before the one above">▲</button>` : ''}<button data-x="pcdel:${r.k}" aria-label="Stop keeping ${low(r.k)}" title="Stop">✕</button></div>`

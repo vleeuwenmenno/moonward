@@ -3,6 +3,9 @@
 // gm.S.buggy is null, or {x, y, dir, a: the way it points in radians, e: kWh, flat, items}. x and y are the middle of its underside.
 // It is never solid, so it cannot lock anyone in. While someone drives, P.in is 'buggy' and it goes where P goes.
 import { gm } from './state.js';
+import { powerText } from './units.js';
+import { useSign } from './flows.js';
+import { meters } from './meter.js';
 import { have, picture } from './model.js';
 import { buggyShapes, hangarShapes } from './buggy-art.js';
 import { $, LIM, clamp, mini, rectDist, rnd, setHTML } from './core.js';
@@ -93,7 +96,7 @@ export function garagePanel() {
   const b = buggy(), o = garage(); if (!o) return;
   if (!b) { setHTML($('garageinfo'), `<p>Put the parts in your backpack and build your buggy here. It drives more than twice as fast as you can run, carries its own air and has a trunk.</p>${Object.keys(COST).map(need).join('')}<button class="go" data-x="bug:build" ${lacks() ? 'disabled' : ''}>Build the buggy</button>`); return; }
   const here = chargerFor(b), c = Math.min(TOW, Math.floor(gm.S.cr));
-  setHTML($('garageinfo'), `<div class="item"><div>Battery<small>${chargeText(b)}</small></div>${Math.round(b.e / CAP * 100)}%</div><div class="wide">${mini(b.e / CAP, '#9df08a')}</div><p>${b.flat ? 'Empty.' : `Enough for about ${secondsLeft()} seconds of driving.`} Charging uses ${CHARGE} kW.</p>` +
+  setHTML($('garageinfo'), `<div class="item"><div>Battery<small>${chargeText(b)}</small></div>${Math.round(b.e / CAP * 100)}%</div><div class="wide">${mini(b.e / CAP, '#9df08a')}</div><p>${b.flat ? 'Empty.' : `Enough for about ${secondsLeft()} seconds of driving.`} Charging uses ${powerText(CHARGE)}.</p>${meters(useSign('g' + o.id))}` +
     (here ? '<p>The buggy is parked here. ' + (driving() ? 'Tap where you want to go.' : 'Tap it to climb in.') + '</p>' : driving() ? '' : `<p>The buggy is somewhere else. The map shows where.</p><button class="go" data-x="bug:tow">Bring it back${c ? ' ' + ic('coin') + ' ' + c : ''}</button>`));
 }
 export function trunkPanel() {

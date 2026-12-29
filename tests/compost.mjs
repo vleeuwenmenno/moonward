@@ -193,7 +193,7 @@ try {
     await shot(`bin-empty-${who}`);
     await hit('[data-x="xpick:lettuce"]'); await hit('[data-x="xfeed"]');
     ok('Add all only brings the chosen crop', await ev(`S.power=20;run(.2);const o=S.objs[4];return [o.pick,o.inv,S.bag.lettuce||0,S.bag.potato]`), ['lettuce', { lettuce: 5 }, 0, 4]);
-    ok('and it says what it does', await p(), 'Making plant food, 1 kW'); await shot(`bin-works-${who}`);
+    ok('and it says what it does', await p(), 'Making plant food'); await shot(`bin-works-${who}`);
     ok('another choice gives back what is inside and stops Keep making', await ev(`S.mlinks[2].feed='lettuce';return 1`), 1); await hit('[data-x="xpick:potato"]');
     ok('nothing is lost', await ev(`const o=S.objs[4];return [o.pick,Object.values(o.inv).filter(Boolean),S.bag.lettuce,o.prog,S.mlinks[2].feed??0]`), ['potato', [], 5, 0, 0]);
     await ev(`const o=S.objs[4];o.inv={potato:2};const f=Object.keys(D.ITEMN).filter(k=>D.STOCK.includes(k)).slice(0,60);S.inv=[];S.bag={};for(const k of f){if(k==='potato')continue;S.bag[k]=(D.STK[k]||64);}U.hud()`); await hit('[data-x="xpick:"]');

@@ -2,6 +2,7 @@
 // Water leaves the tanks in the same moment as its gas goes into others, so nothing is ever on its way. The settings are on the object: on, mode, fill, keep, let (see below).
 // The oxygen generator knows nothing of all this. The vent works before it in every step, so it finds the base full and rests; without stored oxygen it works as always
 import { gm } from './state.js';
+import { energyText } from './units.js';
 import { LEAK } from './data.js';
 import { addWater, capIn, supplyOf, waterIn } from './water.js';
 import { addGas, airKeep, AIRKEEP, breathable, gasIn, gasInfo, gasMix, gasNet, gasDevs, gasRoom, isSplitter, isVent, kept, noteFlow, portId, refuses, SLACK, takeOnly, unitText } from './gas.js';
@@ -118,7 +119,7 @@ export function splitDone(l, f) {
   for (const u of l) limit(u);
 }
 
-const WAITS = { water: 'Leaves the last water for plants and air', o2: 'The oxygen tank is full', h2: 'The hydrogen tank is full', both: 'Both gas tanks are full', battery: 'Waits: the batteries fill first', spare: 'Waits for spare power', day: 'Waits for daylight', low: `Waits until ${SPLIT.start} kWh is stored` };
+const WAITS = { water: 'Leaves the last water for plants and air', o2: 'The oxygen tank is full', h2: 'The hydrogen tank is full', both: 'Both gas tanks are full', battery: 'Waits: the batteries fill first', spare: 'Waits for spare power', day: 'Waits for daylight', low: `Waits until ${energyText(SPLIT.start)} is stored` };
 // what it does at this moment: how hard it runs, 0 to 1
 export const splitPart = o => o.on && powered() ? (last.get(o)?.part || 0) * gm.pace : 0;
 export const splitWorks = o => splitPart(o) > .005;

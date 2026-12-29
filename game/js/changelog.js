@@ -4,6 +4,11 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 278, notes: [
+    ['new', 'One sign for power and one for gas, in every window and menu: an arrow into it is used, an arrow out of it is made.'],
+    ['better', 'Power and energy use the unit that fits, such as 50 W instead of 0.05 kW, and slow gas flows are given by the minute.'],
+    ['better', 'More machines tell what they use right now, such as mining rigs, the printer, the melter, the hangar and the shelter.'],
+  ] },
   { v: 277, notes: [
     ['new', 'Research the Gas furnace: it smelts an item in 4 seconds, burns fuel mixture and needs no electricity itself.'],
     ['better', 'Every electric furnace, also on farms you already have and in the shelter, now takes 16 seconds for an item instead of 8.'],

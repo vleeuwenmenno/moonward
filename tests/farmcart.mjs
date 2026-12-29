@@ -345,7 +345,7 @@ try {
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'phone' : 'desktop';
     await base({ lettuce: 20 }, { items: { iron: 512 }, more: `S.les.farmcart=2;` }); await menu('g9', finger); await shot(`menu-${who}`);
-    ok(`${who}: its menu says what it does`, await ev(`const r=Object.fromEntries(U.statsOf('g9').rows),b=document.querySelector('#ctx').getBoundingClientRect();return [r.Status,r['On board'],r['Chests beside the dock'],r.Uses,b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight]`), ['The chest is full', 'Nothing', 1, '0 kW', true]);
+    ok(`${who}: its menu says what it does`, await ev(`const r=Object.fromEntries(U.statsOf('g9').rows),b=document.querySelector('#ctx').getBoundingClientRect();return [r.Status,r['On board'],r['Chests beside the dock'],r.Uses.replace(/<[^>]*>/g,''),b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight]`), ['The chest is full', 'Nothing', 1, '0 W', true]);
     await ev(`U.panel('help')`); if (finger && await ev(`return !!document.querySelector('#helpback')?.offsetParent`)) await tap('#helpback');
     await ev(`const q=document.querySelector('#helpq');q.value='farm rover';q.dispatchEvent(new Event('input'));U.hud()`); await hit('[data-x="fg:open:rec:farmcart"]'); const t = await text('#helppage'); await shot(`guide-${who}`);
     ok('Field Guide: the recipe tells load, speed and power', [t.includes('8 crops a trip'), t.includes('24 steps a second'), t.includes('3 kW'), /undefined|NaN|[{}|]/.test(t), await ev(`return !!document.querySelector('#helppage [data-x="fg:go:tech:farmcart"]')`)], [true, true, true, false, true]);

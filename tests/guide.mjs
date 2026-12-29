@@ -91,8 +91,8 @@ try {
 
   // the menu of a machine
   await ev(things + `U.openMenu('g2')`); await sleep(50); await shot('menu-battery');
-  ok('battery: its charge beside its name, and no line for the usual cable', await ev(`return [/^Battery\\d+\\/60 kWh$/.test(document.querySelector('#cstat header').textContent),[...document.querySelectorAll('#cstat div:not(.wide)')].map(e=>e.firstChild.textContent)]`), [true, ['Whole base']]);
-  const [w, h] = await box('#ctx'); console.log('     battery menu', w, 'x', h); ok('it is small', w <= 230 && h <= 125);
+  ok('battery: its charge beside its name, and no line for the usual cable', await ev(`return [/^Battery\\d+\\/60 kWh$/.test(document.querySelector('#cstat header').textContent),[...document.querySelectorAll('#cstat div:not(.wide)')].map(e=>e.firstChild.textContent)]`), [true, ['Charge', 'Whole base']]);
+  const [w, h] = await box('#ctx'); console.log('     battery menu', w, 'x', h); ok('it is small', w <= 230 && h <= 140);
   await ev(`U.openMenu('g1')`); await sleep(50); await shot('menu-solar'); ok('a dusty panel says so there', (await text('#cstat')).includes('Lost to dust'));
   await ev(things + `S.wires=[];W.relayout();U.openMenu('g2')`); ok('a battery without a cable says so', (await text('#cstat')).includes('Not connected')); await ev(`U.hideCtx()`);
 

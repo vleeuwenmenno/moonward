@@ -10,6 +10,8 @@ import { BRANCH } from './tree.js';
 import { SEC_HOW, pageLink, search, snippet } from './handbook.js';
 import { LES, SEC, escH, helpBook, readLessons } from './guide.js';
 import { isOn, panel } from './ui.js';
+import { useMeter } from './meter.js';
+import { energyText } from './units.js';
 
 const CATS = ['All', 'Recipes', 'Parts', 'Crops', 'Guides', 'Research'];
 const lessonGroups = () => [...new Set(LES.map(l => l[1]))];
@@ -75,7 +77,7 @@ function related(e, all) {
 function article(e, all) {
   const x = XDEF.xprinter, tag = e.cat === 'Missions' ? 'Missions' : `${e.cat} / ${e.grp || (e.cat === 'Parts' || e.cat === 'Crops' ? e.kind : e.sec)}`;
   return `<article><div class="fghero"><span>${e.ic}</span><div><small>${tag}</small><h3 tabindex="-1">${e.t}</h3>${e.sub ? `<em>${e.sub}</em>` : ''}</div></div>`
-    + (e.cat === 'Recipes' ? e.h.replace('</p>', `</p><div class="fgstats"><span>${ic('printer')}${x.t} s per print</span><span>${ic('power')}${+(x.kw * x.t / 60).toFixed(1)} kWh</span></div>`) : e.h)
+    + (e.cat === 'Recipes' ? e.h.replace('</p>', `</p><div class="fgstats"><span>${ic('printer')}${x.t} s per print</span><span>${useMeter(x.kw)}</span><span>${energyText(x.kw * x.t / 60)} each</span></div>`) : e.h)
     + (e.cat === 'Missions' ? '<div class="fgline"><button data-x="fg:missions">Open Missions</button></div>' : related(e, all)) + '</article>';
 }
 

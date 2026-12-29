@@ -193,7 +193,7 @@ try {
     ok('a plant out of reach says nothing about it', await ev(`W.obj('g9').x=${X0 - 200};const t=U.statsOf('p0').rows.map(r=>r[0]);W.obj('g9').x=${LX};return t.includes('Shared light')`), false);
     await ev(`U.panel('help')`); if (finger && await ev(`return !!document.querySelector('#helpback')?.offsetParent`)) await tap('#helpback');
     await ev(`const q=document.querySelector('#helpq');q.value='shared grow light';q.dispatchEvent(new Event('input'));U.hud()`); await hit('[data-x="fg:open:rec:glight"]'); const t = await text('#helppage'); await shot(`guide-${who}`);
-    ok('Field Guide: the recipe explains reach, saving and overlap', [t.includes('within 60 steps'), t.includes('40% less power'), t.includes('5.04 kWh'), t.includes('add nothing'), /undefined|NaN|[{}|]/.test(t), await ev(`return !!document.querySelector('#helppage [data-x="fg:go:tech:glight"]')`)], [true, true, true, true, false, true]);
+    ok('Field Guide: the recipe explains reach, saving and overlap', [t.includes('within 60 steps'), t.includes('40% less power'), t.includes('5 kWh'), t.includes('add nothing'), /undefined|NaN|[{}|]/.test(t), await ev(`return !!document.querySelector('#helppage [data-x="fg:go:tech:glight"]')`)], [true, true, true, true, false, true]);
     await hit('#helppage [data-x="fg:go:les:glight"]'); ok('its lesson opens and counts as read', [(await text('#helppage')).includes(finger ? 'Press and hold the light' : 'Right-click the light'), await ev(`return S.les.glight`)], [true, 1]); await ev(`U.panel(null)`);
   }
   ok('no script errors', errors, []);

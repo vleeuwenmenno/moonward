@@ -208,7 +208,7 @@ try {
 
   // ---- picture and words ----
   await garden(null, { lettuce: 9 }, { more: pc([['lettuce', 10], ['potato', 4]], { stock: { lettuce: 5, potato: 4 } }) }); ok('the picture shows the crop that is short and how much there is', await sw(`const l=[F.pcState(c)];c.rows[0].n=5;l.push(F.pcState(c));c.off=1;l.push(F.pcState(c));return l.map(s=>[s.crop,s.stock])`), [['lettuce', .5], ['lettuce', 1], [null, 0]]);
-  await ev(`delete S.objs.find(o=>o.id===20).off;S.power=S.core=20;M.sim(.05);U.panel('power')`); ok('the power window names it', /Farm computers.*0\.5/.test(await text('#pinfo'))); await ev(`U.panel(null)`);
+  await ev(`delete S.objs.find(o=>o.id===20).off;S.power=S.core=20;M.sim(.05);U.panel('power')`); ok('the power window names it', /Farm computers.*500 W/.test(await text('#pinfo'))); await ev(`U.panel(null)`);
   for (const [w, h] of [[1440, 900], [390, 844], [844, 390], [320, 568]]) {
     const finger = w < 1000; await screen(w, h, finger); await zoom(finger ? 1.6 : 2);
     await garden('lettuce', { lettuce: 2 }, { more: sower(10, X0 + 40, Y0 + 20, 'potato') + pc([['strawberry', 9999], ['lettuce', 12], ['potato', 8], ['tomato', 9], ['carrot', 9]], { stock: { strawberry: 1234 } }) }); await ev(`gm.xmId=20;gm.touchy=${finger};Object.assign(M.P,{x:${PCX + 8},y:${PCY + 24}});M.sim(.05);U.panel('machine');U.hud();if(!document.querySelector('#machine .pcn'))U.doX('pcsel:strawberry')`); await sleep(80); await shot(`fit-${w}x${h}`);
@@ -217,10 +217,10 @@ try {
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'phone' : 'desktop';
     await garden(null, { lettuce: 2 }, { more: pc([['lettuce', 9]]) + `S.les.farmpc=2;` }); await ev(`gm.touchy=${finger}`); await menu('g20', finger); await shot(`menu-${who}`);
-    ok(`${who}: its menu says what it does`, await ev(`const r=Object.fromEntries(U.statsOf('g20').rows),b=document.querySelector('#ctx').getBoundingClientRect();return [r.Status,r['Crops to keep'],r['Connected sowers'],r.Uses,b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight]`), ['1 crop to plant', 1, 1, '0.5 kW', true]);
+    ok(`${who}: its menu says what it does`, await ev(`const r=Object.fromEntries(U.statsOf('g20').rows),b=document.querySelector('#ctx').getBoundingClientRect();return [r.Status,r['Crops to keep'],r['Connected sowers'],r.Uses.replace(/<[^>]*>/g,''),b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight]`), ['1 crop to plant', 1, 1, '500 W', true]);
     await ev(`U.panel('help')`); if (finger && await ev(`return !!document.querySelector('#helpback')?.offsetParent`)) await tap('#helpback');
     await ev(`const q=document.querySelector('#helpq');q.value='farm computer';q.dispatchEvent(new Event('input'));U.hud()`); await hit('[data-x="fg:open:rec:farmpc"]'); const t = await text('#helppage'); await shot(`guide-${who}`);
-    ok('Field Guide: the recipe tells power, list and what counts', [t.includes('0.5 kW'), t.includes('up to 6 crops'), t.includes('chests and drive racks'), t.includes('never spends credits'), /undefined|NaN|[{}|]/.test(t), await ev(`return !!document.querySelector('#helppage [data-x="fg:go:tech:farmpc"]')`)], [true, true, true, true, false, true]);
+    ok('Field Guide: the recipe tells power, list and what counts', [t.includes('500 W'), t.includes('up to 6 crops'), t.includes('chests and drive racks'), t.includes('never spends credits'), /undefined|NaN|[{}|]/.test(t), await ev(`return !!document.querySelector('#helppage [data-x="fg:go:tech:farmpc"]')`)], [true, true, true, true, false, true]);
     await hit('#helppage [data-x="fg:go:les:farmpc"]'); const l = await text('#helppage'); ok('its lesson has words for this device and counts as read', [l.includes(finger ? 'Tap it, press' : 'Click it, press'), await ev(`return S.les.farmpc`)], [true, 1]);
     await ev(`U.doX('fg:go:how:Farm computer',1);U.hud()`); const h = await text('#helppage'); await shot(`how-${who}`); ok('and there is a page about how it works', [h.includes('Does not count'), h.includes('use a sorter'), h.includes('Paused or disconnected'), /undefined|NaN|[{}|]/.test(h)], [true, true, true, false]); await ev(`U.panel(null)`);
   }

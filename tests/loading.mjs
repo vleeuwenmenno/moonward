@@ -59,7 +59,7 @@ try {
   ok('it is really painted', await ev(`performance.getEntriesByType('paint').length>0`)); ok('no try again button yet', await ev(again), false);
 
   // files arrive one by one
-  const seen = []; for (let i = 0; i < 90 && !await ev(up); i++) { release(1); await sleep(40); const p = await ev(`document.getElementById('boot')?${percent}:null`); if (p !== null) seen.push(p); if (i === 25) await shot('1-half'); }
+  const seen = []; for (let i = 0; i < 200 && !await ev(up); i++) { release(1); await sleep(40); const p = await ev(`document.getElementById('boot')?${percent}:null`); if (p !== null) seen.push(p); if (i === 25) await shot('1-half'); }
   await until('the menu opens and the loading screen is gone', up); await shot('2-menu');
   ok('the bar only goes up', seen.every((p, i) => !i || p >= seen[i - 1])); ok('in many small steps', new Set(seen).size > 15); ok('nearly to the end; the last file starts the game at once', Math.max(...seen) >= 85);
   ok('every file was fetched once', Object.entries(asked).filter(([p, n]) => isGame(p) && n !== 1), []);

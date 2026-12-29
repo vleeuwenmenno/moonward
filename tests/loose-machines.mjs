@@ -125,7 +125,7 @@ try {
   await ev(farm + `S.bag={lettuce:5};S.inv=[];M.P.x=448;M.P.y=330;gm.xmId=7;U.panel('machine');U.hud();`);
   ok('its window', await ev(`return [document.querySelector('#mtitle').textContent,document.querySelector('#mstat p').textContent,[...document.querySelectorAll('[data-x^="mlfeed:"]')].map(e=>e.textContent)]`), ['Test bin #7', 'Waiting for lettuce or strawberries, 2 at a time', ['Nothing', 'Mulch from lettuce', 'Mulch from strawberry']]);
   await click('[data-x="xfeed"]');
-  ok('Add all fills it', await ev(`S.power=20;run(.2);return [S.bag.lettuce||0,S.objs[4].inv.lettuce,document.querySelector('#mstat p').textContent]`), [0, 5, 'Making mulch, 2 kW']);
+  ok('Add all fills it', await ev(`S.power=20;run(.2);return [S.bag.lettuce||0,S.objs[4].inv.lettuce,document.querySelector('#mstat p').textContent]`), [0, 5, 'Making mulch']);
   await shot('machine');
   ok('the power window and the menu name it', await ev(`U.panel('power');U.hud();const t=document.querySelector('#pinfo').textContent;U.panel(null);return [/Test bin.*2/.test(t),JSON.stringify(U.statsOf('g7')).includes('Making mulch')]`), [true, true]);
   await ev(`gm.xmId=7;S.objs[4].inv={};S.objs[4].out={mulch:2};U.panel('machine');U.hud();`);

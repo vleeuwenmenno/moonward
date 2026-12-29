@@ -192,7 +192,7 @@ try {
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'finger' : 'mouse';
     await garden({ 0: RIPE('lettuce') }, `S.objs.find(o=>o.id===9).out={potato:5,herbs:3};S.bag={iron:1}`); await press('g9', finger); await ev(`run(.3)`); await shot(`window-${who}`);
-    ok(`${who}: a press opens its window`, [await ev(`return [document.querySelector('#machine').classList.contains('on'),document.querySelector('#mtitle').textContent]`), (await text('#mstat')).startsWith('Picking lettuce, 2 kW'), /1 ripe/.test(await text('#mout'))], [[true, 'Automatic picker #9'], true, true]);
+    ok(`${who}: a press opens its window`, [await ev(`return [document.querySelector('#machine').classList.contains('on'),document.querySelector('#mtitle').textContent]`), (await text('#mstat')).startsWith('Picking lettuce 2 kW'), /1 ripe/.test(await text('#mout'))], [[true, 'Automatic picker #9'], true, true]);
     if (finger) { await hit('#machine [data-box="xmo9"] .it[aria-label^="Potato"], #machine [data-cell="xmo9,0,0"]'); await ev(`U.hud()`); }
     else { await click('#machine [data-cell="xmo9,0,0"]', { modifiers: 8 }); ok('Shift-click sends a stack to the backpack', await pk(`return Object.values(full(S.bag)).reduce((a,b)=>a+b)>1`)); await click('#machine [data-cell="bag,0,0"]', { modifiers: 8 }); ok('nothing goes in', await pk(`return !!o.out.iron`), false); }
     await ev(`gm.hand=null;U.hud()`); await hit('[data-x="xoutbag"]'); ok('Take all empties it, and nothing gets lost', await pk(`const l=S.bag;return [l.potato,l.herbs,full(o.out),l.iron]`), [5, 3, {}, 1]);
@@ -252,7 +252,7 @@ try {
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'phone' : 'desktop';
     await garden({ 0: RIPE('lettuce'), g5: { ...RIPE('potato'), a: 0 } }, `S.les.picker=2`); await menu('g9', finger); await shot(`menu-${who}`);
-    ok(`${who}: its menu says what it does and what it reaches`, await ev(`const r=Object.fromEntries(U.statsOf('g9').rows),b=document.querySelector('#ctx').getBoundingClientRect();return [r.Status,r['Plants in reach'],r['Switched off'],r.Uses,b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight]`), ['Picking lettuce', 2, '1 place', '2 kW', true]);
+    ok(`${who}: its menu says what it does and what it reaches`, await ev(`const r=Object.fromEntries(U.statsOf('g9').rows),b=document.querySelector('#ctx').getBoundingClientRect();return [r.Status,r['Plants in reach'],r['Switched off'],r.Uses.replace(/<[^>]*>/g,''),b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight]`), ['Picking lettuce', 2, '1 place', '2 kW', true]);
     await ev(`U.panel('help')`); if (finger && await ev(`return !!document.querySelector('#helpback')?.offsetParent`)) await tap('#helpback');
     await ev(`const q=document.querySelector('#helpq');q.value='automatic picker';q.dispatchEvent(new Event('input'));U.hud()`); await hit('[data-x="fg:open:rec:picker"]'); const t = await text('#helppage'); await shot(`guide-${who}`);
     ok('Field Guide: the recipe tells reach, pace and power', [t.includes('within 60 steps'), t.includes('4 s'), t.includes('2 kW'), t.includes('8 slots'), /undefined|NaN|[{}|]/.test(t), await ev(`return !!document.querySelector('#helppage [data-x="fg:go:tech:picker"]')`)], [true, true, true, true, false, true]);

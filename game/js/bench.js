@@ -8,6 +8,8 @@ import { float, no, span } from './ui.js';
 import { save } from './save.js';
 import { sfx } from './audio.js';
 import { pageLink } from './handbook.js';
+import { useMeter } from './meter.js';
+import { energyText, powerText } from './units.js';
 
 // what is saved: gm.S.up.aicomp is 1 while the computer is installed and missing otherwise, gm.S.aiSide is the slot it uses ('left' or 'right'),
 // gm.S.res.ai is 1 for a Tier 3 or 4 project, which runs on the advanced bench, and gm.S.res.old is 1 for a study from before the AI computer, which stays at OLD_KW.
@@ -31,7 +33,6 @@ export const labKW = (r = gm.S.res) => !r ? 0 : r.old === 1 ? OLD_KW : projectKW
 // the seconds the running project still takes at full power
 export const labSecs = (r = gm.S.res) => r ? Math.max(0, r.t) / labRate(r.id) : 0;
 export const labKWh = (r = gm.S.res) => labSecs(r) * labKW(r) / 60;
-export const kwhText = v => (v > 0 && v < .1 ? 'less than 0.1' : Math.round(v * 10) / 10) + ' kWh';
 
 // the two side bays: the ends of the footprint, 8 wide on a bench of 30 and 6 wide on a compact one
 export function benchBays() {
@@ -82,8 +83,8 @@ export function labLeft() {
 }
 // what a project needs from the power network: the running one from what it really uses, as an old study can be on less, any other as if you start it now
 export function powerNote(id) {
-  if (gm.S.res?.id === id) return `Uses ${labKW()} kW while studying, ${kwhText(labKWh())} to go.`;
-  const kw = projectKW(id), t = studySecs(id), p = `Uses ${kw} kW while studying, ${kwhText(kw * t / 60)} in total.`;
+  if (gm.S.res?.id === id) return `Uses ${powerText(labKW())} while studying, ${energyText(labKWh())} to go.`;
+  const kw = projectKW(id), t = studySecs(id), p = `Uses ${powerText(kw)} while studying, ${energyText(kw * t / 60)} in total.`;
   if (gm.S.res || !benchOK(id)) return p;
   const s = forecast({ t, kw }).lab;
   return p + (s === null ? ' There is not enough power to finish it within a day.' : s > t * 1.05 + 1 ? ` Power is short: it would take about ${span(s)}.` : '');
@@ -107,7 +108,7 @@ export function benchBox() {
   return `<div class="dhead winhead">${ic('lab')}<div><b>${ai ? 'Advanced bench' : 'Basic bench'}</b><small>Research station</small></div><button class="close" data-x="bench:close" aria-label="Close bench" title="Close bench">✕</button></div>
 <div class="bslots">${slot('left')}<div>${ic('lab')}</div>${slot('right')}</div>
 ${ai ? '<p class="tok">✓ All four tiers can be studied here, Tiers 1 and 2 25% faster.</p>' : `<p><b>Next:</b> ${benchStep()}</p>`}
-<div class="bkw">${[1, 2, 3, 4].map(t => `<div${t > 2 && !ai ? ' class="off"' : ''}><b>Tier ${t}</b><span>${tierPacks(t).map(k => ic(k)).join('')}</span><em>${TIER_KW[t]} kW</em></div>`).join('')}</div>
+<div class="bkw">${[1, 2, 3, 4].map(t => `<div${t > 2 && !ai ? ' class="off"' : ''}><b>Tier ${t}</b><span>${tierPacks(t).map(k => ic(k)).join('')}</span><em>${useMeter(TIER_KW[t])}</em></div>`).join('')}</div>
 <p class="note">${ai ? '' : 'Tiers 3 and 4 need the AI computer. It also studies Tiers 1 and 2 25% faster, for the same power. '}The bench only uses power while studying.</p>
 <div class="tls">${gm.S.tech.computing ? '' : '<button class="tl" data-t="computing">' + ic('computing') + 'Computing</button>'}${pageLink('rec:aicomp', ic('aicomp'), 'AI computer in the Field Guide')}</div>`;
 }

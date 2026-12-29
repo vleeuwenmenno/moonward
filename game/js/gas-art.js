@@ -22,6 +22,8 @@ const ink='#332e42', steel='#79839e', rim='#b9c6d6', light='#fff6e0',
 const gases={H:'#8fdcf2',O:'#ffffff',M:'#ffd17e',F:'#ffa94d',C:'#c3bbc8',N:'#ceb0ff'};
 const letters={H:[5,5,7,5,5],O:[7,5,5,5,7],M:[5,7,7,5,5],C:[7,4,4,4,7],N:[5,7,7,7,5],
   F:[7,4,6,4,4],X:[5,5,2,5,5],W:[5,5,5,7,5],'-':[0,0,7,0,0]};
+// the five rows of a gas letter, three bits each, for icons outside the canvas
+export const gasGlyph=key=>letters[key]||letters.X;
 
 export function paintGas(R,kind,{x,y,w,h},{
   rot=0,mask=10,gas='-',fill=0,flow=0,phase=0,closed=false,powered=true,

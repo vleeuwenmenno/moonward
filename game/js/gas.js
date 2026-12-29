@@ -241,7 +241,6 @@ export function gasFlow(port) {
   for (const [p, v] of n ? flows : []) if (gasNet(p) === n) { if (v > 0) f.in += v; else f.out -= v; }
   return f;
 }
-export function flowText(port) { const f = gasFlow(port), d = f.in - f.out; return !f.in && !f.out ? 'No flow' : f.in && f.out && Math.abs(d) < .05 ? 'Gas flows through' : `Gas flows ${d > 0 ? 'in' : 'out'}, ${unitText(Math.abs(d))} a second`; }
 
 // ---------- connecting ----------
 export const hasGasPipe = (a, b) => gm.S.gasPipes.some(l => l.includes(a) && l.includes(b));

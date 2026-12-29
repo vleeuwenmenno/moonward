@@ -2,6 +2,9 @@
 import { gm } from './state.js';
 import { $, mini, rectDist, setHTML } from './core.js';
 import { ITEMN, bagCap, bagCells, ic, overlaps } from './data.js';
+import { useSign } from './flows.js';
+import { meters } from './meter.js';
+import { powerText } from './units.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
 import { P, addTask } from './sim.js';
@@ -63,7 +66,7 @@ function bay(o, i) {
 
 const ctrlPanel = (o, c) => {
   const n = k => c.objs.filter(q => q.k === k).length, kw = dataDemand().by.get('g' + o.id) || 0, on = gm.lampsOff ? 0 : kw * gm.pace;
-  setHTML($('diginfo'), `<p>${[count(n('drack'), 'rack'), count(c.bays.length, 'drive'), count(n('dterm'), 'terminal'), ...(n('din') ? [count(n('din'), 'import port')] : []), ...(n('dout') ? [count(n('dout'), 'export port')] : []), ...(n('dlink') ? [count(n('dlink'), 'machine')] : [])].join(' · ')}</p><p>${on.toFixed(1)} / ${kw.toFixed(1)} kW</p>`);
+  setHTML($('diginfo'), `<p>${[count(n('drack'), 'rack'), count(c.bays.length, 'drive'), count(n('dterm'), 'terminal'), ...(n('din') ? [count(n('din'), 'import port')] : []), ...(n('dout') ? [count(n('dout'), 'export port')] : []), ...(n('dlink') ? [count(n('dlink'), 'machine')] : [])].join(' · ')}</p>${meters(useSign('g' + o.id), on < kw - .005 && `<span>of ${powerText(kw)}</span>`)}`);
 };
 
 export function devPanel() {

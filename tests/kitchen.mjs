@@ -172,7 +172,7 @@ try {
     ok(`${who}: and fits the screen`, await ev(`const q=document.querySelector('#machine'),r=q.getBoundingClientRect();return [r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5,[...q.querySelectorAll('button,p')].filter(e=>e.offsetParent&&(e.getBoundingClientRect().right>r.right+.5||e.scrollWidth>e.clientWidth+1&&e.tagName==='P')).map(e=>e.textContent)]`), [true, []]);
     await shot(`empty-${who}`); await hit('[data-x="xfeed"]');
     ok(`${who}: Add all brings what it can use`, await ev(`S.power=20;run(.2);const o=S.objs[4];return [o.inv,S.bag.strawberry||0,S.bag.lettuce]`), [{ strawberry: 5 }, 0, 4]);
-    ok(`${who}: and it says what it does`, await p(), 'Making strawberry jam, 3 kW'); await shot(`works-${who}`);
+    ok(`${who}: and it says what it does`, await p(), 'Making strawberry jam'); await shot(`works-${who}`);
     await ev(`const o=S.objs[4];for(let i=0;i<21*20;i++){S.power=20;M.sim(.05);}S.mlinks[2].send=0;U.hud()`);
     ok(`${who}: what is left waits for one more`, await p(), 'Waiting for 1 more strawberry');
     await ev(`S.objs[4].out={jam:2};U.hud()`); await sleep(50); await hit('[data-x="xoutbag"]'); ok(`${who}: Take all`, await ev(`return S.bag.jam`), 2);

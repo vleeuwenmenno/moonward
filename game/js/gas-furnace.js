@@ -11,8 +11,6 @@ import { gasIn, gasMix, gasNet, gasWord, noteFlow, piped, portId, stray, takeOnl
 const TINY = 1e-9, inlet = o => portId(o, 'fuel');
 export const isBurner = o => !!XDEF[o?.k]?.fuel;
 export const burners = () => gm.S.objs.filter(isBurner);
-// units a second while it works
-export const burnRate = o => XDEF[o.k].fuel / XDEF[o.k].t;
 export const fuelIn = o => gasMix(gasNet(inlet(o))).fuel || 0;
 // what keeps it from its fuel, in words, or ''. A little of another gas stops nothing and stays where it is, as for every machine
 export function fuelWhy(o) {

@@ -7,6 +7,7 @@ import { gm } from './state.js';
 import { $, cv, over, setHTML } from './core.js';
 import { ALL, BOX, CYCLE, DAY, FROM, GEAR, ITEMN, SELLS, RGRP, TECH, FURNI, airMax, bagCap, bagCells, canPlace, capOf, fitN, ic, powerCap, stores } from './data.js';
 import { search } from './handbook.js';
+import { energyText, storedText } from './units.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
 import { P } from './sim.js';
@@ -104,7 +105,7 @@ export function devRender() {
   $('devcheats').style.display = tab === 'cheats' ? 'block' : 'none';
   if (tab === 'cheats') {
     $('devcr').placeholder = Math.floor(gm.S.cr || 0);
-    setHTML($('devstat'), `Battery ${Math.floor(gm.S.power || 0)}/${Math.floor(powerCap())} kWh · Water ${waterText(tanks())} · Suit ${Math.ceil(gm.oxy || 0)}s`);
+    setHTML($('devstat'), `Battery ${storedText(gm.S.power || 0, powerCap())} · Water ${waterText(tanks())} · Suit ${Math.ceil(gm.oxy || 0)}s`);
   } else setHTML($('devgrid'), shown().map(k => `<button class="devit" data-dev="item" data-item="${k}" title="${nameOf(k)} (${k})">${ic(k)}<span>${nameOf(k)}</span></button>`).join('') || '<p class="note">Nothing found.</p>');
   const t = msg || (gm.touchy ? 'Tap for your backpack. Hold, then drag to the ground or a slot.' : 'Click for your backpack, with Shift for 64. Drag to the ground or a slot.');
   if ($('devmsg').textContent !== t) $('devmsg').textContent = t;
@@ -128,7 +129,7 @@ function cheat(cmd) {
     if (!el.value || !(n >= 0)) { tell('Type an amount of coins first.'); return false; }
     gm.S.cr = n; el.value = ''; tell(`Coins set to ${n}.`); return true;
   }
-  if (cmd === 'power') { gm.S.power = powerCap(); gm.cut = false; for (const o of gm.S.objs) if (stores(o)) o.e = capOf(o); tell(`Battery filled (${Math.floor(powerCap())} kWh).`); return true; }
+  if (cmd === 'power') { gm.S.power = powerCap(); gm.cut = false; for (const o of gm.S.objs) if (stores(o)) o.e = capOf(o); tell(`Battery filled (${energyText(powerCap())}).`); return true; }
   if (cmd === 'water') { addWater(tanks(), 1e9); tell(`Water filled (${waterText(tanks())}).`); return true; }
   if (cmd === 'air') { gm.oxy = airMax(); gm.warned = 0; tell('Suit air refilled.'); return true; }
   if (cmd === 'unlock') { let n = 0; for (const t in TECH) if (!gm.S.tech[t]) { gm.S.tech[t] = 1; n++; } tell(n ? `Unlocked ${n} research projects.` : 'All research is already unlocked.'); return true; }

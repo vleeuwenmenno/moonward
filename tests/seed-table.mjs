@@ -163,7 +163,7 @@ try {
     await ev(seed + `S.up.potato=1;S.bag={potato:5,seedLettuce:2,iron:1};S.inv=[];M.P.x=448;M.P.y=330;gm.xmId=7;U.panel('machine');U.hud();`); await sleep(80);
     ok(`${who}: the window waits for a crop, without anything to choose`, [await text('#mtitle'), await p(), await ev(`return document.querySelectorAll('[data-x^="xpick:"]').length`)], ['Seed table #7', 'Waiting for any crop, one at a time', 0]);
     await hit('[data-x="xfeed"]'); ok('Add all brings the crop and leaves the rest', await ev(`S.power=20;run(.2);const o=S.objs[4];return [o.inv,S.bag.potato||0,S.bag.seedLettuce]`), [{ potato: 5 }, 0, 2]);
-    ok('and it says what it does', await p(), 'Making 3 potato seeds, 1 kW'); await shot(`table-${who}`);
+    ok('and it says what it does', await p(), 'Making 3 potato seeds'); await shot(`table-${who}`);
     await ev(`const o=S.objs[4];S.mlinks=[];S.dataLinks=[];o.out={seedPotato:511};o.inv={potato:1};U.hud()`); ok('or that it is full, also with room for one', await p(), 'Output is full. Take something out');
     await ev(`const o=S.objs[4];o.out={seedPotato:6};o.inv={};U.hud()`); await hit('[data-x="xoutbag"]'); ok('Take all brings the seeds to the backpack', await ev(`return [S.bag.seedPotato,Object.values(S.objs[4].out).some(Boolean)]`), [6, false]); await ev(`U.panel(null)`);
     await ev(`U.panel('help');U.doX('fg:open:rec:xseed',1);U.hud()`); const r = await text('#helppage'); ok('Field Guide: the recipe tells what it does', [r.includes('3 seeds'), r.includes('8 s'), r.includes('1 kW'), /undefined|NaN|[{}|]/.test(r)], [true, true, true, false]);

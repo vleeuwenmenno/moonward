@@ -68,7 +68,7 @@ const SIZES = { gtank: [14, 16], gtankl: [26, 16], gvalve: [12, 8], gpump: [16, 
 const dev = (id, k, x, y, more = {}) => `S.objs.push(${JSON.stringify({ id, k, big: 0, x: X0 + x, y: Y0 + y, w: SIZES[k][0], h: SIZES[k][1], e: 0, dust: 0, ...more })});S.nid=Math.max(S.nid,${id + 1});`;
 const lab = (things, pipes = [], more = '') => farm(ROOMS, WALL, `S.tech.gas=1;gm.paused=true;${things}S.gasPipes=${JSON.stringify(pipes)};W.relayout();${more}`); // paused: only the test makes time pass
 // has(id): what a tank holds. all: every unit there is, wherever it is. go(s, dt, p): time passes with p kWh stored all the time
-const KIT = `const G=await import('/js/gas.js'),o=id=>W.obj('g'+id),r6=v=>+v.toFixed(6),mix=m=>Object.fromEntries(Object.keys(m||{}).sort().map(k=>[k,r6(m[k])])),has=id=>mix(o(id).gas),
+const KIT = `const G=await import('/js/gas.js'),F=await import('/js/flows.js'),o=id=>W.obj('g'+id),r6=v=>+v.toFixed(6),mix=m=>Object.fromEntries(Object.keys(m||{}).sort().map(k=>[k,r6(m[k])])),has=id=>mix(o(id).gas),
   all=()=>{const m={};for(const q of [...S.objs,...S.gasKept])for(const k in q.gas||{})m[k]=(m[k]||0)+q.gas[k];return mix(m);},full=p=>r6(G.gasFill(p)),
   calm=(p=20)=>{S.t=60;S.power=S.core=p;gm.cut=p===0;gm.lampsOff=p===0;gm.pace=p?1:0;S.air=S.bar=S.setbar=1;gm.genOn=false;},
   go=(s,dt=.05,p=20)=>{let kwh=0;for(let i=0;i<Math.round(s/dt);i++){calm(p);M.sim(dt);kwh+=(gm.draws.gpump||0)*dt;}return r6(kwh);};calm();`;
@@ -126,7 +126,7 @@ try {
     await gas(`o(${ids.gtank.slice(1)}).gas={h2:90};U.hud();`); await port(ids.gvalve + ':a'); await ev(`run(20,()=>document.querySelector('#machine').classList.contains('on'))`); await sleep(60);
     await hit('[data-x="gasFlip"]'); ok(`${who}: Open the valve shares the gas by size`, await gas(`return [has(${ids.gtank.slice(1)}),has(${ids.gtankl.slice(1)}),full('${ids.gtank}:io')]`), [{ h2: 15 }, { h2: 75 }, .15]);
     await ev(`U.panel(null)`); await port(ids.gtankl + ':io'); await ev(`run(60,()=>document.querySelector('#machine').classList.contains('on'))`); await sleep(60); const t = await text('#machine'); await shot(`tank-${who}`);
-    ok(`${who}: the tank window is a gauge`, [/15% full/.test(t), /90 of 600 units in 2 joined tanks\. No flow\./.test(t), /This tank: 75 of 500 units\./.test(t), /Hydrogen H2 75 units · 100%/.test(t), /undefined|NaN/.test(t)], [true, true, true, true, false]);
+    ok(`${who}: the tank window is a gauge`, [/15% full/.test(t), /90 of 600 units in 2 joined tanks\./.test(t), /This tank: 75 of 500 units\./.test(t), /Hydrogen H2 75 units · 100%/.test(t), /undefined|NaN/.test(t)], [true, true, true, true, false]);
     await hit('[data-x^="gasCut:"]'); ok(`${who}: Remove gives the pipe back and leaves the gas`, await gas(`return [S.gasPipes.length,S.bag.gpipe,all()]`), [1, 2, { h2: 90 }]);
     await ev(`U.panel(null)`);
     // its menu
@@ -141,7 +141,7 @@ try {
     await ev(`U.panel(null)`);
   }
   await screen(1440, 900, false); await zoom(2);
-  ok('the topic, recipes and power list give the same numbers', await ev(`const l=Object.values((await import('/js/guide.js')).helpBook()).flat(),f=i=>l.find(e=>e.id===i).h.replace(/<[^>]*>/g,' ');const t=f('how:Gas tanks, pipes and pumps');return [t.includes('100 units, one port. It stands inside'),t.includes('500 units, one port. It stands outside'),t.includes('2 units a second, 1.5 kW'),/hydrogen, oxygen, fuel mixture, carbon dioxide, also mixed/.test(t),/An\\s+Electrolyser\\s+makes hydrogen and oxygen/.test(t),f('how:What uses power').includes('1.5 kW, only while it moves gas'),f('rec:gtankl').includes('Holds 500 units'),f('rec:gpipe').includes('One print gives 4'),l.some(e=>/undefined|NaN/.test(e.h)&&/gas/i.test(e.h))]`), [true, true, true, true, true, true, true, true, false]);
+  ok('the topic, recipes and power list give the same numbers', await ev(`const l=Object.values((await import('/js/guide.js')).helpBook()).flat(),f=i=>l.find(e=>e.id===i).h.replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').replace(/ ([,.])/g,'$1');const t=f('how:Gas tanks, pipes and pumps');return [t.includes('100 units, one port. It stands inside'),t.includes('500 units, one port. It stands outside'),t.includes('2 units/s, 1.5 kW'),/hydrogen, oxygen, fuel mixture, carbon dioxide, also mixed/.test(t),/An\\s+Electrolyser\\s+makes hydrogen and oxygen/.test(t),f('how:What uses power').includes('1.5 kW, only while it moves gas'),f('rec:gtankl').includes('Holds 500 units'),f('rec:gpipe').includes('One print gives 4'),l.some(e=>/undefined|NaN/.test(e.h)&&/gas/i.test(e.h))]`), [true, true, true, true, true, true, true, true, false]);
 
   // ---- mixtures and amounts ----
   const A = dev(1, 'gtank', 8, 14, { gas: { h2: 60, o2: 20 } }), B = dev(2, 'gtankl', 40, -28, { gas: { co2: 40 } }), C = dev(3, 'gtank', 80, 14);
@@ -255,7 +255,7 @@ try {
 
   // ---- gauges ----
   await pumped({ h2: 60 }, { h2: 10 });
-  ok('a gauge says which way the gas goes', await gas(`const a=[G.flowText('g1:io'),G.flowText('g2:out')];U.panel(null);gm.xmId=3;U.panel('machine');U.hud();const w=document.querySelector('#mstat').innerText.replace(/\\s+/g,' ');U.panel(null);G.setGas(o(2),0);return [...a,w,G.flowText('g1:io')]`), ['Gas flows out, 2 units a second', 'Gas flows in, 2 units a second', '10% full 10 of 100 units. Gas flows in, 2 units a second.', 'No flow']);
+  ok('a gauge says which way the gas goes', await gas(`const f=(id)=>F.gasNow(id).map(x=>[x.dir,x.rate]),a=f('g1');U.panel(null);gm.xmId=3;U.panel('machine');U.hud();const m=document.querySelector('#mstat'),w=m.innerText.replace(/\\s+/g,' '),say=m.querySelector('.meter.gas').getAttribute('aria-label').split('. ')[0];U.panel(null);G.setGas(o(2),0);return [a,say,w,f('g1')[0][1]]`), [[['out', 2]], 'Takes in 2 units/s of hydrogen', '2 units/s 10% full 10 of 100 units.', 0]);
 
   ok('every gas window has its own name and icon in the title, also right after another one', await gas(`const l=[];S.objs.push({...o(2),id:4,k:'gvalve',w:12,h:8},{...o(1),id:5,k:'gtankl',w:26,h:16,x:${X0 + 40},y:${Y0 - 28}});W.relayout();for(const id of [1,2,4,5]){gm.xmId=id;U.panel('machine');U.hud();const t=document.querySelector('#mtitle'),d=document.createElement('div');d.innerHTML=D.ic(o(id).k);l.push(t.textContent===D.ITEMN[o(id).k]+' #'+id&&t.parentElement.querySelector(':scope > img.i').src===d.firstChild.src);U.panel(null);}return l`), [true, true, true, true]);
   // the windows at the sizes of tests/field-guide.mjs
