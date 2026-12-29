@@ -163,11 +163,11 @@ try {
   await plant({ load: 3, cell: { mode: 'night' } }); ok('at night: rests by day, also below 10 kWh', await gas(`S.t=D.DAY/2;charge(9);go(5);const a=[gm.cellNow,state()];${NIGHT}step();return [...a,gm.cellNow>0]`), [0, 'Ready, waits for the night', true]);
 
   // ---- a whole day and night, live and away ----
-  // big tanks so that nothing runs dry; made + stored before = used + stored after + what did not fit in full batteries
+  // big tanks so that nothing runs dry; what is stored follows what is made and used, less the 5% that the battery (60 of the 80 kWh) loses while charging
   const cycle = async (mode, dt, away) => {
     await plant({ load: mode === 'emergency' ? 4 : 2, suns: 2, cell: { mode } });
     return gas(`const B=G.GASDEV.gtank,was=B.cap;B.cap=1e5;try{o(2).gas={h2:5e4};o(3).gas={o2:5e4};W.relayout();S.t=10;charge(${mode === 'emergency' ? 14 : 30});gm.away=${away};let made=0,flips=0,on=null,low=99,bad=0,air=0,slow=0,t=0;
-      for(let i=0;t<D.CYCLE-1e-9;i++){const dt=Math.min(${dt},D.CYCLE-t);S.tankw.g10=0;const p=S.power;S.air=S.bar=S.setbar=1;M.sim(dt);made+=gm.cellNow*dt;const n=gm.cellNow>1e-9;if(on!==null&&n!==on)flips++;on=n;low=Math.min(low,S.power);if(gm.pace<.999)slow+=dt;if(S.power<D.powerCap()-1e-9&&Math.abs(S.power-p-(gm.genNow-gm.useNow)*dt)>1e-6)bad++;t+=dt;}
+      for(let i=0;t<D.CYCLE-1e-9;i++){const dt=Math.min(${dt},D.CYCLE-t);S.tankw.g10=0;const p=S.power;S.air=S.bar=S.setbar=1;M.sim(dt);made+=gm.cellNow*dt;const n=gm.cellNow>1e-9;if(on!==null&&n!==on)flips++;on=n;low=Math.min(low,S.power);if(gm.pace<.999)slow+=dt;if(S.power<D.powerCap()-1e-9&&Math.abs(S.power-p-(gm.genNow-gm.useNow)*dt*(gm.genNow>gm.useNow?80/(20+60/.95):1))>1e-6)bad++;t+=dt;}
       return {made,power:S.power,h:(5e4-h2())/8*2.6,o:(5e4-o2())/4*2.6,flips,low,bad,slow}}finally{B.cap=was;gm.away=false;}`);
   };
   for (const mode of ['always', 'night', 'emergency', 'keep']) {

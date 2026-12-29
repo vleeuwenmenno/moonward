@@ -11,7 +11,7 @@ import { gasSprites } from './gas-art.js';
 import { kitchenSprites } from './kitchen-art.js';
 import { seedSprites } from './seed-art.js';
 import { gm } from './state.js';
-import { energyText, powerText } from './units.js';
+import { BATKEEP, energyText, powerText } from './units.js';
 import { CYCLE, DAY, DUSK, timeText } from './time.js';
 import { T, gxOf, gyOf, owned } from './world.js';
 import { isGreen } from './rooms.js';
@@ -53,6 +53,13 @@ export const SHOP=[
 export const up=k=>gm.S.up[k]||0,beds=()=>4+up('beds'),bagCap=()=>[4,8,16][packLvl()],CORE=20,BATC=60,stores=o=>o.k==='bat'||o.k==='shelter',capOf=o=>o.k==='shelter'?CORE:o.big?200:BATC,
 // the rooms hold 20 kWh of their own; so does the shelter, and so does the lander before there is either
 coreCap=()=>gm.S.rooms.length||!gm.S.objs.some(o=>o.k==='shelter')?CORE:0,powerCap=()=>coreCap()+gm.S.objs.reduce((a,o)=>a+(stores(o)&&gm.LINK.has('g'+o.id)?capOf(o):0),0),
+// what a battery keeps of the power that goes in. The rest is lost while charging, so all that is stored can be used. The stores built into the base and the shelter lose nothing
+keptIn=o=>o.k==='bat'?BATKEEP:1,
+// for stores that fill evenly, with what is built in as own: how much of the power they keep together, and which part of it goes into one of them
+keepAll=(l,own=0)=>{let cap=own,takes=own;for(const o of l){cap+=capOf(o);takes+=capOf(o)/keptIn(o);}return takes?cap/takes:1;},partIn=(o,cap,keep)=>capOf(o)/keptIn(o)*keep/cap,
+baseKeep=()=>keepAll(gm.S.objs.filter(o=>stores(o)&&gm.LINK.has('g'+o.id)),coreCap()),
+// what is stored after kwh came in (+) or went out (-)
+storeAfter=(e,kwh,cap,keep)=>Math.max(0,Math.min(cap,e+(kwh>0?kwh*keep:kwh))),
 wired=id=>gm.LINK.has(id)||!!gm.podNet&&gm.podNet.includes(id),podOff=()=>gm.podNet?gm.B.off:gm.lampsOff,podPace=()=>gm.podNet?gm.B.pace:gm.pace;
 
 export const kindOf=o=>o.k+(o.big?'2':''),asObj=n=>({...n,k:n.k.replace('2',''),big:n.k.endsWith('2')?1:0}),isRoom=k=>k==='room'||k==='green'||k==='tube'||k==='gtube'||k==='bigdome';

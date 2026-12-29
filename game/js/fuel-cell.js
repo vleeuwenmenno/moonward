@@ -41,13 +41,14 @@ function lacks(o) {
   return roomFor(supplyOf('g' + o.id)) / CELL.water < TINY ? 'water' : '';
 }
 
-// How much this mode wants, in kWh a second. need: what is short without it (less than nothing when there is spare power), e: stored, cap: how much fits, dl: daylight.
+// How much this mode wants, in kWh a second. need: what is short without it (less than nothing when there is spare power), e: stored, cap: how much fits, keep: the part of the power that a store keeps, dl: daylight.
 // It covers the load, and the batteries give what they hold above the level of the mode. That is worked out for each step and has no on and off level, so it cannot flicker.
 // The last RESERVE.keep are for the air and the airlock, so below that every mode fills them up first
-function wants({ mode, goal }, dt, { need, e, dl }) {
+function wants({ mode, goal }, dt, { need, e, keep, dl }) {
+  const fill = to => need + (to - e) / keep / dt; // charging loses a little, so filling up takes more than what is missing
   if (mode === 'night' && dl > .5) return 0;
-  const p = mode === 'emergency' ? need - Math.max(0, e - CELL.low) / dt : mode === 'keep' ? need + (goal - e) / dt : need;
-  return Math.max(0, p, need + (RESERVE.keep - e) / dt);
+  const p = mode === 'emergency' ? need - Math.max(0, e - CELL.low) / dt : mode === 'keep' ? e < goal ? fill(goal) : need + (goal - e) / dt : need;
+  return Math.max(0, p, e < RESERVE.keep ? fill(RESERVE.keep) : 0);
 }
 // the others first: an emergency is what is left when they cannot
 const inTurn = l => [...l.filter(u => u.mode !== 'emergency'), ...l.filter(u => u.mode === 'emergency')];

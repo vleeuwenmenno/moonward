@@ -8,7 +8,7 @@ import { $, setHTML } from './core.js';
 import { ic, ITEMN, PW, RANGES, capOf, powerCap } from './data.js';
 import { isBelt, isRm, netInfo, obj, owned, rmAt } from './world.js';
 import { roomOf } from './rooms.js';
-import { chargeNow, fixedIds, gasNow, lookOnce, makeNow, useNow } from './flows.js';
+import { baseLoss, chargeNow, fixedIds, gasNow, lookOnce, lossOf, makeNow, useNow } from './flows.js';
 import { gasFill, gasMix, gasNet, gasPorts, isFilter, isGasDev, isGasTank, isMover, portId, portOf, portsOf } from './gas.js';
 import { pedalling } from './sim.js';
 import { sfx } from './audio.js';
@@ -20,10 +20,10 @@ import { timeText } from './time.js';
 
 export const SAMPLE = 1, AWAY = 30; // seconds between two looks at every thing, also while time away is worked out
 const TINY = 1e-6;
-// { S: the farm it belongs to, wait: seconds since the last look, base: what the rooms used and made since then, t: seconds in the open entry and n: entries closed, for each step, of: the series by 'id|resource',
+// { S: the farm it belongs to, wait: seconds since the last look, base: what the rooms used, made and lost while charging since then, t: seconds in the open entry and n: entries closed, for each step, of: the series by 'id|resource',
 //   nets: the networks, power and gas: the network of every member, link and ports: what those were worked out from }
 let H = null;
-const start = () => ({ S: gm.S, wait: 0, base: [0, 0], t: PW.map(() => 0), n: PW.map(() => 0), of: new Map(), nets: [], power: new Map(), gas: new Map(), link: null, ports: null, key: 0 });
+const start = () => ({ S: gm.S, wait: 0, base: [0, 0, 0], t: PW.map(() => 0), n: PW.map(() => 0), of: new Map(), nets: [], power: new Map(), gas: new Map(), link: null, ports: null, key: 0 });
 function store() {
   if (H?.S !== gm.S) { H = start(); unpack(H); }
   return H;
@@ -43,7 +43,7 @@ const pick = (h, kind) => { const l = h.nets.filter(r => r.kind === kind).map(r 
 const begin = (h, kind, at) => { const r = { kind, key: 'N' + ++h.key, no: at === 'base' ? 0 : pick(h, kind), at, born: [...h.n], cap: 0 }; h.nets.push(r); return r; };
 const seriesOf = (h, r) => [...h.of].filter(([k]) => k.startsWith(r.key + '|'));
 const forget = (h, r) => { for (const [k] of seriesOf(h, r)) h.of.delete(k); h.nets.splice(h.nets.indexOf(r), 1); };
-// b becomes a part of a: what they used and made is added up, and how full they were is weighed by what they can store
+// b becomes a part of a: what they used, made and lost is added up, and how full they were is weighed by what they can store
 function absorb(h, a, b) {
   const all = a.cap + b.cap, wa = all ? a.cap / all : 1, wb = all ? b.cap / all : 0;
   for (const res of new Set([...seriesOf(h, a), ...seriesOf(h, b)].map(([k]) => k.split('|')[1]))) {
@@ -53,10 +53,10 @@ function absorb(h, a, b) {
     if (!to) h.of.set(key, to = make());
     to.text = [];
     // before one of them was there, the level is that of the other
-    const mix = (i, x, y, back) => !level ? x + y : back > h.n[i] - a.born[i] ? y : back > h.n[i] - b.born[i] ? x : x * wa + y * wb;
+    const mix = (i, x, y, back, j) => !level || j % 2 ? x + y : back > h.n[i] - a.born[i] ? y : back > h.n[i] - b.born[i] ? x : x * wa + y * wb;
     PW.forEach((p, i) => {
-      for (let back = 1; back <= Math.min(p.keep, h.n[i]); back++) { const at = (h.n[i] - back) % p.keep * 2; for (const j of [at, at + 1]) to.ring[i][j] = mix(i, to.ring[i][j], from ? from.ring[i][j] : 0, back); }
-      for (const j of [i * 2, i * 2 + 1]) to.sum[j] = mix(i, to.sum[j], from ? from.sum[j] : 0, 0);
+      for (let back = 1; back <= Math.min(p.keep, h.n[i]); back++) { const at = (h.n[i] - back) % p.keep * 2; for (const j of [at, at + 1]) to.ring[i][j] = mix(i, to.ring[i][j], from ? from.ring[i][j] : 0, back, j); }
+      for (const j of [i * 2, i * 2 + 1]) to.sum[j] = mix(i, to.sum[j], from ? from.sum[j] : 0, 0, j);
     });
   }
   a.born = a.born.map((n, i) => Math.min(n, b.born[i])); a.cap = all;
@@ -116,6 +116,7 @@ function look(h, span) {
     const e = o?.k === 'bat' ? chargeNow(o) : 0, use = useNow(id, c, o), made = makeNow(id, o), r = o && !gm.LINK.has(id) && h.power.get(id);
     put(h, id, 'power', e > 0 ? e : use, e < 0 ? -e : made);
     if (r) put(h, r.key, 'power', use, made);
+    if (e > 0) { put(h, id, 'level', 0, lossOf(o)); if (r) put(h, r.key, 'level', 0, lossOf(o)); }
     if (isGasDev(o)) for (const f of gasNow(id, c, o)) { put(h, id, f.k, f.dir === 'out' ? 0 : f.rate, f.dir === 'out' ? f.rate : 0); eachFlow(h, o, f, net); }
   };
   for (const id of fixedIds()) one(id, null);
@@ -129,13 +130,13 @@ function look(h, span) {
   put(h, 'kind:bike', 'power', 0, pedalling() * 60);
   const loose = new Map(gm.NETS.map(n => [h.power.get(n[0]), n]));
   for (const r of h.nets) {
-    let level = 0;
+    let level = 0, lost = 0;
     if (r.kind === 'gas') { const n = gasNet(r.at); r.cap = n?.cap || 0; level = gasFill(r.at); }
-    else if (r.at === 'base') { r.cap = powerCap(); level = r.cap ? gm.S.power / r.cap : 0; put(h, r.key, 'power', h.base[0] / span, h.base[1] / span); }
+    else if (r.at === 'base') { r.cap = powerCap(); level = r.cap ? gm.S.power / r.cap : 0; lost = h.base[2] / span; put(h, r.key, 'power', h.base[0] / span, h.base[1] / span); }
     else if (loose.has(r)) { const f = netInfo(loose.get(r)); r.cap = f.cap; level = f.cap ? f.e / f.cap : 0; }
-    put(h, r.key, 'level', level * 100, 0);
+    put(h, r.key, 'level', level * 100, lost); // beside how full it is: what was lost while charging
   }
-  h.base = [0, 0];
+  h.base = [0, 0, 0];
 }
 // a thing that was picked up takes its history along
 const gone = (key, have = null) => {
@@ -145,7 +146,7 @@ const gone = (key, have = null) => {
 // dt seconds have passed, in a step of the simulation
 export function logPower(dt) {
   const h = store();
-  h.wait += dt; h.base[0] += gm.useNow * 60 * dt; h.base[1] += (gm.genNow + pedalling()) * 60 * dt;
+  h.wait += dt; h.base[0] += gm.useNow * 60 * dt; h.base[1] += (gm.genNow + pedalling()) * 60 * dt; h.base[2] += baseLoss() * dt;
   if (h.wait < (gm.away ? AWAY : SAMPLE) - TINY) return;
   const span = h.wait;
   h.wait = 0;
@@ -245,12 +246,13 @@ export function flowGraph(id, res, { words = 'in', by = false, title } = {}) {
   if (seen.length < 2) return ranges(title) + '<p><small>Collecting data. This range fills in as you play.</small></p>';
   const say = power ? powerText : gasText, w = WORDS[words], sum = k => seen.reduce((a, p) => a + p[k], 0), avg = k => sum(k) / seen.length;
   const peak = Math.max(...seen.map(p => Math.max(p[0], p[1]))), top = Math.max(peak * 1.08, power ? .01 : .001), have = seen.length * b.step;
+  const lost = power ? past(id, 'level', i, n).reduce((a, p) => a + (p?.[1] || 0), 0) * b.step / 60 : 0;
   const total = k => power ? energyText(sum(k) * b.step / 60) : `${+(sum(k) * b.step).toFixed(1)} units`;
   const sign = (v, dir) => power ? powerMeter(v, dir) : gasMeter(res, v, dir);
   const sides = by ? [[0, 'Moved', 'by']] : [[0, w[0], 'in'], [1, w[1], 'out']], what = power ? 'Power' : gasName(res);
   return ranges(title) + `<p class="legend">${sides.map(([k, t, dir]) => `<span><i style="background:${FLOW[dir]}"></i>${t}, average ${sign(avg(k), dir)}</span>`).join('')}</p>
 <div class="gwrap"><div class="gaxis"><span>${say(top)}</span><span>${say(top / 2)}</span><span>${say(0)}</span></div><div>${plot(d, n, top, sides.map(([k, , dir]) => [k, FLOW[dir]]).reverse(), `${what}: ${sides.map(([k, t]) => `${t.toLowerCase()} ${say(avg(k))} on average`).join(', ')}`)}<div class="gtime"><span>${timeText(sec)} ago</span><span>now</span></div></div></div>
-<p><small>Peak ${say(peak)}. ${sides.map(([k, t], j) => `${j ? t.toLowerCase() : t} ${total(k)}`).join(', ')}${have < sec ? `, over the ${timeText(have)} recorded so far` : ''}.</small></p>`
+<p><small>Peak ${say(peak)}. ${sides.map(([k, t], j) => `${j ? t.toLowerCase() : t} ${total(k)}`).join(', ')}${lost > TINY ? `, lost while charging ${energyText(lost)}` : ''}${have < sec ? `, over the ${timeText(have)} recorded so far` : ''}.</small></p>`
     + (isNet(id) ? levelGraph(id, i, n) : '');
 }
 
