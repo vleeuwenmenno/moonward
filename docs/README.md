@@ -1,6 +1,6 @@
 # Moonward | Plans and roadmap
 
-Status of 30 December 2026, game version 288. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
+Status of 30 December 2026, game version 293. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
 
 ## The name
 
@@ -41,12 +41,12 @@ What the game does today is described in [HANDOFF.md](../HANDOFF.md), never here
 | G2 electrolyser and stored oxygen | Shipped in version 271, choices approved by the owner, the vent got its own picture in version 274 | [G2](GAS-PLAN.md#g2-electrolyser), [how it works](../HANDOFF.md#electrolysis-and-stored-oxygen-28-december-2026) |
 | G3 mixing and filtering | Shipped in version 273 | [G3](GAS-PLAN.md#g3-mixing-and-filtering), [how it works](../HANDOFF.md#mixing-and-filtering-gases-29-december-2026) |
 | G4 electric and gas furnaces | Shipped in version 277, choices approved by the owner, a new game played by hand still has to be timed | [G4](GAS-PLAN.md#g4-electric-and-gas-furnaces), [how it works](../HANDOFF.md#electric-and-gas-furnaces-29-december-2026) |
-| G5 advanced materials | Shipped in version 291: a steel gas tank, a furnace lining and reinforced panes, made from hardened steel (289), ceramics and reinforced glass (290). Heat-resistant alloy, heat shield and superalloy are for later | [G5](GAS-PLAN.md#g5-advanced-materials), [how it works](../HANDOFF.md#advanced-materials-30-december-2026) |
+| G5 advanced materials | Shipped in version 292: a steel gas tank, a furnace lining and reinforced panes, made from hardened steel (290), ceramics and reinforced glass (291). Heat-resistant alloy, heat shield and superalloy are for later | [G5](GAS-PLAN.md#g5-advanced-materials), [how it works](../HANDOFF.md#advanced-materials-30-december-2026) |
 | G6 to G12 | Approved direction, not started | [GAS-PLAN.md](GAS-PLAN.md) |
 | Oxygen generator repair | Shipped in version 261 | [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026), [measurements](POWER-BALANCE.md#version-261-measured-again) |
 | All times as time on the Moon | Shipped in version 286 | [how it works](../HANDOFF.md#the-clock-on-the-moon-30-december-2026) |
 | Days and nights twice as long | Shipped in version 285; since version 288 machines leave 6 kWh for the air, so small farms keep it through the night | [how it works](../HANDOFF.md#longer-days-30-december-2026), [measurements](POWER-BALANCE.md#version-288-more-kept-for-the-air) |
-| Battery efficiency | Open, needs a decision; the generator repair is done | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |
+| Battery efficiency | Shipped in version 293: 95% round trip, decided by the owner. An advanced battery (98%) is not planned in yet | [POWER-BALANCE.md](POWER-BALANCE.md#batteries-keep-95-version-293), [how it works](../HANDOFF.md#batteries-lose-5-while-charging-30-december-2026) |
 | Travel beyond the Moon | Approved direction, after the industrial expansion | [SPACE-PLAN.md](SPACE-PLAN.md) |
 
 ### Farming F1 to F9

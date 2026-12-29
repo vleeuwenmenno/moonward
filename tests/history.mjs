@@ -58,7 +58,7 @@ try {
   ok('the rings go round: no more than each step keeps, the newest last', await his(`S.power=80;for(let i=0;i<700;i++){if(i===690)S.objs.find(o=>o.id===ID.pump).on=0;S.power=80;for(const o of S.objs)if(o.id===ID.o3)o.gas={o2:60};else if(o.id===ID.o4)o.gas={o2:10};M.sim(1);M.logPower(1);}const l=Y.past('g'+ID.pump,'o2',0,999),k=Y.past('g'+ID.pump,'o2',1,999);S.objs.find(o=>o.id===ID.pump).on=1;return [l.length,l.at(-1)[0],Math.round(l.at(-20)[0]),k.length>=47&&k.length<=48,Math.round(k.at(-5)[0])]`), [150, 0, 2, true, 2]);
 
   // ---- what goes and what stays ----
-  ok('picking up a machine drops its history', await his(`const id='g'+ID.pc,had=Y.past(id,'power',0,150).some(p=>p[0]>0),n=Y.seriesCount();S.objs=S.objs.filter(o=>o.id!==ID.pc);W0.relayout();live(3);return [had,Y.past(id,'power',0,150).some(p=>p[0]>0),Y.seriesCount()<n]`), [true, false, true]);
+  ok('picking up a machine drops its history', await his(`const id='g'+ID.pc,had=Y.past(id,'power',0,150).some(p=>p[0]>0),kept=()=>{Y.packHistory();return Object.keys(S.fl.of).some(k=>k.startsWith(id+'|'));},before=kept();S.objs=S.objs.filter(o=>o.id!==ID.pc);W0.relayout();live(3);return [had,Y.past(id,'power',0,150).some(p=>p[0]>0),before,kept()]`), [true, false, true, false]);
   // ---- in a save ----
   const kept = await his(`live(40);V.markPlace();const ids=[['g'+ID.split,'h2'],['g'+ID.furnace,'power'],['g'+ID.bat,'power'],['kind:solar','power'],['net:base','power'],['net:base','level'],[gnet('h3'),'h2'],[gnet('o4','io'),'o2'],[gnet('o4','io'),'level']],hold=()=>ids.map(([id,r])=>[0,1,2].map(i=>Y.past(id,r,i,150))),names=()=>[gnet('h3'),gnet('o4'),'net:base'].map(Y.netName),a=hold(),na=names(),nets=Y.networkCount(),series=Y.seriesCount(),had=S.fl;again();const b=hold(),off=a.map((t,k)=>Math.max(...t.map((l,i)=>l.length!==b[k][i].length?99:Math.max(0,...l.map((e,j)=>e===null||b[k][i][j]===null?e===b[k][i][j]?0:98:Math.max(...e.map((v,s)=>Math.abs(v-b[k][i][j][s])))/Math.max(1e-9,...l.map(q=>q?Math.max(...q):0)))))));
     return {v:gm.S.v,off:Math.max(...off),names:JSON.stringify(na)===JSON.stringify(names()),nets:Y.networkCount()===nets,series:Y.seriesCount()===series,twice:(V.markPlace(),JSON.stringify(gm.S.fl)===JSON.stringify(had))}`);
@@ -142,9 +142,14 @@ try {
   // ---- the energy below the graph: a kW is a kWh in every minute, as everywhere in the game ----
   const energy = await his(`const U1=await import('/js/units.js'),base=[];let first=0;S.t=200;for(let i=0;i<18200;i++){S.power=60;for(const o of S.objs)if(o.id===ID.h3||o.id===ID.o3)o.gas={};S.tankw['g'+ID.tank]=10;M.sim(1);base.push(60-S.power);M.logPower(1);}
     const said=D.RANGES.map(([,s],j)=>{S.rng=j;return /Used ([\\d.]+ k?M?Wh), made/.exec(Y.flowGraph('g'+ID.split,'power'))?.[1];}),want=D.RANGES.map(([,s])=>U1.energyText(8*s/60));
-    const off=D.RANGES.map(([,s])=>{const i=Y.tierOf(s),b=D.PW[i],l=Y.past('net:base','power',i,s/b.step),sum=l.reduce((a,p)=>a+(p[0]-p[1])*b.step/60,0),real=base.slice(-s).reduce((a,v)=>a+v,0);return Math.abs(sum-real)/Math.max(1,Math.abs(real));});S.rng=0;return {said,want,off}`);
+    const off=D.RANGES.map(([,s])=>{const i=Y.tierOf(s),b=D.PW[i],l=Y.past('net:base','power',i,s/b.step),lost=Y.past('net:base','level',i,s/b.step),sum=l.reduce((a,p,k)=>a+(p[0]-p[1]+lost[k][1])*b.step/60,0),real=base.slice(-s).reduce((a,v)=>a+v,0);return Math.abs(sum-real)/Math.max(1,Math.abs(real));});S.rng=0;return {said,want,off}`);
   ok('8 kW gives the right energy in every range', energy.said, energy.want);
-  ok('and what the base used and made is what its batteries lost', energy.off.map(v => v < .05), Array(7).fill(true));
+  ok('and what the base used, made and lost while charging is what its batteries gave', energy.off.map(v => v < .05), Array(7).fill(true));
+
+  // ---- what is lost while charging ----
+  ok('the history of a battery and its network tells what charging lost, also after loading', await his(`S.rng=0;for(const o of S.objs)if(o.k==='solar')o.dust=0;const total=(id,r,k)=>Y.past(id,r,0,30).reduce((a,p)=>a+p[k],0),b='g'+ID.bat,says=()=>/lost while charging [\\d.]+ k?Wh/.test(Y.flowGraph(b,'power'))&&/lost while charging [\\d.]+ k?Wh/.test(Y.flowGraph('net:base','power'));
+    for(let i=0;i<61;i++){S.t=200;S.power=60;S.bar=S.air=1;gm.net=.1;gm.genNow=.2;gm.useNow=.1;Y.logPower(1);}
+    const c=total(b,'power',0),l=total(b,'level',1),n=total('net:base','level',1),r=[c>0,Math.abs(l/c-.05)<.001,Math.abs(n-l)<.05*l,says()];V.markPlace();Y.packHistory();again();r.push(Math.abs(total(b,'level',1)/l-1)<.02,says());return r`), [true, true, true, true, true, true]);
 
   ok('removing the machine closes its window', await his(`Y.openHistory('power|g'+ID.grinder);const a=U.isOn('history');S.objs=S.objs.filter(o=>o.id!==ID.grinder);W0.relayout();U.hud();return [a,U.isOn('history')]`), [true, false]);
 

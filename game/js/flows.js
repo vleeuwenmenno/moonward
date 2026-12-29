@@ -2,7 +2,7 @@
 // The simulation adds everything up by kind (gm.draws in sim.js); this works the same numbers out for a single thing. tests/units.mjs compares the two.
 // An id is what the rest of the game uses: 'g12' for an object, 'melt', 'print', 'lab', 'bike' or 'furnace' for a fixed machine, 'p3' for a bed, 'belt:4,5' and 'room:0,0'.
 import { gm } from './state.js';
-import { MACH, O2KW, RIG, airedRooms, atPod, busyWith, capOf, daylight, genOf, isRig, live, podOff, podPace, powerCap, stores, wired } from './data.js';
+import { MACH, O2KW, RIG, airedRooms, atPod, baseKeep, busyWith, capOf, daylight, genOf, isRig, keptIn, live, partIn, podOff, podPace, powerCap, stores, wired } from './data.js';
 import { isRm, isBelt, netInfo, obj, rmAt } from './world.js';
 import { partsOf, roomOf } from './rooms.js';
 import { atHome, isCart, isPc, isPicker, isPlanter, isSower, lampOn, lampUse, lights, pumpOn, spot, spots, useOf } from './plots.js';
@@ -31,17 +31,20 @@ const basePace = () => gm.lampsOff ? 0 : gm.pace ?? 1, pending = p => !(p >= 1);
 const printing = s => s.job && s.job.t > 0 ? PRINT_KW : 0;
 const podKW = () => printing(gm.S.sh) + (busyWith('furnace', gm.S.sh) && pending(gm.S.sh.prog.furnace) ? MACH.furnace.kw : 0);
 
-// what flows into (+) or out of (-) one battery, in kW. The shelter has a battery too
+// what flows into (+) or out of (-) one battery, in kW. The shelter has a battery too. Of what flows in, a battery keeps the part keptIn(o)
 export function chargeNow(o) {
   const id = 'g' + o.id, net = gm.LINK.has(id) ? 'base' : gm.podNet?.includes(id) ? 'pod' : gm.NETS.find(n => n.includes(id));
   if (!net) return 0;
   if (net === 'base') {
     const r = gm.net + (riding() ? PEDAL : 0), full = gm.S.power >= powerCap() - .05;
-    return r > 0 && full || r < 0 && gm.S.power <= 1e-9 ? 0 : r * 60 * capOf(o) / powerCap();
+    return r > 0 && full || r < 0 && gm.S.power <= 1e-9 ? 0 : r * 60 * (r > 0 ? partIn(o, powerCap(), baseKeep()) : capOf(o) / powerCap());
   }
   const bug = chargeNeed(), f = netInfo(net === 'pod' ? gm.podNet : net), r = f.gen - (net === 'pod' ? gm.B.use : bug && net.includes(bug.id) && looseOn(bug.id) ? bug.kw / 60 : 0);
-  return !f.cap || r > 0 && f.e >= f.cap - .05 || r < 0 && f.e <= 1e-9 ? 0 : r * 60 * capOf(o) / f.cap;
+  return !f.cap || r > 0 && f.e >= f.cap - .05 || r < 0 && f.e <= 1e-9 ? 0 : r * 60 * (r > 0 ? partIn(o, f.cap, f.keep) : capOf(o) / f.cap);
 }
+// what one battery, or all of the base together, loses right now because it is charging, in kW
+export const lossOf = o => Math.max(0, chargeNow(o)) * (1 - keptIn(o));
+export const baseLoss = () => { const r = gm.net + (riding() ? PEDAL : 0); return r > 0 && gm.S.power < powerCap() - 1e-6 ? r * 60 * (1 - baseKeep()) : 0; };
 
 // a loose network has power as long as one of its batteries does
 const looseOn = id => gm.NETS.some(n => n.includes(id) && n.some(i => obj(i)?.k === 'bat' && obj(i).e > 1e-6));

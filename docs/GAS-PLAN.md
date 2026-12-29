@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, and G5 since version 291 (its materials since 289 and 290). The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, and G5 since version 292 (its materials since 290 and 291). The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -263,7 +263,7 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 
 ## G5 Advanced materials
 
-*Tier 3. Needs G4.* **In the game: hardened steel since version 289, ceramics and reinforced glass since 290, and one thing to make from each since 291.** The three materials below that nothing needs yet wait for later phases. How it works: [HANDOFF.md](../HANDOFF.md#advanced-materials-30-december-2026).
+*Tier 3. Needs G4.* **In the game: hardened steel since version 290, ceramics and reinforced glass since 291, and one thing to make from each since 292.** The three materials below that nothing needs yet wait for later phases. How it works: [HANDOFF.md](../HANDOFF.md#advanced-materials-30-december-2026).
 
 **Approved**
 

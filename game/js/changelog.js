@@ -4,23 +4,30 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 293, notes: [
+  { v: 295, notes: [
     ['better', 'Made the automatic checks behind the game more reliable; nothing plays differently.'],
   ] },
-  { v: 292, notes: [
+  { v: 294, notes: [
     ['fix', 'A double click on the title puts a window back in its place, also when the game is running slowly.'],
   ] },
-  { v: 291, notes: [
+  { v: 293, notes: [
+    ['better', 'Batteries now lose a little power while charging: a battery keeps 95% of what goes in, and all that is stored can be used.'],
+    ['new', 'The menu of a battery, the Field Guide and the power window show this, and a power history tells how much was lost.'],
+  ] },
+  { v: 292, notes: [
     ['new', 'Print a Steel gas tank from hardened steel: it stands outside and holds 2,000 units, as much as four large tanks.'],
     ['new', 'Print a Furnace lining from industrial ceramics and install it in a gas furnace, which then uses 10% less fuel.'],
     ['new', 'Print Reinforced panes from reinforced glass for a large glass dome: plants in it then grow 75% faster by day.'],
   ] },
-  { v: 290, notes: [
+  { v: 291, notes: [
     ['new', 'A gas furnace also makes Industrial ceramics from 3 quartz and 1 ice, and Reinforced glass from 2 glass and 1 titanium.'],
   ] },
-  { v: 289, notes: [
+  { v: 290, notes: [
     ['new', 'Research Advanced materials and set a gas furnace to Hardened steel: 2 iron plates and 1 titanium become 1 in 8 seconds.'],
     ['new', 'Belts, data links, Keep making and Keep in stock bring both ingredients, and a belt that brings too much of one never gets stuck.'],
+  ] },
+  { v: 289, notes: [
+    ['better', 'The new icon shows a sprout reaching for a star from a crescent moon.'],
   ] },
   { v: 288, notes: [
     ['better', 'Machines now stop sooner when batteries run low, so your air lasts through the night.'],
