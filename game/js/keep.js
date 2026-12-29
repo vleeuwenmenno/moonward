@@ -7,13 +7,14 @@
 //   stock, and a printer that is not needed any more, or that would wait forever, gives everything back;
 // - what an earlier target needs is out of reach for the later ones, and nothing takes stock from an earlier target;
 // - a batch for a printer becomes a request (requests.js) with the number of the target in keep, and one for a furnace, grinder,
-//   press or centrifuge becomes auto on its link (mach-link.js): the material and how many to fetch.
+//   press or centrifuge becomes auto on its link (mach-link.js): the work and how many of each material to fetch.
+// - work with several ingredients (MIXES in machines.js) goes to the gas furnaces that are set to it, and only as whole batches.
 // gm.keepSay has a line about each target for the window: number of the target -> {t, on}.
 import { gm } from './state.js';
-import { ITEMN, MACH, RECIPES, STK, canStore, fitN, known } from './data.js';
+import { ITEMN, MACH, MIXES, RECIPES, STK, canStore, fitN, known } from './data.js';
 import { obj } from './world.js';
 import { outFull } from './belts.js';
-import { XDEF, givesOf, printRecipe, procOf, procs } from './machines.js';
+import { XDEF, givesOf, mixOf, printRecipe, procOf, procs } from './machines.js';
 import { netOf, offWhy, online } from './datanet.js';
 import { side } from './mach-link.js';
 import { fuelWhy, isBurner } from './gas-furnace.js';
@@ -25,25 +26,31 @@ const low = k => ITEMN[k].toLowerCase();
 // item -> [machine, material, how many of it]. When an item can be made in more ways, the first one counts: stations before
 // machines that are only loose, and then the order of make. A machine with a choice (pick in XDEF) has no material here: that is
 // only what the player chose in the linked ones, see chosen()
-const FROMM = () => { const l = {}; for (const id of procs()) { const M = procOf(id); for (const m in M.make) l[M.make[m]] ??= [id, M.pick ? null : m, M.need || 1]; } return l; };
-const called = id => XDEF['x' + id].name.toLowerCase();
+// product: [kind of machine, work, what one piece of work takes]. A gas furnace that is set to a mix is a kind of its own: it makes that and nothing else
+const mixKind = p => 'mix:' + p, mixed = id => id.startsWith('mix:') ? id.slice(4) : '';
+const FROMM = () => { const l = {}; for (const id of procs()) { const M = procOf(id); for (const m in M.make) l[M.make[m]] ??= [id, M.pick ? null : m, { [m]: M.need || 1 }]; } for (const p in MIXES) l[p] ??= [mixKind(p), p, MIXES[p].cost]; return l; };
+const called = id => mixed(id) ? `gas furnace set to ${low(mixed(id))}` : XDEF['x' + id].name.toLowerCase();
 let froms = null;
 const machineFor = k => (froms ??= FROMM())[k];
 // what a target can be set for: anything a machine makes, and what a printer can print more than once. What only a loose machine
-// makes is not on the list before the research for that machine
-export const keepable = () => [...Object.keys(froms ??= FROMM()).filter(k => MACH[froms[k][0]] || known('x' + froms[k][0])), ...askable().filter(id => STK[id]).map(madeOf)];
-export const stepOf = k => machineFor(k) ? givesOf(procOf(machineFor(k)[0])) : batch(k);
+// makes is not on the list before the research for that machine, and a mix not before its own
+export const keepable = () => [...Object.keys(froms ??= FROMM()).filter(k => mixed(froms[k][0]) ? known(k) : MACH[froms[k][0]] || known('x' + froms[k][0])), ...askable().filter(id => STK[id]).map(madeOf)];
+export const stepOf = k => machineFor(k) ? mixed(machineFor(k)[0]) ? 1 : givesOf(procOf(machineFor(k)[0])) : batch(k);
 export const keepsOn = c => { const seen = new Set(); return gm.S.keep.filter(q => netOf(obj(q.at) || {}) === c && !seen.has(q.k) && seen.add(q.k)); };
-const kindOf = on => procOf(on) ? on : XDEF[obj(on)?.k]?.base;
+const kindOf = on => { const o = obj(on); return procOf(on) ? on : mixOf(o) ? mixKind(o.pick) : XDEF[o?.k]?.base; };
 // has what it runs on: power, or fuel for a gas furnace. One without fuel gets no work, so another furnace can take it
 const powered = o => !o.on.startsWith('g') || (isBurner(obj(o.on)) ? !fuelWhy(obj(o.on)) : gm.LINK.has(o.on));
 
 // can this machine take the material now, or as soon as it has finished what is in it? Half a batch of something else that was put
 // in by hand never finishes. What came from the storage (got) goes back there by itself, see strayOne() in mach-link.js
+// A machine that is set to a mix has a slot for every ingredient, so only something else that is still inside is in the way
 const able = (o, m, mat) => !!m.make[mat] && powered(o) && !outFull(m.out, m.make[mat], m.gives)
-  && (fitN(mat, m.box) + (m.inv[mat] || 0) >= m.need || Object.keys(m.inv).every(k => !m.inv[k] || !!m.make[k] && !outFull(m.out, m.make[k], m.gives) && m.inv[k] % m.need <= (o.got[k] || 0)));
+  && (m.mix ? Object.keys(m.inv).every(k => !m.inv[k] || m.uses(mat)[k] || m.inv[k] <= (o.got[k] || 0)) : fitN(mat, m.box) + (m.inv[mat] || 0) >= m.need || Object.keys(m.inv).every(k => !m.inv[k] || !!m.make[k] && !outFull(m.out, m.make[k], m.gives) && m.inv[k] % m.need <= (o.got[k] || 0)));
 
 // ---------- what is there and what is coming ----------
+// how many whole pieces of work the materials in l are enough for, and what is left of them after that
+const wholes = (u, l) => Math.min(...Object.keys(u).map(i => Math.floor((l[i] || 0) / u[i])));
+const rest = (m, k) => { const u = m.uses(k), w = wholes(u, m.inv); return Object.fromEntries(Object.keys(u).map(i => [i, (m.inv[i] || 0) - w * u[i]]).filter(q => q[1] > 0)); };
 function survey(c) {
   const have = { ...c.n }, inc = {}, parts = {}, links = [], add = (l, k, n) => { if (n > 0) l[k] = (l[k] || 0) + n; };
   const kept = outstanding(c, false);
@@ -61,14 +68,19 @@ function survey(c) {
     } else for (const k in m.make) {
       // with Auto-store off only the batches with something from the storage in them go there. What was put in by hand is used
       // first, see machineDone(), so the batches that are made of that alone stay in the machine
-      const n = m.inv[k] || 0, whole = Math.floor(n / m.need), own = n - Math.min(n, o.got[k] || 0);
-      add(inc, m.make[k], (o.send ? whole : whole - Math.floor(own / m.need)) * m.gives);
-      // half a batch that waits in a machine, whoever put it there: only that machine can use it
-      if (n % m.need && !o.feed && able(o, m, k)) (parts[k] ??= []).push(n % m.need);
+      const u = m.uses(k), whole = wholes(u, m.inv), own = Object.fromEntries(Object.keys(u).map(i => [i, Math.max(0, (m.inv[i] || 0) - (o.got[i] || 0))]));
+      add(inc, m.make[k], (o.send ? whole : whole - Math.min(whole, wholes(u, own))) * m.gives);
+      // a part of a batch that waits in a machine, whoever put it there: only that machine can use it. Of several ingredients
+      // there can be enough of one for more batches, and then each of those is a part of its own
+      if (!o.feed && able(o, m, k)) for (let l = rest(m, k); Object.keys(l).length;) {
+        const has = {};
+        for (const i in l) { has[i] = Math.min(l[i], u[i]); if (!(l[i] -= has[i])) delete l[i]; }
+        (parts[k] ??= []).push({ o, has, n: Object.values(has).reduce((a, b) => a + b, 0) });
+      }
     }
   }
   for (const a of gm.S.asks) if (!a.keep && netOf(obj(a.at) || {}) === c) add(inc, madeOf(a.what), a.n * batch(a.what));
-  for (const k in parts) parts[k].sort((a, b) => b - a);
+  for (const k in parts) parts[k].sort((a, b) => b.n - a.n);
   return { have, inc, parts, links };
 }
 
@@ -92,7 +104,7 @@ function plan(c) {
   // that same machine, because two halves in two machines are not a batch
   function batches(mat, need) {
     let left = have[mat] || 0, n = 0;
-    for (const p of parts[mat] || []) if (need - p <= left) { left -= need - p; n++; }
+    for (const p of parts[mat] || []) if (need - p.n <= left) { left -= need - p.n; n++; }
     return n + Math.floor(left / need);
   }
   // divides batches over the materials there is a choice of: [way, number]. What there is not enough for falls to the first one
@@ -107,12 +119,13 @@ function plan(c) {
     const f = machineFor(k);
     if (f) {
       const l = kinds.get(f[0]);
-      if (!l) return no(`No ${called(f[0])} with a data link for ${low(k)}`);
+      if (!l) return no(mixed(f[0]) ? `Set a gas furnace with a data link to ${low(k)}` : `No ${called(f[0])} with a data link for ${low(k)}`);
       const mats = f[1] ? [f[1]] : chosen(l), mat = mats[0];
       if (!mat) return no(`Choose a ${procOf(f[0]).pick} in the ${called(f[0])}`);
       if (!l.some(({ o }) => !o.feed || o.feed === mat)) return no(`Every ${called(f[0])} is set to keep making something else`);
       if (!l.some(({ o, m }) => !o.feed && able(o, m, mat))) return l.some(({ o, m }) => !o.feed && powered(o)) ? no(`Every ${called(f[0])} is full. Take something out`) : no(l.some(({ o }) => isBurner(obj(o.on))) ? `No ${called(f[0])} with power or fuel` : `No ${called(f[0])} with power`);
-      return { cost: { [mat]: f[2] }, n: givesOf(procOf(f[0])), kind: f[0], mat, mats, need: f[2] };
+      const need = Object.values(f[2])[0];
+      return { cost: f[1] ? f[2] : { [mat]: need }, n: stepOf(k), kind: f[0], mat, mats, need };
     }
     const id = recipeOf(k);
     if (!id) return no(`No ${low(k)} in storage`);
@@ -142,15 +155,16 @@ function plan(c) {
     const times = Math.ceil(n / w.n);
     for (const [v, t] of w.mats?.length > 1 ? split(w, times) : [[w, times]]) {
       let ready = true;
+      // parts of batches in the machines go first
+      const used = v.kind && parts[v.mat]?.slice(0, t) || [];
+      if (used.length) set(parts, v.mat, parts[v.mat].slice(used.length));
       for (const i in v.cost) {
-        let a = v.cost[i] * t;
-        const p = v.kind && parts[i];
-        if (p?.length) { const u = p.slice(0, t); a -= u.reduce((x, y) => x + y, 0); set(parts, i, p.slice(u.length)); }
+        const a = v.cost[i] * t - used.reduce((x, p) => x + (p.has[i] || 0), 0);
         const r = a ? need(i, a, [...path, k]) : 2;
         if (!r) return 0;
         if (r < 2) ready = false;
       }
-      steps.push([v, ready, t]);
+      steps.push([v, ready, t, used]);
     }
     return w.n * times;
   }
@@ -173,9 +187,9 @@ function plan(c) {
     let done = 0;
     for (; left > 0 && done < AHEAD; done++) {
       if (!attempt(1)) break;
-      for (const [w, ready, times] of steps) if (ready) {
+      for (const [w, ready, times, used] of steps) if (ready) {
         if (w.id) { const a = asks.find(r => r.keep === q.id && r.what === w.id); if (a) a.n += times; else asks.push({ keep: q.id, what: w.id, n: times, at: q.at }); }
-        else { const r = runs.get(w.kind) || new Map(); runs.set(w.kind, r); r.set(w.mat, (r.get(w.mat) || 0) + times); }
+        else { const r = runs.get(w.kind) || new Map(); runs.set(w.kind, r); const j = r.get(w.mat) || { n: 0, at: new Map() }; r.set(w.mat, j); j.n += times; for (const p of used) j.at.set(p.o, (j.at.get(p.o) || 0) + 1); }
       }
     }
     // the rest is not given out yet, but what it needs is out of reach for the next targets
@@ -185,29 +199,35 @@ function plan(c) {
   return { say, asks, runs, kinds, prints };
 }
 
-// divides the batches of each kind of machine over the ones that are free
+// Divides the batches of each kind of machine over the ones that are free. runs: kind -> work -> {n: batches, at: the machine a part
+// of a batch waits in -> how many of the batches need it}. Those go to that machine, or two machines would both wait for the rest
 function share(kinds, runs) {
   for (const [kind, all] of kinds) {
-    const jobs = [...(runs.get(kind) || [])], M = procOf(kind), need = M.need || 1;
+    const jobs = [...(runs.get(kind) || [])];
     let free = all.filter(({ o, m }) => !o.feed && powered(o) && jobs.length);
     const was = new Map(free.map(({ o }) => [o, o.auto?.k])), got = jobs.map(() => []);
     for (const { o } of all) delete o.auto;
     // first one machine for every material, in order; the ones that are left over help with the first materials
     for (let round = 0, more = true; more && free.length; round++) {
       more = false;
-      jobs.forEach(([mat, n], i) => {
+      jobs.forEach(([mat, { n, at }], i) => {
         if (n <= round) return;
         const fits = free.filter(({ o, m }) => able(o, m, mat));
         if (!fits.length) return;
-        const rank = ({ o, m }) => ((m.inv[mat] || 0) % need ? 2 : 0) + (was.get(o) === mat ? 1 : 0);
+        const rank = ({ o, m }) => (at.has(o) ? 4 : 0) + (Object.keys(rest(m, mat)).length ? 2 : 0) + (was.get(o) === mat ? 1 : 0);
         const l = fits.reduce((a, b) => rank(b) > rank(a) ? b : a);
         got[i].push(l); free = free.filter(q => q !== l); more = true;
       });
     }
-    jobs.forEach(([mat, n], i) => got[i].forEach(({ o, m }, j) => {
-      const r = Math.floor(n / got[i].length) + (j < n % got[i].length ? 1 : 0);
-      if (r) o.auto = { k: mat, n: r * need - (m.inv[mat] || 0) % need };
-    }));
+    jobs.forEach(([mat, { n, at }], i) => {
+      const l = got[i].map(({ o, m }) => ({ o, m, r: at.get(o) || 0 }));
+      if (!l.length) return;
+      for (let left = n - l.reduce((a, q) => a + q.r, 0); left > 0; left--) l.reduce((a, b) => b.r < a.r ? b : a).r++;
+      for (const { o, m, r } of l) if (r) {
+        const u = m.uses(mat), has = rest(m, mat);
+        o.auto = { k: mat, n: Object.fromEntries(Object.keys(u).map(i => [i, Math.max(0, r * u[i] - (has[i] || 0))])) };
+      }
+    });
   }
 }
 

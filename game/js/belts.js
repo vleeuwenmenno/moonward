@@ -5,11 +5,11 @@
 // gm.S.bits[tile] = {k,p}: the one item on that tile and how far along it is.
 import { gm } from './state.js';
 import { over } from './core.js';
-import { BELTS, RIG, isRig, ITEMN, MACH, RECIPES, cellsOf, maxN, usedCells } from './data.js';
+import { BELTS, RIG, isRig, ITEMN, MACH, RECIPES, cellsOf, fitN, maxN, usedCells } from './data.js';
 import { ITEMS, TL, ahead, inRoom, inLock, dig, rigNode, onFloor, owned, tileKey, tileRect, wallAhead, wallRect } from './world.js';
 import { capacities, isChest } from './chests.js';
 import { isDrive } from './digital.js';
-import { XDEF, ensureX, isXMach, needsPower, takes, waitsFor } from './machines.js';
+import { XDEF, busyX, ensureX, isXMach, mixOf, needsPower, takes, waitsFor, xInputBox } from './machines.js';
 import { fuelWhy, isBurner } from './gas-furnace.js';
 import { P, outlet } from './sim.js';
 import { node } from './terrain.js';
@@ -42,11 +42,14 @@ export const outFull=(o,k,n=1)=>roomFor(o,SLOTS,k)<n;
 // what stands on a tile: where a hatch can put things (room, put; why: what the player has to do first) and what it can take out (from). noIn: an input hatch has no use here. on is the machine it belongs to, free: it works without power
 const store=(name,o,n,ok)=>({name,room:k=>ok(k)?roomFor(o,n,k):0,put:k=>{o[k]=(o[k]||0)+1;}});
 const wanted=(o,cost)=>k=>cost.some(c=>c[k])&&(o[k]||0)<64; // printers take one stack of each material they need
+// A machine that is set to several ingredients takes each in a slot of its own. On one belt they rarely arrive in the right numbers: when a slot is full while the machine waits for
+// another ingredient that is behind it on the belt, the item goes on to the output, so the line keeps moving. One slot of the output always stays free for the product
+const mixStore=o=>{const own=i=>takes(o,i)?fitN(i,xInputBox(o)):0;return{name:XDEF[o.k].name,room:i=>own(i)||(takes(o,i)&&(o.inv[i]||0)>0&&!busyX(o)?roomFor(o.out,SLOTS-1,i):0),put:i=>{const l=own(i)>0?o.inv:o.out;l[i]=(l[i]||0)+1;}};};
 // data: a port of the data network. It takes items at its own pace, see runPorts(), so there is never room for one here
 export function portAt(k){const p=gm.DP.of.get(k);if(p)return{name:ITEMN[p.k],room:()=>0,put(){},from:p.k==='dout'?{}:null,data:p};const r=tileRect(k),o=gm.S.objs.find(b=>(isChest(b)||isXMach(b)||isPicker(b)||isSower(b))&&over(b,r));
 if(o&&isChest(o)){o.items??={};return{...store(o.label||ITEMN[o.k],o.items,capacities[o.k],()=>true),from:o.items};}
 if(isPicker(o))return pickerPort(o);if(isSower(o))return sowerPort(o);
-if(o){ensureX(o);const x=XDEF[o.k],on='g'+o.id;if(o.k==='xprinter'){const q=RECIPES.find(a=>a[0]===o.recipe);return{...store(x.name,o.inv,8,wanted(o.inv,q?q[3]:[])),on,from:o.out,keep:printLink(o)?.due};}return{...store(x.name,o.inv,1,i=>takes(o,i)),why:x.pick&&!o.pick?`${x.name}: ${waitsFor(o).toLowerCase()}`:isBurner(o)&&fuelWhy(o)?`${x.name}: ${fuelWhy(o)}`:'',on,free:!needsPower(o),from:o.out,keep:linkOf('g'+o.id)?.due};}
+if(o){ensureX(o);const x=XDEF[o.k],on='g'+o.id;if(o.k==='xprinter'){const q=RECIPES.find(a=>a[0]===o.recipe);return{...store(x.name,o.inv,8,wanted(o.inv,q?q[3]:[])),on,from:o.out,keep:printLink(o)?.due};}return{...(mixOf(o)?mixStore(o):store(x.name,o.inv,1,i=>takes(o,i))),why:x.pick&&!o.pick?`${x.name}: ${waitsFor(o).toLowerCase()}`:isBurner(o)&&fuelWhy(o)?`${x.name}: ${fuelWhy(o)}`:'',on,free:!needsPower(o),from:o.out,keep:linkOf('g'+o.id)?.due};}
 for(const id in MACH)if(owned(id)&&over(ITEMS[id],r)){const M=MACH[id];return{...store(ITEMN[id],gm.S[M.in],1,i=>!!M.make[i]),on:id,from:gm.S[M.out],keep:linkOf(id)?.due};}
 if(owned('print')&&over(ITEMS.print,r))return{...store('3D printer',gm.S.mat,8,wanted(gm.S.mat,RECIPES.flatMap(a=>a[3]))),on:'print',from:gm.S.out,keep:printLink(gm.S)?.due};
 if(owned('melt')&&over(ITEMS.melt,r))return{name:'Ice melter',on:'melt',room:i=>i==='ice'?Math.max(0,64-gm.S.ice):0,put:()=>{gm.S.ice++;gm.S.st.melt++;},from:null};

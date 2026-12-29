@@ -1,6 +1,6 @@
 // js/machines.js - independent production machines with their own inventories
 import { gm } from './state.js';
-import { BOX, GEAR, ITEMN, KEYS, MACH, RECIPES, SEEDS_PER, STK, anyItem, elsewhere, fitN, fitsNow, known, lvl, seedOf, usedCells } from './data.js';
+import { BOX, GEAR, ITEMN, KEYS, MACH, MIXES, RECIPES, SEEDS_PER, STK, anyItem, elsewhere, fitN, fitsNow, known, lvl, seedOf, usedCells } from './data.js';
 import { outFull } from './belts.js';
 import { paintCompost } from './farm-art.js';
 import { paintKitchen } from './kitchen-art.js';
@@ -9,7 +9,7 @@ import { machineDone, orderPrint, printDone, printStarted, wanted } from './mach
 export const XDEF={
  xfurnace:{base:'furnace',name:'Furnace',kw:1.5,t:16,need:1,get make(){return MACH.furnace.make},inOK:k=>['iron','copper','qsand','silicon'].includes(k)},
  // The same work on fuel mixture, see gas-furnace.js. fuel: units for one item, instead of kw. One unit costs .35 kWh to make (4 kWh for 12 units in the electrolyser and 2 kWh for 120 in the mixer), so an item costs .4375 kWh, about a tenth more than the .4 kWh of an electric furnace
- xgasfurnace:{base:'furnace',name:'Gas furnace',kw:0,fuel:1.25,t:4,need:1,get make(){return MACH.furnace.make},inOK:k=>XDEF.xfurnace.inOK(k)},
+ xgasfurnace:{base:'furnace',name:'Gas furnace',kw:0,fuel:1.25,t:4,need:1,get make(){return MACH.furnace.make},inOK:k=>XDEF.xfurnace.inOK(k),get mixes(){return MIXES}},
  xgrinder:{base:'grinder',name:'Grinder',kw:1.5,t:5,need:1,get make(){return MACH.grinder.make},inOK:k=>['quartz','titanium','uranium'].includes(k)},
  xpress:{base:'press',name:'Press',kw:4,t:10,need:1,get make(){return MACH.press.make},inOK:k=>k==='tipow'||k==='uenr'},
  xcentrifuge:{base:'centrifuge',name:'Centrifuge',kw:6,t:15,need:2,get make(){return MACH.centrifuge.make},inOK:k=>k==='upow'},
@@ -21,15 +21,30 @@ export const XDEF={
 // gives: how many products one piece of work makes, when that is not 1. They come out together, so a machine only finishes when there is room for all of them. Ask givesOf(XDEF, MACH or procOf() entry)
 export const givesOf=d=>d.gives||1;
 // pick: this machine only takes the material the player chose in it (o.pick), and nothing at all before that. The word says what there is to choose.
-// So ask makes(o) and takes(o, k) about a machine that stands somewhere, and make and inOK only about the kind
-export const makes=o=>{const d=XDEF[o.k];return !d.pick?d.make:o.pick&&d.make[o.pick]?{[o.pick]:d.make[o.pick]}:{};};
-export const takes=(o,k)=>{const d=XDEF[o.k];return !!d.inOK(k)&&(!d.pick||o.pick===k);};
+// mixes: this machine can also be set to a product of several ingredients. Without a choice (o.pick) it does the ordinary work.
+// So ask makes(o), takes(o, k), usesOf(o, k), secsOf(o) and fuelOf(o) about a machine that stands somewhere, and make, inOK, need, t and fuel only about the kind.
+// The keys of makes(o) name a piece of work: the material, or for a mix its product, as in {steel: 'steel'}. busyX(o), Keep making and Keep in stock use the same names
+export const mixOf=o=>{const m=XDEF[o?.k]?.mixes;return m&&typeof o.pick==='string'&&Object.hasOwn(m,o.pick)?m[o.pick]:null;};
+export const usesOf=(o,k)=>mixOf(o)?.cost||{[k]:XDEF[o.k].need||1};
+export const secsOf=o=>mixOf(o)?.t||XDEF[o.k].t;
+// fuel is burnt by the second, so a mix that takes twice as long takes twice as much
+export const fuelOf=o=>XDEF[o.k].fuel*secsOf(o)/XDEF[o.k].t;
+export const makes=o=>{const d=XDEF[o.k];if(mixOf(o))return {[o.pick]:o.pick};return !d.pick?d.make:o.pick&&d.make[o.pick]?{[o.pick]:d.make[o.pick]}:{};};
+export const takes=(o,k)=>{const d=XDEF[o.k],m=mixOf(o);if(m)return Object.hasOwn(m.cost,k);return !!d.inOK(k)&&(!d.pick||o.pick===k);};
 // what it waits for, in words
-export function waitsFor(o){const d=XDEF[o.k];const half=!d.pick&&Object.keys(o.inv||{}).find(k=>o.inv[k]>0&&o.inv[k]<d.need&&d.make[k]);
+export function waitsFor(o){const d=XDEF[o.k],m=mixOf(o);if(m){const inv=o.inv||{},old=Object.keys(inv).find(k=>inv[k]>0&&!m.cost[k]);
+ return old?`Take the ${ITEMN[old].toLowerCase()} out first`:'Waiting for '+Object.keys(m.cost).filter(k=>(inv[k]||0)<m.cost[k]).map(k=>countOf(k,m.cost[k]-(inv[k]||0))).join(' and ');}
+ const half=!d.pick&&Object.keys(o.inv||{}).find(k=>o.inv[k]>0&&o.inv[k]<d.need&&d.make[k]);
  if(half)return `Waiting for ${d.need-o.inv[half]} more ${ITEMN[half].toLowerCase()}`;if(!d.pick)return 'Waiting for '+procOf(d.base).takes;if(!o.pick)return `Choose a ${d.pick} first`;
  const old=Object.keys(o.inv||{}).find(k=>o.inv[k]>0&&k!==o.pick);return old?`Take the ${ITEMN[old].toLowerCase()} out first`:`Waiting for ${ITEMN[o.pick].toLowerCase()}, ${d.need} at a time`;}
+// '2 iron plates', '1 titanium'
+const PLURAL=['ironbar','copperbar','wafer'];
+export const countOf=(k,n)=>`${n} ${ITEMN[k].toLowerCase()}${n>1&&PLURAL.includes(k)?'s':''}`;
+export const mixCost=m=>Object.keys(m.cost).map(k=>countOf(k,m.cost[k])).join(' and ');
+// the fuel for one piece of a mix
+export const mixFuel=k=>+fuelOf({k:'xgasfurnace',pick:k}).toFixed(3);
 // a damaged save: a choice that this machine does not know is no choice
-export const cleanPicks=things=>{for(const o of things)if(o.pick!==undefined&&isXMach(o)&&!(XDEF[o.k].pick&&typeof o.pick==='string'&&Object.hasOwn(XDEF[o.k].make,o.pick)))delete o.pick;};
+export const cleanPicks=things=>{for(const o of things)if(o.pick!==undefined&&isXMach(o)&&!mixOf(o)&&!(XDEF[o.k].pick&&typeof o.pick==='string'&&Object.hasOwn(XDEF[o.k].make,o.pick)))delete o.pick;};
 // runs on electricity. A gas furnace does not, so a blackout does not stop it
 export const needsPower=o=>!XDEF[o?.k]?.fuel;
 export const isXKey=k=>Object.hasOwn(XDEF,k),isXMach=o=>!!o&&isXKey(o.k),xBase=k=>XDEF[k]?.base;
@@ -54,16 +69,17 @@ export function ensureX(o){if(!isXMach(o))return;
  o.inv??={};o.out??={};o.inList??=[];o.outList??=[];o.prog??=0;if(o.k==='xprinter'){o.job??=null;o.recipe??=null;}
  if(BOX[inKey(o.id)]?.owner===o&&Object.hasOwn(gm.S,inKey(o.id)))return;const def=XDEF[o.k],keys=[inKey(o.id),outKey(o.id)];
  for(const [key,target] of [[keys[0],'inList'],[keys[1],'outList']])layout(key,o,target);
- const inW=o.k==='xprinter'?2:1,inN=o.k==='xprinter'?8:1;
- BOX[keys[0]]={owner:o,o:()=>o.inv,l:keys[0],w:()=>inW,n:()=>inN,ok:k=>takes(o,k)};
+ const inW=()=>o.k==='xprinter'?2:mixOf(o)?inN():1,kinds=()=>Object.keys(o.inv).filter(k=>o.inv[k]>0).length,inN=()=>o.k==='xprinter'?8:mixOf(o)?Math.max(Object.keys(mixOf(o).cost).length,kinds()):1;
+ BOX[keys[0]]={owner:o,o:()=>o.inv,l:keys[0],w:inW,n:inN,ok:k=>takes(o,k),most:()=>mixOf(o)?64:Infinity};// most: one ingredient never takes the slot of another
+
  BOX[keys[1]]=outBox(keys[1],o);
 }
 export const ensureXMachines=()=>{for(const o of gm.S.objs||[])if(isXMach(o))ensureX(o);};
 export const currentXM=()=>gm.S.objs.find(o=>o.id===gm.xmId&&isXMach(o));
 export const xInputBox=o=>inKey(o.id),xOutputBox=o=>outKey(o.id);
-export function busyX(o){ensureX(o);if(!isXMach(o))return false;if(o.k==='xprinter')return !!o.job;const def=XDEF[o.k];return Object.keys(o.inv).find(k=>o.inv[k]>=(def.need||1)&&def.make[k]&&takes(o,k))||false;}
-// the product comes out and the material is gone, or false while there is no room for it
-export function finishX(o,def,k){const made=def.make[k],n=givesOf(def);if(outFull(o.out,made,n))return false;o.prog=0;o.inv[k]-=(def.need||1);if(o.inv[k]<=0)delete o.inv[k];o.out[made]=(o.out[made]||0)+n;machineDone('g'+o.id,k,made,n);return true;}
+export function busyX(o){ensureX(o);if(!isXMach(o))return false;if(o.k==='xprinter')return !!o.job;const def=XDEF[o.k],m=mixOf(o);if(m)return Object.keys(m.cost).every(k=>o.inv[k]>=m.cost[k])&&o.pick;return Object.keys(o.inv).find(k=>o.inv[k]>=(def.need||1)&&def.make[k]&&takes(o,k))||false;}
+// the product comes out and the materials are gone, or false while there is no room for it
+export function finishX(o,def,k){const made=makes(o)[k],n=givesOf(def),cost=usesOf(o,k);if(outFull(o.out,made,n))return false;o.prog=0;for(const i in cost){o.inv[i]-=cost[i];if(o.inv[i]<=0)delete o.inv[i];}o.out[made]=(o.out[made]||0)+n;machineDone('g'+o.id,k,made,n);return true;}
 export function tickXMachines(dt){for(const o of gm.S.objs){if(!isXMach(o)||XDEF[o.k].fuel||!gm.LINK.has('g'+o.id)||gm.lampsOff)continue;ensureX(o);if(o.k==='xprinter'){if(o.job){const j=o.job;j.t-=dt;if(j.t<=0){const r=RECIPES.find(a=>a[0]===j.id);if(r){const made=r[0]==='beds'?'bed':r[0];if(outFull(o.out,made,STK[r[0]]||1)){j.t=0;continue;}o.out[made]=(o.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;}printDone(o,j);j.done=(j.done||0)+1;if(j.done>=(j.n||1))o.job=null;else j.t+=XDEF.xprinter.t;}}}else{const def=XDEF[o.k],k=busyX(o);if(!k){if(!Object.values(o.inv).some(v=>v>0))o.prog=0;continue;}o.prog=Math.min(1,(o.prog||0)+dt/def.t);if(o.prog>=1)finishX(o,def,k);}}}
 export const xRecipeFor=o=>printRecipe(o.recipe);
 // what a printer may start now, or null. Every way to start a print asks here, also a recipe that was chosen earlier or comes from a save. A print that is paid for never does

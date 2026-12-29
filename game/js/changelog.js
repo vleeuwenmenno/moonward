@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 282, notes: [
+    ['new', 'Research Advanced materials and set a gas furnace to Hardened steel: 2 iron plates and 1 titanium become 1 in 8 seconds.'],
+    ['new', 'Belts, data links, Keep making and Keep in stock bring both ingredients, and a belt that brings too much of one never gets stuck.'],
+  ] },
   { v: 281, notes: [
     ['better', 'The game is now called Moonward. Your farms and settings stay as they are.'],
   ] },
