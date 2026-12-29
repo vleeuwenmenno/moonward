@@ -24,6 +24,8 @@ export const balanceText = kw => { const t = powerText(kw); return t.startsWith(
 // what is in a battery and how much fits. Rounded down, so it never says more than there is
 export const chargeOf = e => e >= 1 ? Math.floor(e + TINY) : Math.floor(e * 1000 + TINY) / 1000;
 export const storedText = (e, cap) => e >= 1 - TINY || !(e * 1000 >= 1) ? `${Math.floor(Math.max(0, e) + TINY)}/${energyText(cap)}` : `${energyText(chargeOf(e))}/${energyText(cap)}`;
+// The part of the power that a battery keeps while it charges. Here because texts need it while data.js loads; keptIn() in data.js uses it
+export const BATKEEP = .95, KEPT = Math.round(BATKEEP * 100) + '%', KEEPTEXT = KEPT + ' of what goes in';
 // a gas flow in units a second. A slow one is told by the hour. One second of play is a minute on the Moon, see time.js
 export function gasText(rate) {
   const a = Math.abs(rate), one = (n, per) => `${n} unit${n === 1 ? '' : 's'}/${per}`;

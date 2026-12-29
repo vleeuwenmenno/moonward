@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 293, notes: [
+    ['better', 'Batteries now lose a little power while charging: a battery keeps 95% of what goes in, and all that is stored can be used.'],
+    ['new', 'The menu of a battery, the Field Guide and the power window show this, and a power history tells how much was lost.'],
+  ] },
   { v: 292, notes: [
     ['new', 'Print a Steel gas tank from hardened steel: it stands outside and holds 2,000 units, as much as four large tanks.'],
     ['new', 'Print a Furnace lining from industrial ceramics and install it in a gas furnace, which then uses 10% less fuel.'],

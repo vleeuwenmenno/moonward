@@ -2,7 +2,7 @@
 import { settleWater } from './water.js';
 import { gm } from './state.js';
 import { LIM, clamp, hit, over, rectDist, rnd } from './core.js';
-import { ITEMN, MCOL, RIGORE, RIGR, beds, capOf, coreCap, stores, daylight, dim, genOf, overlaps, powerCap, up } from './data.js';
+import { ITEMN, MCOL, RIGORE, RIGR, beds, capOf, coreCap, keepAll, stores, daylight, dim, genOf, overlaps, powerCap, up } from './data.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
 import { SOIL, domeWhy, isGarden, isLight, isPlanter } from './plots.js';
@@ -246,7 +246,7 @@ export function reach(r,skip){const [x,y]=mid(r),l=gm.S.objs.filter(o=>'g'+o.id!
 
 export function relink(){gm.loose=tooLong();gm.linkOf=gm.S;gm.LINK=flood('base');for(const o of gm.S.objs)if(indoorB(o))gm.LINK.add('g'+o.id);gm.NETS=[];const seen=new Set(gm.LINK);for(const o of gm.S.objs){const i='g'+o.id;if(isChest(o)||isGarden(o)||passive(o)||isGasDev(o)||seen.has(i))continue;const f=flood(i);f.forEach(x=>seen.add(x));gm.NETS.push([...f]);}const p=pod();gm.podNet=p&&gm.NETS.find(n=>n.includes('g'+p.id))||null;const h=held();if(gm.HELD!==h){gm.HELD=h;count();}settleWater();settleGas();relinkData();}
 
-export function netInfo(n){const o=n.map(obj).filter(Boolean),bats=o.filter(b=>b.k==='bat'),box=o.filter(stores),home=n===gm.podNet,suns=o.filter(b=>b.k==='solar');return{home,name:home?'Shelter':netName('net:'+n[0]),e:box.reduce((a,b)=>a+(b.e||0),0),cap:box.reduce((a,b)=>a+capOf(b),0),gen:o.reduce((a,b)=>a+genOf(b,daylight()),0),bats:bats.length,suns:suns.length};}
+export function netInfo(n){const o=n.map(obj).filter(Boolean),bats=o.filter(b=>b.k==='bat'),box=o.filter(stores),home=n===gm.podNet,suns=o.filter(b=>b.k==='solar');return{home,name:home?'Shelter':netName('net:'+n[0]),e:box.reduce((a,b)=>a+(b.e||0),0),cap:box.reduce((a,b)=>a+capOf(b),0),keep:keepAll(box),gen:o.reduce((a,b)=>a+genOf(b,daylight()),0),bats:bats.length,suns:suns.length};}
 
 // the network you are standing at; null means the base
 export function hereNet(){if(P.in==='pod')return gm.podNet;if(indoors(P.x,P.y))return null;let b=null,bd=40;for(const o of gm.S.objs){const d=rectDist(o,P.x,P.y);if(d<bd){bd=d;b='g'+o.id;}}return b&&!gm.LINK.has(b)?gm.NETS.find(n=>n.includes(b))||null:null;}
