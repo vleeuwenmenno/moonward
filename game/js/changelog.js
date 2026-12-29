@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 282, notes: [
+    ['better', 'The map has no title bar any more, so you see more of the land; ✕ is now a button in the top right corner.'],
+  ] },
   { v: 281, notes: [
     ['better', 'The game is now called Moonward. Your farms and settings stay as they are.'],
   ] },
