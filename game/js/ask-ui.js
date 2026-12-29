@@ -18,7 +18,7 @@ export function askReset() { gm.askSel = null; gm.askN = 1; }
 export function askPick(id) { gm.askSel = gm.askSel === id ? null : id; gm.askN = 1; sfx('tap'); hud(); }
 
 // one line about what a request is waiting for
-function askState(a) {
+export function askState(a) {
   if (jobOf(a)) return 'Printing';
   const o = gm.S.mlinks.find(l => l.want?.ask === a.id);
   return o ? linkState(o).t : 'Waiting for a free printer';

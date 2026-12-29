@@ -14,6 +14,7 @@ import { pauseKeep, planKeeps, repairKeeps } from './keep.js';
 import { P } from './sim.js';
 import { float } from './ui.js';
 
+export const SHORT = 'Not enough materials in storage';
 export const MOST = 12; // requests at the same time
 export const madeOf = id => id === 'beds' ? 'bed' : id, batch = id => STK[id] || 1;
 const jobs = () => [gm.S.job, ...gm.S.objs.map(o => o.job)];
@@ -51,7 +52,7 @@ export function askWhy(c, id, n = 1) {
   if (!askable().includes(id)) return 'This cannot be printed now';
   if (busyOne(id)) return 'This is being made already';
   if (gm.S.asks.filter(a => !a.keep).length >= MOST) return 'Too many requests. Wait or cancel one';
-  return mostOf(c, id) < n ? 'Not enough materials in storage' : '';
+  return mostOf(c, id) < n ? SHORT : '';
 }
 export function ask(o, id, n) {
   const c = netOf(o), why = !online(c) ? 'Cannot reach the network' : askWhy(c, id, n);
