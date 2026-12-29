@@ -41,9 +41,9 @@ function pipeWhy(o) {
 // how each one did in the last step: { part: of full speed, why: what held it back }. Not in a save, the first step makes it again
 const last = new WeakMap();
 
-// Who can work in a step of dt, and how much water each splits at full power. spare: kWh a second that comes in and nobody uses, e: stored, cap: how much fits, dl: daylight.
+// Who can work in a step of dt, and how much water each splits at full power. spare: kWh a second that comes in and nobody uses, e: stored, cap: how much fits, dl: daylight, floor: what a fuel cell keeps in the batteries.
 // The same rules make the forecast, with units that look like machines. Machines on spare power come last, so they never count what another one takes
-function share(units, dt, { spare, e, cap, dl }) {
+function share(units, dt, { spare, e, cap, dl, floor = 0 }) {
   let left = spare;
   for (const u of [...units.filter(u => u.mode !== 'surplus'), ...units.filter(u => u.mode === 'surplus')]) {
     let n = Math.min(SPLIT.water * dt, u.most);
@@ -52,7 +52,7 @@ function share(units, dt, { spare, e, cap, dl }) {
     if (n < TINY) continue;
     if (u.mode === 'surplus') {
       // batteries first, up to the level the player chose. Above it only what comes in and is left over, so a battery never gives anything back for this
-      const over = Math.max(0, Math.min(left, left + (e - cap * u.fill / 100) / dt));
+      const over = Math.max(0, Math.min(left, left + (e - Math.max(floor, cap * u.fill / 100)) / dt));
       n = Math.min(n, over * dt / KWH);
       if (n < TINY) { u.why = left > TINY ? 'battery' : 'spare'; continue; }
     } else if (u.mode === 'day' && dl <= .5) { u.why = 'day'; continue; }

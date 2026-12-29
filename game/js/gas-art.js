@@ -16,6 +16,7 @@ export const gasSprites = {
   lining:['........','jjjjjjjj','jwwjwwwj','jKKjKKKj','jjjjjjjj','jwwwjwwj','jKKKjKKj','jjjjjjjj'],
   gvent:['.w...w..','...w...w','.jjjjjj.','jyooooyj','jwjjjjwj','jtwwwwtj','jtjjjjtj','.jjOOjj.'],
   furnace:['.....jj.','.jjjjww.','jwwwwttj','jtOOOOtj','jOywwyOj','jOyyyyOj','jttttttj','CC.jj.jj'],
+  fuelcell:['.jjjjjj.','jwwwwwwj','jtjyOjtj','CCjyyOww','CCjjyoww','jtjyjjtj','jttbbttj','.jj..jj.'],
   electrolyser:['.cc..ww.','.Cj..tj.','jwwwwwwj','jcCjlljj','jCcjlTjj','jcCjlljj','jtttooyj','.jj..jj.'],
 };
 
@@ -145,6 +146,20 @@ export function paintGas(R,kind,{x,y,w,h},{
     box(4,H-4,W-8,3,ink); box(5,H-3,W-10,1,steel);
     box(5+Math.round((W-10)*.55),H-3,Math.max(2,Math.round((W-10)*.25)),1,live);
     if(share!==null) box(5+Math.round((W-11)*Math.max(0,Math.min(1,share))),H-4,1,3,good?light:red);
+    return;
+  }
+  if(kind==='fuelCell'){
+    // hydrogen comes in on the left, oxygen on the right. Between them a stack of plates that lights up around the bolt, and a tray for the water below
+    for(const [a,key] of [[0,'H'],[W-6,'O']]){
+      box(a,H-9,6,6,ink); box(a+1,H-8,4,4,blocked===key?red:gases[key]); box(a+1,H-8,4,1,light);
+    }
+    box(6,2,W-12,H-6,ink); box(7,3,W-14,H-8,running?'#6b3f2c':'#241c2b');
+    for(let b=0;b<H-8;b+=2) for(const a of [7,W-9]) box(a,3+b,2,1,running&&(b/2+tick)%4===0?light:running?gold:steel);
+    const c=blocked||off?steel:running?tick&1?light:gold:brass;
+    for(const [a,b,u] of [[1,-5,2],[0,-4,2],[-1,-3,2],[-2,-2,5],[0,-1,2],[-1,0,2],[-2,1,2]]) box(mx+a,my+b,u,1,c);
+    box(5,H-4,W-10,3,ink); box(6,H-3,W-12,1,blocked==='W'?red:gases.H);
+    if(running) box(7+(tick*2)%(W-14),H-3,2,1,light);
+    box(3,4,2,2,ink); box(3,4,2,1,off?steel:blocked?red:running?live:gold);
     return;
   }
   if(kind==='electrolyser'){

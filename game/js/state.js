@@ -81,6 +81,7 @@ export const gm = {
   hist: [],
   histT: 0,
   genNow: 0,
+  cellNow: 0, // the part of genNow that fuel cells make
   useNow: 0,
   RK: {s:'idle',t:0},
   parts: [],

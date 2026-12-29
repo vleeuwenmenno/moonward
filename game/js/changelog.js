@@ -4,6 +4,11 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 293, notes: [
+    ['new', 'Research Fuel cells and turn stored hydrogen and oxygen back into power, up to 12 kW, and most of the water.'],
+    ['new', 'A fuel cell runs always, at night, in an emergency, or to keep your batteries at 25, 50 or 75%.'],
+    ['new', 'It needs no power itself, so it also brings a dark base back to life.'],
+  ] },
   { v: 292, notes: [
     ['new', 'Print a Steel gas tank from hardened steel: it stands outside and holds 2,000 units, as much as four large tanks.'],
     ['new', 'Print a Furnace lining from industrial ceramics and install it in a gas furnace, which then uses 10% less fuel.'],

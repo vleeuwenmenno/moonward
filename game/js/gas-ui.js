@@ -1,10 +1,10 @@
-// js/gas-ui.js - Little Moon Farm: the window, the menu rows and the drawing of gas tanks, valves, pumps, filters, mixers, electrolysers and oxygen vents, and the fuel of a gas furnace
+// js/gas-ui.js - Little Moon Farm: the window, the menu rows and the drawing of gas tanks, valves, pumps, filters, mixers, electrolysers, fuel cells and oxygen vents, and the fuel of a gas furnace
 import { gm } from './state.js';
 import { $, mini, setHTML } from './core.js';
-import { ITEMN, ic } from './data.js';
-import { bothRow, gasSigns, portSign, powerRow, useSign } from './flows.js';
+import { ITEMN, ic, powerCap } from './data.js';
+import { bothRow, gasSigns, makeRow, makeSign, portSign, powerRow, useSign } from './flows.js';
 import { meters } from './meter.js';
-import { energyText } from './units.js';
+import { RESERVE, energyText } from './units.js';
 import { sfx } from './audio.js';
 import { CABLE } from './world.js';
 import { save } from './save.js';
@@ -13,9 +13,10 @@ import { paintGas, paintGasPipe, paintPort } from './gas-art.js';
 import { capIn, supplyOf, waterIn, waterText } from './water.js';
 import { FILLS, KEEPS, MODES, SPLIT, airLasts, fillOf, keepOf, keptText, modeOf, splitBlocked, splitPart, splitState, splitWorks, ventBlocked, ventState, ventWorks, waterKept } from './electro.js';
 import { MIXER, TARGET, blendOf, dialOf, inRange, mixBlocked, mixState, mixWorks } from './gas-mix.js';
+import { CELL, CELLMODES, LEVELS, cellBlocked, cellHolds, cellMode, cellState, cellWorks, goalOf, levelOf } from './fuel-cell.js';
 import { LINED, busyX, fuelOf, mixOf, secsOf } from './machines.js';
 import { burnFull, burnState, burnWorks, fuelIn, fuelWhy, isBurner } from './gas-furnace.js';
-import { AIRKEEP, FILTER, GAS, GASDEV, GASES, agreed, emptyGas, emptying, gasLetter, gasWord, isFilter, isMixer, isMover, isShut, reserve, setMix, shutBy, takeOf, tankFill, airKeep, canFlip, currentGas, cutPipes, fillText, gasDevs, gasFill, gasIn, gasInfo, gasMix, gasNet, isGasTank, isLoose, isPump, isSplitter, isValve, isVent, keptGas, mixRows, mixText, otherPort, pctText, pipeLen, portAt, portFlow, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, reserveWhy, sameNet, setGas, turnMix, unitText } from './gas.js';
+import { AIRKEEP, FILTER, GAS, GASDEV, GASES, agreed, emptyGas, emptying, gasLetter, gasWord, isCell, isFilter, isMixer, isMover, isShut, reserve, setMix, shutBy, takeOf, tankFill, airKeep, canFlip, currentGas, cutPipes, fillText, gasDevs, gasFill, gasIn, gasInfo, gasMix, gasNet, isGasTank, isLoose, isPump, isSplitter, isValve, isVent, keptGas, mixRows, mixText, otherPort, pctText, pipeLen, portAt, portFlow, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, reserveWhy, sameNet, setGas, turnMix, unitText } from './gas.js';
 import { timeText } from './time.js';
 
 // the parts of the window of a gas furnace that are about its fuel. The rest is the window of every loose machine, see xMachPanel in ui.js
@@ -64,6 +65,19 @@ ${choose('When it runs', 'mode', mode, Object.entries(MODES))}<p class="note">${
 ${mode === 'surplus' ? choose('Fill the batteries first to', 'fill', fillOf(o), percents(FILLS)) : ''}
 ${choose('When the hydrogen tank is full', 'let', o.let ? 1 : 0, [[0, 'Stop'], [1, 'Let it out']])}<p class="note">${o.let ? `Hydrogen that does not fit is lost, so oxygen goes on.${o.gone > 0 ? ` Let out so far: ${unitText(o.gone)}.` : ''}` : 'Nothing is lost. Oxygen stops too.'}</p>`);
 }
+const CELLTEXT = {
+  always: () => 'It makes what your panels and RTGs do not, day and night. The batteries stay as full as they are.', night: () => 'The same as Always, but only while it is dark.',
+  emergency: () => `The batteries go first. Below ${energyText(CELL.low)}, just before machines slow down, it takes over.`, keep: o => `It fills the batteries to ${energyText(goalOf(o, powerCap()))} and keeps them there. The other choices never fill more than the last ${energyText(RESERVE.keep)}, for the air.`,
+};
+function cellPanel(o) {
+  const s = supplyOf('g' + o.id), mode = cellMode(o), n = gm.S.pipes.filter(p => p.includes('g' + o.id)).length, left = cellHolds(o);
+  const side = (p, t) => { const q = portId(o, p); return `<div><div class="cap"><span>${t}</span></div>${meters(portSign('g' + o.id, q))}${meter(q)}</div>`; };
+  setHTML($('mstat'), `<p role="status">${cellState(o)}</p>${makeRow('g' + o.id)}<button class="go gasgo" data-x="gasFlip" aria-pressed="${!!o.on}">${o.on ? 'Switch it off' : 'Switch it on'}</button>`);
+  setHTML($('minv'), `${choose('When it runs', 'mode', mode, Object.entries(CELLMODES), 'gaspick')}<p class="note">${CELLTEXT[mode](o)}</p>
+${mode === 'keep' ? choose('Keep the batteries at', 'level', levelOf(o), percents(LEVELS)) : ''}
+<div class="gassides">${side('h2', 'Hydrogen')}${side('o2', 'Oxygen')}</div>${left > 0 ? `<p>Its gas is good for ${energyText(left)}, ${timeText(Math.round(left / CELL.kw * 60))} at full speed.</p>` : ''}
+<div class="cap"><span>Water it makes</span></div><div class="gaswater"><p>${s.length ? `${waterText(s)} in the tank` : 'No water tank yet'}</p><button data-x="gasWater" aria-label="Connect a water pipe" ${gm.S.bag.pipe > 0 ? '' : 'disabled'}>Connect</button></div>${s.length ? `<div class="wide">${mini(waterIn(s) / capIn(s), '#8fdcf2')}</div>` : ''}${!n && !(gm.S.bag.pipe > 0) ? '<p class="note">Bring a water pipe to connect it.</p>' : ''}<p class="note">It stops when there is no room for its water.</p>`);
+}
 function ventPanel(o) {
   const p = portId(o, 'in');
   setHTML($('mstat'), `<p role="status">${ventState(o)}</p>${meters(...gasSigns('g' + o.id))}`);
@@ -101,7 +115,7 @@ function mixPanel(o) {
 export function gasPanel(o) {
   const [a, b] = portsOf(o), said = gm.clock - gm.sayT < 4 && gm.sayTx ? `<p class="bsay" role="status">${gm.sayTx}</p>` : '';
   windowTitle('mtitle', o.k, `${ITEMN[o.k]} #${o.id}`);
-  if (isGasTank(o)) tankPanel(o); else if (isMixer(o)) mixPanel(o); else if (isSplitter(o)) splitPanel(o); else if (isVent(o)) ventPanel(o); else {
+  if (isGasTank(o)) tankPanel(o); else if (isMixer(o)) mixPanel(o); else if (isSplitter(o)) splitPanel(o); else if (isCell(o)) cellPanel(o); else if (isVent(o)) ventPanel(o); else {
     const on = !!o.on, mix = turnMix(o), note = mixNote(o, mix), side = (p, n) => `<div class="cap"><span>${n}</span></div>${meter(p)}${gasNet(p).cap ? `<p class="note">${mixText(gasMix(gasNet(p)))}</p>` : ''}`;
     shown = { id: o.id, ok: mix?.ok || new Map() };
     setHTML($('mstat'), `<p>${isValve(o) ? on ? 'Open: both sides are one network' : 'Closed: the two sides are apart' : pumpState(o) + (pumpWorks(o) ? slow() : '')}</p>${isValve(o) ? '' : bothRow('g' + o.id)}<button class="go gasgo" data-x="gasFlip" aria-pressed="${on}">${isValve(o) ? on ? 'Close the valve' : 'Open the valve' : `Switch the ${isFilter(o) ? 'filter' : 'pump'} ${on ? 'off' : 'on'}`}</button>${note ? `<p class="gasnote">${note}</p>` : ''}`);
@@ -138,7 +152,7 @@ function setChoice(o, k, t) {
     sfx('switch'); save(); hud(); return;
   }
   if (isMixer(o)) { const v = +t; if (k !== 'dial' || !Number.isInteger(v) || v < 0 || v > MIXER.parts) return; if (v === MIXER.def) delete o.dial; else o.dial = v; sfx('switch'); save(); hud(); return; }
-  const v = k === 'mode' ? t : +t, all = isVent(o) ? { keep: AIRKEEP.all } : isSplitter(o) ? { keep: KEEPS, fill: FILLS, let: [0, 1], mode: Object.keys(MODES) } : {};
+  const v = k === 'mode' ? t : +t, all = isVent(o) ? { keep: AIRKEEP.all } : isSplitter(o) ? { keep: KEEPS, fill: FILLS, let: [0, 1], mode: Object.keys(MODES) } : isCell(o) ? { mode: Object.keys(CELLMODES), level: LEVELS } : {};
   if (!all[k]?.includes(v)) return;
   if (k === 'let' && !v) delete o.let; else o[k] = v;
   sfx('switch'); save(); hud();
@@ -157,7 +171,7 @@ export function gasCmd(v) {
     hud(); return true;
   }
   if (a === 'gasSet') { setChoice(o, p, rest[0]); return true; }
-  if (a === 'gasWater') { if (!isSplitter(o)) return true; if (!(gm.S.bag.pipe > 0)) { say('No water pipe in your backpack'); return true; } panel(null); gm.wire = { a: 'g' + o.id, pipe: 1 }; sfx('tap'); hud(); return true; }
+  if (a === 'gasWater') { if (!isSplitter(o) && !isCell(o)) return true; if (!(gm.S.bag.pipe > 0)) { say('No water pipe in your backpack'); return true; } panel(null); gm.wire = { a: 'g' + o.id, pipe: 1 }; sfx('tap'); hud(); return true; }
   const id = portId(o, p);
   if (!portOf(id)) return true;
   if (a === 'gasAdd') { if (!(gm.S.bag.gpipe > 0)) { say('No gas pipe in your backpack'); return true; } panel(null); gm.wire = { a: id, gas: 1 }; sfx('tap'); hud(); return true; }
@@ -183,6 +197,10 @@ export function gasRows(o) {
   if (isSplitter(o)) {
     const s = supplyOf('g' + o.id);
     return [[['Status', splitState(o)], ['When it runs', MODES[modeOf(o)].toLowerCase()], ['Uses', useSign('g' + o.id)], ['Makes', gasSigns('g' + o.id).join('')], ['Hydrogen', side(a)], ['Oxygen', side(b)], ['Water', s.length ? waterText(s) : 'No tank']], splitPart(o), '#9df08a'];
+  }
+  if (isCell(o)) {
+    const s = supplyOf('g' + o.id), mode = cellMode(o);
+    return [[['Status', cellState(o)], ['When it runs', mode === 'keep' ? `keeps ${levelOf(o)}%` : CELLMODES[mode].toLowerCase()], ['Makes', makeSign('g' + o.id)], ['Uses', gasSigns('g' + o.id).join('')], ['Hydrogen', side(a)], ['Oxygen', side(b)], ['Gas for', energyText(cellHolds(o))], ['Water', s.length ? waterText(s) : 'No tank']]];
   }
   if (isVent(o)) return [[['Status', ventState(o)], ['In store', side(a)], ventWorks(o) && ['Lasts', timeText(Math.round(airLasts()))], ['Kept for air', airKeep(o) + '%'], ['Uses', gasSigns('g' + o.id).join('')]], gasFill(a), barColor(0)];
   if (isValve(o)) return [[['Valve', o.on ? 'Open' : 'Closed'], ['Left side', side(a)], ['Right side', side(b)]]];
@@ -214,6 +232,9 @@ export function drawGas(o, R) {
     // powered: there is power and it is switched on. A ghost shows it at rest
     paintGas(R, 'electrolyser', { x, y: y - 3, w, h: h + 3 }, { powered: !o.id || !!o.on && !gm.lampsOff && gm.pace > 0,
       running: !!o.id && splitWorks(o), blocked: o.id ? splitBlocked(o) : '', phase: gm.clock });
+  } else if (isCell(o)) {
+    // blocked: H or O without that gas, W without room for its water. A ghost shows it at rest
+    paintGas(R, 'fuelCell', { x, y: y - 3, w, h: h + 3 }, { off: !!o.id && !o.on, running: !!o.id && cellWorks(o), blocked: o.id ? cellBlocked(o) : '', phase: gm.clock });
   } else if (isBurner(o)) {
     // blocked: F without fuel, X while its output is full. A ghost shows it at rest
     paintGas(R, 'furnace', { x, y: y - 6, w, h: h + 6 }, { lined: !!o.lined, running: !!o.id && burnWorks(o), blocked: !o.id ? '' : burnFull(o) ? 'X' : fuelWhy(o) ? 'F' : '', fill: o.id && busyX(o) ? o.prog || 0 : 0, phase: gm.clock });

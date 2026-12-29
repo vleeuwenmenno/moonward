@@ -16,10 +16,11 @@ import { CART_KW, cartState } from './farmcart.js';
 import { PC_KW, sowersOf } from './farmpc.js';
 import { chargeNeed } from './buggy.js';
 import { RECYCLE, isRecycler, recyclerWorks } from './recycler.js';
-import { FILTER, GAS, GASDEV, gasFlow, gasMix, gasNet, isFilter, isGasDev, isGasTank, isMixer, isMover, isPump, isSplitter, isVent, portFlow, portId, pumping, takeOf } from './gas.js';
+import { FILTER, GAS, GASDEV, gasFlow, gasMix, gasNet, isCell, isFilter, isGasDev, isGasTank, isMixer, isMover, isPump, isSplitter, isVent, portFlow, portId, pumping, takeOf } from './gas.js';
 import { isBurner } from './gas-furnace.js';
 import { SPLIT, splitPart } from './electro.js';
 import { MIXER, mixWorks } from './gas-mix.js';
+import { cellKW } from './fuel-cell.js';
 import { labKW } from './bench.js';
 import { isData } from './digital.js';
 import { dataDemand } from './datanet.js';
@@ -92,6 +93,7 @@ export function useNow(id, c = lookOnce(), o = obj(id)) {
 // how much a thing makes right now, in kW. A battery makes nothing: see chargeNow()
 export function makeNow(id, o = obj(id)) {
   if (id === 'bike') return riding() ? PEDAL * 60 : 0;
+  if (isCell(o)) return cellKW(o);
   return o && ['solar', 'rtg', 'shelter'].includes(o.k) && anyNet(id) ? genOf(o, daylight()) * 60 : 0;
 }
 // on any network at all, also a loose one
@@ -107,6 +109,7 @@ export function gasNow(id, c = lookOnce(), o = obj(id)) {
   // what a mixer takes at an inlet, by gas: a tank there can hold both
   const inlet = p => { const f = at(p, p, 'in'), m = gasMix(gasNet(f.port)), all = (m.h2 || 0) + (m.o2 || 0); return m.h2 > 1e-6 && m.o2 > 1e-6 ? ['h2', 'o2'].map(k => ({ ...f, k, rate: f.rate * m[k] / all })) : [{ ...f, k: m.h2 > 1e-6 ? 'h2' : m.o2 > 1e-6 ? 'o2' : p }]; };
   if (isMixer(o)) return [...inlet('h2'), ...inlet('o2'), at('fuel', 'fuel', 'out')];
+  if (isCell(o)) return [at('h2', 'h2', 'in'), at('o2', 'o2', 'in')];
   if (isVent(o)) return [at('in', 'o2', 'in')];
   if (isBurner(o)) return [at('fuel', 'fuel', 'in')];
   if (isMover(o)) { const p = moving(o, c), port = portId(o, 'in'); return [{ k: isFilter(o) ? takeOf(o) : main(gasMix(gasNet(port))), rate: p ? p.n * basePace() : 0, dir: 'by', port }]; }
@@ -123,4 +126,5 @@ export const gasSigns = id => gasNow(id).map(f => gasSign(f, id));
 export const portSign = (id, port) => gasNow(id).filter(f => f.port === port).map(f => gasSign(f, id)).join('');
 // everything that flows through a thing, side by side
 export const powerRow = id => meters(useSign(id));
+export const makeRow = id => meters(makeSign(id));
 export const bothRow = id => meters(useSign(id), ...gasSigns(id));

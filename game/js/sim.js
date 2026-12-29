@@ -14,6 +14,7 @@ import { atHome, bedLike, domeWhy, count, cropWhy, currentHelper, emptyPlot, gro
 import { agreed, gasWhy, isGasDev, isPump, joinMix, joinPorts, portObj, pump, pumpLoad, pumpUse, pumping, takeKeptGas } from './gas.js';
 import { blend, blendUse, blending, mixLoad } from './gas-mix.js';
 import { airLasts, airStored, breatheStored, split, splitDone, splitLoad, splitNext, splitUse, splitting } from './electro.js';
+import { cellFloor, cellGain, cellLoad, cellNext, fuelCells } from './fuel-cell.js';
 import { RECYCLE, busyIn, isRecycler, recycle, recycleLoad, recycleUse, recyclerState, recycling, takePend, waitAfter, waterPlants } from './recycler.js';
 import { node } from './terrain.js';
 import { PICK_KW, planPicks, tickPickers } from './picker.js';
@@ -166,8 +167,9 @@ let gen=0;for(const o of gm.S.objs)if(o.k==='solar'){o.dust=up('brush')?0:Math.m
 gen+=rtgNow();const ls=gm.away?0:airUse(gen,dt);
 for(const n of gm.NETS){if(n===gm.podNet)continue;const f=netInfo(n),r=n.map(obj).filter(o=>o&&o.k==='bat'&&o.e<capOf(o));for(const o of r)o.e=Math.min(capOf(o),o.e+f.gen*dt/r.length);
 if(bug&&n.includes(bug.id)){let want=bugKW*dt;for(const o of n.map(obj))if(o&&o.k==='bat'){const q=Math.min(o.e,want);o.e-=q;want-=q;charge(q);}}}
-// last, because on spare power the electrolyser takes what all others leave
-const spl=splitting(dt,{spare:gen-ls-use,e:gm.S.power,cap:powerCap(),dl});if(spl.length)use+=d.electrolyser=splitUse(spl,dt);
+// fuel cells make what is missing. The electrolyser comes after them and does not see their power as spare, because it takes what all others leave
+const cap=powerCap(),cell=fuelCells(dt,{need:ls+use-gen,e:gm.S.power,cap,dl});
+const spl=splitting(dt,{spare:gen-ls-use,e:gm.S.power,cap,dl,floor:cellFloor(cap)});if(spl.length)use+=d.electrolyser=splitUse(spl,dt);gen+=cell;gm.cellNow=cell;
 gm.pace=paceFor(gm.S.power,gen-ls,use,dt,gm.cut);gm.cut=gm.pace<=0;gm.wants=d;
 gm.draws=Object.assign(Object.fromEntries(Object.entries(d).map(([k,v])=>[k,v*gm.pace])),{air:gm.away?0:lifeUse(),o2:gm.away?0:O2KW/60*gm.o2part});gm.net=gen-use*gm.pace-ls;gm.genNow=gen;gm.useNow=use*gm.pace+ls;gm.S.power=clamp(gm.S.power+gm.net*dt,0,powerCap());if(gm.S.power<1e-9)gm.S.power=0;sync();
 if(!gm.away)atmoStep(dt);
@@ -379,18 +381,18 @@ if(gm.intro>=6){gm.S.landed=1;gm.S.blasted=1;P.x=108;P.y=155;relayout();float('T
 export const PEDAL=.2,pedalling=()=>riding()?PEDAL:0;
 
 // job: a research project {t, kw} that has not started, to see how it would go. lab in the answer is the seconds until the running project or this one is done; null when the power does not allow it within a day
-export function forecast(job){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,shared=lights(),lamps=spots().filter(q=>q.p.c&&q.p.g<1&&q.p.m>0&&(q.p.l??1)===1&&atHome(q)).reduce((a,q)=>a+lampUse(q,shared),0),fixed=procs().reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.drip||0)+(d.data||0)+(d.picker||0)+(d.sower||0)+(d.farmcart||0)+(d.farmpc||0),step=2;const wet=recycleLoad(),pumps=[...pumpLoad(),...mixLoad()],spl=splitLoad(),aired=airStored()>1e-6?airLasts():0;let melt=gm.S.ice*4,left=gm.S.res?labSecs():job?job.t:0,lab=null;const labUse=(gm.S.res?labKW():job?job.kw:0)/60,prints=printJobs().map(j=>jobLeft(j));
+export function forecast(job){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,shared=lights(),lamps=spots().filter(q=>q.p.c&&q.p.g<1&&q.p.m>0&&(q.p.l??1)===1&&atHome(q)).reduce((a,q)=>a+lampUse(q,shared),0),fixed=procs().reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.drip||0)+(d.data||0)+(d.picker||0)+(d.sower||0)+(d.farmcart||0)+(d.farmpc||0),step=2;const wet=recycleLoad(),pumps=[...pumpLoad(),...mixLoad()],spl=splitLoad(),cell=cellLoad(powerCap()),floor=cellFloor(powerCap()),aired=airStored()>1e-6?airLasts():0;let melt=gm.S.ice*4,left=gm.S.res?labSecs():job?job.t:0,lab=null;const labUse=(gm.S.res?labKW():job?job.kw:0)/60,prints=printJobs().map(j=>jobLeft(j));
 let e=gm.S.power,off=null,stopped=gm.cut,bar=gm.S.bar;const life=lifeUse(),can=o2Can();
-for(let t=0;t<CYCLE;t+=step){const dl=daylight(gm.S.t+t),gen=suns*sunOn(dl)+rt,busy=fixed+lamps*(1-dl)+(melt>0?d.melt||0:0)+1.2*prints.filter(s=>s>0).length+(left>0?labUse*Math.min(1,left/step):0)+RECYCLE.kw/60*wet.reduce((a,l)=>a+busyIn(l,step),0)+pumps.reduce((a,p)=>a+clamp(p.s/step,0,1)*p.kw,0)/60;
+for(let t=0;t<CYCLE;t+=step){const dl=daylight(gm.S.t+t),sun=suns*sunOn(dl)+rt,busy=fixed+lamps*(1-dl)+(melt>0?d.melt||0:0)+1.2*prints.filter(s=>s>0).length+(left>0?labUse*Math.min(1,left/step):0)+RECYCLE.kw/60*wet.reduce((a,l)=>a+busyIn(l,step),0)+pumps.reduce((a,p)=>a+clamp(p.s/step,0,1)*p.kw,0)/60;
 // while there is stored oxygen it holds the setting and the generator rests
-const part=can&&t>=aired?o2Paid(o2Need(bar,step),e+(gen-life)*step,1e9,step):0,air=life+O2KW/60*part,use=busy+splitNext(spl,step,{spare:gen-air-busy,e,cap:powerCap(),dl}),f=paceFor(e,gen-air,use,step,stopped);stopped=f<=0;bar=t<aired?gm.S.setbar:barAfter(bar,part,step);if(f<.99&&off===null)off=t;melt-=step*f;for(const l of wet)l.wait=waitAfter(l,step,f);for(const p of pumps)p.s-=step*f;splitDone(spl,f);if(left>0){if(left<=step*f)lab=t+left/f;left-=step*f;}prints.forEach((s,i)=>{prints[i]=s-step*f;});
+const part=can&&t>=aired?o2Paid(o2Need(bar,step),e+(sun-life)*step,1e9,step):0,air=life+O2KW/60*part,gen=sun+cellNext(cell,step,{need:busy+air-sun,e,dl},spl),use=busy+splitNext(spl,step,{spare:sun-air-busy,e,cap:powerCap(),dl,floor}),f=paceFor(e,gen-air,use,step,stopped);stopped=f<=0;bar=t<aired?gm.S.setbar:barAfter(bar,part,step);if(f<.99&&off===null)off=t;melt-=step*f;for(const l of wet)l.wait=waitAfter(l,step,f);for(const p of pumps)p.s-=step*f;cellGain(cell,spl,f);splitDone(spl,f);if(left>0){if(left<=step*f)lab=t+left/f;left-=step*f;}prints.forEach((s,i)=>{prints[i]=s-step*f;});
 e=Math.min(powerCap(),e+(gen-use*f-air)*step);if(e<=1e-9){if(part>0&&gen>life)e=0;else return{off:off===null?t:off,dead:t,lab};}}
 return{off,dead:null,lab};}
 
 
 export const pct=(p=gm.pace)=>Math.max(1,Math.round(p*100))+'%';
 // can anything feed the rooms?
-export const baseFed=()=>gm.S.objs.some(o=>gm.LINK.has('g'+o.id)&&(genOf(o,1)>0||stores(o)));
+export const baseFed=()=>gm.cellNow>0||gm.S.objs.some(o=>gm.LINK.has('g'+o.id)&&(genOf(o,1)>0||stores(o)));
 // the same words for the shelter's own network
 export function podState(){const B=gm.B,f=netInfo(gm.podNet);return B.off?B.gen>B.use?'Charging, machines still off':'Machines off':B.pace<.995?`Low power, machines at ${pct(B.pace)}`:f.e>=f.cap-.05?'Full':B.gen>B.use+1e-4?'Charging':'Draining';}
 export function powerState(){const bal=gm.net+pedalling();if(gm.S.rooms.length&&!baseFed()&&bal<=0&&gm.S.power<RESERVE.keep)return['No cable to a power source',1];
@@ -408,7 +410,7 @@ export const atBase=()=>(pod()&&rectDist(pod(),P.x,P.y)<T)||indoors(P.x,P.y)||(!
 
 export function traceFlow(){gm.flowOf=new Map();const dl=daylight(),cap=powerCap();[[...gm.LINK],...gm.NETS].forEach((ids,home)=>{const inj={},order=[ids[0]],up={};let G=0;for(const id of ids){const o=id==='base'?null:obj(id);inj[id]=o?genOf(o,dl):0;G+=inj[id];}
 const bats=ids.map(obj).filter(o=>o&&stores(o)),own=ids===gm.podNet;
-if(home===0){for(const [id,kw] of dataDemand().by)if(id in inj)inj[id]-=kw/60*gm.pace;const ped=pedalling();let r=G+ped-gm.useNow;if(r>0&&gm.S.power>=cap-.05){const k=G>0?clamp((gm.useNow-ped)/G,0,1):0;for(const id of ids)inj[id]*=k;r=0;}else if(r<0&&gm.S.power<=.05)r=0;for(const o of bats)inj['g'+o.id]-=r*capOf(o)/cap;}
+if(home===0){for(const [id,kw] of dataDemand().by)if(id in inj)inj[id]-=kw/60*gm.pace;const ped=pedalling();G+=gm.cellNow;let r=G+ped-gm.useNow;if(r>0&&gm.S.power>=cap-.05){const k=G>0?clamp((gm.useNow-ped)/G,0,1):0;for(const id of ids)inj[id]*=k;r=0;}else if(r<0&&gm.S.power<=.05)r=0;for(const o of bats)inj['g'+o.id]-=r*capOf(o)/cap;}
 else if(own){const c=bats.reduce((a,o)=>a+capOf(o),0),full=bats.every(o=>o.e>=capOf(o)-.05);let q=G-gm.B.use;if(q>0&&full){const k=G>0?clamp(gm.B.use/G,0,1):0;for(const id of ids)inj[id]*=k;q=0;}const s='g'+pod().id;inj[s]-=gm.B.use;for(const o of bats)inj['g'+o.id]-=q*capOf(o)/c;}
 else{const room=bats.filter(o=>o.e<capOf(o)-.05);if(!room.length)return;for(const o of room)inj['g'+o.id]-=G/room.length;}
 const LN=links(),seen=new Set(order);for(let i=0;i<order.length;i++)for(const w of LN){const v=w[0]===order[i]?w[1]:w[1]===order[i]?w[0]:null;if(v&&!seen.has(v)){seen.add(v);order.push(v);up[v]=[order[i],w];}}
