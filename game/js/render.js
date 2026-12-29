@@ -18,6 +18,7 @@ import { buggyLights, paintBuggy, paintGarage } from './buggy.js';
 import { doorLamps, ghostRoom } from './base-art.js';
 import { rangeBoxes } from './rooms.js';
 import { paintRelief } from './heightmap.js';
+import { helped, wantedByGame } from './land.js';
 import { drawOre, oreGlints } from './ore-art.js';
 import { drawWheat } from './kitchen-art.js';
 import { drawBit, drawPiece, drawBelt } from './belt-art.js';
@@ -31,7 +32,9 @@ export function R(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y
 // ground chunks in view, and one ring around them. Missing ones show as rough tiles and are finished within a few milliseconds per frame
 export function drawGround(){const x0=Math.floor((gm.camX-2)/CH),x1=Math.floor((gm.camX+gm.VW+2)/CH),y0=Math.floor((Math.max(gm.camY,gm.skyOff+36)-2)/CH),y1=Math.floor((gm.camY+gm.VH+2)/CH),todo=[];
 for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){const c=chunkAt(cx,cy,true);if(!c.done)todo.push(c);}
-const t=performance.now(),until=t+(todo.length?7:2.5);if(todo.length){const mx=gm.camX+gm.VW/2,my=gm.camY+gm.VH/2,d=c=>Math.hypot((c.cx+.5)*CH-mx,(c.cy+.5)*CH-my);todo.sort((a,b)=>d(a)-d(b));for(const c of todo)if(!paintRelief(c,until))break;}
+const t=performance.now(),until=t+(todo.length?7:2.5);if(todo.length){const mx=gm.camX+gm.VW/2,my=gm.camY+gm.VH/2,d=c=>Math.hypot((c.cx+.5)*CH-mx,(c.cy+.5)*CH-my);todo.sort((a,b)=>d(a)-d(b));
+// under the map there are many at once: then the workers do it, see land.js
+if(gm.mapLive&&helped())wantedByGame(todo);else for(const c of todo)if(!paintRelief(c,until))break;}
 else ahead:for(let cy=y0-1;cy<=y1+1;cy++)for(let cx=x0-1;cx<=x1+1;cx++){if(cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1)continue;const c=chunkAt(cx,cy,true);if(!c.done&&!paintRelief(c,until))break ahead;if(performance.now()>until)break ahead;}
 gm.groundMs=performance.now()-t;for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){const c=chunkAt(cx,cy,true);g.drawImage(c.cv,cx*CH,cy*CH,CH,CH);}}
 
