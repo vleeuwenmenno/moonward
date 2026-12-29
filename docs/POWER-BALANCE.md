@@ -1,6 +1,6 @@
 # Power balance | Measurements and recommendations
 
-First measured on 27 December 2026 with game version 259, and again on 28 December 2026 after the repair of the oxygen generator in version 261. The recommendations at the end are advice, not decisions, except where they say decided. Back to the [index](README.md).
+First measured on 27 December 2026 with game version 259, and again on 28 December 2026 after the repair of the oxygen generator in version 261. The slower electric furnace of version 277 was measured on 29 December 2026; the other tables are from before it. The recommendations at the end are advice, not decisions, except where they say decided. Back to the [index](README.md).
 
 ## The short version
 
@@ -125,18 +125,19 @@ Oxygen, life support and lights are not simulated while the game is closed, so t
 | Early B | 55 / 81 s | 27.1 / 25.9 | 77 / 73.8 |
 | Mid B | 0 / 2 s | 23.8 / 23.1 | 90 / 86.7 |
 
-### The proposed slower electric furnace
+### The slower electric furnace, version 277
 
-[G4](GAS-PLAN.md#g4-electric-and-gas-furnaces) proposes 16 s at half the power. Each plate then costs the same energy and one furnace makes half as many. In the live simulation:
+[G4](GAS-PLAN.md#g4-electric-and-gas-furnaces) made the electric furnace take 16 s at 1.5 kW, was 8 s at 3 kW. Each plate costs the same energy and one furnace makes half as many. Measured in the real game with one furnace that never runs out of iron, version 276 → version 277, one cycle of 720 s in steps of 0.1 s:
 
-| Farm | Generator | Stopped, 8 s / 16 s | Plates, 8 s / 16 s |
-|---|---|---|---|
-| Early B | today | 392 / 352 s | 40 / 22.3 |
-| Early B | throttled | 126 / 38 s | 69.7 / 40.2 |
-| Mid A | today | 0 / 0 s | 89 / 45 |
-| Mid B | throttled | 33 / 0 s | 82.7 / 44.7 |
+| Farm | Used, kWh | Stopped, s | Crops | Plates | Plates, 8 hours away |
+|---|---|---|---|---|---|
+| Early B | 68 → 68 | 126 → 38 | 25.3 → 29.3 | 69.7 → 40.3 | 77 → 45 |
+| Early C | 96.8 → 78.8 | 0 → 0 | 32 → 32 | 88.8 → 44.7 | 90 → 45 |
+| Mid A | 186.4 → 168.4 | 0 → 0 | 24 → 24 | 88.8 → 44.8 | 90 → 45 |
+| Mid B | 170 → 168.4 | 33 → 0 | 22.7 → 24 | 82.8 → 44.7 | 90 → 45 |
+| Mid C | 186.4 → 168.4 | 0 → 0 | 24 → 24 | 88.8 → 44.7 | 90 → 45 |
 
-The half draw helps a weak grid, but does not make up for the lost speed: a player needs a second furnace for the same output.
+Early A has no furnace and did not change. The half draw helps a weak grid, but does not make up for the lost speed: a player needs a second furnace for the same output. Version 276 gave the same plates and stops as version 261. All results are in [version 277](measurements/power-balance-v277.md). The gas furnace is not in these farms.
 
 ## What the numbers say
 

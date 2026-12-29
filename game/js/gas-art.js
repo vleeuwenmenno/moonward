@@ -13,6 +13,7 @@ export const gasSprites = {
   tank:['...oo...','..jwwj..','.jwlltj.','.jooOOj.','.jwCctj.','.jwCctj.','.jttttj.','.j....j.'],
   largeTank:['..jooj..','.jwwlltj','jwlltttj','jyoOooOj','jwccjttj','jwCCjttj','jttttttj','.jj..jj.'],
   gvent:['.w...w..','...w...w','.jjjjjj.','jyooooyj','jwjjjjwj','jtwwwwtj','jtjjjjtj','.jjOOjj.'],
+  furnace:['.....jj.','.jjjjww.','jwwwwttj','jtOOOOtj','jOywwyOj','jOyyyyOj','jttttttj','CC.jj.jj'],
   electrolyser:['.cc..ww.','.Cj..tj.','jwwwwwwj','jcCjlljj','jCcjlTjj','jcCjlljj','jtttooyj','.jj..jj.'],
 };
 
@@ -70,6 +71,23 @@ export function paintGas(R,kind,{x,y,w,h},{
       box(2+i*2+(up>>2&1),7-up,1,1,up&1&&up<5?gases.H:gases.O);
     }
     box(W-3,H-3,2,1,blocked?red:running?live:gold);
+    return;
+  }
+  if(kind==='furnace'){
+    // six rows of headroom for the chimney. The fuel comes in on the left, the fire burns behind the window and the light over it tells how it goes. fill: how far the item is
+    const burning=running&&!blocked&&powered, lamp=!powered||blocked?red:running?live:gold;
+    box(W-8,1,5,7,ink); box(W-7,2,3,6,steel); box(W-7,2,1,6,light); box(W-8,0,5,2,ink); box(W-7,1,3,1,brass);
+    box(0,7,W,H-8,ink); box(1,6,W-2,H-6,ink); box(1,8,W-2,H-10,steel); box(2,7,W-4,2,rim); box(2,7,W-4,1,light); box(1,H-3,W-2,1,brass);
+    box(0,H-7,6,5,ink); box(0,H-6,5,3,blocked==='F'?red:gases.F); box(0,H-6,5,1,light);
+    box(6,9,W-9,H-13,ink); box(7,10,W-11,H-15,burning?'#7a2c2a':'#241c2b');
+    if(burning) for(let i=0;i<W-11;i++){
+      const tall=2+(i*5+tick*(i&1?3:2))%4;
+      box(7+i,H-5-tall,1,tall,'#ff8a4a'); if(tall>2) box(7+i,H-5-tall+2,1,tall-2,gold); if(tall>4) box(7+i,H-6,1,1,light);
+    } else for(let i=1;i<W-12;i+=3) box(7+i,H-6,2,1,steel);
+    if(burning) for(let i=0;i<2;i++){ const up=(tick+i*4)%7; if(up<2) box(W-6+(up&1),0,1,1,rim); }
+    box(7,H-4,W-11,1,steel); if(fill>0) box(7,H-4,Math.max(1,Math.round((W-11)*Math.min(1,fill))),1,blocked?red:gold);
+    box(3,9,2,3,ink); box(3,10,2,1,lamp); box(3,9,2,1,lamp);
+    if(!powered||blocked) badge(7+((W-11)>>1),H-9,blocked&&blocked!=='F'?blocked:blocked||'X',red);
     return;
   }
   box(0,1,W,H-2,ink); box(2,0,W-4,H,ink);

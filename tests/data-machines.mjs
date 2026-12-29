@@ -101,9 +101,9 @@ try {
 
   // ---------- other machines ----------
   ok('a furnace fetches nothing until something is chosen', await ev(net + `have({iron:20});sim(20);return [items.iron,fur.inv]`), [20, {}]);
-  ok('then it makes plates until the ore is gone', await ev(net + `have({iron:5});f.feed='iron';sim(3);const a=fur.inv.iron;sim(50);return [a,items,fur.inv,fur.out,K.linkState(f).t]`), [2, { ironbar: 5 }, {}, {}, 'No iron ore in storage']);
+  ok('then it makes plates until the ore is gone', await ev(net + `have({iron:5});f.feed='iron';sim(3);const a=fur.inv.iron;sim(90);return [a,items,fur.inv,fur.out,K.linkState(f).t]`), [2, { ironbar: 5 }, {}, {}, 'No iron ore in storage']);
   ok('the grinder of the base, with its own storage names', await ev(net + `S.up.grinder=1;delete S.off.grinder;S.pos.grinder=[488,336];S.gin={};S.gout={};S.mlinks.push(K.newLink(12,'grinder'));S.dataLinks.push(['g11','g12']);W.applyPos();W.relayout();S.mlinks[2].feed='quartz';have({quartz:3});sim(25);return [items,full(S.gin),full(S.gout)]`), [{ qsand: 3 }, {}, {}]);
-  ok('time away', await ev(net + `have({iron:50,...need(2)});f.feed='iron';M.craft('solar',2);S.objs.push({id:7,k:'rtg2',x:0,y:0,w:16,h:16});S.wires.push(['g7','base']);const n=items.iron;S.up.o2gen=0;for(let i=0;i<300;i++){S.power=20;M.sim(1);}return [items.solar,(items.iron||0)+(fur.inv.iron||0)+(items.ironbar||0)+(fur.out.ironbar||0)+(l.got.ironbar||0)-n>=0,items.ironbar>20]`), [2, true, true]);
+  ok('time away', await ev(net + `have({iron:50,...need(2)});f.feed='iron';M.craft('solar',2);S.objs.push({id:7,k:'rtg2',x:0,y:0,w:16,h:16});S.wires.push(['g7','base']);const n=items.iron;S.up.o2gen=0;for(let i=0;i<300;i++){S.power=20;M.sim(1);}return [items.solar,(items.iron||0)+(fur.inv.iron||0)+(items.ironbar||0)+(fur.out.ironbar||0)+(l.got.ironbar||0)-n>=0,items.ironbar>12]`), [2, true, true]);
 
   // ---------- network, moving, taking out ----------
   ok('two controllers: it stops and says why', await ev(net + `have(need(1));S.objs.push({id:8,k:'dctrl',x:376,y:360,w:16,h:16});S.dataLinks.push(['g1','g8']);W.relayout();sim(.2);M.craft('solar',1);return [l.want,K.linkState(l).t]`), [null, 'Two or more controllers. Disconnect one']);

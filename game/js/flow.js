@@ -97,7 +97,7 @@ function trace(k, been, known) {
     been.add(c);
     if (smartAt(c) && gm.lampsOff) return { k: c, t: `${ITEMN[gm.S.hat[c].t]} has no power`, power: true };
     if (gm.S.hat[c]?.t === 'hin') {
-      const o = portAt(ahead(c, gm.S.belts[c])), off = o?.on && (gm.lampsOff || o.on.startsWith('g') && !gm.LINK.has(o.on));
+      const o = portAt(ahead(c, gm.S.belts[c])), off = o?.on && !o.free && (gm.lampsOff || o.on.startsWith('g') && !gm.LINK.has(o.on));
       const t = off ? `${o.name} has no power` : pieceState(c);
       return { k: c, t, power: !!off || !!o?.data && /power/i.test(t) };
     }

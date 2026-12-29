@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271 and G3 since version 273, the rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273 and G4 since version 277, the rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -214,42 +214,52 @@ There is no separate gauge to build: every tank, valve and pump has one in its w
 - A reserved tank is refused where a pipe or valve would join it to another gas. When a pump brings another gas, the tank closes its port, keeps its own gas and opens again when the pipe is clean.
 - Reserving and emptying need no research, because they help most before there is a filter.
 - The question before mixing from G1 stays: taking gases apart takes a machine, time and power. It never forbids anything, and now names the filter as the way back.
-- Nothing burns fuel mixture before G4.
+- Nothing burned fuel mixture before [G4](#g4-electric-and-gas-furnaces).
 
 **Checks:** a network of any two or three gases can be cleaned to separate tanks with nothing missing. Connecting the wrong pipe by accident and undoing it takes no rebuilding. Tiny leftovers do not block a machine forever. No mixture can hurt the player or damage a building.
 
 ## G4 Electric and gas furnaces
 
-*Tier 3. Needs G3.*
+*Tier 3. Needs G3.* **In the game since version 277.** How it works: [HANDOFF.md](../HANDOFF.md#electric-and-gas-furnaces-29-december-2026).
 
 **Approved**
 
 - The electric furnace takes **twice as long at half the power**. Each plate costs the same energy.
-- The gas furnace is **four times as fast as the new electric furnace**, twice as fast as today's.
+- The gas furnace is **four times as fast as the new electric furnace**, twice as fast as the old one.
 - The gas furnace burns fuel mixture and uses no electricity directly. Its fuel does cost power, in the electrolyser.
 - Same recipes, belts and data links as the electric furnace.
 
+**Approved by the owner on 29 December 2026**, the points that were open:
+
+- The slower electric furnace arrives in the same release as the gas furnace.
+- It applies to every electric furnace, also the one in the shelter, so they stay the same.
+- It applies to existing farms at once. There is no free furnace, cheaper recipe or other compensation; the changelog says it plainly.
+- An item in the gas furnace costs about 10% more energy than one in an electric furnace, counted back to the electrolyser and the mixer. Setting up gas already takes effort. With a bigger penalty, placing more cheap electric furnaces would be the better choice.
+
 **Tuning**
 
-| Furnace | Time for one item | Power |
+| Furnace | Time for one item | Energy |
 |---|---|---|
-| Electric, today | 8 s | 3 kW, 0.4 kWh per item |
-| Electric, proposed | 16 s | 1.5 kW, 0.4 kWh per item |
-| Gas | 4 s | fuel mixture |
+| Electric, until version 276 | 8 s | 3 kW, 0.4 kWh per item |
+| Electric | 16 s | 1.5 kW, 0.4 kWh per item |
+| Gas | 4 s | 1.25 units of fuel mixture, 0.4375 kWh per item |
 | Industrial, idea only | 2 s | open |
 
-**What it does to a new farm.** A rough count of the recipes from the lander to a first working room gives about 38 smelted items. On one furnace that is 5 minutes now and 10 minutes at 16 s. [Measured](POWER-BALANCE.md#the-proposed-slower-electric-furnace), a weak solar farm stands still less often, but makes 40 to 45% fewer plates. This is the only step in the plan that makes the start slower.
+The project costs 6 tech and 6 advanced packs, the gas furnace 10 iron plates, 4 copper ingots, 2 glass and 2 wafers.
 
-**Open**
+**The fuel for one item, from the numbers in the code** (kWh = kW × minutes):
 
-- **When does the slower furnace arrive?** Recommendation: in the same release as the gas furnace, never before.
-- Does it apply to the furnace in the shelter? Leaving that one at 8 s would spare new players, at the price of an odd difference.
-- Does it apply to existing farms at once? A running line would make half as much overnight. Say it clearly in the changelog, and consider a second furnace as a gift or a cheaper recipe.
-- Fuel for each item. It should cost at least as much energy as an electric furnace, counted from the electrolyser.
+1. Electrolyser (`SPLIT`): 8 kW for the 30 s of 1 water is 4 kWh for 8 + 4 = 12 units of gas, so 0.3333 kWh for each unit.
+2. Mixer (`MIXER`): 2 kW for 2 units a second is 0.0167 kWh for each unit. It makes 1 unit of fuel from 1 unit of gas.
+3. Together 0.35 kWh for 1 unit of fuel. The aim of 0.44 kWh is 1.257 units, rounded to **1.25**. That is 0.4375 kWh, 9.4% above 0.4 kWh.
 
-**In the code:** the time is in three places, `MACH.furnace` (station and shelter), `XDEF.xfurnace` (extra furnaces) and `STEPS` (times in the Field Guide). Change them together with the missions, texts and tests.
+`tests/gas-furnace.mjs` does this sum again with the numbers of the game, so it fails when somebody changes the electrolyser or mixer without looking at the furnace. Pumps are not counted: a furnace, mixer and electrolyser need none between them.
 
-**Checks:** all three kinds of furnace keep their job through a save from the version before; an item that was half done stays half done. A new game, played by hand from the lander to the first harvest, is timed before and after. Belts keep up with a gas furnace. When the fuel runs out the item waits and is not lost.
+A working furnace burns 0.3125 units a second. One mixer feeds six. One electrolyser at full speed makes 0.4 units a second, enough for one and a quarter. A small tank holds enough for 80 items.
+
+**What it does to a new farm.** A rough count of the recipes from the lander to a first working room gives about 38 smelted items: 5 minutes on one furnace before, 10 minutes now. The furnace goes on while the player is outside, so not all of that is waiting. [Measured](POWER-BALANCE.md#the-slower-electric-furnace-version-277), a weak solar farm stands still less often, but one furnace makes fewer plates. This is the only step in the plan that makes the start slower.
+
+**Checks:** all three kinds of furnace keep their job through a save from the version before; an item that was half done stays half done. Belts keep up with a gas furnace. When the fuel runs out the item waits and is not lost. All of these are in `tests/gas-furnace.mjs`. **Not done yet:** a new game, played by hand from the lander to the first harvest, timed before and after. The 5 and 10 minutes above are an estimate.
 
 ## G5 Advanced materials
 
@@ -481,7 +491,7 @@ Dedicated export flights and long-range flights are possible later. Times count 
 | Decision | Blocks |
 |---|---|
 | Pressure or only amount; may gas be released | G1, G2 |
-| When and where the slower furnace applies | G4 |
+| When and where the slower furnace applies: decided on 29 December 2026 | G4 |
 | Recipes with several ingredients | G5 |
 | Boil-off while away | G7 |
 | Sponsored flights for existing farms | G8 |

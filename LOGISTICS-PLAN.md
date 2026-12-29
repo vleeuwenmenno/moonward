@@ -21,7 +21,8 @@ Production lines (`factory`) is Industry tier 2 after Grinder, 8 field + 8 tech 
 
 | Key | Cost | Active power / time | Inputs → outputs |
 |---|---|---|---|
-| xfurnace | 6 plates + 2 wafers | 3 kW / 8 s | iron → plate; copper → ingot; silicon → wafer; quartz sand → glass |
+| xfurnace | 6 plates + 2 wafers | 1.5 kW / 16 s | iron → plate; copper → ingot; silicon → wafer; quartz sand → glass |
+| xgasfurnace | 10 plates + 4 ingots + 2 glass + 2 wafers | 1.25 units of fuel mixture an item, no power / 4 s | the same as xfurnace, see docs/GAS-PLAN.md G4 |
 | xgrinder | 4 plates + 1 ingot + 2 wafers | 1.5 kW / 5 s | quartz → sand; titanium or uranium → corresponding powder |
 | xpress | 5 plates + 3 ingots + 2 wafers | 4 kW / 10 s | titanium powder → alloy; enriched uranium → fuel pellet |
 | xcentrifuge | 6 plates + 3 wafers + 2 alloy | 6 kW / 15 s | 2 uranium powder → enriched uranium |

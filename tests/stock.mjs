@@ -75,7 +75,7 @@ try {
   ok('research', await ev(`return [D.costOf('stock'),D.TECH.stock[3]]`), [{ sci2: 8, sci3: 8 }, ['asks']]);
   ok('everything on the list can be stored', await ev(net3 + `for(const k in D.TECH)S.tech[k]=1;const L=Z.keepable();return [L.length>40,L.filter(k=>!D.canStore(k)),L.includes('pellet'),L.includes('iron'),new Set(L).size===L.length]`), [true, [], true, false, true]);
   ok('plates are made up to the amount and no further', await ev(net3 + `have({iron:20});set('ironbar',6);sim(120);const a=[items.ironbar,items.iron,say()[0]];sim(60);return [a,items.ironbar,full(fur.inv),full(fur.out),f.got]`), [[6, 14, 'In stock'], 6, {}, {}, {}]);
-  ok('taking some out brings it back', await ev(net3 + `have({iron:20});set('ironbar',6);sim(90);N.take(N.netOf(t),'ironbar',4);sim(60);return items.ironbar`), 6);
+  ok('taking some out brings it back', await ev(net3 + `have({iron:20});set('ironbar',6);sim(110);N.take(N.netOf(t),'ironbar',4);sim(75);return items.ironbar`), 6);
   ok('solar panels from ore, parts first', await ev(net3 + `have(raw(5));const w=set('solar',3);sim(600);return [w,items.solar,say(),S.asks.length,Object.keys(cost).map(k=>items[k]||0).every(n=>!n)]`), ['', 3, ['In stock'], 0, true]);
   ok('never too many on the way: count every tenth of a second', await ev(net3 + `have(raw(20));set('solar',5);let most=0;for(let i=0;i<8000;i++){S.power=20;M.sim(.1);const n=(items.solar||0)+(S.out.solar||0)+(p2.out.solar||0)+(S.job?1:0)+(p2.job?1:0);most=Math.max(most,n);}return [most,items.solar,Object.keys(raw(1)).every(k=>items[k]===raw(15)[k])]`), [5, 5, true]);
   ok('through two machines: glass from quartz', await ev(net3 + `have({quartz:9});set('glass',4);sim(200);return [items.glass,items.quartz,items.qsand||0]`), [4, 5, 0]);

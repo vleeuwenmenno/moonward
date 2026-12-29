@@ -1,4 +1,4 @@
-// js/gas-ui.js - Little Moon Farm: the window, the menu rows and the drawing of gas tanks, valves, pumps, filters, mixers, electrolysers and oxygen vents
+// js/gas-ui.js - Little Moon Farm: the window, the menu rows and the drawing of gas tanks, valves, pumps, filters, mixers, electrolysers and oxygen vents, and the fuel of a gas furnace
 import { gm } from './state.js';
 import { $, mini, setHTML } from './core.js';
 import { ITEMN } from './data.js';
@@ -10,8 +10,15 @@ import { paintGas, paintGasPipe, paintPort } from './gas-art.js';
 import { capIn, supplyOf, waterIn, waterText } from './water.js';
 import { FILLS, KEEPS, MODES, SPLIT, airLasts, fillOf, keepOf, keptText, modeOf, splitBlocked, splitPart, splitState, splitWorks, ventBlocked, ventState, ventWorks, waterKept } from './electro.js';
 import { MIXER, TARGET, blendOf, dialOf, inRange, mixBlocked, mixState, mixWorks } from './gas-mix.js';
+import { XDEF, busyX } from './machines.js';
+import { burnFull, burnRate, burnState, burnWorks, fuelIn, fuelWhy, isBurner } from './gas-furnace.js';
 import { AIRKEEP, FILTER, GAS, GASDEV, GASES, agreed, emptyGas, emptying, gasLetter, gasWord, isFilter, isMixer, isMover, isShut, reserve, setMix, shutBy, takeOf, tankFill, airKeep, canFlip, currentGas, cutPipes, fillText, flowText, gasDevs, gasFill, gasIn, gasInfo, gasMix, gasNet, isGasTank, isLoose, isPump, isSplitter, isValve, isVent, keptGas, mixRows, mixText, otherPort, pctText, pipeLen, portAt, portFlow, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, reserveWhy, sameNet, setGas, turnMix, unitText } from './gas.js';
 
+// the parts of the window of a gas furnace that are about its fuel. The rest is the window of every loose machine, see xMachPanel in ui.js
+const itemsLeft = o => Math.floor(fuelIn(o) / XDEF[o.k].fuel + 1e-6);
+export const fuelStatus = o => `<p role="status">${burnState(o)}${burnWorks(o) ? `, ${XDEF[o.k].t} s each` : ''}</p>`;
+export const fuelLevel = o => { const p = portId(o, 'fuel'), n = itemsLeft(o); return `<div class="cap"><span>Fuel</span></div>${meter(p)}${fuelWhy(o) ? gasNet(p).cap ? `<p class="note">In the pipe: ${mixText(gasMix(gasNet(p))).toLowerCase()}.</p>` : '' : `<p class="note">Enough for ${n} item${n === 1 ? '' : 's'}. It burns ${XDEF[o.k].fuel} units for each and uses no electricity.</p>`}`; };
+export const fuelPipes = o => `<div class="cap"><span>Gas pipes</span></div>${portRows(o)}${gm.clock - gm.sayT < 4 && gm.sayTx ? `<p class="bsay" role="status">${gm.sayTx}</p>` : ''}`;
 const upper = t => t[0].toUpperCase() + t.slice(1), slow = () => gm.pace < .995 && !gm.lampsOff ? ', slower on low power' : '';
 const joinedTanks = port => gasNet(port).tanks.length;
 const barColor = p => p > .95 ? '#ff9a90' : '#9df08a';
@@ -151,6 +158,10 @@ export function gasCmd(v) {
 // the rows, bar and colour of its menu
 export function gasRows(o) {
   const [a, b] = portsOf(o), side = p => gasNet(p).cap ? `${fillText(gasFill(p))}${gasIn(p) > 0 ? `, ${mixText(gasMix(gasNet(p))).toLowerCase()}` : ''}` : 'No tank';
+  if (isBurner(o)) {
+    const sum = l => Object.values(l || {}).reduce((s, v) => s + v, 0), n = itemsLeft(o), k = busyX(o);
+    return [[['Status', burnState(o)], ['Fuel', side(a)], !fuelWhy(o) && ['Enough for', `${n} item${n === 1 ? '' : 's'}`], ['Uses', burnWorks(o) ? `${+burnRate(o).toFixed(2)} fuel a second` : 'Nothing now'], ['Input', sum(o.inv)], ['Output', sum(o.out)]], k ? o.prog || 0 : 0, burnWorks(o) ? '#ffb347' : '#6d6886'];
+  }
   if (isGasTank(o)) {
     const n = joinedTanks(a), l = mixRows(o.gas || {});
     return [[['Level', fillText(tankFill(o))], o.only && ['Reserved', `${gasInfo(o.only).n}${isShut(o) ? ', port closed' : ''}`], ['Flow', flowText(a).replace(/^Gas flows (.)/, (_, c) => c.toUpperCase())], ...(l.length ? l.map(r => [r.n, `${unitText(r.amount)}, ${pctText(r.part)}`]) : [['Gas', 'Empty']]), ['Joined to', n > 1 ? `${n - 1} other tank${n > 2 ? 's' : ''}` : 'No other tank'], keptGas(o.k) && ['Kept for next', keptGas(o.k)]], tankFill(o), barColor(tankFill(o))];
@@ -189,6 +200,9 @@ export function drawGas(o, R) {
     // powered: there is power and it is switched on. A ghost shows it at rest
     paintGas(R, 'electrolyser', { x, y: y - 3, w, h: h + 3 }, { powered: !o.id || !!o.on && !gm.lampsOff && gm.pace > 0,
       running: !!o.id && splitWorks(o), blocked: o.id ? splitBlocked(o) : '', phase: gm.clock });
+  } else if (isBurner(o)) {
+    // blocked: F without fuel, X while its output is full. A ghost shows it at rest
+    paintGas(R, 'furnace', { x, y: y - 6, w, h: h + 6 }, { running: !!o.id && burnWorks(o), blocked: !o.id ? '' : burnFull(o) ? 'X' : fuelWhy(o) ? 'F' : '', fill: o.id && busyX(o) ? o.prog || 0 : 0, phase: gm.clock });
   } else if (isVent(o)) {
     // blocked: there is no pure oxygen on its pipe. At rest it has some, but the pressure is high enough. A ghost shows it at rest
     paintGas(R, 'vent', { x, y: y - 5, w, h: h + 5 }, { running: !!o.id && portFlow(portId(o, 'in')) < 0, blocked: o.id && ventBlocked(o) ? 'O' : '', phase: gm.clock });

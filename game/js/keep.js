@@ -16,6 +16,7 @@ import { outFull } from './belts.js';
 import { XDEF, givesOf, printRecipe, procOf, procs } from './machines.js';
 import { netOf, offWhy, online } from './datanet.js';
 import { side } from './mach-link.js';
+import { fuelWhy, isBurner } from './gas-furnace.js';
 import { askable, batch, canTake, dropAsk, forKeep, madeOf, outstanding } from './requests.js';
 
 export const MOSTK = 24, TOP = 9999; // targets, and the highest amount
@@ -34,7 +35,8 @@ export const keepable = () => [...Object.keys(froms ??= FROMM()).filter(k => MAC
 export const stepOf = k => machineFor(k) ? givesOf(procOf(machineFor(k)[0])) : batch(k);
 export const keepsOn = c => { const seen = new Set(); return gm.S.keep.filter(q => netOf(obj(q.at) || {}) === c && !seen.has(q.k) && seen.add(q.k)); };
 const kindOf = on => procOf(on) ? on : XDEF[obj(on)?.k]?.base;
-const powered = o => !o.on.startsWith('g') || gm.LINK.has(o.on);
+// has what it runs on: power, or fuel for a gas furnace. One without fuel gets no work, so another furnace can take it
+const powered = o => !o.on.startsWith('g') || (isBurner(obj(o.on)) ? !fuelWhy(obj(o.on)) : gm.LINK.has(o.on));
 
 // can this machine take the material now, or as soon as it has finished what is in it? Half a batch of something else that was put
 // in by hand never finishes. What came from the storage (got) goes back there by itself, see strayOne() in mach-link.js
@@ -109,7 +111,7 @@ function plan(c) {
       const mats = f[1] ? [f[1]] : chosen(l), mat = mats[0];
       if (!mat) return no(`Choose a ${procOf(f[0]).pick} in the ${called(f[0])}`);
       if (!l.some(({ o }) => !o.feed || o.feed === mat)) return no(`Every ${called(f[0])} is set to keep making something else`);
-      if (!l.some(({ o, m }) => !o.feed && able(o, m, mat))) return l.some(({ o, m }) => !o.feed && powered(o)) ? no(`Every ${called(f[0])} is full. Take something out`) : no(`No ${called(f[0])} with power`);
+      if (!l.some(({ o, m }) => !o.feed && able(o, m, mat))) return l.some(({ o, m }) => !o.feed && powered(o)) ? no(`Every ${called(f[0])} is full. Take something out`) : no(l.some(({ o }) => isBurner(obj(o.on))) ? `No ${called(f[0])} with power or fuel` : `No ${called(f[0])} with power`);
       return { cost: { [mat]: f[2] }, n: givesOf(procOf(f[0])), kind: f[0], mat, mats, need: f[2] };
     }
     const id = recipeOf(k);

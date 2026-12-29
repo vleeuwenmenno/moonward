@@ -3,13 +3,14 @@
 // Where gas is: only in a vessel, as o.gas on the object ({ h2: 12.5, o2: 3 }, in units), or in gm.S.gasKept while its tank is picked up. Pipes, valves and pumps hold none,
 // so taking them away never loses any. Every change goes through draw(), pour() and spread() below, and they keep the amount of each gas.
 // A tank can be reserved for one gas (o.only). It closes its port while its pipe holds anything else, see fit().
-// Who makes or uses gas has its own file: electro.js has the electrolyser and the oxygen vent, gas-mix.js the gas mixer. A gas filter is a pump for one gas and lives here.
+// Who makes or uses gas has its own file: electro.js has the electrolyser and the oxygen vent, gas-mix.js the gas mixer, gas-furnace.js the gas furnace. A gas filter is a pump for one gas and lives here.
 // Later machines need two things: a row in GASDEV, and addGas / takeGas / takeOnly / moveGas on their ports. A new gas is one row in GASES. See "Gas" in HANDOFF.md
 import { gm } from './state.js';
 import { SIZE } from './data.js';
 import { CABLE, obj } from './world.js';
 import { splitState, ventState } from './electro.js';
 import { mixState } from './gas-mix.js';
+import { burnState, isBurner } from './gas-furnace.js';
 
 export const GASES = {
   h2: { n: 'Hydrogen', f: 'H2', c: '#9fd8ff' },
@@ -41,6 +42,7 @@ export const GASDEV = {
   electrolyser: { ports: [{ id: 'h2', n: 'Hydrogen outlet', x: 5, y: 13, gives: 'h2' }, { id: 'o2', n: 'Oxygen outlet', x: 17, y: 13, gives: 'o2' }] },
   gfilter: { ports: [{ id: 'in', n: 'Inlet', x: 1, y: 8 }, { id: 'out', n: 'Outlet', x: 14, y: 8 }] },
   gmixer: { ports: [{ id: 'h2', n: 'Hydrogen inlet', x: 1, y: 3 }, { id: 'o2', n: 'Oxygen inlet', x: 1, y: 13 }, { id: 'fuel', n: 'Fuel outlet', x: 22, y: 8, gives: 'fuel' }] },
+  xgasfurnace: { ports: [{ id: 'fuel', n: 'Fuel inlet', x: 2, y: 11, takes: 'fuel' }] },
   gvent: { life: 1, ports: [{ id: 'in', n: 'Oxygen inlet', x: 5, y: 7, takes: 'o2' }] },
 };
 export const isGasDev = o => !!o && Object.hasOwn(GASDEV, o.k);
@@ -60,7 +62,7 @@ export const portOf = id => { const o = portObj(id); return isGasDev(o) && GASDE
 export const portsOf = o => GASDEV[o.k].ports.map(p => portId(o, p.id));
 export const portAt = id => { const o = portObj(id), p = portOf(id); return [o.x + p.x, o.y + p.y]; };
 export const portName = id => `${portOf(id).n.toLowerCase()} of ${gasName(portObj(id))}`;
-export const gasName = o => ({ gtank: 'gas tank', gtankl: 'large gas tank', gvalve: 'gas valve', gpump: 'gas pump', gfilter: 'gas filter', gmixer: 'gas mixer', electrolyser: 'electrolyser', gvent: 'oxygen vent' })[o.k] + ' #' + o.id;
+export const gasName = o => ({ gtank: 'gas tank', gtankl: 'large gas tank', gvalve: 'gas valve', gpump: 'gas pump', gfilter: 'gas filter', gmixer: 'gas mixer', xgasfurnace: 'gas furnace', electrolyser: 'electrolyser', gvent: 'oxygen vent' })[o.k] + ' #' + o.id;
 // the port of o that is closest to this point
 export const nearPort = (o, x, y) => GASDEV[o.k].ports.map(p => [Math.hypot(o.x + p.x - x, o.y + p.y - y), portId(o, p.id)]).sort((a, b) => a[0] - b[0])[0][1];
 
@@ -328,7 +330,7 @@ export const fillText = p => `${pctText(p)} full`;
 export const mixRows = m => { const all = sum(m); return Object.keys(m).filter(k => m[k] > 0).map(k => ({ k, ...gasInfo(k), amount: m[k], part: m[k] / all })).sort((a, b) => b.amount - a.amount); };
 export const pctText = p => p > .995 && p < 1 - TINY ? '>99%' : p > 0 && p < .005 ? '<1%' : Math.round(p * 100) + '%';
 export const mixText = m => mixRows(m).map((r, i, l) => l.length > 1 ? `${pctText(r.part)} ${r.n.toLowerCase()}` : r.n).join(', ') || 'Empty';
-export const gasTip = o => isGasTank(o) ? `${isShut(o) ? 'port closed, ' : ''}${fillText(tankFill(o))}${sum(o.gas || {}) > 0 ? `, ${mixText(o.gas).toLowerCase()}` : ''}` : isValve(o) ? o.on ? 'open' : 'closed' : isMover(o) ? pumpState(o).toLowerCase() : isMixer(o) ? mixState(o).toLowerCase() : isSplitter(o) ? splitState(o).toLowerCase() : isVent(o) ? ventState(o).toLowerCase() : '';
+export const gasTip = o => isGasTank(o) ? `${isShut(o) ? 'port closed, ' : ''}${fillText(tankFill(o))}${sum(o.gas || {}) > 0 ? `, ${mixText(o.gas).toLowerCase()}` : ''}` : isValve(o) ? o.on ? 'open' : 'closed' : isMover(o) ? pumpState(o).toLowerCase() : isMixer(o) ? mixState(o).toLowerCase() : isSplitter(o) ? splitState(o).toLowerCase() : isVent(o) ? ventState(o).toLowerCase() : isBurner(o) ? burnState(o).toLowerCase() : '';
 
 // ---------- reserving and emptying a tank ----------
 export const tankFill = o => sum(o.gas || {}) / GASDEV[o.k].cap;

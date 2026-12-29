@@ -107,7 +107,7 @@ try {
   await click('[data-x="pod:pod"]'); await click('[data-x="pod:furnace"]');
   await click('[data-x="feed"]');
   ok('furnace takes one kind', await ev(`return [${some('S.sh.fin')},${some('S.bag')},${some('S.fin')}]`), [{ iron: 5 }, { silicon: 2 }, {}]);
-  await ev(`run(41)`); await click('[data-x="feed"]'); await ev(`run(17)`);
+  await ev(`run(82)`); await click('[data-x="feed"]'); await ev(`run(34)`);
   ok('smelted in the shelter furnace', await ev(`return ${some('S.sh.fout')}`), { ironbar: 5, wafer: 2 });
   await drag(inBox('shfout', 'Iron plate'), '#machine [data-tostore]');
   await click(inBox('shfout', 'Silicon wafer')); await click('#machine [data-tostore]');

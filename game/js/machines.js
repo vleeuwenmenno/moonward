@@ -7,7 +7,9 @@ import { paintKitchen } from './kitchen-art.js';
 import { paintSeedTable } from './seed-art.js';
 import { machineDone, orderPrint, printDone, printStarted, wanted } from './mach-link.js';
 export const XDEF={
- xfurnace:{base:'furnace',name:'Furnace',kw:3,t:8,need:1,get make(){return MACH.furnace.make},inOK:k=>['iron','copper','qsand','silicon'].includes(k)},
+ xfurnace:{base:'furnace',name:'Furnace',kw:1.5,t:16,need:1,get make(){return MACH.furnace.make},inOK:k=>['iron','copper','qsand','silicon'].includes(k)},
+ // The same work on fuel mixture, see gas-furnace.js. fuel: units for one item, instead of kw. One unit costs .35 kWh to make (4 kWh for 12 units in the electrolyser and 2 kWh for 120 in the mixer), so an item costs .4375 kWh, about a tenth more than the .4 kWh of an electric furnace
+ xgasfurnace:{base:'furnace',name:'Gas furnace',kw:0,fuel:1.25,t:4,need:1,get make(){return MACH.furnace.make},inOK:k=>XDEF.xfurnace.inOK(k)},
  xgrinder:{base:'grinder',name:'Grinder',kw:1.5,t:5,need:1,get make(){return MACH.grinder.make},inOK:k=>['quartz','titanium','uranium'].includes(k)},
  xpress:{base:'press',name:'Press',kw:4,t:10,need:1,get make(){return MACH.press.make},inOK:k=>k==='tipow'||k==='uenr'},
  xcentrifuge:{base:'centrifuge',name:'Centrifuge',kw:6,t:15,need:2,get make(){return MACH.centrifuge.make},inOK:k=>k==='upow'},
@@ -28,10 +30,13 @@ export function waitsFor(o){const d=XDEF[o.k];const half=!d.pick&&Object.keys(o.
  const old=Object.keys(o.inv||{}).find(k=>o.inv[k]>0&&k!==o.pick);return old?`Take the ${ITEMN[old].toLowerCase()} out first`:`Waiting for ${ITEMN[o.pick].toLowerCase()}, ${d.need} at a time`;}
 // a damaged save: a choice that this machine does not know is no choice
 export const cleanPicks=things=>{for(const o of things)if(o.pick!==undefined&&isXMach(o)&&!(XDEF[o.k].pick&&typeof o.pick==='string'&&Object.hasOwn(XDEF[o.k].make,o.pick)))delete o.pick;};
+// runs on electricity. A gas furnace does not, so a blackout does not stop it
+export const needsPower=o=>!XDEF[o?.k]?.fuel;
 export const isXKey=k=>Object.hasOwn(XDEF,k),isXMach=o=>!!o&&isXKey(o.k),xBase=k=>XDEF[k]?.base;
 // A processor turns one material into one product; its base name is 'furnace' for both the station and the loose xfurnace.
 // MACH only holds the stations of the base, which have a place in ITEMS and boxes of their own in the save. A machine that is
 // always loose stands in XDEF alone, as x + base, with its own make (material: product) and takes (words for the window).
+// A gas furnace is a second machine for the same work, so it shares the base 'furnace': Keep in stock and data links count it as a furnace.
 // Ask these two for anything about processors in general, and MACH only for the stations. A printer is no processor.
 export const procOf=base=>MACH[base]||(base==='printer'?undefined:XDEF['x'+base]);
 export const procs=()=>[...Object.keys(MACH),...Object.values(XDEF).map(d=>d.base).filter(b=>!MACH[b]&&procOf(b))];
@@ -57,7 +62,9 @@ export const ensureXMachines=()=>{for(const o of gm.S.objs||[])if(isXMach(o))ens
 export const currentXM=()=>gm.S.objs.find(o=>o.id===gm.xmId&&isXMach(o));
 export const xInputBox=o=>inKey(o.id),xOutputBox=o=>outKey(o.id);
 export function busyX(o){ensureX(o);if(!isXMach(o))return false;if(o.k==='xprinter')return !!o.job;const def=XDEF[o.k];return Object.keys(o.inv).find(k=>o.inv[k]>=(def.need||1)&&def.make[k]&&takes(o,k))||false;}
-export function tickXMachines(dt){for(const o of gm.S.objs){if(!isXMach(o)||!gm.LINK.has('g'+o.id)||gm.lampsOff)continue;ensureX(o);if(o.k==='xprinter'){if(o.job){const j=o.job;j.t-=dt;if(j.t<=0){const r=RECIPES.find(a=>a[0]===j.id);if(r){const made=r[0]==='beds'?'bed':r[0];if(outFull(o.out,made,STK[r[0]]||1)){j.t=0;continue;}o.out[made]=(o.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;}printDone(o,j);j.done=(j.done||0)+1;if(j.done>=(j.n||1))o.job=null;else j.t+=XDEF.xprinter.t;}}}else{const def=XDEF[o.k],k=busyX(o);if(!k){if(!Object.values(o.inv).some(v=>v>0))o.prog=0;continue;}o.prog=Math.min(1,(o.prog||0)+dt/def.t);if(o.prog>=1){if(outFull(o.out,def.make[k],givesOf(def)))continue;o.prog=0;o.inv[k]-=(def.need||1);if(o.inv[k]<=0)delete o.inv[k];o.out[def.make[k]]=(o.out[def.make[k]]||0)+givesOf(def);machineDone('g'+o.id,k,def.make[k],givesOf(def));}}}}
+// the product comes out and the material is gone, or false while there is no room for it
+export function finishX(o,def,k){const made=def.make[k],n=givesOf(def);if(outFull(o.out,made,n))return false;o.prog=0;o.inv[k]-=(def.need||1);if(o.inv[k]<=0)delete o.inv[k];o.out[made]=(o.out[made]||0)+n;machineDone('g'+o.id,k,made,n);return true;}
+export function tickXMachines(dt){for(const o of gm.S.objs){if(!isXMach(o)||XDEF[o.k].fuel||!gm.LINK.has('g'+o.id)||gm.lampsOff)continue;ensureX(o);if(o.k==='xprinter'){if(o.job){const j=o.job;j.t-=dt;if(j.t<=0){const r=RECIPES.find(a=>a[0]===j.id);if(r){const made=r[0]==='beds'?'bed':r[0];if(outFull(o.out,made,STK[r[0]]||1)){j.t=0;continue;}o.out[made]=(o.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;}printDone(o,j);j.done=(j.done||0)+1;if(j.done>=(j.n||1))o.job=null;else j.t+=XDEF.xprinter.t;}}}else{const def=XDEF[o.k],k=busyX(o);if(!k){if(!Object.values(o.inv).some(v=>v>0))o.prog=0;continue;}o.prog=Math.min(1,(o.prog||0)+dt/def.t);if(o.prog>=1)finishX(o,def,k);}}}
 export const xRecipeFor=o=>printRecipe(o.recipe);
 // what a printer may start now, or null. Every way to start a print asks here, also a recipe that was chosen earlier or comes from a save. A print that is paid for never does
 export function printRecipe(id){if(!id)return null;const r=RECIPES.find(a=>a[0]===id);if(!r||!known(id)||!fitsNow(id))return null;const l=lvl(id);if(l>=r[3].length)return null;return {r,id,cost:r[3][l],l};}

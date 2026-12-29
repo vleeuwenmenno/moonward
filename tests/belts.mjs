@@ -63,9 +63,9 @@ try {
     hat('48,40','hout',0);belt(['49,40','50,40','51,40','52,40'],0);hat('53,40','hin',0);hat('57,40','hout',0);belt(['58,40','59,40'],0);hat('60,40','hin',0);`;
   const count = `const n=k=>S.objs.reduce((t,o)=>t+(o.items?.[k]||0)+(o.inv?.[k]||0)+(o.out?.[k]||0),0)+Object.values(S.bits).filter(b=>b.k===k).length+(S.bag[k]||0)+S.salv.reduce((t,c)=>t+(c.items[k]||0),0);`;
 
-  ok('chest to furnace to chest', await base(line + `sim(200);return [a.items,b.items,f.inv,Object.keys(S.bits).length]`), [{}, { ironbar: 20 }, {}, 0]);
+  ok('chest to furnace to chest', await base(line + `sim(380);return [a.items,b.items,f.inv,Object.keys(S.bits).length]`), [{}, { ironbar: 20 }, {}, 0]);
   ok('nothing is lost or made on the way', await base(line + count + `const bad=[];for(let i=0;i<120;i++){sim(1.3);if(n('iron')+n('ironbar')!==20)bad.push(i);}return bad`), []);
-  ok('any time step moves the same goods', await base(line + count + `for(const dt of [.016,.1,1,.37,.05])for(let i=0;i<40/dt;i++){S.power=20;M.sim(dt);if(n('iron')+n('ironbar')!==20)return 'lost at '+dt;}return b.items`), { ironbar: 20 });
+  ok('any time step moves the same goods', await base(line + count + `for(const dt of [.016,.1,1,.37,.05])for(let i=0;i<80/dt;i++){S.power=20;M.sim(dt);if(n('iron')+n('ironbar')!==20)return 'lost at '+dt;}return b.items`), { ironbar: 20 });
   ok('a hatch hands out 30 a minute', await base(`const a=obj(1,'chest',368,320,{items:{iron:64}});const b=obj(3,'chest',488,320,{items:{}});W.relayout();hat('48,40','hout',0);belt([49,50,51,52,53,54,55,56,57,58,59].map(x=>x+',40'),0);hat('60,40','hin',0);sim(64);const q=b.items.iron;return q>=28&&q<=31`));
   ok('reload keeps items on belts', await base(line + count + `sim(9);const s=JSON.stringify([S.belts,S.bits,S.hat]),m=V.merge(JSON.parse(JSON.stringify(S)));return [Object.keys(S.bits).length>0,JSON.stringify([m.belts,m.bits,m.hat])===s]`), [true, true]);
   ok('offline: the line keeps working', await base(line + count + `S.objs.push({id:901,k:'rtg',big:1,x:300,y:330,w:24,h:16,e:0,dust:0});S.wires=[['base','g901']];W.relayout();S.power=20;M.catchUp(400);return [b.items,n('iron')+n('ironbar')]`), [{ ironbar: 20 }, 20]);
@@ -119,7 +119,7 @@ try {
   { const a = await px(388, 324), b = await px(428, 324); await mouse('mousePressed', a); for (let i = 1; i <= 8; i++) await mouse('mouseMoved', { x: a.x + (b.x - a.x) * i / 8, y: a.y }); await mouse('mouseReleased', b); }
   await click('[data-lay="done"]'); ok('a dragged belt joins two hatches', await ev(`return [S.belts,Object.keys(S.hat),${some('S.bag')}]`), [{ '48,40': 0, '53,40': 0, '49,40': 0, '50,40': 0, '51,40': 0, '52,40': 0 }, ['48,40', '53,40'], { belt: 4 }]);
   await ev(`for(let i=0;i<120;i++){S.power=20;M.sim(.05);}`); await sleep(150); await shot('belt-running');
-  await ev(`for(let i=0;i<2400;i++){S.power=20;M.sim(.05);}`); ok('the hand-made line smelts everything', await ev(`return S.objs.find(o=>o.id===2).out`), { ironbar: 8 });
+  await ev(`for(let i=0;i<4200;i++){S.power=20;M.sim(.05);}`); ok('the hand-made line smelts everything', await ev(`return S.objs.find(o=>o.id===2).out`), { ironbar: 8 });
   await ev(`I.act;U.openMenu('belt:53,40')`); ok('its menu says what it does', await ev(`return document.querySelector('#ctx').textContent.replace(/\\s+/g,' ')`).then(t => /Input hatch/.test(t) && /Into Furnace/.test(t))); await ev(`U.hideCtx()`);
 
   // phone: place and turn by touch
