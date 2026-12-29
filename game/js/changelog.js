@@ -4,17 +4,23 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 284, notes: [
+  { v: 285, notes: [
     ['new', 'Print a Steel gas tank from hardened steel: it stands outside and holds 2,000 units, as much as four large tanks.'],
     ['new', 'Print a Furnace lining from industrial ceramics and install it in a gas furnace, which then uses 10% less fuel.'],
     ['new', 'Print Reinforced panes from reinforced glass for a large glass dome: plants in it then grow 75% faster by day.'],
   ] },
-  { v: 283, notes: [
+  { v: 284, notes: [
     ['new', 'A gas furnace also makes Industrial ceramics from 3 quartz and 1 ice, and Reinforced glass from 2 glass and 1 titanium.'],
   ] },
-  { v: 282, notes: [
+  { v: 283, notes: [
     ['new', 'Research Advanced materials and set a gas furnace to Hardened steel: 2 iron plates and 1 titanium become 1 in 8 seconds.'],
     ['new', 'Belts, data links, Keep making and Keep in stock bring both ingredients, and a belt that brings too much of one never gets stuck.'],
+  ] },
+  { v: 282, notes: [
+    ['better', 'The bar at the bottom shows what you carry and can place, instead of a row of buttons that say 0.'],
+    ['new', 'Build opens a window with everything you can make, by category, with what it costs.'],
+    ['new', 'With Print requests, ask a 3D printer for one or five straight from the Build window, or see what is missing.'],
+    ['new', 'Press Q for Build, and Shift with 1 to 9 for the things in the bar.'],
   ] },
   { v: 281, notes: [
     ['better', 'The game is now called Moonward. Your farms and settings stay as they are.'],

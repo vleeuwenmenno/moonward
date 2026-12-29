@@ -207,7 +207,15 @@ try {
   // ---- one thing to print from each material ----
   const NEWER = ['gtanks', 'lining', 'panes'];
   ok('each of the three asks for its own material, waits for the project and has all its texts', await ev(`const F=await import('/js/handbook.js'),l=Object.values((await import('/js/guide.js')).helpBook()).flat();return ${JSON.stringify(NEWER)}.map(k=>{const r=D.RECIPES.find(q=>q[0]===k),rows=D.SPR[k];S.tech={gasfurnace:1,bigdome:1};const before=D.known(k);S.tech.alloys=1;const after=D.known(k);return [r[3],before,after,!!(D.ITEMN[k]&&D.INFO[k]&&D.TAG[k]&&D.STK[k]===1&&D.RGRP.some(g=>g[1].includes(k))&&rows.length===8&&rows.every(q=>q.length===8&&[...q].every(c=>c==='.'||D.PAL[c]))),/undefined|NaN/.test(F.fact(k))||!F.fact(k),!!l.find(e=>e.id==='rec:'+k)];})`), [[[{ steel: 8, copperbar: 4 }], false, true, true, false, true], [[{ ceramic: 6 }], false, true, true, false, true], [[{ rglass: 8, ironbar: 4 }], false, true, true, false, true]]);
-  ok('panes also need the large glass dome, and the lining and the panes are not in Build', await ev(`S.tech={gasfurnace:1,alloys:1};const a=D.known('panes');S.bag={lining:1,panes:1,gtanks:1};U.panel('build');U.hud();return [a,D.canPlace('lining'),D.canPlace('panes'),D.canPlace('gtanks'),[...document.querySelectorAll('#build [data-place]')].map(b=>b.dataset.place).filter(k=>${JSON.stringify(NEWER)}.includes(k))]`), [false, false, false, true, ['gtanks']]);
+  ok('panes also need the large glass dome, and only the tank can be placed', await ev(`S.tech={gasfurnace:1,alloys:1};return [D.known('panes'),D.canPlace('lining'),D.canPlace('panes'),D.canPlace('gtanks'),${JSON.stringify(NEWER)}.map(D.buildCat)]`), [false, false, false, true, ['Gas', 'Gas', 'Rooms']]);
+  for (const finger of [false, true]) {
+    await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); const hit = finger ? tap : click, who = finger ? 'phone' : 'desktop';
+    await farm(ROOMS, WALL, `gm.touchy=${finger};S.tech={gas:1,gasfurnace:1,alloys:1,bigdome:1};S.bag={lining:2};U.panel('build')`);
+    ok(`${who}: the Build window has all three, and what you carry of them is not in the bar`, await ev(`const g=k=>document.querySelector('#buildgrid [data-want="'+k+'"]');return [${JSON.stringify(NEWER)}.map(k=>[!!g(k),g(k)?.closest('.bgrid').previousElementSibling.textContent]),g('lining').querySelector('b').textContent,g('lining').classList.contains('none'),document.querySelectorAll('#carry [data-k]').length]`), [[[true, 'Gas'], [true, 'Gas'], [true, 'Rooms']], '2', false, 0]);
+    await hit('#buildgrid [data-want="lining"]'); const a = await text('#buildinfo'); await shot(`b-build-${who}`); await hit('#buildgrid [data-want="panes"]'); const b = await text('#buildinfo');
+    ok(`${who}: and it says where they go`, [/open its window and press Install/.test(a), /press Reinforce/.test(b), /undefined|NaN/.test(a + b), await ev(`return !!gm.arr`)], [true, true, false, false]); await ev(`U.panel(null)`);
+  }
+  await screen(1440, 900, false);
 
   // ---- the furnace lining ----
   await ev(`S.mlinks=[];S.dataLinks=[];S.keep=[]`); // what the checks above left behind
@@ -234,7 +242,7 @@ try {
   // ---- the steel gas tank ----
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'phone' : 'desktop';
-    await farm(ROOMS, WALL, `gm.touchy=${finger};S.tech.gas=S.tech.alloys=1;S.bag={gtanks:1};`); await hit('#bbuild'); await hit('[data-place="gtanks"]');
+    await farm(ROOMS, WALL, `gm.touchy=${finger};S.tech.gas=S.tech.alloys=1;S.bag={gtanks:1};`); await hit('#bbuild'); await hit('#buildgrid [data-place="gtanks"]');
     ok(`${who}: the ghost of a steel tank starts on a free spot outside`, await ev(`return [gm.arr,gm.arrD?.ok,W.inRoom(gm.NEW.x+4,gm.NEW.y+4)]`), [true, true, false]); await shot(`b-ghost-${who}`);
     await ev(`Object.assign(gm.NEW,{x:${X0 + 40},y:${Y0 - 32}});gm.arrD.ok=I.valid('new');U.placeCtx('new')`); await hit('[data-mv="1"]'); ok(`${who}: and it is built`, await ev(`run(60,()=>S.objs.length>0);return S.objs.map(q=>[q.k,q.w,q.h])`), [['gtanks', 34, 20]]);
   }

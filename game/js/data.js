@@ -375,6 +375,12 @@ export const ITEMN=new Proxy({...Object.fromEntries(KEYS.map(k=>[seedOf(k),(CROP
 STOCK=[...BULK,...ALL.filter(k=>!BULK.includes(k))],canStore=k=>ALL.includes(k),hopN=()=>usedCells(gm.S.hop),hopCap=()=>up('hop2')?32:16;
 
 export const RGRP=[['Storage',["chest", "locker", "vault", "silo"]],['Digital storage',['dctrl','dcable','drack','dterm','din','dout','dlink','disk1','disk4','disk16','disk64']],['First base',['room','door','wtank','o2gen','melt','cot']],['Science',['sci1','sci2','sci3','sci4']],['Farming',['slim','pot','deepbed','treebed','gshelf','watertray','support','glight','drip','drip2','xcompost','wrecycle','xseed','breeder','picker','sower','xkitchen','farmcart','farmpc']],['Trade',['pad','term','bike']],['Belts and mining',['miner','orerig','belt','belt2','belt3','belt4','hout','hin','wpass','split','merge','sort','fout','pmerge','under']],['Machines',['furnace','grinder','press','centrifuge','lab','aicomp','xfurnace','xgrinder','xpress','xcentrifuge','xprinter']],['Gas',['gtank','gtankl','gtanks','gvalve','gpump','gpipe','electrolyser','gvent','gfilter','gmixer','xgasfurnace','lining']],['Power',['solar','solar2','bat','bat2','rtg','rtg2','cable','pole']],['Base',['pipe','tube','garage','green','gtube','bigdome','panes','cargo','hop2','window','beds']],['Gear and gadgets',['airtank','ipick','brush','beacon','wbeacon','wterm']]];
+// The category of an item in the Build window. It follows from the group of its recipe above, so something new only needs a place in RGRP;
+// a new group can point to a category here, or becomes one of its own. PART_OF is for items that belong elsewhere than their group
+export const BUILD_CATS=['Farming','Storage','Data','Power','Logistics','Gas','Machines','Rooms','Air and water','Extras'];
+const GROUP_IN={'Digital storage':'Data','First base':'Air and water',Trade:'Extras','Belts and mining':'Logistics',Base:'Rooms','Gear and gadgets':'Extras'},
+PART_OF={room:'Rooms',door:'Rooms',shelter:'Rooms',cot:'Extras',pad:'Logistics',miner:'Machines',orerig:'Machines',printer:'Machines',brush:'Power',pipe:'Air and water',bed:'Farming'};
+export const buildCat=k=>{const g=PART_OF[k]?null:RGRP.find(g=>g[1].includes(k));return PART_OF[k]||(g?GROUP_IN[g[0]]||g[0]:'Extras');};
 
 // What is made of more than one ingredient, by its product: cost for one piece, and t in seconds. A gas furnace makes them in its high heat, see mixes in XDEF.
 // Its uses in the 3D printer are counted back to raw ore through this table too (rawOf in ui.js).
