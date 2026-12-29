@@ -175,6 +175,7 @@ import { isChest } from './chests.js';
 import { buggyRect } from './buggy.js';
 import { isData, passive, riseOf } from './digital.js';
 import { relinkData } from './datanet.js';
+import { netName } from './history.js';
 import { isRecycler } from './recycler.js';
 import { gasInside, isGasDev, settleGas, stretchGas } from './gas.js';
 import { isXKey, isXMach } from './machines.js';
@@ -243,9 +244,9 @@ export function stretch(){const l=tooLong(),old=gm.loose;if(l.size!==old.size||[
 export const plugs=o=>!isChest(o)&&!isGarden(o)&&!passive(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!isRecycler(o)&&!isGasDev(o)&&!['pad','room','green','tube','gtube','bigdome','hin','hout','wpass','split','merge','sort','fout','pmerge','under'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
 export function reach(r,skip){const [x,y]=mid(r),l=gm.S.objs.filter(o=>'g'+o.id!==skip&&plugs(o)).map(o=>['g'+o.id,Math.hypot(mid(o)[0]-x,mid(o)[1]-y)]);if(gm.S.rooms.length){const q=wallPoint(x,y);l.push(['base',Math.hypot(q[0]-x,q[1]-y)]);}return l.filter(a=>a[1]<=CABLE).sort((a,b)=>a[1]-b[1]);}
 
-export function relink(){gm.loose=tooLong();gm.LINK=flood('base');for(const o of gm.S.objs)if(indoorB(o))gm.LINK.add('g'+o.id);gm.NETS=[];const seen=new Set(gm.LINK);for(const o of gm.S.objs){const i='g'+o.id;if(isChest(o)||isGarden(o)||passive(o)||isGasDev(o)||seen.has(i))continue;const f=flood(i);f.forEach(x=>seen.add(x));gm.NETS.push([...f]);}const p=pod();gm.podNet=p&&gm.NETS.find(n=>n.includes('g'+p.id))||null;const h=held();if(gm.HELD!==h){gm.HELD=h;count();}settleWater();settleGas();relinkData();}
+export function relink(){gm.loose=tooLong();gm.linkOf=gm.S;gm.LINK=flood('base');for(const o of gm.S.objs)if(indoorB(o))gm.LINK.add('g'+o.id);gm.NETS=[];const seen=new Set(gm.LINK);for(const o of gm.S.objs){const i='g'+o.id;if(isChest(o)||isGarden(o)||passive(o)||isGasDev(o)||seen.has(i))continue;const f=flood(i);f.forEach(x=>seen.add(x));gm.NETS.push([...f]);}const p=pod();gm.podNet=p&&gm.NETS.find(n=>n.includes('g'+p.id))||null;const h=held();if(gm.HELD!==h){gm.HELD=h;count();}settleWater();settleGas();relinkData();}
 
-export function netInfo(n){const o=n.map(obj).filter(Boolean),bats=o.filter(b=>b.k==='bat'),box=o.filter(stores),home=n===gm.podNet,suns=o.filter(b=>b.k==='solar');return{home,name:home?'Shelter':'Grid '+(gm.NETS.indexOf(n)+2),e:box.reduce((a,b)=>a+(b.e||0),0),cap:box.reduce((a,b)=>a+capOf(b),0),gen:o.reduce((a,b)=>a+genOf(b,daylight()),0),bats:bats.length,suns:suns.length};}
+export function netInfo(n){const o=n.map(obj).filter(Boolean),bats=o.filter(b=>b.k==='bat'),box=o.filter(stores),home=n===gm.podNet,suns=o.filter(b=>b.k==='solar');return{home,name:home?'Shelter':netName('net:'+n[0]),e:box.reduce((a,b)=>a+(b.e||0),0),cap:box.reduce((a,b)=>a+capOf(b),0),gen:o.reduce((a,b)=>a+genOf(b,daylight()),0),bats:bats.length,suns:suns.length};}
 
 // the network you are standing at; null means the base
 export function hereNet(){if(P.in==='pod')return gm.podNet;if(indoors(P.x,P.y))return null;let b=null,bd=40;for(const o of gm.S.objs){const d=rectDist(o,P.x,P.y);if(d<bd){bd=d;b='g'+o.id;}}return b&&!gm.LINK.has(b)?gm.NETS.find(n=>n.includes(b))||null:null;}

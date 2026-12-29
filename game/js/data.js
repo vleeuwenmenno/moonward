@@ -407,4 +407,4 @@ export const busyWith=(id,s=gm.S)=>{const M=MACH[id];return(s===gm.S?owned(id):i
 // power history, saved with the farm: a point every 2s (5 min), 15s (30 min) and 2 min (5 h)
 export const PW=[{step:2,keep:150},{step:15,keep:120},{step:120,keep:150}];
 
-export const RANGES=[['1m',60],['5m',300],['15m',900],['30m',1800],['1h',3600],['3h',10800],['5h',18000]];
+export const RANGES=[['1m',60],['5m',300],['10m',600],['30m',1800],['1h',3600],['3h',10800],['5h',18000]];

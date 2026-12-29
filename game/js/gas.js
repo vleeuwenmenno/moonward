@@ -122,6 +122,7 @@ function fit(n) {
 // after its gas changed. A tank that opens again shares with the others at once
 function refit(n) { if (!n.res) return; const was = n.tanks.length; fit(n); if (n.tanks.length > was) level(n); }
 // the network behind a port, or null
+export const gasPorts = () => nets().of; // the network of every port; another map after every change
 export const gasNet = port => nets().of.get(port) || null;
 export function gasMix(n) { const m = {}; for (const { o } of n?.tanks || []) for (const k in o.gas) m[k] = (m[k] || 0) + o.gas[k]; return m; }
 const held = n => { let a = 0; for (const { o } of n.tanks) for (const k in o.gas) a += o.gas[k]; return a; };
@@ -235,9 +236,10 @@ const flows = new Map();
 export const noteFlow = (port, n) => { if (n) flows.set(port, n); else flows.delete(port); };
 export const portFlow = port => flows.get(port) || 0;
 // what goes in and out of the network of a port right now, in units a second
-export function gasFlow(port) {
+// moves: what the pumps do, when that is known already
+export function gasFlow(port, moves = () => pumping(1)) {
   const n = gasNet(port), f = { in: 0, out: 0 };
-  if (n && powered()) for (const p of pumping(1)) { if (p.B === n) f.in += p.n * gm.pace; if (p.A === n) f.out += p.n * gm.pace; }
+  if (n && powered()) for (const p of moves()) { if (p.B === n) f.in += p.n * gm.pace; if (p.A === n) f.out += p.n * gm.pace; }
   for (const [p, v] of n ? flows : []) if (gasNet(p) === n) { if (v > 0) f.in += v; else f.out -= v; }
   return f;
 }

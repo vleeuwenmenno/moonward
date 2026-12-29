@@ -5,7 +5,7 @@ import { gm } from './state.js';
 import { MACH, O2KW, RIG, airedRooms, atPod, busyWith, capOf, daylight, genOf, isRig, live, podOff, podPace, powerCap, stores, wired } from './data.js';
 import { isRm, isBelt, netInfo, obj, rmAt } from './world.js';
 import { partsOf, roomOf } from './rooms.js';
-import { atHome, isCart, isPc, isPicker, isSower, lampOn, lampUse, pumpOn, spot, useOf } from './plots.js';
+import { atHome, isCart, isPc, isPicker, isPlanter, isSower, lampOn, lampUse, lights, pumpOn, spot, spots, useOf } from './plots.js';
 import { PEDAL, piped, riding, rigsDigging } from './sim.js';
 import { hasRoom, supplyOf } from './water.js';
 import { XDEF, busyX, isXMach } from './machines.js';
@@ -46,13 +46,27 @@ export function chargeNow(o) {
 // a loose network has power as long as one of its batteries does
 const looseOn = id => gm.NETS.some(n => n.includes(id) && n.some(i => obj(i)?.k === 'bat' && obj(i).e > 1e-6));
 
-// how much a thing uses right now, in kW
-export function useNow(id) {
-  const o = obj(id), all = basePace();
+// what several questions share, worked out once. Pass it on when you ask about many things
+export function lookOnce() {
+  const kept = {}, flows = new Map(), once = (k, f) => kept[k] ??= f();
+  return {
+    moves: () => once('moves', () => pumping(1)), rigs: () => once('rigs', rigsDigging), // joined tanks share one network, so one answer
+    flow: port => { const n = gasNet(port); if (!flows.has(n)) flows.set(n, gasFlow(port, () => once('moves', () => pumping(1)))); return flows.get(n); }, demand: () => once('demand', () => dataDemand().by), lights: () => once('lights', lights), spots: () => once('spots', spots),
+    places: () => once('places', () => new Map(spots().map(q => [q.i, q]))), // the planters by their id
+    // what all panels, or the shelter and all RTGs, make for the base
+    made: k => gm.S.objs.reduce((a, o) => a + ((k === 'solar') === (o.k === 'solar') && gm.LINK.has('g' + o.id) ? genOf(o, daylight()) : 0), 0) * 60,
+  };
+}
+// the machines that are no objects, by their id
+export const fixedIds = () => ['melt', 'o2gen', 'print', 'lab', 'bike', ...Object.keys(MACH)];
+
+// how much a thing uses right now, in kW. c: see lookOnce(), o: the object, for who has it already
+export function useNow(id, c = lookOnce(), o = obj(id)) {
+  const all = basePace();
   if (isBelt(id)) return smartAt(id.slice(5)) ? SORT_KW * all : 0;
   if (isRm(id)) return airedRooms() ? partsOf(roomOf(...rmAt(id)) || []).length * ROOM_KW : 0;
-  const q = spot(id);
-  if (q) return ((lampOn(q.p) && atHome(q) ? lampUse(q) * (1 - daylight()) : 0) + (pumpOn(q) ? .01 * useOf(q.t, q.p.c) : 0)) * 60 * all;
+  const q = isPlanter(o) ? c.places().get(id) : o ? null : spot(id);
+  if (q) return ((lampOn(q.p) && atHome(q) ? lampUse(q, c.lights()) * (1 - daylight()) : 0) + (pumpOn(q) ? .01 * useOf(q.t, q.p.c) : 0)) * 60 * all;
   if (MACH[id]) return busyWith(id) && pending(gm.S.prog[id]) ? MACH[id].kw * all : 0;
   if (id === 'melt') return piped('melt', 'wtank') && gm.S.ice > 0 && hasRoom(supplyOf('melt'), 2) && live('melt') ? 6 * all : 0;
   if (id === 'o2gen') return O2KW * (gm.o2part || 0);
@@ -60,8 +74,8 @@ export function useNow(id) {
   if (id === 'lab') return gm.S.res ? labKW() * all : 0;
   if (!o) return 0;
   if (o.k === 'shelter') return podKW() * (podOff() ? 0 : podPace());
-  if (isRig(o.k)) return rigsDigging().includes(o) && wired(id) ? RIG[o.k].kw * (gm.LINK.has(id) ? all : podOff() ? 0 : podPace()) : 0;
-  if (o.k === 'garage') { const c = chargeNeed(); return c?.id !== id ? 0 : gm.LINK.has(id) ? c.kw * all : wired(id) ? podOff() ? 0 : c.kw * podPace() : looseOn(id) ? c.kw : 0; }
+  if (isRig(o.k)) return c.rigs().includes(o) && wired(id) ? RIG[o.k].kw * (gm.LINK.has(id) ? all : podOff() ? 0 : podPace()) : 0;
+  if (o.k === 'garage') { const b = chargeNeed(); return b?.id !== id ? 0 : gm.LINK.has(id) ? b.kw * all : wired(id) ? podOff() ? 0 : b.kw * podPace() : looseOn(id) ? b.kw : 0; }
   if (isPicker(o)) return pickerState(o).active ? PICK_KW * all : 0;
   if (isSower(o)) return sowerState(o).active ? SOW_KW * all : 0;
   if (isCart(o)) return cartState(o).active ? CART_KW * all : 0;
@@ -69,44 +83,44 @@ export function useNow(id) {
   if (isRecycler(o)) return recyclerWorks(o) ? RECYCLE.kw * all : 0;
   if (isBurner(o)) return 0;
   if (isXMach(o)) return !gm.LINK.has(id) ? 0 : o.k === 'xprinter' ? printing(o) * all : busyX(o) && pending(o.prog) ? XDEF[o.k].kw * all : 0;
-  if (isMover(o)) { const p = moving(o); return p ? p.n / p.rate * p.kw * all : 0; }
+  if (isMover(o)) { const p = moving(o, c); return p ? p.n / p.rate * p.kw * all : 0; }
   if (isMixer(o)) return mixWorks(o) ? MIXER.kw * all : 0;
   if (isSplitter(o)) return SPLIT.kw * splitPart(o);
-  if (isData(o)) return (dataDemand().by.get(id) || 0) * all;
+  if (isData(o)) return (c.demand().get(id) || 0) * all;
   return 0;
 }
 // how much a thing makes right now, in kW. A battery makes nothing: see chargeNow()
-export function makeNow(id) {
+export function makeNow(id, o = obj(id)) {
   if (id === 'bike') return riding() ? PEDAL * 60 : 0;
-  const o = obj(id);
   return o && ['solar', 'rtg', 'shelter'].includes(o.k) && anyNet(id) ? genOf(o, daylight()) * 60 : 0;
 }
 // on any network at all, also a loose one
-const anyNet = id => obj(id).k === 'shelter' || wired(id) || gm.NETS.some(n => n.includes(id));
-const moving = o => o.on && !gm.lampsOff && gm.pace > 0 ? pumping(1).find(p => p.o === o) : null;
+const anyNet = id => obj(id)?.k === 'shelter' || wired(id) || gm.NETS.some(n => n.includes(id));
+const moving = (o, c) => o.on && !gm.lampsOff && gm.pace > 0 ? c.moves().find(p => p.o === o) : null;
 
 const main = m => { const l = Object.keys(m).filter(k => m[k] > 1e-6); return l.length > 1 ? 'any' : l[0] || 'any'; };
-// the gas that flows through a thing right now: [{ k, rate, dir, port }] with rate in units a second. Every port has its line, also when nothing flows
-export function gasNow(id) {
-  const o = obj(id);
+// the gas that flows through a thing right now: [{ k, rate, dir, port }] with rate in units a second. Every port has its line, also when nothing flows. A mixture into a mixer has a line for each gas. tank: it flows into or out of storage
+export function gasNow(id, c = lookOnce(), o = obj(id)) {
   if (!isGasDev(o)) return [];
   const at = (p, k, dir) => { const port = portId(o, p); return { k: k || main(gasMix(gasNet(port))), rate: Math.abs(portFlow(port)), dir, port }; };
   if (isSplitter(o)) return [at('h2', 'h2', 'out'), at('o2', 'o2', 'out')];
-  if (isMixer(o)) return [at('h2', 'h2', 'in'), at('o2', 'o2', 'in'), at('fuel', 'fuel', 'out')];
+  // what a mixer takes at an inlet, by gas: a tank there can hold both
+  const inlet = p => { const f = at(p, p, 'in'), m = gasMix(gasNet(f.port)), all = (m.h2 || 0) + (m.o2 || 0); return m.h2 > 1e-6 && m.o2 > 1e-6 ? ['h2', 'o2'].map(k => ({ ...f, k, rate: f.rate * m[k] / all })) : [{ ...f, k: m.h2 > 1e-6 ? 'h2' : m.o2 > 1e-6 ? 'o2' : p }]; };
+  if (isMixer(o)) return [...inlet('h2'), ...inlet('o2'), at('fuel', 'fuel', 'out')];
   if (isVent(o)) return [at('in', 'o2', 'in')];
   if (isBurner(o)) return [at('fuel', 'fuel', 'in')];
-  if (isMover(o)) { const p = moving(o), port = portId(o, 'in'); return [{ k: isFilter(o) ? takeOf(o) : main(gasMix(gasNet(port))), rate: p ? p.n * basePace() : 0, dir: 'by', port }]; }
-  if (isGasTank(o)) { const port = portId(o, 'io'), f = gasFlow(port), k = main(gasMix(gasNet(port))), l = ['in', 'out'].map(dir => ({ k, rate: f[dir], dir, port })); return f.in > 0 && f.out > 0 ? l : [l[f.out > 0 ? 1 : 0]]; }
+  if (isMover(o)) { const p = moving(o, c), port = portId(o, 'in'); return [{ k: isFilter(o) ? takeOf(o) : main(gasMix(gasNet(port))), rate: p ? p.n * basePace() : 0, dir: 'by', port }]; }
+  if (isGasTank(o)) { const port = portId(o, 'io'), f = c.flow(port), k = main(gasMix(gasNet(port))), l = ['in', 'out'].map(dir => ({ k, rate: f[dir], dir, port, tank: true })); return f.in > 0 && f.out > 0 ? l : [l[f.out > 0 ? 1 : 0]]; }
   return [];
 }
 
 // ---------- the signs ----------
-export const useSign = id => useMeter(useNow(id));
-export const makeSign = id => makeMeter(makeNow(id));
-export const chargeSign = o => storeMeter(chargeNow(o));
-export const gasSign = f => gasMeter(f.k, f.rate, f.dir);
-export const gasSigns = id => gasNow(id).map(gasSign);
-export const portSign = (id, port) => gasNow(id).filter(f => f.port === port).map(gasSign).join('');
+export const useSign = id => useMeter(useNow(id), id);
+export const makeSign = id => makeMeter(makeNow(id), id);
+export const chargeSign = o => storeMeter(chargeNow(o), 'g' + o.id);
+export const gasSign = (f, id) => gasMeter(f.k, f.rate, f.dir, id);
+export const gasSigns = id => gasNow(id).map(f => gasSign(f, id));
+export const portSign = (id, port) => gasNow(id).filter(f => f.port === port).map(f => gasSign(f, id)).join('');
 // everything that flows through a thing, side by side
 export const powerRow = id => meters(useSign(id));
 export const bothRow = id => meters(useSign(id), ...gasSigns(id));

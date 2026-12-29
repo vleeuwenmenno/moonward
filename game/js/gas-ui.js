@@ -169,7 +169,7 @@ export function gasRows(o) {
     const n = joinedTanks(a), l = mixRows(o.gas || {});
     return [[['Level', fillText(tankFill(o))], o.only && ['Reserved', `${gasInfo(o.only).n}${isShut(o) ? ', port closed' : ''}`], ['Flow', gasSigns('g' + o.id).join('')], ...(l.length ? l.map(r => [r.n, `${unitText(r.amount)}, ${pctText(r.part)}`]) : [['Gas', 'Empty']]), ['Joined to', n > 1 ? `${n - 1} other tank${n > 2 ? 's' : ''}` : 'No other tank'], keptGas(o.k) && ['Kept for next', keptGas(o.k)]], tankFill(o), barColor(tankFill(o))];
   }
-  if (isMixer(o)) return [[['Status', mixState(o)], ['Blend', `${share(blendOf(o))} hydrogen, dial ${dialOf(o)} : ${MIXER.parts - dialOf(o)}`], ['Hydrogen', side(a)], ['Oxygen', side(b)], ['Fuel', side(portId(o, 'fuel'))], ['Uses', useSign('g' + o.id)], ['Takes in', gasSigns('g' + o.id).slice(0, 2).join('')], ['Makes', gasSigns('g' + o.id)[2]]]];
+  if (isMixer(o)) return [[['Status', mixState(o)], ['Blend', `${share(blendOf(o))} hydrogen, dial ${dialOf(o)} : ${MIXER.parts - dialOf(o)}`], ['Hydrogen', side(a)], ['Oxygen', side(b)], ['Fuel', side(portId(o, 'fuel'))], ['Uses', useSign('g' + o.id)], ['Takes in', gasSigns('g' + o.id).slice(0, -1).join('')], ['Makes', gasSigns('g' + o.id).at(-1)]]];
   if (isSplitter(o)) {
     const s = supplyOf('g' + o.id);
     return [[['Status', splitState(o)], ['When it runs', MODES[modeOf(o)].toLowerCase()], ['Uses', useSign('g' + o.id)], ['Makes', gasSigns('g' + o.id).join('')], ['Hydrogen', side(a)], ['Oxygen', side(b)], ['Water', s.length ? waterText(s) : 'No tank']], splitPart(o), '#9df08a'];

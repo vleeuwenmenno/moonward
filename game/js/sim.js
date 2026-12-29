@@ -2,6 +2,8 @@
 import { addWater, drink, hasRoom, hasWater, refill, settleWater, supplyAt, supplyOf, waterIn, waterText } from './water.js';
 import { gm } from './state.js';
 import { energyText } from './units.js';
+import { logPower } from './history.js';
+export { logPower };
 import { $, clamp, cv, hit, over, rectDist, rnd } from './core.js';
 import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, MACH, MATS, MCOL, O2KW, O2WATER, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, barAfter, o2Can, o2Need, station, setStation, powerCap, recipeName, rtgNow, seedBill,seedOf, sellOf, spr, sunOn, up, worn, SELLS } from './data.js';
 import { sfx } from './audio.js';
@@ -127,9 +129,7 @@ export function machines(dt){for(const id in MACH)runMachine(id,gm.S,dt);tickXMa
 function runPrint(s,at,dt){const j=s.job;if(!j||!at)return;const n=j.n||1;j.t-=dt;if(j.t>0)return;const r=RECIPES.find(a=>a[0]===j.id);if(!r){s.job=null;return;}const made=r[0]==='beds'?'bed':r[0];if(outFull(s.out,made,STK[r[0]]||1)){j.t=0;return;}s.out[made]=(s.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;printDone(s,j);j.done=(j.done||0)+1;if(j.done>=n)s.job=null;else j.t+=8;if(gm.started&&!gm.away&&!j.auto){sfx('buy');float(r[1]+' printed!'+(n>1?` (${j.done}/${n})`:''),at.x+10,at.y-8,'#ffe08a');}}
 
 
-export function logPower(dt){const v=[gm.useNow*60,(gm.genNow+pedalling())*60,gm.S.power/powerCap()*100];gm.S.pwa=gm.S.pwa||PW.map(()=>[0,0,0,0]);
-PW.forEach((b,i)=>{const q=gm.S.pwa[i];v.forEach((x,k)=>q[k]+=x*dt);q[3]+=dt;if(q[3]<b.step)return;gm.S.pw[i].push([+(q[0]/q[3]).toFixed(1),+(q[1]/q[3]).toFixed(1),Math.round(q[2]/q[3])]);if(gm.S.pw[i].length>b.keep)gm.S.pw[i].shift();gm.S.pwa[i]=[0,0,0,0];});}
-
+// the history of the whole base; history.js adds gas and what every single thing does
 // How fast powered things run, 0 to 1. With too little coming in they share it, plus some of the battery until 3 kWh:
 // that last part is kept for air and the airlock. Below 2% they stop, and start again once 20% is possible.
 export function paceFor(p,spare,use,dt,stopped){if(use<=0||spare>=use)return 1;spare=Math.max(0,spare);
@@ -196,7 +196,7 @@ export function plantAt(i,k){const q=spot(i),{t}=q,b=seedBill(k,manyOf(t));if(gm
 // a harvest gives yieldOf(t, k) of crop k: check the room for all of them first
 export function reap(i){const {p,t}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0)+1;p.g=0;delete p.f;}else emptyPlot(p);gm.S.st.harvest+=yieldOf(t,k);return k;}
 
-export function catchUp(sec){sec=Math.min(sec,28800);gm.introRocket=null;gm.away=true;const c0=gm.S.cr;let dark=0;for(let s=0;s<sec;s++){const on=sim(1);if(!on)dark++;}
+export function catchUp(sec){sec=Math.min(sec,28800);gm.introRocket=null;gm.away=true;const c0=gm.S.cr;let dark=0;for(let s=0;s<sec;s++){const on=sim(1);logPower(1);if(!on)dark++;}
 gm.away=false;let got='';if((gm.S.go&&gm.S.pad)||gm.S.flying||gm.S.buy){gm.S.cr+=gm.S.flying;if(gm.S.go){gm.S.cr+=gm.S.pad;gm.S.pad=0;if(gm.S.hold.lettuce)gm.S.ship++;gm.S.hold={};}gm.S.go=0;gm.S.flying=0;gm.RK={s:'idle',t:0};if(gm.S.buy)got=deliver();}
 const pl=spots(),ripe=pl.filter(({p})=>p.c&&p.g>=1),dry=pl.filter(({p})=>p.c&&p.g<1&&p.m<=0),empty=pl.filter(({p})=>!p.c&&!p.x),l=[];const dcr=Math.round(gm.S.cr-c0);
 if(got)l.push(`Your order arrived: ${got}.`);if(dcr)l.push(`Your balance changed by ${dcr>0?'+':''}${dcr} credits.`);if(ripe.length)l.push(count(ripe)+' ready to harvest.');if(dry.length)l.push(count(dry)+' waiting for water.');if(empty.length)l.push(count(empty)+' empty.');if(dark>60)l.push(`The lamps rested for ${Math.round(dark/60)} minutes without power.`);return l;}

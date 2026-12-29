@@ -102,7 +102,7 @@ try {
   ok('phone: a mission is one line', (await box('#guide'))[1] < 50);
   await ev(`U.panel('inv')`); ok('phone: it goes away while a window is open', await box('#guide'), null); await ev(`U.panel(null)`);
   await ev(things + `U.openMenu('g2')`); await sleep(50); await shot('menu-phone');
-  ok('phone: menu buttons are big enough', await ev(`return [...document.querySelectorAll('#ctx button')].every(b=>b.getBoundingClientRect().height>=44&&b.getBoundingClientRect().width>=44)`));
+  ok('phone: menu buttons are big enough', await ev(`return [...document.querySelectorAll('#ctx button')].every(b=>{const r=b.getBoundingClientRect(),h=b.matches('.meter')?parseFloat(getComputedStyle(b,':after').height):r.height;return h>=44&&r.width>=44})`));
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

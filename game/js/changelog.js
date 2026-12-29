@@ -4,6 +4,12 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 279, notes: [
+    ['new', 'Click or tap any sign for power or gas to see the history of that machine, and go on to the networks it is on.'],
+    ['new', 'Every power network and every gas network has a history of its own, with what goes in and out and how full it is.'],
+    ['new', 'All these histories are saved with your farm, and also go on while you are away.'],
+    ['better', 'Every history has the same ranges, from 1 minute to 5 hours, with 10 minutes instead of 15.'],
+  ] },
   { v: 278, notes: [
     ['new', 'One sign for power and one for gas, in every window and menu: an arrow into it is used, an arrow out of it is made.'],
     ['better', 'Power and energy use the unit that fits, such as 50 W instead of 0.05 kW, and slow gas flows are given by the minute.'],

@@ -18,21 +18,22 @@ export function gasIcon(k) {
 }
 const WORD = { power: { in: 'Uses', out: 'Makes', by: 'Passes on', '': 'No power flows' }, gas: { in: 'Takes in', out: 'Gives out', by: 'Moves', '': 'No gas flows' } };
 const safe = t => t.replace(/</g, '&lt;');
-function sign(kind, icon, dir, text, what, word) {
+// to: the id of the thing it belongs to, '' for the whole base. Then it is a button that opens the history, see history.js
+function sign(kind, icon, dir, text, what, word, to, res = 'power') {
   const d = text.startsWith('0 ') ? '' : dir, say = safe(d ? `${word || WORD[kind][d]} ${text}${what}` : WORD[kind][''] + what);
-  return `<span class="meter ${kind}${d ? ' ' + d : ''}" role="img" aria-label="${say}" title="${say}">${d === 'out' ? icon + arrow(d) : d === 'by' ? arrow(d) + icon + arrow(d) : arrow(d) + icon}<span>${safe(text)}</span></span>`;
+  const live = to !== undefined, tag = live ? 'button' : 'span';
+  return `<${tag} class="meter ${kind}${d ? ' ' + d : ''}" ${live ? `data-x="hist:${res}|${to}"` : 'role="img"'} aria-label="${say}${live ? '. Show its history' : ''}" title="${say}${live ? '. Click for its history' : ''}">${d === 'out' ? icon + arrow(d) : d === 'by' ? arrow(d) + icon + arrow(d) : arrow(d) + icon}<span>${safe(text)}</span></${tag}>`;
 }
-// kw: how much. digits: decimals, for a fixed number that needs them. word: another word than Uses or Makes
-export const powerMeter = (kw, dir, { digits, word } = {}) => sign('power', ic('power'), dir, powerText(Math.abs(kw), digits), '', word);
-export const useMeter = (kw, digits) => powerMeter(kw, 'in', { digits });
-export const makeMeter = (kw, digits) => powerMeter(kw, 'out', { digits });
+// kw: how much. word: another word than Uses or Makes
+export const powerMeter = (kw, dir, { word, to } = {}) => sign('power', ic('power'), dir, powerText(Math.abs(kw)), '', word, to);
+export const useMeter = (kw, to) => powerMeter(kw, 'in', { to });
+export const makeMeter = (kw, to) => powerMeter(kw, 'out', { to });
 // what is left over (+) or short (-) of a whole network
-export const balanceMeter = kw => sign('power', ic('power'), kw < 0 ? 'in' : 'out', balanceText(kw), '', kw < 0 ? 'Short, uses more than it makes:' : 'Left over:');
+export const balanceMeter = (kw, to) => sign('power', ic('power'), kw < 0 ? 'in' : 'out', balanceText(kw), '', kw < 0 ? 'Short, uses more than it makes:' : 'Left over:', to);
 // a battery or tank fills with 'in' and empties with 'out'
-export const storeMeter = kw => powerMeter(kw, kw < 0 ? 'out' : 'in', { word: kw < 0 ? 'Gives' : 'Fills with' });
+export const storeMeter = (kw, to) => powerMeter(kw, kw < 0 ? 'out' : 'in', { to, word: kw < 0 ? 'Gives' : 'Fills with' });
 // rate: units a second. k: which gas, or 'any'
-export const gasMeter = (k, rate, dir) => sign('gas', gasIcon(k), dir, gasText(rate), k === 'any' ? ' of mixed gas' : ' of ' + gasInfo(k).n.toLowerCase());
-// what flows into (+) or out of (-) tanks
-export const tankMeter = (k, rate) => gasMeter(k, rate, rate < 0 ? 'out' : 'in');
+export const gasName = k => k === 'any' ? 'Mixed gas' : gasInfo(k).n;
+export const gasMeter = (k, rate, dir, to) => sign('gas', gasIcon(k), dir, gasText(rate), ' of ' + gasName(k).toLowerCase(), '', to, k);
 // side by side, and on two lines where there is no room
 export const meters = (...l) => `<div class="meters">${l.filter(Boolean).join('')}</div>`;

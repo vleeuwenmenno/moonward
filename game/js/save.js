@@ -20,9 +20,10 @@ import { cleanCarts } from './farmcart.js';
 import { cleanPcs } from './farmpc.js';
 import { cleanBuggy } from './buggy.js';
 import { cleanBench } from './bench.js';
+import { packHistory } from './history.js';
 
 
-export function fresh(){return{v:VERSION,rocket:'lander',rkt:0,blasted:0,cyc:CYCLE,mi:0,gh:0,les:{},did:{},landed:0,stepped:0,pw:[[],[],[]],rng:2,pipes:[],gasPipes:[],gasKept:[],belts:{},tier:{},bits:{},hat:{},bar:0,setbar:1,off:{p0:1,p1:1,p2:1,p3:1,term:1,print:1,melt:1,wtank:1,o2gen:1,bike:1,shelf:1,rug:1,cot:1},lockOff:1,rooms:[],lock:[1,1,'E'],objs:[],wires:[],nid:1,inv:[],hopInv:[],gift:1,tech:{},sci:0,res:null,hold:{},go:0,hop:{},zm:1,mm:0,ma:0,wreck:[0,0,0],wall:[],core:20,air:0,t:15,cr:0,water:10,tankw:{},ice:0,melt:0,power:20,seed:'lettuce',up:{},breed:{},aiSide:'right',labWide:1,plots:Array.from({length:12},()=>({c:null,g:0,m:0})),
+export function fresh(){return{v:VERSION,rocket:'lander',rkt:0,blasted:0,cyc:CYCLE,mi:0,gh:0,les:{},did:{},landed:0,stepped:0,rng:2,pipes:[],gasPipes:[],gasKept:[],belts:{},tier:{},bits:{},hat:{},bar:0,setbar:1,off:{p0:1,p1:1,p2:1,p3:1,term:1,print:1,melt:1,wtank:1,o2gen:1,bike:1,shelf:1,rug:1,cot:1},lockOff:1,rooms:[],lock:[1,1,'E'],objs:[],wires:[],nid:1,inv:[],hopInv:[],gift:1,tech:{},sci:0,res:null,hold:{},go:0,hop:{},zm:1,mm:0,ma:0,wreck:[0,0,0],wall:[],core:20,air:0,t:15,cr:0,water:10,tankw:{},ice:0,melt:0,power:20,seed:'lettuce',up:{},breed:{},aiSide:'right',labWide:1,plots:Array.from({length:12},()=>({c:null,g:0,m:0})),
 bag:{},pad:0,st:{plant:0,water:0,harvest:0,mine:0,melt:0,sold:0},sw:{lamps:1,melt:1,drip:1},heat:0,pos:{},ship:0,flying:0,buy:null,crate:0,fin:{},fout:{},gin:{},gout:{},pin:{},pout:{},cin:{},cout:{},prog:{},worn:{},out:{},mat:{},cargo:{shelter:1,printer:1},sh:{mat:{},out:{},job:null,fin:{},fout:{},prog:{}},salv:[],buggy:null,nextDrive:1,drives:{},dataLinks:[],mlinks:[],asks:[],keep:[],mined:{},fallen:{},wait:{},seen:{},map:1+Math.random()*2e9|0,job:null,mv:.6,sv:.7,last:Date.now()};}
 
 // older farms are not converted: v6 had a fixed map with other ore numbers
@@ -72,7 +73,7 @@ export function copySave(){gm.S.last=Date.now();markPlace();const c=$('code');c.
 
 
 // where everyone is, so a reload picks up on the same spot
-export function markPlace(){delete gm.S.hist;const r=v=>Math.round(v*10)/10;gm.S.me={x:r(P.x),y:r(P.y),dir:P.dir,suit:P.suit,oxy:r(gm.oxy),fade:r(gm.fade),in:P.in||0};}
+export function markPlace(){delete gm.S.hist;packHistory();const r=v=>Math.round(v*10)/10;gm.S.me={x:r(P.x),y:r(P.y),dir:P.dir,suit:P.suit,oxy:r(gm.oxy),fade:r(gm.fade),in:P.in||0};}
 
 export function restorePlace(){const m=gm.S.me,ok=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.y)&&Math.abs(o.x)<LIM&&Math.abs(o.y)<LIM;
 if(ok(m)){P.x=m.x;P.y=m.y;P.in=m.in==='ship'&&rocketDown()||(m.in==='pod'&&pod())||(m.in==='buggy'&&gm.S.buggy)?m.in:null;P.dir=m.dir<0?-1:1;unstick(P);gm.oxy=clamp(Number.isFinite(m.oxy)?m.oxy:airMax(),0,airMax());gm.fade=clamp(+m.fade||0,0,GRACE);}
