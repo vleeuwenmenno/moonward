@@ -308,7 +308,7 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 **Open**
 
 - Does a fuel cell charge batteries, or only cover the load? Recommendation: only the load, except when keeping a chosen level.
-- What counts as an emergency? Recommendation: just above the 6 kWh where machines start to slow down.
+- What counts as an emergency? Recommendation: just above the 9 kWh where machines start to slow down.
 - Is the water returned as water to a pipe? Then it needs room, and it must not count as plant water for the Water recycler.
 
 **Checks:** a closed loop of electrolyser and fuel cell with no other source always runs down, for every setting and frame rate. All four modes over a whole day and night, live and away. A blackout starts it without power from outside. No flicker around the chosen level. The forecast and the power window count it.

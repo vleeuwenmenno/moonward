@@ -93,7 +93,7 @@ try {
   ok('full output: it waits, takes nothing and uses no power', await ev(alone + `bin.inv={lettuce:4};bin.out={mulch:512};sim(20);return [bin.inv,bin.out,bin.prog,gm.wants.fixture||0]`), [{ lettuce: 4 }, { mulch: 512 }, 1, 0]);
   ok('power while it works', await ev(alone + `bin.inv={lettuce:9};sim(.1);const a=[+(gm.wants.fixture*60).toFixed(6),gm.wants.furnace||0];bin.inv={};sim(.1);return [...a,gm.wants.fixture||0]`), [2, 0, 0]);
   ok('a blackout only makes it wait', await ev(alone + `bin.inv={lettuce:2};sim(3);const p=bin.prog;S.power=0;sim(5,.05,0);const q=bin.prog;sim(3.2);return [Math.abs(p-q)<.02,full(bin.out)]`), [true, { mulch: 1 }]);
-  ok('low power slows it down', await ev(alone + `bin.inv={lettuce:9};S.power=4.5;M.sim(.05);const p=gm.pace;return [p>0&&p<1,Math.abs(bin.prog-.05*p/6)<1e-9]`), [true, true]);
+  ok('low power slows it down', await ev(alone + `bin.inv={lettuce:9};S.power=7.5;M.sim(.05);const p=gm.pace;return [p>0&&p<1,Math.abs(bin.prog-.05*p/6)<1e-9]`), [true, true]);
   ok('the forecast counts it, like a furnace', await ev(alone + `const off=(w,inv)=>{bin.inv={};fur.inv={};bin.prog=fur.prog=0;w.inv=inv;S.power=20;M.sim(.05);S.power=20;return M.forecast();};S.wires=[['g1','base']];const kw=X.XDEF.xfixture.kw,none=off(bin,{}),slow=off(bin,{lettuce:64});X.XDEF.xfixture.kw=X.XDEF.xfurnace.kw;const same=off(bin,{lettuce:64}),g=off(fur,{iron:64});X.XDEF.xfixture.kw=kw;const s=x=>x.off??1e9;return [s(slow)<s(none),JSON.stringify(same)===JSON.stringify(g)]`), [true, true]);
 
   // ---------- hatches ----------

@@ -10,7 +10,7 @@ import { bredText, isBred } from './breeding.js';
 import { SOIL, cropTime, spots } from './plots.js';
 import { benchOK, needsAI, packTier, projectKW, labRate, studySecs } from './bench.js';
 import { sfx } from './audio.js';
-import { energyText, powerText } from './units.js';
+import { RESERVE, energyText, powerText } from './units.js';
 import {findOre, LAB, MELT, O2GEN, PADR, PLOT, PRINT, owned, landerHere, tanks} from './world.js';
 import { terrainAt } from './terrain.js';
 import { baseFed, P, homeXY, leftOf, nodeLeft, piped, pod } from './sim.js';
@@ -106,10 +106,10 @@ export const LES=[
 ['power','Power','solar','Making power','A solar panel makes '+powerText(6)+' in full sun and nothing at night. It only powers what it has a cable to: your shelter or your base.',['solar'],1],
 ['baseNet','Power','power','The base is dark','Your rooms have no power. The shelter and the base each have their own network until a cable joins them. Pick Cable in the bar at the bottom, and {click|tap} the shelter, a panel or a battery, then {click|tap} a room.',()=>gm.S.rooms.length>0&&!baseFed()],
 ['cable','Power','cable','Cables and poles','Pick Cable in the bar at the bottom, and {click|tap} two things to link them. The dotted circle shows how far one cable goes, about two rooms. A cable pole takes it further. The cable stays in hand for the next link until you run out or press Done.',['cable','pole']],
-['bat','Power','bat','Batteries','A battery keeps '+energyText(60)+' for the night, a large one '+energyText(200)+'. It needs a cable. The last '+energyText(3)+' are saved for air and the airlock.',['bat','bat2']],
+['bat','Power','bat','Batteries','A battery keeps '+energyText(60)+' for the night, a large one '+energyText(200)+'. It needs a cable. The last '+energyText(RESERVE.keep)+' are saved for air and the airlock.',['bat','bat2']],
 ['clock','Basics','bulb','The clock','{The strip at the top|On a phone, tap the sun or moon at the top. The strip} is one full day: the light half is day, the dark half is night. The sun or moon shows where you are now, the clock tells the time, and the timer counts down to nightfall or sunrise. One minute of play is an hour here, and every time in the game is told that way: '+timeText(16)+' at a furnace is '+playText(16)+'. Use the time left to fill your batteries.',()=>gm.S.stepped&&gm.S.t%CYCLE>DAY*2/3&&gm.S.t%CYCLE<DAY],
 ['night','Power','bulb','Night',`Day and night last ${timeText(DAY)} each, from ${clockText(0)} to ${clockText(DAY)} and back. At night panels stop, and plants need their lamps. A fuller battery gets you through.`,()=>gm.S.stepped&&daylight()<.5],
-['low','Power','power','Low on power','Machines run slower when power is short, and stop when there is almost none. The last '+energyText(3)+' are kept for air. Add panels or batteries, or switch things off: {right-click|press and hold} them.',()=>gm.S.stepped&&(gm.lampsOff||gm.pace<.9)],
+['low','Power','power','Low on power','Machines run slower when power is short, and stop when there is almost none. The last '+energyText(RESERVE.keep)+' are kept for air. Add panels or batteries, or switch things off: {right-click|press and hold} them.',()=>gm.S.stepped&&(gm.lampsOff||gm.pace<.9)],
 ['dust','Power','brush','Dusty panels','Dust slowly covers panels and costs power. {Click|Tap} a panel to brush it. Panel brushes keep them clean for good: print and install them.',()=>gm.S.tech.brush||gm.S.objs.some(o=>o.k==='solar'&&o.dust>.3),0,['brush']],
 ['bigsun','Power','solar2','Large solar panel','Makes '+powerText(15)+', two and a half times a normal panel. It needs more room and a cable like any other.',['solar2']],
 ['bike','Power','bike','Exercise bike','{Click|Tap} the bike to pedal. It makes '+powerText(12)+' for as long as you keep going, which helps when the battery is empty.',['bike']],

@@ -109,7 +109,7 @@ try {
   ok('what all things use together is what the base uses', [near(sums.use, sums.useNow), sums.kinds > 10], [true, true]);
   ok('and the same for what is made', near(sums.make, sums.genNow));
   ok('the batteries share what is left over or short', await lab(`const cap=D.powerCap(),b=W0.obj('g'+ID.bat);return Math.abs(F.chargeNow(b)-gm.net*60*60/cap)<1e-6&&F.chargeNow(b)<0`));
-  ok('low power counts too', await lab(`S.power=3.5;gm.cut=false;go(.05);const p=gm.pace,r=[p>0&&p<.9,Math.abs(F.useNow('g'+ID.furnace)-1.5*p)<1e-6];S.power=0;S.objs.find(o=>o.id===ID.bat).e=0;gm.lampsOff=true;r.push(F.useNow('g'+ID.furnace));gm.lampsOff=false;S.power=40;gm.cut=false;go(1);return r`), [true, true, 0]);
+  ok('low power counts too', await lab(`S.power=6.5;gm.cut=false;go(.05);const p=gm.pace,r=[p>0&&p<.9,Math.abs(F.useNow('g'+ID.furnace)-1.5*p)<1e-6];S.power=0;S.objs.find(o=>o.id===ID.bat).e=0;gm.lampsOff=true;r.push(F.useNow('g'+ID.furnace));gm.lampsOff=false;S.power=40;gm.cut=false;go(1);return r`), [true, true, 0]);
   ok('gas goes in on one side and out on the other', await lab(`const g=k=>F.gasNow('g'+ID[k]).map(f=>[f.k,f.dir,+f.rate.toFixed(3)]);return [g('split'),g('mixer').map(q=>q.slice(0,2)),g('gasfurnace'),g('filter'),g('pump')]`),
     [[['h2', 'out', .267], ['o2', 'out', .133]], [['h2', 'in'], ['o2', 'in'], ['fuel', 'out']], [['fuel', 'in', .313]], [['o2', 'by', 1]], [['o2', 'by', 2]]]);
 

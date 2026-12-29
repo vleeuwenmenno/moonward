@@ -1,7 +1,7 @@
 // js/sim.js - Little Moon Farm: the simulation: astronaut, cat, farming, machines, power, rockets, belts
 import { addWater, drink, hasRoom, hasWater, refill, settleWater, supplyAt, supplyOf, waterIn, waterText } from './water.js';
 import { gm } from './state.js';
-import { energyText } from './units.js';
+import { RESERVE, energyText } from './units.js';
 import { logPower } from './history.js';
 export { logPower };
 import { $, clamp, cv, hit, over, rectDist, rnd } from './core.js';
@@ -131,10 +131,10 @@ function runPrint(s,at,dt){const j=s.job;if(!j||!at)return;const n=j.n||1;j.t-=d
 
 
 // the history of the whole base; history.js adds gas and what every single thing does
-// How fast powered things run, 0 to 1. With too little coming in they share it, plus some of the battery until 3 kWh:
-// that last part is kept for air and the airlock. Below 2% they stop, and start again once 20% is possible.
+// How fast powered things run, 0 to 1. With too little coming in they share it, plus some of the battery until RESERVE.keep:
+// that last part is kept for air and the airlock. Under it what comes in fills the reserve first. Below 2% they stop, and start again once 20% is possible.
 export function paceFor(p,spare,use,dt,stopped){if(use<=0||spare>=use)return 1;spare=Math.max(0,spare);
-const f=Math.min(1,spare/use*clamp((p-1)/2,0,1)+clamp((p-3)/3,0,1),(spare+Math.max(0,p-3)/(dt||1))/use);return f<(stopped?.2:.02)?0:f;}
+const f=Math.min(1,spare/use*clamp((p-RESERVE.keep+2)/2,0,1)+clamp((p-RESERVE.keep)/(RESERVE.slow-RESERVE.keep),0,1),(spare+Math.max(0,p-RESERVE.keep)/(dt||1))/use);return f<(stopped?.2:.02)?0:f;}
 
 // prints that are being worked on, on every connected printer; one that is done but has no room to come out does not count
 const printJobs=()=>[gm.S.job,gm.podNet?null:gm.S.sh.job,...gm.S.objs.filter(o=>o.k==='xprinter'&&gm.LINK.has('g'+o.id)).map(o=>o.job)].filter(j=>j&&j.t>0);
@@ -393,7 +393,7 @@ export const pct=(p=gm.pace)=>Math.max(1,Math.round(p*100))+'%';
 export const baseFed=()=>gm.S.objs.some(o=>gm.LINK.has('g'+o.id)&&(genOf(o,1)>0||stores(o)));
 // the same words for the shelter's own network
 export function podState(){const B=gm.B,f=netInfo(gm.podNet);return B.off?B.gen>B.use?'Charging, machines still off':'Machines off':B.pace<.995?`Low power, machines at ${pct(B.pace)}`:f.e>=f.cap-.05?'Full':B.gen>B.use+1e-4?'Charging':'Draining';}
-export function powerState(){const bal=gm.net+pedalling();if(gm.S.rooms.length&&!baseFed()&&bal<=0&&gm.S.power<3)return['No cable to a power source',1];
+export function powerState(){const bal=gm.net+pedalling();if(gm.S.rooms.length&&!baseFed()&&bal<=0&&gm.S.power<RESERVE.keep)return['No cable to a power source',1];
 if(gm.S.power<1&&bal<=0)return['Empty',1];
 if(bal>.005&&!gm.lampsOff&&gm.S.power>=powerCap()-.05)return['Full',0];
 if(!gm.lampsOff&&gm.pace<.995)return[`Low power, machines at ${pct()}`,0];

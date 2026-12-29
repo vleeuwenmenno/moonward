@@ -19,7 +19,7 @@ import { AIRKEEP, FILTER, GAS, GASDEV, GASES, SLACK, keptGas } from './gas.js';
 import { MIXER } from './gas-mix.js';
 import { FILLS, KEEPS, SPLIT, VENT } from './electro.js';
 import { DEV, TIERS } from './digital.js';
-import { UNIT, energyText, gasText, powerText } from './units.js';
+import { RESERVE, UNIT, energyText, gasText, powerText } from './units.js';
 import { gasMeter, makeMeter, useMeter } from './meter.js';
 
 // ---------- how things work: numbers come from the game data where it has them ----------
@@ -45,7 +45,7 @@ return [
  ps('Power is made, stored and used in one network. <b>'+UNIT.power+'</b> is how fast it flows. <b>'+UNIT.energy+'</b> is how much is stored. A thousandth of them is a W and a Wh. '+powerText(1)+' fills or drains '+energyText(1)+' every hour of the Moon.',
  'Everything joined by cables is one network and shares its power. Machines inside the base are connected already, things outside need a cable.','<b>The shelter and your base are separate</b> until you run a cable between them. Standing next to one shows its power at the top. Without a cable to a panel, battery or the shelter, your rooms stay dark.',
  `{Click|Tap} the power icon at the top for what comes in, what goes out and how long your battery lasts. {Press P for the same window.|}`,
- '<b>Low on power?</b> Below '+energyText(6)+', if you use more than you make, machines slow down instead of stopping. They share what comes in. The last '+energyText(3)+' are kept for the air and the airlock.','If almost nothing comes in, below about 2% speed, they stop until the battery has recovered a little. A slow machine uses the same power per item, it only takes longer.')+
+ '<b>Low on power?</b> Below '+energyText(RESERVE.slow)+', if you use more than you make, machines slow down instead of stopping. They share what comes in. The last '+energyText(RESERVE.keep)+' are kept for the air and the airlock.','If almost nothing comes in, below about 2% speed, they stop until the battery has recovered a little. A slow machine uses the same power per item, it only takes longer.')+
  '<h4>The signs</h4>'+rows([['Goes in, used',useMeter(1.5)+' '+gasMeter('fuel',.3,'in')],['Comes out, made',makeMeter(6)+' '+gasMeter('h2',2,'out')],['Passes through',gasMeter('o2',2,'by')],['Nothing flows',useMeter(0)]])+ps('{Click|Tap} a sign in a window or menu to see what flowed there before, from the last '+timeText(RANGES[0][1])+' to the last '+timeText(RANGES.at(-1)[1])+'. Above the graph you choose how far back it goes. Below the graph of a machine is a list of the networks it is on: its power, and the gas behind each of its ports. The Power window has the same graph for the network of your base, and signs for every gas network.','When networks join, their histories are added up. When a closed valve or a missing cable splits one, the larger part keeps the history and the other starts again. The base always keeps its own.')+
  ps('Every window and menu shows flows this way. An arrow into the bolt or cloud means the machine takes it, an arrow out of it means the machine gives it. The colour and letter of the cloud tell which gas it is.')},
 {t:'What makes power',ic:'solar',k:'power generator generate source solar panel rtg reactor bike energy electricity output produce kw sun',h:

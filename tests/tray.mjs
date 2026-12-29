@@ -160,7 +160,7 @@ try {
   await still({ d: 0 }); ok('switched off it takes nothing', await step(`S.power=20`), [12, null, false]);
   await still({ d: 2 }); ok('on Sun it waits for the day', [await step(`S.power=20;S.t=D.DAY+180`), await step(`S.power=20`)], [[12, null, false], [11, null, true]]);
   await still({ g: 1 }); ok('a ripe plant takes no water', await step(`S.power=20`), [12, null, false]);
-  await still(); ok('short of power it takes longer in the dark, for the same single refill', await ev(`const one=low=>{const p=W.obj('g3').plot;Object.assign(p,{c:'lettuce',g:0,m:0,h:1});S.tankw.wtank=12;let n=0;for(;p.g<1&&n<9000;n++){S.t=D.DAY+180;S.air=S.bar=1;gm.genOn=false;S.power=low?4:20;S.core=20;gm.cut=false;M.sim(.05);}return [p.g,${WET},n];},a=one(0),b=one(1);return [a.slice(0,2),b.slice(0,2),b[2]>a[2]*1.2]`), [[1, 11], [1, 11], true]);
+  await still(); ok('short of power it takes longer in the dark, for the same single refill', await ev(`const one=low=>{const p=W.obj('g3').plot;Object.assign(p,{c:'lettuce',g:0,m:0,h:1});S.tankw.wtank=12;let n=0;for(;p.g<1&&n<9000;n++){S.t=D.DAY+180;S.air=S.bar=1;gm.genOn=false;S.power=low?7:20;S.core=20;gm.cut=false;M.sim(.05);}return [p.g,${WET},n];},a=one(0),b=one(1);return [a.slice(0,2),b.slice(0,2),b[2]>a[2]*1.2]`), [[1, 11], [1, 11], true]);
   await ev(`gm.paused=false`);
   await garden({ c: 'lettuce', g: .4, m: 0, h: 1, d: 0 }); await ev(`${RUN}go(260,{water:0})`); ok('left dry it withers like any plant, and one press clears it', [(await plot('g3')).x, (await press('g3'), await ev(`const p=W.obj('g3').plot;return [p.c,p.x,S.cr]`))], ['lettuce', [null, null, 200]]);
 

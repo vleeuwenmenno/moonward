@@ -121,7 +121,7 @@ try {
   ok('a Water recycler, a kitchen and a Seed table on a missing quarter do not stop the repair', await go(`const out=[];for(const k of ['wrecycle','xkitchen','xseed']){const d=JSON.parse(JSON.stringify(S));d.rooms=${JSON.stringify([[6, 4], [7, 4], [8, 4], [9, 4, 'tube'], DOME[0], DOME[1], DOME[3]])};d.objs=d.objs.filter(o=>o.id<400);d.objs.push({id:450,k,big:0,x:${CX + 8},y:${CY + 8},w:16,h:16,e:0,dust:0});d.nid=500;out.push(V.merge(d).rooms.filter(r=>r[2]==='bigdome').length);}return out`), [4, 4, 4]);
 
   // ---- the forecast knows every farm machine ----
-  ok('the forecast counts the rover, the Farm computer, the sowers and a recycler that waits', await go(`S.t=D.DAY+180;S.power=S.core=8;gm.genOn=false;S.objs=S.objs.filter(o=>o.k!=='rtg'&&o.k!=='solar');W.relayout();for(const q of Q.spots())q.p.l=0;const off=(w,p=0)=>{gm.wants=w;id(30).pend=p;S.tankw.wtank=2;S.power=S.core=8;return M.forecast().dead??1e6;},a=off({});return [a>0,['farmcart','farmpc','sower'].map(k=>off({[k]:.03})<a),off({},8)<a]`), [true, [true, true, true], true]);
+  ok('the forecast counts the rover, the Farm computer, the sowers and a recycler that waits', await go(`S.t=D.DAY+180;S.power=S.core=11;gm.genOn=false;S.objs=S.objs.filter(o=>o.k!=='rtg'&&o.k!=='solar');W.relayout();for(const q of Q.spots())q.p.l=0;const off=(w,p=0)=>{gm.wants=w;id(30).pend=p;S.tankw.wtank=2;S.power=S.core=11;return M.forecast().dead??1e6;},a=off({});return [a>0,['farmcart','farmpc','sower'].map(k=>off({[k]:.03})<a),off({},8)<a]`), [true, [true, true, true], true]);
 } catch (e) { failed++; console.log('FAIL', e.stack); await shot('failure'); }
 ok('no errors on the page', errors, []);
 console.log(failed ? `${failed} failed` : 'all passed');

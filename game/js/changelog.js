@@ -4,6 +4,11 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 288, notes: [
+    ['better', 'Machines now stop sooner when batteries run low, so your air lasts through the night.'],
+    ['better', 'They slow down below 9 kWh and leave the last 6 kWh for air, instead of 6 and 3.'],
+    ['better', 'An electrolyser that runs by day or always waits below 9 kWh too, and goes on from 13.'],
+  ] },
   { v: 287, notes: [
     ['fix', 'On a slow phone the map now shows the ores of all the land you explored, also when you zoom far out.'],
   ] },
