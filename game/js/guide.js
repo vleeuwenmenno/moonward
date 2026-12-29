@@ -15,7 +15,7 @@ import {findOre, LAB, MELT, O2GEN, PADR, PLOT, PRINT, owned, landerHere, tanks} 
 import { terrainAt } from './terrain.js';
 import { baseFed, P, homeXY, leftOf, nodeLeft, piped, pod } from './sim.js';
 import { R, skyH } from './render.js';
-import { SEC_HOW, fact, pageLink, rawCost, topics, usedIn } from './handbook.js';
+import { SEC_HOW, fact, facts, pageLink, rawCost, topics, usedIn } from './handbook.js';
 import { anyPanel, got, isOn, phone, podWhy } from './ui.js';
 
 
@@ -283,15 +283,15 @@ const packs=k=>{const l=PACKS.filter(p=>RECIPES.some(r=>r[0]===p&&r[3].some(c=>c
 // other words that should find a lesson
 const WORDS={bat:' save power'};
 // every page: a stable id, section (and group), icon, title, state and text. The Field Guide adds the links between pages itself
-export function helpBook(){const S={},add=(sec,e)=>{(S[sec]??=[]).push(e);};
+export function helpBook(){const S={},lines=facts(),add=(sec,e)=>{(S[sec]??=[]).push(e);};
 for(const g of GD)add(SEC.guide,{id:'gd:'+g.t,t:g.t,ic:ic('bulb'),h:`<ol class="hsteps">${g.s.map(x=>`<li>${how(x)}</li>`).join('')}</ol>`,k:g.k,q:'guide step',boost:12});
 for(const e of topics())add(SEC_HOW,{...e,id:'how:'+e.t,ic:ic(e.ic),h:how(e.h),q:'how work',boost:18});
 for(const l of LES)if(gm.S.les[l[0]]||!Array.isArray(l[5])||!l[5].every(unreleased))add(l[1],{id:'les:'+l[0],lesson:1,items:[l[5],l[7]].flat().filter(i=>typeof i==='string'),t:l[3],ic:ic(l[2]),h:`<p>${how(l[4])}</p>`,seen:gm.S.les[l[0]],k:(Array.isArray(l[5])?l[5].map(i=>ITEMN[i]||'').join(' '):'')+(WORDS[l[0]]||''),q:'lesson',boost:4});
 for(const r of RECIPES){const [id,n,d,cs]=r,l=lvl(id),max=l>=cs.length,lk=hNeed(id),next=max?null:cs[l];
  const sub=max?'Done':lk?'Needs '+lk:Object.keys(next).every(k=>have(k)>=next[k])?'Ready':'Missing';
  const tiers=cs.length>1?`<p class="note">Built ${l} of ${cs.length}.</p>`+cs.map((c,i)=>`<div class="htier${i<l?' hdone':''}"><small>Tier ${i+1}${i<l?' ✓':''}${i===l?' · next':''}</small>${hCost(c)}</div>`).join(''):`<h4>Materials</h4>${hCost(cs[0])}`;
- const grp=(RGRP.find(g=>g[1].includes(id))||['More'])[0];
- add(SEC.rec,{id:'rec:'+id,grp,t:n,ic:recIcon(id),sub,h:`<p>${d}</p>${tiers}${next?rawCost(next):''}${fact(id)&&'<h4>Good to know</h4>'+fact(id)}${usedIn(id)}${max?'<p class="note">You have this already.</p>':lk?`<p class="note">Research ${lk} first.</p>`:''}${fitsNow(id)?'':`<p class="note">Also needs ${AFTER[id][1]} installed.</p>`}`,al:ITEMN[id]||'',q:'recipe print cost make'});}
+ const about=fact(id,lines),grp=(RGRP.find(g=>g[1].includes(id))||['More'])[0];
+ add(SEC.rec,{id:'rec:'+id,grp,t:n,ic:recIcon(id),sub,h:`<p>${d}</p>${tiers}${next?rawCost(next):''}${about&&'<h4>Good to know</h4>'+about}${usedIn(id)}${max?'<p class="note">You have this already.</p>':lk?`<p class="note">Research ${lk} first.</p>`:''}${fitsNow(id)?'':`<p class="note">Also needs ${AFTER[id][1]} installed.</p>`}`,al:ITEMN[id]||'',q:'recipe print cost make'});}
 for(const id in TECH){const [br,pt,st,needs,short,name]=TECH[id],c=costOf(id),time=studySecs(id),done=!!gm.S.tech[id],open=done||openTech(id);
  add(SEC.tech,{id:'tech:'+id,grp:br,t:name,ic:TIC(id),sub:done?'Known':!open?'Locked':benchOK(id)?'Available':'Needs the advanced bench',h:`<p>${short}.</p><p>${br} branch · Tier ${packTier(id)} · ${pt} point${pt===1?'':'s'} · ${timeText(time)} of study${labRate(id)>1?', 25% faster with your AI computer':''}.</p><h4>Costs</h4>${hCost(c)}<p class="note">Pick it at the research station; it uses ${powerText(projectKW(id))}, ${energyText(projectKW(id)*time/60)} in total. Bring the packs in your backpack.</p>${needsAI(id)?`<p class="note">Needs the advanced bench: a research station with an AI computer.</p>`:''}`,al:RECIPES.filter(x=>GATE[x[0]]&&gatesOf(x[0]).includes(id)).map(x=>x[1]).join(' '),q:'research study project unlock'});}
 for(const k of ['ice',...ORES])add(SEC.mat,{id:'mat:'+k,t:ITEMN[k],ic:ic(k),kind:'Ore, mined by hand',h:`<p>${OREW[k]}</p><p>${OREUSE[k]}</p>${usedIn(k)}<p class="note">${k==='ice'?'A patch holds 4 ice and freezes over again, one about every '+timeText(40)+'.':'Rocks hold 3 to 5. When a whole patch is mined out, a meteor brings a new one there after a few hours.'}</p>`,k:'raw material ore',q:'mine where deposit',boost:26});
