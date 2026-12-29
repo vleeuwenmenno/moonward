@@ -172,7 +172,7 @@ try {
 
   // ---- power ----
   await base({ lettuce: 20 }); ok('a blackout stops it where it is, on the road and while loading; then it goes on', await cart(`go(60,{stop:()=>o.cart.do==='go'&&o.cart.x>o.x+20});const at=[o.cart.x,o.cart.y];go(20,{power:0});const s=C.cartState(o),a=[at[0]===o.cart.x&&at[1]===o.cart.y,s.blackout,s.moving,C.cartText(o)];go(60,{stop:()=>o.cart.do==='load'&&o.cart.t>1});const t=o.cart.t;go(20,{power:0});const b=[o.cart.t===t,C.cartLoad(o)];go(20);return [a,b,box.items.lettuce>=8,all('lettuce')]`), [[true, true, false, 'No power'], [true, 0], true, 20]);
-  await base({ lettuce: 8 }); ok('with too little power it is slower, for the same energy', await cart(`let t=0,e=0,slow=0;for(;box.items.lettuce!==8&&t<200;t+=.05){S.t=D.DAY+180;gm.cut=false;S.power=S.core=4;S.air=S.bar=1;M.sim(.05);e+=.05*(gm.draws.farmcart||0);if(gm.pace<1)slow++;}return [slow>0,t>${trip.t}*1.1,Math.abs(e/${trip.energy}-1)<.1]`), [true, true, true]);
+  await base({ lettuce: 8 }); ok('with too little power it is slower, for the same energy', await cart(`let t=0,e=0,slow=0;for(;box.items.lettuce!==8&&t<200;t+=.05){S.t=D.DAY+180;gm.cut=false;S.power=S.core=7;S.air=S.bar=1;M.sim(.05);e+=.05*(gm.draws.farmcart||0);if(gm.pace<1)slow++;}return [slow>0,t>${trip.t}*1.1,Math.abs(e/${trip.energy}-1)<.1]`), [true, true, true]);
   await base({ lettuce: 8 }); ok('the forecast counts it as 3 kW', await cart(`go(2);const off=()=>{S.t=D.DAY+100;S.power=S.core=12;gm.cut=false;M.sim(.01);S.power=S.core=12;return M.forecast().off;},a=off();p.out={};go(20);const b=off();S.power=S.core=12;const c=M.forecast({t:9999,kw:3}).off;return [a!==null&&Math.abs(a-c)<4,b===null||a<b]`), [true, true]);
 
   // ---- moving the dock, the chest and the picker ----

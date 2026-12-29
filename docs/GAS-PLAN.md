@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, and G5 since version 289 (its materials since 287 and 288). The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, and G5 since version 291 (its materials since 289 and 290). The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -263,7 +263,7 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 
 ## G5 Advanced materials
 
-*Tier 3. Needs G4.* **In the game: hardened steel since version 287, ceramics and reinforced glass since 288, and one thing to make from each since 289.** The three materials below that nothing needs yet wait for later phases. How it works: [HANDOFF.md](../HANDOFF.md#advanced-materials-30-december-2026).
+*Tier 3. Needs G4.* **In the game: hardened steel since version 289, ceramics and reinforced glass since 290, and one thing to make from each since 291.** The three materials below that nothing needs yet wait for later phases. How it works: [HANDOFF.md](../HANDOFF.md#advanced-materials-30-december-2026).
 
 **Approved**
 
@@ -336,7 +336,7 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 **Open**
 
 - Does a fuel cell charge batteries, or only cover the load? Recommendation: only the load, except when keeping a chosen level.
-- What counts as an emergency? Recommendation: just above the 6 kWh where machines start to slow down.
+- What counts as an emergency? Recommendation: just above the 9 kWh where machines start to slow down.
 - Is the water returned as water to a pipe? Then it needs room, and it must not count as plant water for the Water recycler.
 
 **Checks:** a closed loop of electrolyser and fuel cell with no other source always runs down, for every setting and frame rate. All four modes over a whole day and night, live and away. A blackout starts it without power from outside. No flicker around the chosen level. The forecast and the power window count it.

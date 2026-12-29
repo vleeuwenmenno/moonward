@@ -120,7 +120,7 @@ try {
 
   // ---- power ----
   await garden();
-  ok('low power: slower, for the same water and energy', await ev(`${KIT}return ['g6','g3'].map(i=>{const a=harvest(i,'herbs',1),b=harvest(i,'herbs',1,{},{p:4});return [b.s>2*a.s,b.refills===a.refills,Math.abs(b.net-a.net)<1e-6,...['lamp','pump','rec'].map(k=>Math.abs(b[k]/a[k]-1)<.005)];})`), Array(2).fill(Array(6).fill(true)));
+  ok('low power: slower, for the same water and energy', await ev(`${KIT}return ['g6','g3'].map(i=>{const a=harvest(i,'herbs',1),b=harvest(i,'herbs',1,{},{p:7});return [b.s>2*a.s,b.refills===a.refills,Math.abs(b.net-a.net)<1e-6,...['lamp','pump','rec'].map(k=>Math.abs(b[k]/a[k]-1)<.005)];})`), Array(2).fill(Array(6).fill(true)));
   ok('a blackout halfway stops everything and takes no plant food; after it the harvest needs what was left', await ev(`${KIT}return ['g6','g3'].map(i=>{const whole=harvest(i,'herbs',1);clear();S.tankw={wtank:9,g50:9};put(i,'herbs',1);const p=Q.spot(i).p,a=go(1),before=[p.g,p.m,p.f,wet(),pend()];const dark=go(90,{p:0}),same=JSON.stringify(before)===JSON.stringify([p.g,p.m,p.f,wet(),pend()]);p.m=0;const dry=go(30,{p:0});p.m=before[1];
     const b=go(500,{stop:ripe(i)});clear();go(10);return [before[4]>0,same,dark.took+dry.took+dark.rec+dark.lamp+dark.pump,Math.abs(a.s+b.s-whole.s)<.06,Math.abs(18-sum()-whole.net)<1e-6];})`), Array(2).fill([true, true, 0, true, true]));
 
