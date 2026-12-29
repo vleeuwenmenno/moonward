@@ -175,13 +175,13 @@ try {
   await rooms(1, `S.objs=S.objs.filter(o=>o.k!=='shelter');S.rocket='gone';W.relayout();`); ok('last room stays when it is the only shelter left', await ev(`return U.deconWhy('room:6,1')`), 'Keep one room: the shelter and the lander are gone');
   await rooms(0, `S.rocket='lander';W.relayout();`);
 
-  // Build menu: drag an icon onto the ground, or click it
-  const base = `U.panel(null);gm.arr=false;gm.NEW=null;U.hideCtx();gm.wire=null;M.P.in=null;M.P.lock=null;S.lockOff=1;S.rooms=[];S.wires=[];S.objs=S.objs.filter(o=>o.k==='shelter');S.objs.push({id:S.nid++,k:'pole',x:120,y:250,w:6,h:6,e:0,dust:0});S.salv=[];S.bag={solar:2,cable:2,room:1};const W=await import('/js/world.js');W.relayout();S.gh=1;gm.S.did={...S.did};U.panel('build')`;
+  // The bar: drag an icon onto the ground, or click it
+  const base = `U.panel(null);gm.arr=false;gm.NEW=null;U.hideCtx();gm.wire=null;M.P.in=null;M.P.lock=null;S.lockOff=1;S.rooms=[];S.wires=[];S.objs=S.objs.filter(o=>o.k==='shelter');S.objs.push({id:S.nid++,k:'pole',x:120,y:250,w:6,h:6,e:0,dust:0});S.salv=[];S.bag={solar:2,cable:2,room:1};const W=await import('/js/world.js');W.relayout();S.gh=1;gm.S.did={...S.did};U.hud()`;
   // a free spot on screen for k, clear of the toolbar
   const spot = k => ev(`const r=document.querySelector('#c').getBoundingClientRect(),D2=D.SIZE[${JSON.stringify(k)}],W=await import('/js/world.js');for(let y=r.top+r.height*.4;y<r.top+r.height*.75;y+=12)for(let x=r.left+r.width*.25;x<r.left+r.width*.75;x+=12){const g={k:${JSON.stringify(k)},x:Math.round(((x-r.left)/r.width*gm.VW+gm.camX-D2[0]/2)/4)*4,y:Math.round(((y-r.top)/r.height*gm.VH+gm.camY-D2[1]/2)/4)*4,w:D2[0],h:D2[1]};if(W.fitsOut(g)&&document.elementFromPoint(x,y)?.id==='c')return {x,y};}return null`);
   const under = p => ev(`const r=document.querySelector('#c').getBoundingClientRect(),n=gm.NEW;if(!gm.arr||!n)return 'no ghost';const x=(n.x+n.w/2-gm.camX)/gm.VW*r.width+r.left,y=(n.y+n.h/2-gm.camY)/gm.VH*r.height+r.top,z=r.width/gm.VW;return Math.abs(x-${p.x})<=5*z&&Math.abs(y-${p.y})<=5*z`);
   const buttons = `return getComputedStyle(document.querySelector('#ctx')).display!=='none'&&!!document.querySelector('#ctx [data-mv="1"]')`;
-  await ev(base); let from = await at('[data-place="solar"]'), to = await spot('solar');
+  await ev(base); let from = await at('#carry [data-place="solar"]'), to = await spot('solar');
   await mouse('mousePressed', from); await mouse('mouseMoved', { x: from.x + 12, y: from.y }); await sleep(400);
   ok('drag shows the icon at the pointer', await ev(`return getComputedStyle(document.querySelector('#hand')).display`), 'block');
   await mouse('mouseMoved', { x: to.x - 30, y: to.y - 10 }); await mouse('mouseMoved', to);
@@ -190,14 +190,14 @@ try {
   ok('drop: ghost stays with its buttons', [await under(to), await ev(buttons), await ev(`return S.bag.solar`)], [true, true, 2]);
   await shot('build-drop');
   await click('[data-mv="0"]'); ok('cancel keeps the item', await ev(`return [gm.arr,S.bag.solar]`), [false, 2]);
-  await ev(base); from = await at('[data-place="solar"]'); to = await spot('solar');
+  await ev(base); from = await at('#carry [data-place="solar"]'); to = await spot('solar');
   await mouse('mousePressed', from); await mouse('mouseMoved', to); await mouse('mouseReleased', to); await click('[data-mv="1"]'); await ev(`run(60,()=>S.objs.some(o=>o.k==='solar'))`);
   ok('confirm builds it', await ev(`return [S.objs.filter(o=>o.k==='solar').length,S.bag.solar]`), [1, 1]);
-  await ev(base); await click('[data-place="solar"]');
+  await ev(base); await click('#carry [data-place="solar"]');
   ok('plain click still starts placing', await ev(`return !!gm.NEW`) && await ev(buttons));
-  await ev(base); from = await at('[data-place="solar"]'); await mouse('mousePressed', from); await mouse('mouseMoved', { x: from.x + 14, y: from.y }); await mouse('mouseReleased', { x: from.x + 14, y: from.y }); await sleep(60);
+  await ev(base); from = await at('#carry [data-place="solar"]'); await mouse('mousePressed', from); await mouse('mouseMoved', { x: from.x + 14, y: from.y }); await mouse('mouseReleased', { x: from.x + 14, y: from.y }); await sleep(60);
   ok('a wobbly click still works', await ev(`return [!!gm.NEW,gm.toolD]`), [true, null]);
-  await ev(base); from = await at('[data-wire]'); to = await spot('solar'); await mouse('mousePressed', from); await mouse('mouseMoved', to); await mouse('mouseReleased', to); await sleep(60);
+  await ev(base); from = await at('#carry [data-wire]'); to = await spot('solar'); await mouse('mousePressed', from); await mouse('mouseMoved', to); await mouse('mouseReleased', to); await sleep(60);
   ok('dropping Cable starts connecting', await ev(`return [gm.wire,getComputedStyle(document.querySelector('#hand')).display]`), [{ a: null }, 'none']);
   await ev(`gm.wire=null;U.panel(null)`);
 
@@ -217,12 +217,12 @@ try {
   await tap('#craft [data-x="shall"]'); await shot('phone-base-printer');
   ok('phone: Add all at the base printer', await ev(`return S.mat.ironbar`), 8);
   ok('phone: nothing wider than the screen', await ev(`return document.querySelector('#craft').getBoundingClientRect().right<=innerWidth`));
-  await ev(base); from = await at('[data-place="solar"]'); to = await spot('solar');
+  await ev(base); from = await at('#carry [data-place="solar"]'); to = await spot('solar');
   const touch = (type, p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
   await touch('touchStart', from); await touch('touchMove', { x: from.x, y: from.y - 20 }); await touch('touchMove', { x: to.x, y: to.y + 20 }); await touch('touchMove', to); await sleep(100);
   ok('phone: ghost follows the finger', await under(to)); await touch('touchEnd'); await sleep(100);
   ok('phone: buttons after release', [await under(to), await ev(buttons)], [true, true]); await shot('phone-build-drop');
-  await tap('[data-mv="0"]'); await ev(base); await tap('[data-place="solar"]'); ok('phone: tap still starts placing', await ev(`return !!gm.NEW`));
+  await tap('[data-mv="0"]'); await ev(base); await tap('#carry [data-place="solar"]'); ok('phone: tap still starts placing', await ev(`return !!gm.NEW`));
   // a tap chooses an item where it lies; only a finger that moves takes it along
   await ev(base + `;U.hideCtx();S.bag={cargo:1,iron:5};S.inv=[{k:'cargo',n:1,x:0,y:0},{k:'iron',n:5,x:1,y:0}];U.panel('inv')`);
   const look = () => ev(`const s=document.querySelector('#invinfo .slot.sel'),shown=i=>getComputedStyle(document.querySelector(i)).display!=='none';return [gm.hand?.k||null,s&&s.dataset.cell,s&&s.getAttribute('aria-label'),shown('#hand'),shown('#drop')]`);

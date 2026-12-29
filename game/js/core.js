@@ -23,7 +23,7 @@ document.addEventListener('pointerdown',e=>{held=e.target.closest?.('button:not(
 for(const k of ['pointerup','pointercancel'])document.addEventListener(k,letGo,true);window.addEventListener('blur',letGo);
 export function setHTML(el,h){if(el._h===h||(held&&held.isConnected&&el.contains(held)))return;
 // a button that is drawn again keeps the keyboard focus
-const a=document.activeElement,f=a&&a!==el&&el.contains(a)?['data-x','data-make','data-keep','data-stock','data-craft','data-seed','data-seeds'].find(n=>a.hasAttribute(n)):null,v=f&&a.getAttribute(f);
+const a=document.activeElement,f=a&&a!==el&&el.contains(a)?['data-k','data-want','data-bcat','data-bprint','data-x','data-make','data-keep','data-stock','data-craft','data-seed','data-seeds'].find(n=>a.hasAttribute(n)):null,v=f&&a.getAttribute(f);
 el._h=h;el.innerHTML=h;if(f)[...el.querySelectorAll(`[${f}]`)].find(b=>b.getAttribute(f)===v)?.focus({preventScroll:true});}
 
 export const mini=(v,c)=>`<span class="mini"><span style="width:${Math.round(clamp(v,0,1)*100)}%;background:${c}"></span></span>`;

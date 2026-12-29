@@ -37,7 +37,7 @@ try {
   ok('then every part can be printed', await ev(`return ['dctrl','dcable','drack','dterm','disk1'].map(k=>D.known(k)&&D.STK[k])`), [1, 4, 1, 1, 1]);
   ok('one kit costs what the design says', await ev(`const o={};for(const id of ['dctrl','dcable','drack','dterm','disk1']){const c=D.RECIPES.find(r=>r[0]===id)[3][0];for(const k in c)o[k]=(o[k]||0)+c[k];}return o`), { ironbar: 10, copperbar: 7, wafer: 13, talloy: 2, glass: 1 });
   await ev(`S.bag={dctrl:1,drack:1,dterm:1,dcable:4};U.panel('build')`);
-  ok('Build offers the devices, and the cable once a device stands', await ev(`return ['[data-place="dctrl"]','[data-place="drack"]','[data-place="dterm"]','[data-dwire]'].map(q=>!document.querySelector('#build '+q)?.disabled)`), [true, true, true, false]);
+  ok('Build offers the devices, and the cable once a device stands', await ev(`return ['[data-place="dctrl"]','[data-place="drack"]','[data-place="dterm"]','[data-dwire]'].map(q=>document.querySelector('#build '+q)?.getAttribute('aria-disabled')!=='true')`), [true, true, true, false]);
   await click('#build [data-place="dterm"]');
   ok('the terminal gets a ghost inside', await ev(`return [gm.arrD?.ok,gm.NEW.w,gm.NEW.h]`), [true, 16, 12]);
   await ev(`I.endMove(true);run(10,()=>S.objs.length);`);
