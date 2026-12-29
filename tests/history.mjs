@@ -138,14 +138,21 @@ try {
   // ---- the window, by mouse, finger and keyboard ----
   const title = () => ev(`U.hud();const p=document.querySelector('.panel.on');return p&&[p.id,p.querySelector('.winhead h2,h2').textContent.trim(),[...p.querySelectorAll('.htabs .on')].map(b=>b.textContent.trim())[0]||'']`);
   const id = k => ev(`return 'g'+ID.${k}`), win = k => lab(`U.panel(null);U.hideCtx();gm.xmId=ID.${k};U.panel('machine')`);
+  const BTN = '.panel.on [data-x="ranges:open"]';
   for (const phone of [false, true]) {
     const who = phone ? 'phone' : 'desktop', hit = phone ? tap : click;
     await screen(...(phone ? [360, 740, true] : [1440, 900, false])); await ev(`gm.touchy=${phone};S.rng=0`); await zoom(2);
     await win('split'); const sid = await id('split');
     await hit(`#mstat [data-x="hist:power|${sid}"]`); ok(`${who}: the power sign of a machine opens its history`, await title(), ['history', 'Electrolyser #' + sid.slice(1), 'Power']);
-    ok(`${who}: with a line for used and one for made, words on the axis and a range that is chosen`, await ev(`const p=document.querySelector('#histinfo');return [p.querySelectorAll('.pgraph path').length,/^\\d[\\d.]* k?W$/.test(p.querySelector('.gaxis span').textContent),p.querySelector('.gaxis span:last-child').textContent,p.querySelector('.ranges .on').textContent,/8 kW/.test(p.querySelector('.legend').textContent)]`), [2, true, '0 W', '1m', true]); await shot(`history-machine-power-${who}`);
+    ok(`${who}: with a line for used and one for made, words on the axis and a range that is chosen`, await ev(`const p=document.querySelector('#histinfo');return [p.querySelectorAll('.pgraph path').length,/^\\d[\\d.]* k?W$/.test(p.querySelector('.gaxis span').textContent),p.querySelector('.gaxis span:last-child').textContent,p.querySelector('.ranges button').textContent,/8 kW/.test(p.querySelector('.legend').textContent)]`), [2, true, '0 W', 'Last minute', true]); await shot(`history-machine-power-${who}`);
     await hit(`#histinfo [data-x="hist:h2|${sid}"]`); ok(`${who}: its gas is one press away`, await title(), ['history', 'Electrolyser #' + sid.slice(1), 'Hydrogen']); await shot(`history-machine-gas-${who}`);
-    await hit(`#histinfo [data-x="range:4"]`); ok(`${who}: another range`, await ev(`return [S.rng,document.querySelector('#histinfo .ranges .on').textContent]`), [4, '1h']); await ev(`S.rng=0`);
+    ok(`${who}: every tab has its own sign, all of the same size`, await ev(`return [...document.querySelectorAll('.htabs button')].map(b=>{const i=b.firstElementChild,r=i.getBoundingClientRect(),q=b.getBoundingClientRect();return [i.matches('img.i,svg.cloud'),r.width,r.height,Math.abs(r.top+r.height/2-q.top-q.height/2)<1]})`), Array(3).fill([true, 22, 18, true]));
+    const pick = () => ev(`const l=document.querySelector('#rangelist'),b=document.querySelector('.panel.on .ranges button'),r=l?.getBoundingClientRect();return [!!l&&l.classList.contains('on'),b.getAttribute('aria-expanded'),b.textContent]`), shut = ['false', 'Last minute'];
+    await hit(BTN); ok(`${who}: the range opens a list of seven`, [await pick(), await ev(`return document.querySelectorAll('#rangelist [role=option]').length`)], [[true, 'true', 'Last minute'], 7]); await shot(`history-ranges-${who}`);
+    await his(`live(3)`); ok(`${who}: it stays open when the graph moves on`, (await pick())[0]);
+    await hit(BTN); ok(`${who}: the same button closes it`, await pick(), [false, ...shut]);
+    await hit(BTN); await hit('#histinfo .legend'); ok(`${who}: a press beside it closes the list and leaves the window`, [await pick(), (await title())[0]], [[false, ...shut], 'history']);
+    await hit(BTN); await hit(`#rangelist [data-x="range:4"]`); ok(`${who}: another range, kept for this device`, [await pick(), await ev(`return [S.rng,JSON.parse(localStorage.getItem('moonfarm_preferences')).rng]`)], [[false, 'false', 'Last hour'], [4, 4]]); await ev(`S.rng=0`);
     await hit('#history .close, #history [data-close]'); ok(`${who}: closing it goes back to the machine`, (await title()).slice(0, 2), ['machine', 'Electrolyser #' + sid.slice(1)]);
     await ev(`U.panel(null);U.panel('power')`); await hit('#pinfo [data-x="hist:power|kind:furnace"]'); ok(`${who}: a line of the power window opens the history of that kind`, (await title()).slice(0, 2), ['history', 'Furnace']);
     await hit('#history .close, #history [data-close]'); ok(`${who}: and back`, (await title())[0], 'power'); await shot(`power-${who}`);
@@ -154,13 +161,35 @@ try {
     await hit('#history .close, #history [data-close]'); await hit('#pinfo [data-x="hist:power|net:base"]'); ok(`${who}: and so does the power network of the base`, await title(), ['history', 'Base network', '']); await shot(`history-network-power-${who}`);
     await hit('#history .close, #history [data-close]');
     await win('split'); await hit(`#mstat [data-x="hist:power|${sid}"]`); await ev(`const e=document.querySelector('#histinfo .hnets');e.scrollIntoView({block:'end'})`); await shot(`history-jumps-${who}`);
-    ok(`${who}: a machine names its networks`, await ev(`return [...document.querySelectorAll('#histinfo .hnets button')].map(b=>b.textContent.replace(/\\d+/,'N'))`), ['Power: Base network', 'Hydrogen outlet: Gas network N', 'Oxygen outlet: Gas network N']);
+    ok(`${who}: a machine names its networks`, await ev(`return [...document.querySelectorAll('#histinfo .hnets button')].map(b=>b.querySelector('.nname').innerText.replace(/\\s+/g,' ').replace(/\\d+/,'N'))`), ['Power Base network', 'Hydrogen outlet Gas network N', 'Oxygen outlet Gas network N']);
+    ok(`${who}: in rows of one width, with a sign, what flows in and out of the network now, and an arrow`, await his(`const l=[...document.querySelectorAll('#histinfo .hnets button')],w=l.map(b=>b.getBoundingClientRect().width),now=[last('net:base','power'),last(gnet('h3'),'h2')];return [Math.max(...w)-Math.min(...w)<1&&w[0]>280,l.every(b=>b.querySelector(':scope>img.i,:scope>svg.cloud')&&b.querySelector('.chev')&&b.querySelectorAll('.nflow .meter').length===2),l[1].querySelector('.nflow').textContent]`), [true, true, '16 units/min0 units/min']);
     await hit(`#histinfo [data-x="hist:h2|gas:${sid}:h2"]`); ok(`${who}: one press goes to the network`, await title(), ['history', gname, '']);
     await hit('#history .close, #history [data-close]'); ok(`${who}: closing that goes back to the machine's history`, (await title()).slice(0, 2), ['history', 'Electrolyser #' + sid.slice(1)]);
     await hit('#history .close, #history [data-close]'); ok(`${who}: and then to its window`, (await title())[0], 'machine');
     await lab(`U.panel(null);U.openMenu('g'+ID.mixer)`); await sleep(100); await hit(`#cstat [data-x="hist:power|${await id('mixer')}"]`); ok(`${who}: the sign in a menu opens it too`, (await title()).slice(0, 2), ['history', 'Gas mixer #' + (await id('mixer')).slice(1)]);
     await hit('#history .close, #history [data-close]'); ok(`${who}: and closing that leaves nothing open`, await title(), null);
   }
+  // ---- the list of ranges by keyboard, and where a window starts ----
+  const press = async (key, code = key) => { for (const type of ['rawKeyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: { Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40, Home: 36, End: 35, p: 80 }[key], ...(type === 'rawKeyDown' && key === 'Enter' ? { type: 'keyDown', text: '\r' } : {}) }); await sleep(60); };
+  const focus = () => ev(`U.hud();const a=document.activeElement;return [a.dataset.x||a.tagName,!!document.querySelector('#rangelist.on'),U.isOn('history'),S.rng]`);
+  await screen(1440, 900, false); await ev(`gm.touchy=false;S.rng=0`); await his(`Y.openHistory('power|g'+ID.split)`); await ev(`document.querySelector('${BTN}').focus()`);
+  await press('Enter'); ok('keyboard: Enter opens the list at the range that is chosen', await focus(), ['range:0', true, true, 0]);
+  await press('ArrowDown'); await press('ArrowDown'); await press('p'); await his(`live(3)`); ok('keyboard: the arrows walk through it, and the keys of the game do nothing', await focus(), ['range:2', true, true, 0]);
+  await press('Enter'); ok('keyboard: Enter chooses and goes back to the button', await focus(), ['ranges:open', false, true, 2]);
+  await press('ArrowDown'); await press('End'); ok('keyboard: an arrow opens it too, End goes to the last', await focus(), ['range:6', true, true, 2]);
+  await press('Escape'); ok('keyboard: Escape closes only the list', await focus(), ['ranges:open', false, true, 2]);
+  await ev(`gm.paused=false`); await click(BTN); await ev(`document.activeElement.blur()`); await press('Escape'); ok('Escape also closes only the list when nothing has the focus', (await focus()).slice(1, 3), [false, true]); await press('Escape'); ok('and the next one closes the window', (await focus())[2], false); await ev(`gm.paused=true`); await his(`Y.openHistory('power|g'+ID.split)`);
+  await click(BTN); await his(`U.panel(null)`); ok('a window that closes takes the list along', await ev(`return !!document.querySelector('#rangelist.on')`), false);
+  await screen(360, 740, true); ok('a history starts at the top, also when it was left further down', await his(`const e=document.querySelector('#history'),open=()=>{U.panel(null);Y.openHistory('power|g'+ID.split);U.hud();};open();e.scrollTop=999;const low=e.scrollTop;open();const second=e.scrollTop,h=e.querySelector('.winhead').getBoundingClientRect().bottom;return [low>0,second,e.querySelector('.htabs').getBoundingClientRect().top>=h]`), [true, 0, true]);
+  await screen(1440, 900, false);
+
+  // ---- the energy below the graph: a kW is a kWh in every minute, as everywhere in the game ----
+  const energy = await his(`const U1=await import('/js/units.js'),base=[];let first=0;S.t=200;for(let i=0;i<18200;i++){S.power=60;for(const o of S.objs)if(o.id===ID.h3||o.id===ID.o3)o.gas={};S.tankw['g'+ID.tank]=10;M.sim(1);base.push(60-S.power);M.logPower(1);}
+    const said=D.RANGES.map(([,s],j)=>{S.rng=j;return /Used ([\\d.]+ k?M?Wh), made/.exec(Y.flowGraph('g'+ID.split,'power'))?.[1];}),want=D.RANGES.map(([,s])=>U1.energyText(8*s/60));
+    const off=D.RANGES.map(([,s])=>{const i=Y.tierOf(s),b=D.PW[i],l=Y.past('net:base','power',i,s/b.step),sum=l.reduce((a,p)=>a+(p[0]-p[1])*b.step/60,0),real=base.slice(-s).reduce((a,v)=>a+v,0);return Math.abs(sum-real)/Math.max(1,Math.abs(real));});S.rng=0;return {said,want,off}`);
+  ok('8 kW gives the right energy in every range', energy.said, energy.want);
+  ok('and what the base used and made is what its batteries lost', energy.off.map(v => v < .05), Array(7).fill(true));
+
   ok('removing the machine closes its window', await his(`Y.openHistory('power|g'+ID.grinder);const a=U.isOn('history');S.objs=S.objs.filter(o=>o.id!==ID.grinder);W0.relayout();U.hud();return [a,U.isOn('history')]`), [true, false]);
 
   // ---- every size ----

@@ -29,7 +29,8 @@ import { closeSeeds, seedBar } from './seed-bar.js';
 import { look, mapPanel } from './map.js';
 import { UNIT, chargeOf, energyText, powerText, storedText } from './units.js';
 import { balanceMeter, gasMeter, gasName, makeMeter, meters, useMeter } from './meter.js';
-import { flowGraph, gasNetworks, historyBack, historyPanel, kindName, openHistory, setRange } from './history.js';
+import { flowGraph, gasNetworks, historyBack, historyPanel, kindName, openHistory } from './history.js';
+import { closeRanges, openRanges, setRange } from './range-pick.js';
 import { PRINT_KW, chargeSign, makeSign, powerRow, useSign } from './flows.js';
 import { node } from './terrain.js';
 import { currentCrate, dropCrate } from './salvage.js';
@@ -201,7 +202,7 @@ if(a==='meltsw'){gm.S.sw.melt=+k;sfx('switch');save();hud();return;}
 if(a==='iceall'){const n=Math.min(gm.S.bag.ice||0,fitN('ice','melt'));if(n>0){xfer('bag','melt','ice',n);sfx('drop');}else sfx('no');save();hud();return;}
 if(a==='feed'){const b=machineInputBox();for(const i in gm.S.bag){const n=BOX[b].ok(i)?Math.min(gm.S.bag[i],fitN(i,b)):0;if(n>0){xfer('bag',b,i,n);sfx('drop');}}save();hud();return;}
 if(a==='bar'){gm.S.setbar=clamp(Math.round((gm.S.setbar+.1*k)*10)/10,.5,1.2);sfx('switch');save();hud();return;}
-if(a==='range'){setRange(k);return;}if(a==='hist'){openHistory(v.slice(5));return;}
+if(a==='range'){setRange(k,pressed);return;}if(a==='ranges'){openRanges();return;}if(a==='hist'){openHistory(v.slice(5));return;}
 if(a==='pick'){gm.selR=k;gm.craftN=1;sfx('tap');hud();return;}
 if(isLinkCmd(a)){linkCmd(a,k);return;}
 if(isPcCmd(a)){pcCmd(a,k);return;}
@@ -599,7 +600,7 @@ export function flags(id,on){if(on)delete gm.S.off[id];else gm.S.off[id]=1;if(id
 export function goBack(){const b=isOn('history')&&historyBack();if(b===true)return;panel(b||(P.in==='pod'&&['store','craft','machine'].some(isOn)?'pod':null));}
 
 // the pinned dev window opens and closes by itself; other windows open in front of it, except the full-screen research tree
-export function panel(id){closeSeeds();if(id==='dev'&&pinned()){$('dev').classList.toggle('on');hud();return;}if(id==='help'&&!isOn('help'))openGuide();if(id==='tech'&&!isOn('tech'))openTree();if(id)$('dev').classList.toggle('under',id!=='dev'&&id!=='tech');gm.gz=null;gm.blankAsk=null;gm.bayD=gm.digD=gm.digSel=null;if(id==='digital'){termReset();portReset();}if(id)gm.S.did[id]=1;$('itip').style.display='none';gm.hand=null;quick(false);endMove(false);gm.wire=null;hideCtx();for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','missions','sorter','digital','garage','trunk','history','dev'])if(p!=='dev'||!pinned())$(p).classList.toggle('on',p===id&&!$(p).classList.contains('on'));$('tip').style.display='none';if(id==='settings'&&isOn(id)){settingsPage(false);$('showPlay').focus({preventScroll:true});}hud();}
+export function panel(id){closeSeeds();closeRanges();if(id==='dev'&&pinned()){$('dev').classList.toggle('on');hud();return;}if(id==='help'&&!isOn('help'))openGuide();if(id==='tech'&&!isOn('tech'))openTree();if(id)$('dev').classList.toggle('under',id!=='dev'&&id!=='tech');gm.gz=null;gm.blankAsk=null;gm.bayD=gm.digD=gm.digSel=null;if(id==='digital'){termReset();portReset();}if(id)gm.S.did[id]=1;$('itip').style.display='none';gm.hand=null;quick(false);endMove(false);gm.wire=null;hideCtx();for(const p of ['shop','settings','power','craft','build','tech','rocket','hopper','chest','map','inv','store','melter','machine','atmo','pod','help','missions','sorter','digital','garage','trunk','history','dev'])if(p!=='dev'||!pinned())$(p).classList.toggle('on',p===id&&!$(p).classList.contains('on'));$('tip').style.display='none';if(id==='settings'&&isOn(id)){settingsPage(false);$('showPlay').focus({preventScroll:true});}hud();}
 
 export function mute(k='ma'){togglePreference(k);save();quickMenu();}
 

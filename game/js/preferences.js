@@ -3,15 +3,16 @@ import { gm } from './state.js';
 import { $ } from './core.js';
 import { vol } from './audio.js';
 import { saveInfo } from './save.js';
+import { RANGES } from './data.js';
 
-const key='moonfarm_preferences', defaults={mv:.6,sv:.7,ma:0,mm:0,steady:0,sparse:0,sensitivity:1};
+const key='moonfarm_preferences', defaults={mv:.6,sv:.7,ma:0,mm:0,steady:0,sparse:0,sensitivity:1,rng:2};
 const choices={};
 try {
   const stored=JSON.parse(localStorage.getItem(key));
   for(const k of Object.keys(defaults)){
     const v=stored?.[k];
     if(k==='sensitivity'?[.5,.75,1,1.25,1.5,1.75,2].includes(v):
-      k==='mv'||k==='sv'?Number.isFinite(v)&&v>=0&&v<=1:v===0||v===1)choices[k]=v;
+      k==='rng'?!!RANGES[v]:k==='mv'||k==='sv'?Number.isFinite(v)&&v>=0&&v<=1:v===0||v===1)choices[k]=v;
   }
 } catch {}
 export function applyPreferences(){Object.assign(gm.S,choices);}
@@ -43,6 +44,7 @@ function change(patch){
   try {localStorage.setItem(key,JSON.stringify(choices));} catch {}
   vol();sync();
 }
+export const setPreference=(k,v)=>change({[k]:v});
 export function togglePreference(k){
   if(k==='mm'&&gm.S.ma)change({ma:0,mm:0});
   else change({[k]:gm.S[k]?0:1});

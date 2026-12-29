@@ -5,16 +5,16 @@
 // The store is part of a save as gm.S.fl, packed as text, see packHistory(). It is optional: a farm without it starts empty.
 import { gm } from './state.js';
 import { $, setHTML } from './core.js';
-import { ITEMN, PW, RANGES, capOf, powerCap } from './data.js';
+import { ic, ITEMN, PW, RANGES, capOf, powerCap } from './data.js';
 import { isBelt, isRm, netInfo, obj, owned, rmAt } from './world.js';
 import { roomOf } from './rooms.js';
 import { chargeNow, fixedIds, gasNow, lookOnce, makeNow, useNow } from './flows.js';
 import { gasFill, gasMix, gasNet, gasPorts, isFilter, isGasDev, isGasTank, isMover, portId, portOf, portsOf } from './gas.js';
 import { pedalling } from './sim.js';
 import { sfx } from './audio.js';
-import { save } from './save.js';
 import { hud, isOn, nameOf, panel, windowTitle } from './ui.js';
 import { FLOW, gasIcon, gasMeter, gasName, powerMeter } from './meter.js';
+import { ranges } from './range-pick.js';
 import { energyText, gasText, powerText } from './units.js';
 
 export const SAMPLE = 1, AWAY = 30; // seconds between two looks at every thing, also while time away is worked out
@@ -231,7 +231,6 @@ export function past(id, res, i, n) {
   return Array.from({ length: have }, (_, j) => { const k = h.n[i] - have + j, at = k % b.keep * 2; return r && k < r.born[i] ? null : s ? [s.ring[i][at], s.ring[i][at + 1]] : [0, 0]; });
 }
 const ago = s => s < 120 ? s + ' s' : s < 7200 ? Math.round(s / 60) + ' min' : +(s / 3600).toFixed(1) + ' h';
-export const ranges = () => `<div class="cats ranges" role="group" aria-label="How far back">${RANGES.map((r, j) => `<button class="${j === gm.S.rng ? 'on' : ''}" data-x="range:${j}" aria-pressed="${j === gm.S.rng}">${r[0]}</button>`).join('')}</div>`;
 // one drawing: lines is [[which number of an entry, colour]...], top: the highest value
 function plot(d, n, top, lines, label) {
   const X = j => ((n - d.length + j) / (n - 1) * 300).toFixed(1);
@@ -239,16 +238,16 @@ function plot(d, n, top, lines, label) {
   return `<svg class="pgraph" viewBox="0 0 300 62" preserveAspectRatio="none" role="img" aria-label="${label}">${lines.map(([k, c]) => `<path d="${path(k)}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
 }
 const WORDS = { in: ['Used', 'Made'], store: ['Filled', 'Gave'], tank: ['In', 'Out'] };
-// The same graph for a network and for one thing. words: which words to use, by: it only passes through
-export function flowGraph(id, res, { words = 'in', by = false } = {}) {
+// The same graph for a network and for one thing. words: which words to use, by: it only passes through, title: what stands beside the choice of time
+export function flowGraph(id, res, { words = 'in', by = false, title } = {}) {
   const sec = RANGES[gm.S.rng]?.[1] ?? 600, i = tierOf(sec), b = PW[i], n = Math.round(sec / b.step), d = past(id, res, i, n), seen = d.filter(Boolean), power = res === 'power';
-  if (seen.length < 2) return ranges() + '<p><small>Collecting data. This range fills in as you play.</small></p>';
+  if (seen.length < 2) return ranges(title) + '<p><small>Collecting data. This range fills in as you play.</small></p>';
   const say = power ? powerText : gasText, w = WORDS[words], sum = k => seen.reduce((a, p) => a + p[k], 0), avg = k => sum(k) / seen.length;
   const peak = Math.max(...seen.map(p => Math.max(p[0], p[1]))), top = Math.max(peak * 1.08, power ? .01 : .001), have = seen.length * b.step;
   const total = k => power ? energyText(sum(k) * b.step / 60) : `${+(sum(k) * b.step).toFixed(1)} units`;
   const sign = (v, dir) => power ? powerMeter(v, dir) : gasMeter(res, v, dir);
   const sides = by ? [[0, 'Moved', 'by']] : [[0, w[0], 'in'], [1, w[1], 'out']], what = power ? 'Power' : gasName(res);
-  return ranges() + `<p class="legend">${sides.map(([k, t, dir]) => `<span><i style="background:${FLOW[dir]}"></i>${t}, average ${sign(avg(k), dir)}</span>`).join('')}</p>
+  return ranges(title) + `<p class="legend">${sides.map(([k, t, dir]) => `<span><i style="background:${FLOW[dir]}"></i>${t}, average ${sign(avg(k), dir)}</span>`).join('')}</p>
 <div class="gwrap"><div class="gaxis"><span>${say(top)}</span><span>${say(top / 2)}</span><span>${say(0)}</span></div><div>${plot(d, n, top, sides.map(([k, , dir]) => [k, FLOW[dir]]).reverse(), `${what}: ${sides.map(([k, t]) => `${t.toLowerCase()} ${say(avg(k))} on average`).join(', ')}`)}<div class="gtime"><span>${ago(sec)} ago</span><span>now</span></div></div></div>
 <p><small>Peak ${say(peak)}. ${sides.map(([k, t], j) => `${j ? t.toLowerCase() : t} ${total(k)}`).join(', ')}${have < sec ? `, over the ${ago(have)} recorded so far` : ''}.</small></p>`
     + (isNet(id) ? levelGraph(id, i, n) : '');
@@ -267,6 +266,7 @@ export const kindName = (k, t) => { KIND[k] = t; return 'kind:' + k; };
 let view = null; // { id, res, back: the window to go back to, prev: what this window showed before }
 const nameFor = id => isNet(id) ? netName(id) : id.startsWith('kind:') ? KIND[id.slice(5)] || 'History' : thing(id);
 function thing(id) { const o = obj(id), t = isBelt(id) ? ITEMN[gm.S.hat[id.slice(5)]?.t] : isRm(id) ? 'Room' : nameOf(id); return t[0].toUpperCase() + t.slice(1) + (o ? ' #' + o.id : ''); }
+const icon = k => k === 'power' ? ic('power') : gasIcon(k);
 // what there is to see of a thing or network, power first
 function tabs(id, res) {
   const h = networks(), l = new Set(), key = isNet(id) ? netOf(id)?.key : id;
@@ -277,12 +277,18 @@ function tabs(id, res) {
   l.delete('level');
   return [...l].sort((a, b) => (b === 'power') - (a === 'power'));
 }
-// the networks a thing is on, as buttons
+// the networks a thing is on, as a list to go on to, each with what flows into and out of it now: the last look, so all of them are of the same moment
+const CHEVRON = '<svg class="chev" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h2v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-2v-1h1v-1h1v-1h1v-1h-1v-1h-1v-1h-1z" fill="currentColor"/></svg>';
+function flowing(k, to) {
+  const key = netOf(to).key + '|', sum = [0, 0];
+  for (const [name, s] of networks().of) if (name.startsWith(key) && !name.endsWith('|level')) { sum[0] += s.now[0]; sum[1] += s.now[1]; }
+  return ['in', 'out'].map((dir, i) => k === 'power' ? powerMeter(sum[i], dir) : gasMeter(k, sum[i], dir)).join('');
+}
 function jumps(id, l) {
   if (isNet(id) || id.startsWith('kind:')) return '';
   const o = obj(id), at = !o || gm.LINK.has(id) ? 'base' : id, out = l.includes('power') && netOf('net:' + at) ? [['power', 'net:' + at, 'Power']] : [];
   if (isGasDev(o)) for (const p of portsOf(o)) if (netOf('gas:' + p)) out.push([gasNow(id).find(f => f.port === p)?.k || 'any', 'gas:' + p, portOf(p).n]);
-  return out.length ? `<div class="cap"><span>On these networks</span></div><div class="cats hnets">${out.map(([k, to, t]) => `<button data-x="hist:${k}|${to}">${t}: ${netName(to)}</button>`).join('')}</div>` : '';
+  return out.length ? `<div class="cap"><span>On these networks</span></div><div class="hnets">${out.map(([k, to, t]) => `<button data-x="hist:${k}|${to}">${icon(k)}<span class="nname"><small>${t}</small>${netName(to)}</span><span class="nflow">${flowing(k, to)}</span>${CHEVRON}</button>`).join('')}</div>` : '';
 }
 const PANELS = ['power', 'machine', 'digital', 'melter', 'atmo', 'pod', 'craft', 'garage'];
 // v: 'power|g12'. Opened from the menu of a thing there is no window to go back to
@@ -295,17 +301,17 @@ export function openHistory(v) {
   panel(null);
   view = { id, res, back, keep };
   panel('history');
+  $('history').scrollTop = 0; // the browser remembers where it was when it closed
 }
 // Closing first goes back to what this window showed before (true), and then to the window it was opened from (its name)
-export function historyBack() { if (view?.prev) { view = view.prev; hud(); return true; } const b = view?.back; if (!b) return null; Object.assign(gm, view.keep); return b; }
+export function historyBack() { if (view?.prev) { view = view.prev; hud(); $('history').scrollTop = 0; return true; } const b = view?.back; if (!b) return null; Object.assign(gm, view.keep); return b; }
 export function historyPanel() {
   if (!view) return;
   const { id, res } = view, o = isNet(id) ? null : obj(id), gas = id.startsWith('gas:');
   if (gone(id + '|')) { view = null; panel(null); return; }
   const l = tabs(id, res), t = k => k === 'power' ? 'Power' : gasName(k);
   windowTitle('histtitle', 'power', nameFor(id));
-  setHTML($('histinfo'), (l.length > 1 ? `<div class="cats htabs" role="group" aria-label="What to show">${l.map(k => `<button class="${k === res ? 'on' : ''}" data-x="hist:${k}|${id}" aria-pressed="${k === res}">${k === 'power' ? '' : gasIcon(k)}${t(k)}</button>`).join('')}</div>` : `<h3>${t(res)}</h3>`)
-    + flowGraph(id, res, { words: gas || isGasTank(o) ? 'tank' : o?.k === 'bat' ? 'store' : 'in', by: res !== 'power' && isMover(o) }) + jumps(id, l)
+  setHTML($('histinfo'), (l.length > 1 ? `<div class="cats htabs" role="group" aria-label="What to show">${l.map(k => `<button class="${k === res ? 'on' : ''}" data-x="hist:${k}|${id}" aria-pressed="${k === res}">${icon(k)}${t(k)}</button>`).join('')}</div>` : '')
+    + flowGraph(id, res, { words: gas || isGasTank(o) ? 'tank' : o?.k === 'bat' ? 'store' : 'in', by: res !== 'power' && isMover(o), title: l.length > 1 ? undefined : `<h3>${t(res)}</h3>` }) + jumps(id, l)
     + (isNet(id) ? '<p class="note">When networks join, their histories are added up. A part that is split off starts again.</p>' : ''));
 }
-export const setRange = k => { if (!RANGES[k]) return; gm.S.rng = +k; sfx('tap'); save(); hud(); };
