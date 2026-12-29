@@ -4,17 +4,35 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 285, notes: [
+  { v: 289, notes: [
     ['new', 'Print a Steel gas tank from hardened steel: it stands outside and holds 2,000 units, as much as four large tanks.'],
     ['new', 'Print a Furnace lining from industrial ceramics and install it in a gas furnace, which then uses 10% less fuel.'],
     ['new', 'Print Reinforced panes from reinforced glass for a large glass dome: plants in it then grow 75% faster by day.'],
   ] },
-  { v: 284, notes: [
+  { v: 288, notes: [
     ['new', 'A gas furnace also makes Industrial ceramics from 3 quartz and 1 ice, and Reinforced glass from 2 glass and 1 titanium.'],
   ] },
-  { v: 283, notes: [
+  { v: 287, notes: [
     ['new', 'Research Advanced materials and set a gas furnace to Hardened steel: 2 iron plates and 1 titanium become 1 in 8 seconds.'],
     ['new', 'Belts, data links, Keep making and Keep in stock bring both ingredients, and a belt that brings too much of one never gets stuck.'],
+  ] },
+  { v: 286, notes: [
+    ['new', 'Time is now shown as game time: one real minute is one hour on the Moon, so a day lasts 24 hours.'],
+    ['new', 'The top of the screen shows the time of day. The sun rises at 06:00 and sets at 18:00.'],
+    ['better', 'Only the clock changed: machines, crops and suit air last as long as before.'],
+  ] },
+  { v: 285, notes: [
+    ['better', 'Days and nights are twice as long.'],
+    ['better', 'Farms you already have keep their day number and time of day.'],
+    ['better', 'A night takes twice as much from your batteries, so a small farm can use one more battery or panel.'],
+  ] },
+  { v: 284, notes: [
+    ['better', 'The map opens with its land already painted: the game does that quietly after your farm loads.'],
+    ['better', 'Zooming and moving the map no longer paints the same land again, so it stays smooth.'],
+    ['fix', 'Zooming far out over a lot of explored land no longer makes the map stutter.'],
+  ] },
+  { v: 283, notes: [
+    ['better', 'The map has no title bar any more, so you see more of the land; ✕ is now a button in the top right corner.'],
   ] },
   { v: 282, notes: [
     ['better', 'The bar at the bottom shows what you carry and can place, instead of a row of buttons that say 0.'],

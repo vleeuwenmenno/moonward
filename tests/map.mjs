@@ -97,14 +97,15 @@ try {
   await click('#bmap'); await sleep(500); const z0 = (await view())[2]; await click('#mapin'); const z1 = (await view())[2]; await click('#mapout'); await click('#mapkey'); await shot('4-key');
   ok('buttons: zoom and the legend', [z1 > z0, await ev(`const a=document.querySelector('#map').classList.contains('keys');document.querySelector('#mapkey').click();return a!==document.querySelector('#map').classList.contains('keys')`)], [true, true]);
   await click('#mapbtn [data-close]'); await closed(); ok('✕ closes the map', await ev(`return [U.isOn('map'),gm.mapOn]`), [false, false]);
+  ok('the map has no title bar, and ✕ says what it closes', await ev(`return [document.querySelectorAll('#map .winhead,#map h2').length,document.querySelector('#mapbtn [data-close]').getAttribute('aria-label')]`), [0, 'Close map']);
   ok('looking at the map does not change the save', await ev(`gm.paused=true;U.hud();const a=JSON.stringify(S);U.panel('map');for(const z of [.03,.1,.4,1.6]){A.mapView().t=0;A.mapView().z=z;A.drawMap(0);if(gm.mapLive)R.draw();}U.panel(null);A.drawMap(0);gm.paused=false;const p=JSON.parse(a),q=JSON.parse(JSON.stringify(S));for(const k in q)if(JSON.stringify(p[k])!==JSON.stringify(q[k])&&k!=='did')return k;return ''`), '');
 
   // ---------- the mission in the corner ----------
   for (const [width, height] of [[1440, 900], [1000, 730], [700, 600]]) {
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); await sleep(200);
     const seen = () => ev(`U.hud();const e=document.querySelector('#guide');return !!e.offsetParent&&e.getBoundingClientRect().height>0`), keep = await ev(`const k=[S.gh,S.mi,S.gx];S.gh=0;S.mi=8;S.gx=1;return k`);
-    const before = await seen(); await ev(`U.panel('map')`); const during = await seen(), title = await ev(`const h=document.querySelector('#mapbtn h2'),r=h.getBoundingClientRect(),q=document.elementFromPoint(r.left+30,r.top+r.height/2);return h===q||h.contains(q)`); await ev(`U.panel(null)`); await closed();
-    ok(`${width} by ${height}: the mission makes room for the title of the map and comes back`, [before, during, title, await seen()], [true, false, true, true]);
+    const before = await seen(); await ev(`U.panel('map')`); const during = await seen(), legend = await ev(`const r=q=>document.querySelector(q).getBoundingClientRect(),a=r('#mapinfo'),t=r('#hud');return a.height>0&&a.top>=t.bottom&&a.top<t.bottom+30`); await ev(`U.panel(null)`); await closed();
+    ok(`${width} by ${height}: the mission makes room for the legend of the map and comes back`, [before, during, legend, await seen()], [true, false, true, true]);
     await ev(`[S.gh,S.mi,S.gx]=${JSON.stringify(keep)}.map(v=>v??undefined);U.hud()`);
   }
 
@@ -112,9 +113,10 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 }); await sleep(300);
   await tap('#bmap'); await sleep(1200); await shot('5-phone');
   ok('phone: controls are on the screen and free', await ev(`return [...document.querySelectorAll('#mapbtn button')].every(b=>{const r=b.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.width>=44&&r.height>=44&&r.right<=innerWidth&&b.contains(h);})`));
-  for (const [width, height] of [[320, 568], [360, 640], [568, 320], [390, 844]]) {
+  for (const [width, height] of [[320, 568], [360, 640], [568, 320], [844, 390], [390, 844]]) for (const legend of [true, false]) {
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }); await sleep(300);
-    ok(`phone ${width} by ${height}: the title bar is clear of the gauges, and the rest of the map is below it`, await ev(`U.hud();const r=q=>document.querySelector(q).getBoundingClientRect(),bar=r('#mapbtn>.winhead');return [[...document.querySelectorAll('#hud>*')].every(e=>e.getBoundingClientRect().bottom<=bar.top),r('#mapinfo').top>=bar.bottom,r('#maptools').top>=bar.bottom,r('#maptools').bottom<=r('#bar').top]`), [true, true, true, true]);
+    // the gauges, the legend, every button and the bar below: nothing lies over anything else, and all of it is on the screen
+    ok(`phone ${width} by ${height}, ${legend ? 'with' : 'without'} the legend: nothing on the map overlaps`, await ev(`A.mapView().key=${legend};U.hud();const l=[...document.querySelectorAll('#hud>*,#top>button,#mapinfo,#mapbtn button,#bar')].filter(e=>e.offsetParent).map(e=>[e.id||e.className,e.getBoundingClientRect()]),bad=[];l.forEach(([n,a],i)=>{if(a.left<0||a.top<0||a.right>innerWidth||a.bottom>innerHeight)bad.push(n);for(const [m,b] of l.slice(i+1))if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)bad.push(n+' '+m);});return [l.length>8,bad]`), [true, []]);
   }
   for (const rate of [1, 4]) {
     await cdp('Emulation.setCPUThrottlingRate', { rate });

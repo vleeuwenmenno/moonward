@@ -85,7 +85,7 @@ try {
   await cdp('Runtime.enable'); await cdp('Page.enable'); await screen(1440, 900, false); await load();
 
   // ---- a farm that the game of version 219 (commit 53d0d04) saved itself ----
-  ok('a farm of version 219 loads without repairs and keeps every field it had, apart from the plan of Keep in stock, which is made again', await ev(`const d=JSON.parse(${JSON.stringify(OLD)}),g=V.merge(JSON.parse(${JSON.stringify(OLD)})),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);for(const l of d.mlinks)delete l.auto;return [g.fixes.length,Object.keys(d).filter(k=>k!=='fixes'&&!same(d[k],JSON.parse(JSON.stringify(g[k]??null))))]`), [0, []]);
+  ok('a farm of version 219 loads without repairs and keeps every field it had, apart from the plan of Keep in stock, which is made again, and the time of day, which moves to the longer day', await ev(`const d=JSON.parse(${JSON.stringify(OLD)}),g=V.merge(JSON.parse(${JSON.stringify(OLD)})),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);for(const l of d.mlinks)delete l.auto;d.t=d.t*D.CYCLE/(d.cyc||720);d.cyc=D.CYCLE;return [g.fixes.length,Object.keys(d).filter(k=>k!=='fixes'&&!same(d[k],JSON.parse(JSON.stringify(g[k]??null))))]`), [0, []]);
   await open(OLD);
   ok('it plays on for 20 minutes: nothing lost or doubled, and Keep in stock meets its targets', await go(`const b=book(),h=S.st.harvest;go(1200);return [book()-b,S.st.harvest>h,S.keep.map(q=>store()[q.k]>=q.n),D.known('farmpc'),D.known('treebed')]`), [0, true, [true, true, true], false, false]);
 
@@ -121,7 +121,7 @@ try {
   ok('a Water recycler, a kitchen and a Seed table on a missing quarter do not stop the repair', await go(`const out=[];for(const k of ['wrecycle','xkitchen','xseed']){const d=JSON.parse(JSON.stringify(S));d.rooms=${JSON.stringify([[6, 4], [7, 4], [8, 4], [9, 4, 'tube'], DOME[0], DOME[1], DOME[3]])};d.objs=d.objs.filter(o=>o.id<400);d.objs.push({id:450,k,big:0,x:${CX + 8},y:${CY + 8},w:16,h:16,e:0,dust:0});d.nid=500;out.push(V.merge(d).rooms.filter(r=>r[2]==='bigdome').length);}return out`), [4, 4, 4]);
 
   // ---- the forecast knows every farm machine ----
-  ok('the forecast counts the rover, the Farm computer, the sowers and a recycler that waits', await go(`S.t=540;S.power=S.core=8;gm.genOn=false;S.objs=S.objs.filter(o=>o.k!=='rtg'&&o.k!=='solar');W.relayout();for(const q of Q.spots())q.p.l=0;const off=(w,p=0)=>{gm.wants=w;id(30).pend=p;S.tankw.wtank=2;S.power=S.core=8;return M.forecast().dead??1e6;},a=off({});return [a>0,['farmcart','farmpc','sower'].map(k=>off({[k]:.03})<a),off({},8)<a]`), [true, [true, true, true], true]);
+  ok('the forecast counts the rover, the Farm computer, the sowers and a recycler that waits', await go(`S.t=D.DAY+180;S.power=S.core=8;gm.genOn=false;S.objs=S.objs.filter(o=>o.k!=='rtg'&&o.k!=='solar');W.relayout();for(const q of Q.spots())q.p.l=0;const off=(w,p=0)=>{gm.wants=w;id(30).pend=p;S.tankw.wtank=2;S.power=S.core=8;return M.forecast().dead??1e6;},a=off({});return [a>0,['farmcart','farmpc','sower'].map(k=>off({[k]:.03})<a),off({},8)<a]`), [true, [true, true, true], true]);
 } catch (e) { failed++; console.log('FAIL', e.stack); await shot('failure'); }
 ok('no errors on the page', errors, []);
 console.log(failed ? `${failed} failed` : 'all passed');

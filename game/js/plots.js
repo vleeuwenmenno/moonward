@@ -6,6 +6,7 @@ import { fastPart, isBreeder } from './breeding.js';
 import { isGasDev } from './gas.js';
 import { wholeInDome } from './rooms.js';
 import { PLOT, isBed, obj, owned } from './world.js';
+import { timeText } from './time.js';
 
 // slow: how many times as long a crop takes, unless it is marked small in CROPS: always read it through slowOf(). Water, lamp light and drip irrigation are spread over that time, so a crop costs the same everywhere.
 // roots: the same number for crops marked deep in CROPS. shallow: crops marked deep in CROPS do not fit. rise: how far the plants stick out above the footprint
@@ -75,7 +76,7 @@ export const fruitStage = p => p.g >= 1 ? 3 : p.g > .65 ? 2 : p.g > .3 ? 1 : 0;
 // the picture of a tree, for paintTreeBed(): undefined for an empty bed
 export const treeStage = p => !p ? undefined : p.x ? 'withered' : !p.c ? undefined : p.g >= 1 ? 'ripe' : grownUp(p) ? ['bare', 'leaf', 'blossom'][fruitStage(p)] : p.g > .6 ? 'blossom' : p.g > .25 ? 'leaf' : 'sapling';
 // the time in a garden bed or tree bed, with breeding
-export const cropTime = k => { const s = n => +(n * fastPart(k)).toFixed(1) + ' s'; return s(CROPS[k].time) + (CROPS[k].again ? `, then every ${s(CROPS[k].again)}` : ''); };
+export const cropTime = k => { const s = n => timeText(+(n * fastPart(k)).toFixed(1)); return s(CROPS[k].time) + (CROPS[k].again ? `, then every ${s(CROPS[k].again)}` : ''); };
 
 // one growing place: i is the number of a bed or the id of a planter ('g12'), r its ground, p its crop, t its soil. Null when it is not there (any more)
 export function spot(i) {

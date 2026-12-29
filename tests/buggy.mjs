@@ -81,9 +81,9 @@ try {
   ok('building takes the parts and puts the buggy in front', await ev(`${Bg}return [${some('S.bag')},!!S.buggy,Bg.chargerFor(S.buggy)?.id,Math.round(S.buggy.e*10)/10]`), [{ ironbar: 1 }, true, 950, 5]);
   await shot('buggy-hangar');
   // charging
-  ok('it charges from the base network', await ev(`const e=S.buggy.e;S.t=600;S.power=20;for(let i=0;i<200;i++)M.sim(.05);return [+(S.buggy.e-e).toFixed(2),+(gm.draws.buggy*60).toFixed(1)]`), [1, 6]);
-  ok('without power it does not', await ev(`const e=S.buggy.e;S.t=600;S.power=0;for(let i=0;i<40;i++)M.sim(.05);return +(S.buggy.e-e).toFixed(3)`), 0);
-  ok('on its own grid it charges from the battery there, and nothing is made from nothing', await ev(`S.t=600;S.wires=[];S.objs.push({id:951,k:'bat',x:270,y:440,w:16,h:14,e:0,dust:0});W.relayout();W.regrid(()=>S.wires.push(['g950','g951']));const b=W.obj('g951');b.e=.5;S.buggy.e=5;for(let i=0;i<200;i++)M.sim(.05);return [+S.buggy.e.toFixed(3),+b.e.toFixed(3)]`), [5.5, 0]);
+  ok('it charges from the base network', await ev(`const e=S.buggy.e;S.t=D.DAY+240;S.power=20;for(let i=0;i<200;i++)M.sim(.05);return [+(S.buggy.e-e).toFixed(2),+(gm.draws.buggy*60).toFixed(1)]`), [1, 6]);
+  ok('without power it does not', await ev(`const e=S.buggy.e;S.t=D.DAY+240;S.power=0;for(let i=0;i<40;i++)M.sim(.05);return +(S.buggy.e-e).toFixed(3)`), 0);
+  ok('on its own grid it charges from the battery there, and nothing is made from nothing', await ev(`S.t=D.DAY+240;S.wires=[];S.objs.push({id:951,k:'bat',x:270,y:440,w:16,h:14,e:0,dust:0});W.relayout();W.regrid(()=>S.wires.push(['g950','g951']));const b=W.obj('g951');b.e=.5;S.buggy.e=5;for(let i=0;i<200;i++)M.sim(.05);return [+S.buggy.e.toFixed(3),+b.e.toFixed(3)]`), [5.5, 0]);
   ok('the sun charges it a little anywhere', await ev(`S.t=100;S.buggy.x=3000;S.buggy.e=1;for(let i=0;i<1200;i++)M.sim(.05);return +S.buggy.e.toFixed(2)`), 1.7);
 
   // driving
@@ -107,7 +107,7 @@ try {
   await start(`S.t=60;S.buggy={x:232,y:560,dir:1,e:10,flat:0,items:{}};P.x=232;P.y=560;P.in='buggy';`);
   ok('for a place indoors you get out and walk through the airlock', await ev(`${Bg}I.act(24+56*7+28,80+56*4+30);let inside=0;for(let i=0;i<1800&&(P.cur||P.queue.length);i++){M.update(1/30);if(P.in&&W.indoors(P.x,P.y))inside=1;}return [P.in,W.indoors(P.x,P.y),W.indoors(S.buggy.x,S.buggy.y),inside]`), [null, true, false, 0]);
   // an empty battery
-  await start(`S.t=600;S.buggy={x:232,y:560,dir:1,e:.05,flat:0,items:{}};P.x=232;P.y=560;P.in='buggy';`);
+  await start(`S.t=D.DAY+240;S.buggy={x:232,y:560,dir:1,e:.05,flat:0,items:{}};P.x=232;P.y=560;P.in='buggy';`);
   ok('an empty battery means crawling, and no air', await ev(`${Bg}I.act(P.x-900,P.y+300);for(let i=0;i<90;i++)M.update(1/30);const x=P.x,o=gm.oxy;for(let i=0;i<60;i++)M.update(1/30);return [S.buggy.flat,Math.abs(P.x-x)<80&&Math.abs(P.x-x)>20,gm.oxy<o]`), [1, true, true]);
   ok('running out of air leaves the buggy where it is', await ev(`${Bg}const x=P.x;gm.oxy=0;gm.fade=0;for(let i=0;i<400&&P.in==='buggy';i++)M.update(1/30);const r=[P.in==='buggy',!!S.buggy,Math.abs(S.buggy.x-x)<400];document.querySelector('#modal button')?.click();gm.started=true;return r`), [false, true, true]);
   await ev(`S.cr=100;S.buggy.x=5000;S.buggy.y=5000;M.P.in=null;M.P.x=324;M.P.y=426;gm.garageId=950;U.panel(null);U.panel('garage')`); await click('[data-x="bug:tow"]');

@@ -1,6 +1,6 @@
 # Power balance | Measurements and recommendations
 
-First measured on 27 December 2026 with game version 259, and again on 28 December 2026 after the repair of the oxygen generator in version 261. The slower electric furnace of version 277 was measured on 29 December 2026; the other tables are from before it. The recommendations at the end are advice, not decisions, except where they say decided. Back to the [index](README.md).
+First measured on 27 December 2026 with game version 259, and again on 28 December 2026 after the repair of the oxygen generator in version 261. The slower electric furnace of version 277 was measured on 29 December 2026; the other tables are from before it. Version 285 made days and nights twice as long; everything below that section is still for a cycle of 720 s. The recommendations at the end are advice, not decisions, except where they say decided. Back to the [index](README.md).
 
 ## The short version
 
@@ -8,6 +8,47 @@ First measured on 27 December 2026 with game version 259, and again on 28 Decemb
 2. Battery losses hit solar farms without spare power and hardly touch farms with a surplus or an RTG.
 3. Less battery capacity is no substitute for losses. It rarely changes anything where energy itself is short.
 4. If battery losses are wanted at all, try 95% first. That is still open.
+
+## Version 285, nights twice as long
+
+**Decided by the owner on 30 December 2026:** 720 s of day and 720 s of night, was 360 and 360. A night takes twice the energy, a day makes twice as much, and no battery changed. Measured in the real game in steps of 0.1 s, version 284 → version 285. "Stopped" is the part of the night in which powered machines stood still.
+
+| Farm | Lowest charge, kWh | Stopped, s a cycle | Stopped, part of the night | Lowest pressure, bar | Crops in 1440 s | Plates in 1440 s |
+|---|---|---|---|---|---|---|
+| Early A | 90.9 → 81.7 | 0 → 0 | 0 → 0% | 1.00 → 1.00 | 32 → 32 | none |
+| Early B | 2.7 → 0.2 | 38 → 276 | 11 → 38% | 1.00 → 1.00 | 58.7 → 51 | 80.6 → 70.5 |
+| Early C | 76.3 → 12.6 | 0 → 0 | 0 → 0% | 1.00 → 1.00 | 64 → 64 | 89.4 → 89.5 |
+| Mid A | 87.2 → 0.4 | 0 → 129 | 0 → 18% | 1.00 → 1.00 | 48 → 43.3 | 89.6 → 80.5 |
+| Mid B | 86.5 → 0.3 | 0 → 138 | 0 → 19% | 1.00 → 1.00 | 48 → 43.3 | 89.4 → 80 |
+| Mid C | 80 → 80 | 0 → 0 | 0 → 0% | 1.00 → 1.00 | 48 → 48 | 89.4 → 89.3 |
+
+The forecast stays within 2 s of the simulation, and energy adds up. All results are in [version 285](measurements/power-balance-v285.md).
+
+**The start of the game holds.** With the shelter, one panel and one battery (Early A) nothing stops. A farm that did only what the missions ask and then recycled the shelter (one small panel, one battery, one room, one bed, a furnace) stands still for 252 s of the night, was 97 s, and keeps 1 bar.
+
+**A second room on too little power loses its air now.** This is new: before, all of these kept enough to breathe.
+
+| After the shelter is gone, 2 beds and a furnace | Lowest pressure, bar | Under 0.5 bar, s a cycle |
+|---|---|---|
+| 2 rooms, 1 small panel, 1 small battery | 1.00 → 0.42 | 0 → 51 |
+| 2 rooms, 1 small panel, no battery | 1.00 → 0.27 | 0 → 166 |
+| 4 rooms, 2 small panels, no battery | 0.63 → 0.15 | 0 → 321 |
+| 4 rooms, 2 small panels, 1 small battery | 1.00 → 0.51 | 0 → 0 |
+
+The machines stop at 3 kWh and the rest is for the air. That lasted a short night and not a long one.
+
+**What would help, tried in a copy and not in the game:**
+
+| Change | 2 rooms, 1 panel, 1 battery | 2 rooms, 1 panel, no battery | Early B |
+|---|---|---|---|
+| As it is | 0.42 bar, 51 s under 0.5 | 0.27 bar, 166 s | 276 s stopped |
+| Machines stop at 6 kWh instead of 3 | 1.00 bar, 0 s | 0.75 bar, 0 s | 293 s stopped |
+| Small battery 120 kWh instead of 60 | 0.42 bar, 51 s | 0.27 bar, 166 s | 108 s stopped |
+
+- **For the air, keep 6 kWh instead of 3.** It is the smallest change that works, and costs almost no output. A larger battery does nothing there: these farms never fill the one they have.
+- **For the machines, players can build it:** a second small battery brings Early B from 276 to 108 s, and with a third panel as well nothing stops. One small battery more is enough for Mid A and Mid B.
+
+Whether to change anything is open.
 
 ## Version 261, measured again
 
@@ -36,12 +77,12 @@ The rest of this page was written for version 259, except where it names version
 
 ## How power works today
 
-One real minute counts as one hour of energy, so kWh = kW × minutes. A cycle of day and night is 12 minutes, half of it daylight.
+One real minute counts as one hour of energy, so kWh = kW × minutes. A cycle of day and night is 24 minutes, half of it daylight (12 minutes until version 284).
 
 | Source or store | Today |
 |---|---|
-| Solar panel, small / large | 6 / 15 kW at full sun; 34 / 85 kWh per cycle when clean. Dust costs up to 55% |
-| RTG, small / large | 12 / 30 kW day and night; 144 / 360 kWh per cycle |
+| Solar panel, small / large | 6 / 15 kW at full sun; 68 / 170 kWh per cycle when clean. Dust costs up to 55% |
+| RTG, small / large | 12 / 30 kW day and night; 288 / 720 kWh per cycle |
 | Shelter reactor, exercise bike | 3 kW, 12 kW |
 | Built-in store | 20 kWh for the shelter and 20 kWh for the rooms |
 | Battery, small / large | 60 / 200 kWh |
@@ -176,6 +217,7 @@ A fuel cell that returns 60 to 70% loses more than any battery considered here. 
 
 ## Open decisions
 
+- Do small farms get help with the longer nights, such as 6 kWh kept for the air instead of 3? See [version 285](#version-285-nights-twice-as-long).
 - Battery losses at all, and which numbers?
 - Is the built-in store free of losses?
 - Does an advanced battery appear, in which tier and at what price?

@@ -8,7 +8,7 @@ import { energyText } from './units.js';
 import { sfx } from './audio.js';
 import { CABLE } from './world.js';
 import { save } from './save.js';
-import { bagFits, give, hud, isOn, panel, say, span, windowTitle } from './ui.js';
+import { bagFits, give, hud, isOn, panel, say, windowTitle } from './ui.js';
 import { paintGas, paintGasPipe, paintPort } from './gas-art.js';
 import { capIn, supplyOf, waterIn, waterText } from './water.js';
 import { FILLS, KEEPS, MODES, SPLIT, airLasts, fillOf, keepOf, keptText, modeOf, splitBlocked, splitPart, splitState, splitWorks, ventBlocked, ventState, ventWorks, waterKept } from './electro.js';
@@ -16,10 +16,11 @@ import { MIXER, TARGET, blendOf, dialOf, inRange, mixBlocked, mixState, mixWorks
 import { LINED, busyX, fuelOf, mixOf, secsOf } from './machines.js';
 import { burnFull, burnState, burnWorks, fuelIn, fuelWhy, isBurner } from './gas-furnace.js';
 import { AIRKEEP, FILTER, GAS, GASDEV, GASES, agreed, emptyGas, emptying, gasLetter, gasWord, isFilter, isMixer, isMover, isShut, reserve, setMix, shutBy, takeOf, tankFill, airKeep, canFlip, currentGas, cutPipes, fillText, gasDevs, gasFill, gasIn, gasInfo, gasMix, gasNet, isGasTank, isLoose, isPump, isSplitter, isValve, isVent, keptGas, mixRows, mixText, otherPort, pctText, pipeLen, portAt, portFlow, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, reserveWhy, sameNet, setGas, turnMix, unitText } from './gas.js';
+import { timeText } from './time.js';
 
 // the parts of the window of a gas furnace that are about its fuel. The rest is the window of every loose machine, see xMachPanel in ui.js
 const itemsLeft = o => Math.floor(fuelIn(o) / fuelOf(o) + 1e-6);
-export const fuelStatus = o => `<p role="status">${burnState(o)}${burnWorks(o) ? `, ${secsOf(o)} s each` : ''}</p>`;
+export const fuelStatus = o => `<p role="status">${burnState(o)}${burnWorks(o) ? `, ${timeText(secsOf(o))} each` : ''}</p>`;
 export const fuelLevel = o => { const p = portId(o, 'fuel'), n = itemsLeft(o); return `<div class="cap"><span>Fuel</span></div>${meters(...gasSigns('g' + o.id))}${meter(p)}${fuelWhy(o) ? gasNet(p).cap ? `<p class="note">In the pipe: ${mixText(gasMix(gasNet(p))).toLowerCase()}.</p>` : '' : `<p class="note">Enough for ${n} item${n === 1 ? '' : 's'}. It burns ${+fuelOf(o).toFixed(3)} units for each and uses no electricity.</p>`}`; };
 // a lining goes in and out like a data link, see link-ui.js
 export const liningRow = o => !isBurner(o) || !o.lined && !(gm.S.bag.lining > 0) ? '' : `<div class="item mlink">${ic('lining')}<div>Furnace lining<small>Uses ${Math.round((1 - LINED) * 100)}% less fuel</small></div><button data-x="gasLine:${o.lined ? 'out' : 'in'}">${o.lined ? 'Remove' : 'Install'}</button></div>`;
@@ -66,7 +67,7 @@ ${choose('When the hydrogen tank is full', 'let', o.let ? 1 : 0, [[0, 'Stop'], [
 function ventPanel(o) {
   const p = portId(o, 'in');
   setHTML($('mstat'), `<p role="status">${ventState(o)}</p>${meters(...gasSigns('g' + o.id))}`);
-  setHTML($('minv'), `<div class="cap"><span>Oxygen in store</span></div>${meter(p)}${ventWorks(o) ? `<p>Enough for ${span(airLasts())} at ${gm.S.setbar.toFixed(1)} bar.</p>` : ''}
+  setHTML($('minv'), `<div class="cap"><span>Oxygen in store</span></div>${meter(p)}${ventWorks(o) ? `<p>Enough for ${timeText(Math.round(airLasts()))} at ${gm.S.setbar.toFixed(1)} bar.</p>` : ''}
 ${choose('Keep for the air in your base', 'keep', airKeep(o), percents(AIRKEEP.all))}<p class="note">Pumps and other machines never take this part of its tanks: ${keptText(o)} now. The vent itself may use everything.</p>
 <p class="note">It works before the oxygen generator and needs no power. When the store is empty, the generator takes over.</p>`);
 }
@@ -183,7 +184,7 @@ export function gasRows(o) {
     const s = supplyOf('g' + o.id);
     return [[['Status', splitState(o)], ['When it runs', MODES[modeOf(o)].toLowerCase()], ['Uses', useSign('g' + o.id)], ['Makes', gasSigns('g' + o.id).join('')], ['Hydrogen', side(a)], ['Oxygen', side(b)], ['Water', s.length ? waterText(s) : 'No tank']], splitPart(o), '#9df08a'];
   }
-  if (isVent(o)) return [[['Status', ventState(o)], ['In store', side(a)], ventWorks(o) && ['Lasts', span(airLasts())], ['Kept for air', airKeep(o) + '%'], ['Uses', gasSigns('g' + o.id).join('')]], gasFill(a), barColor(0)];
+  if (isVent(o)) return [[['Status', ventState(o)], ['In store', side(a)], ventWorks(o) && ['Lasts', timeText(Math.round(airLasts()))], ['Kept for air', airKeep(o) + '%'], ['Uses', gasSigns('g' + o.id).join('')]], gasFill(a), barColor(0)];
   if (isValve(o)) return [[['Valve', o.on ? 'Open' : 'Closed'], ['Left side', side(a)], ['Right side', side(b)]]];
   return [[['Status', pumpState(o)], isFilter(o) && ['Takes out', gasInfo(takeOf(o)).n], ['Inlet', side(a)], ['Outlet', side(b)], ['Uses', useSign('g' + o.id)], ['Moves', gasSigns('g' + o.id).join('')]]];
 }

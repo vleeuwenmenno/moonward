@@ -111,14 +111,14 @@ try {
     ok(`${who}: it says what it waits for`, await gas(`return Z.burnState(o(1))`), 'Waiting for 2 iron plates and 1 titanium');
     await hit('[data-x="xfeed"]'); ok(`${who}: Add all puts in both ingredients and nothing else`, await gas(`return [o(1).inv,S.bag.copper,S.bag.iron]`), [{ ironbar: 7, titanium: 3 }, 2, 3]);
     await gas(`go(4)`); await ev(`U.hud();document.querySelector("#machine").scrollTop=0`); await sleep(150); await shot(`a-window-${who}`);
-    ok(`${who}: the window gives time, fuel and recipe`, await gas(`const t=win(1);return [/Making hardened steel, 8 s each/.test(t),/It burns 2.5 units/.test(t),/2 iron plates and 1 titanium for each/.test(t),/undefined|NaN/.test(t)]`), [true, true, true, false]);
+    ok(`${who}: the window gives time, fuel and recipe`, await gas(`const t=win(1);return [/Making hardened steel, 8 min each/.test(t),/It burns 2.5 units/.test(t),/2 iron plates and 1 titanium for each/.test(t),/undefined|NaN/.test(t)]`), [true, true, true, false]);
     ok(`${who}: every button is big enough for a finger`, await ev(`return [...document.querySelectorAll('#machine button')].filter(b=>b.offsetParent).map(b=>[b.innerText,b.getBoundingClientRect().height]).filter(b=>b[1]<43.5)`), []);
     await hit('[data-x="mstop"]'); ok(`${who}: Cancel halfway gives every ingredient back`, await gas(`return [S.bag.ironbar,S.bag.titanium,mix(Object.fromEntries(Object.entries(o(1).inv).filter(e=>e[1]))),o(1).prog,o(1).pick]`), [7, 3, {}, 0, 'steel']);
     await hit('[data-x="xfeed"]'); await gas(`go(30)`); await hit('[data-x="xoutbag"]'); ok(`${who}: 7 plates and 3 titanium make 3 steel, and one plate is left`, await gas(`return [S.bag.steel,o(1).inv,has(2),Z.burnState(o(1))]`), [3, { ironbar: 1 }, { fuel: 88.75 + 2.5 }, 'Waiting for 1 iron plate and 1 titanium']);
     await hit('[data-x="xpick:"]'); ok(`${who}: back to ordinary smelting, with what was inside in the backpack`, await gas(`o(1).inv.copper=1;go(5);return [o(1).pick??null,S.bag.ironbar,o(1).out.copperbar]`), [null, 1, 1]);
     await ev(`U.panel(null);S.les.alloys=2;U.panel('help')`); if (finger && await ev(`return !!document.querySelector('#helpback')?.offsetParent`)) await tap('#helpback');
     await ev(`const q=document.querySelector('#helpq');q.value='hardened steel';q.dispatchEvent(new Event('input'));U.hud()`); await hit('[data-x="fg:open:mat:steel"]'); await shot(`a-guide-${who}`); const t = await text('#helppage');
-    ok(`${who}: its page shows both ingredients, time and fuel`, [/2 iron plates and 1 titanium/.test(t), /8 s, 2.5 units/.test(t), /Made from Iron plate Titanium/i.test(t), /undefined|NaN/.test(t)], [true, true, true, false]); await ev(`U.panel(null)`);
+    ok(`${who}: its page shows both ingredients, time and fuel`, [/2 iron plates and 1 titanium/.test(t), /8 min, 2.5 units/.test(t), /Made from Iron plate Titanium/i.test(t), /undefined|NaN/.test(t)], [true, true, true, false]); await ev(`U.panel(null)`);
   }
   await screen(1440, 900, false); await zoom(2);
 
@@ -268,7 +268,7 @@ try {
   }
   await screen(1440, 900, false); await zoom(2);
   const PANED = GREEN.map(r => r[2] ? [...r, null, 1] : r), grow = `const p=S.plots[0],r=W.ITEMS.p0;delete S.off.p0;const grow=(x,y,t,c='lettuce')=>{r.x=x-r.w/2;r.y=y-r.h/2;Object.assign(p,{c,g:0,m:1,h:1,l:1});S.air=S.bar=1;S.power=S.core=20;gm.cut=false;S.t=t;M.sim(1);return p.g;};`;
-  const rates = `${grow}const a=grow(${X0 + 28},${Y0 + 28},60),n=grow(${X0 + 28},${Y0 + 28},540);return [[-20,-20],[20,-20],[20,20],[-20,20],[0,0]].map(([u,v])=>[Math.round(grow(${HX}+u,${HY}+v,60)/a*100),Math.round(grow(${HX}+u,${HY}+v,540)/n*100)])`;
+  const rates = `${grow}const a=grow(${X0 + 28},${Y0 + 28},60),n=grow(${X0 + 28},${Y0 + 28},D.DAY+180);return [[-20,-20],[20,-20],[20,20],[-20,20],[0,0]].map(([u,v])=>[Math.round(grow(${HX}+u,${HY}+v,60)/a*100),Math.round(grow(${HX}+u,${HY}+v,D.DAY+180)/n*100)])`;
   await glass(PANED); ok('plants grow 75% faster by day anywhere inside, and as before at night', await ev(rates), Array(5).fill([175, 100]));
   await glass(GREEN); ok('without panes it stays 50%', await ev(rates), Array(5).fill([150, 100]));
   await glass([...PANED, [10, 4, 'gdome']]); ok('a round greenhouse beside it stays at 50%', await ev(`${grow}const a=grow(${X0 + 28},${Y0 + 28},60);return Math.round(grow(${24 + 56 * 10 + 28},${Y0 + 28},60)/a*100)`), 150);

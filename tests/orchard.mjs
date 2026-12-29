@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isDeepStrictEqual } from 'node:util';
 import { extname, join, normalize } from 'node:path';
+import { DAY } from '../game/js/time.js';
 
 const root = join(import.meta.dirname, '..', 'game'), shots = process.argv[2];
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
@@ -121,7 +122,7 @@ try {
   // ---- one tree, three apples ----
   await orchard(); await press(); ok('one press plants one tree for 60', [(await tree()).c, await ev(`return [200-S.cr,S.st.plant]`)], ['apple', [60, 1]]);
   await press(); ok('one water, not three', await ev(`return [Math.round(12-S.tankw.wtank),W.obj('g960').plot.m>.9]`), [1, true]);
-  for (const [name, o, first, next] of [['by day in the dome', { t: 60 }, 600, 320], ['at night under its lamp', { t: 540 }, 900, 480]]) {
+  for (const [name, o, first, next] of [['by day in the dome', { t: 60 }, 600, 320], ['at night under its lamp', { t: DAY + 180 }, 900, 480]]) {
     await orchard({ c: 'apple', g: 0, m: 1 }); ok(`${name}: ${first} s, then every ${next} s`, await ev(GROW + `const a=ripe(${JSON.stringify(o)});M.reap('g960');return [a,ripe(${JSON.stringify(o)})]`), [first, next]);
   }
   await orchard({ c: 'apple', g: 1, m: .4 }, `S.bag={ironbar:D.fitN('ironbar')};S.bag.ironbar-=8;S.bag.apple=6;`);
@@ -132,10 +133,10 @@ try {
   ok('pointing at it tells what you get', [await hover(), await ev(`W.obj('g960').plot={c:null,g:0,m:0}`).then(hover)], ['Harvest 3 × apples', 'Plant apples, costs 60']);
 
   // ---- water, lamp and drip irrigation ----
-  await orchard({ c: 'apple', g: 0, m: 0 }, `S.up.drip=1;`); ok('drip irrigation gives one water at a time: 15 for the first harvest, 8 for the next', await ev(GROW + `const round=()=>{S.tankw.wtank=12;let used=0,was=12;for(let n=0;p.g<1&&n<4000;n++){S.t=540;S.power=S.core=20;gm.cut=false;S.air=S.bar=S.setbar=1;gm.genOn=false;M.sim(.25);used+=was-S.tankw.wtank;was=S.tankw.wtank=12;}return Math.round(used);};Object.assign(p,{g:0,m:0});const a=round();M.reap('g960');p.m=0;return [a,round()]`), [15, 8]);
-  await orchard({ c: 'apple', g: .5, m: 1 }, `S.up.drip=1;S.t=540;`); ok('the lamp and the drip take as much as for one plant in a bed, and a shared light helps', await ev(`const Q=await import('/js/plots.js'),q=Q.spot('g960'),a=[Q.lampUse(q)*60,Q.useOf(q.t,'apple'),Q.manyOf(q.t),Q.yieldOf(q.t,'apple')];S.objs.push({id:961,k:'glight',x:${C[0] + 28},y:${C[1]},w:8,h:8});return [...a,Q.lampUse(q)*60].map(v=>+v.toFixed(3))`), [4.2, 1, 1, 3, 2.52]);
-  ok('without power it rests at night and grows by day', await ev(GROW + `S.objs.pop();const step=t=>{const g=p.g;for(let i=0;i<40;i++){S.t=t;S.power=S.core=0;gm.cut=true;S.air=S.bar=1;p.m=1;M.sim(.25);}gm.cut=false;return p.g>g;};return [step(540),step(60)]`), [false, true]);
-  await orchard({ c: 'apple', g: .5, m: 1 }, `W.obj('g960').plot.l=0;`); ok('its lamp switch works', await ev(`const p=W.obj('g960').plot,g=p.g;for(let i=0;i<20;i++){S.t=540;S.power=20;S.air=1;M.sim(.25);}return p.g===g`));
+  await orchard({ c: 'apple', g: 0, m: 0 }, `S.up.drip=1;`); ok('drip irrigation gives one water at a time: 15 for the first harvest, 8 for the next', await ev(GROW + `const round=()=>{S.tankw.wtank=12;let used=0,was=12;for(let n=0;p.g<1&&n<4000;n++){S.t=D.DAY+180;S.power=S.core=20;gm.cut=false;S.air=S.bar=S.setbar=1;gm.genOn=false;M.sim(.25);used+=was-S.tankw.wtank;was=S.tankw.wtank=12;}return Math.round(used);};Object.assign(p,{g:0,m:0});const a=round();M.reap('g960');p.m=0;return [a,round()]`), [15, 8]);
+  await orchard({ c: 'apple', g: .5, m: 1 }, `S.up.drip=1;S.t=D.DAY+180;`); ok('the lamp and the drip take as much as for one plant in a bed, and a shared light helps', await ev(`const Q=await import('/js/plots.js'),q=Q.spot('g960'),a=[Q.lampUse(q)*60,Q.useOf(q.t,'apple'),Q.manyOf(q.t),Q.yieldOf(q.t,'apple')];S.objs.push({id:961,k:'glight',x:${C[0] + 28},y:${C[1]},w:8,h:8});return [...a,Q.lampUse(q)*60].map(v=>+v.toFixed(3))`), [4.2, 1, 1, 3, 2.52]);
+  ok('without power it rests at night and grows by day', await ev(GROW + `S.objs.pop();const step=t=>{const g=p.g;for(let i=0;i<40;i++){S.t=t;S.power=S.core=0;gm.cut=true;S.air=S.bar=1;p.m=1;M.sim(.25);}gm.cut=false;return p.g>g;};return [step(D.DAY+180),step(60)]`), [false, true]);
+  await orchard({ c: 'apple', g: .5, m: 1 }, `W.obj('g960').plot.l=0;`); ok('its lamp switch works', await ev(`const p=W.obj('g960').plot,g=p.g;for(let i=0;i<20;i++){S.t=D.DAY+180;S.power=20;S.air=1;M.sim(.25);}return p.g===g`));
   await orchard({ c: 'apple', g: .5, m: 0, h: 1 }); ok('a young tree withers without water, one that has borne only waits', await ev(`const p=W.obj('g960').plot,dry=()=>{for(let i=0;i<4000&&p.c;i++){S.t=60;S.power=20;S.air=S.bar=1;M.sim(.25);}return [p.c,p.x];};const a=dry();Object.assign(p,{c:'apple',x:null,g:.5,m:0,h:1,n:2,w:0,dry:0,dark:0});return [a,dry()]`), [[null, 'apple'], ['apple', null]]);
   await orchard({ c: null, x: 'apple' }); await press(); ok('a withered tree is cleared with one press', [(await tree()).x, (await floats()).at(-1)], [null, 'Bed cleared']);
 
@@ -168,14 +169,14 @@ try {
   await heal('a dome that lost a part for good leaves its tree', `d.rooms=d.rooms.map(r=>r[0]===9&&r[1]===5?[9,5]:r);`, `[t.plot.c,t.plot.n,t.astray],a.fixes.includes(${JSON.stringify(WAITS)}),a.fixes.length`, [['apple', 2, 1], true, 2]);
   await heal('a dome that is mended keeps the bed at home', `d.rooms=d.rooms.filter(r=>r[0]!==9||r[1]!==5);`, `[t.plot.c,t.astray??0],a.fixes.includes(${JSON.stringify(WAITS)})`, [['apple', 0], false]);
   await orchard({ c: 'apple', g: .5, m: 0, h: 1 }, `S.up.drip=1;S.rooms=S.rooms.map(r=>r[2]==='bigdome'?[r[0],r[1],'green']:r);`);
-  ok('outside a dome a tree waits: no growth, no water, no lamp, and it does not wither', await ev(`const p=W.obj('g960').plot,run2=t=>{for(let i=0;i<2000;i++){S.t=t;S.power=S.core=20;S.air=S.bar=1;gm.genOn=false;M.sim(.25);}};run2(60);run2(540);return [p.c,p.g,p.h??1,S.tankw.wtank,gm.wants.lamps]`), ['apple', .5, 1, 12, 0]);
+  ok('outside a dome a tree waits: no growth, no water, no lamp, and it does not wither', await ev(`const p=W.obj('g960').plot,run2=t=>{for(let i=0;i<2000;i++){S.t=t;S.power=S.core=20;S.air=S.bar=1;gm.genOn=false;M.sim(.25);}};run2(60);run2(D.DAY+180);return [p.c,p.g,p.h??1,S.tankw.wtank,gm.wants.lamps]`), ['apple', .5, 1, 12, 0]);
   ok('its menu and the pointer say so', [await hover(), await ev(`return U.statsOf('g960').rows.find(r=>r[0]==='Waits')`)], ['Apples, 50% grown, no water, waits for a large glass dome', ['Waits', 'Move it into a large glass dome']]);
   await ev(`W.obj('g960').plot={c:null,g:0,m:0};S.seed='apple'`); ok('and nothing new can be planted there', await ev(`const Q=await import('/js/plots.js');return Q.plantWhy(Q.spot('g960'),'apple')`), 'Move this tree bed into a large glass dome first');
 
   // ---- pictures ----
   const stages = [[null, {}], ['sapling', { c: 'apple', g: .1 }], ['leaf', { c: 'apple', g: .4 }], ['blossom', { c: 'apple', g: .8 }], ['ripe', { c: 'apple', g: 1 }], ['bare', { c: 'apple', g: .1, n: 1 }], ['leaf', { c: 'apple', g: .5, n: 1 }], ['blossom', { c: 'apple', g: .9, n: 1 }], ['withered', { c: null, x: 'apple' }]];
   ok('every moment has its picture', await ev(`const Q=await import('/js/plots.js');return ${JSON.stringify(stages.map(s => s[1]))}.map(p=>Q.treeStage(p)??null)`), stages.map(s => s[0]));
-  await orchard(stages[4][1], `S.t=100;${bed(C[0] - 28, C[1] - 12, { ...stages[2][1], m: 1 }, 961)}${bed(C[0] + 28, C[1] - 12, { ...stages[3][1], m: 1 }, 962)}`); await look(...c8); await zoom(3); await sleep(300); await shot('orchard-day'); await ev(`S.t=600;S.power=S.core=20`); await sleep(300); await shot('orchard-night'); await zoom(2);
+  await orchard(stages[4][1], `S.t=100;${bed(C[0] - 28, C[1] - 12, { ...stages[2][1], m: 1 }, 961)}${bed(C[0] + 28, C[1] - 12, { ...stages[3][1], m: 1 }, 962)}`); await look(...c8); await zoom(3); await sleep(300); await shot('orchard-day'); await ev(`S.t=D.DAY+240;S.power=S.core=20`); await sleep(300); await shot('orchard-night'); await zoom(2);
   ok('the icons of the project, the bed and the apple are the drawn ones', await ev(`const A=(await import('/js/orchard-art.js')).orchardSprites,R=await import('/js/tree.js');return [D.SPR.treebed===A.treebed,D.SPR.apple===A.apple,R.techIcon('apple')===D.ic('orchard')]`), [true, true, true]);
 
   // ---- help ----

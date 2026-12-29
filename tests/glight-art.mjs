@@ -86,7 +86,7 @@ try {
       const marks=await art(`
         const state='${state}', [light,...plants]=S.objs;
         for(const o of plants)o.plot.l=state==='idle'?0:1;
-        S.t=['day','place'].includes(state)?90:500;gm.lampsOff=state==='blackout';
+        S.t=['day','place'].includes(state)?90:D.DAY+140;gm.lampsOff=state==='blackout';
         gm.arr=['move','place','invalid'].includes(state);
         gm.arrD={id:state==='move'?'g1':'new',ok:state!=='invalid',drag:true};
         gm.NEW={...light,id:undefined,x:state==='invalid'?384:412,y:368};

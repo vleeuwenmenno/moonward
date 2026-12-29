@@ -218,14 +218,14 @@ try {
   // ---- time, water and power ----
   await garden();
   const cost = `${RUN}const cost=(i,k,s,t,drip,n)=>{for(const q of Q.spots()){Object.assign(Q.emptyPlot(q.p),{l:1,d:q.i===i?1:0});delete q.p.s;}if(s)Q.spot(i).p.s=1;const q=Q.spot(i);q.p.c=k;if(n)q.p.n=n;S.up.drip=drip;S.tankw={wtank:12};let lamp=0,pipe=0,used=0,m0=0,c=0;for(;q.p.g<1&&c<16000;c++){S.t=t;S.power=S.core=20;S.air=S.bar=1;gm.genOn=false;if(!drip&&q.p.m<=0)q.p.m=1;const m=q.p.m;M.sim(.125);if(!drip)used+=m-q.p.m;lamp+=(gm.wants.lamps||0)*.125;pipe+=(gm.wants.drip||0)*.125;}return [Math.round(c/8),Math.round(used*10)/10,Math.round(lamp*10)/10,Math.round(pipe*10)/10];};`;
-  ok('tomatoes without a support: 240 s in both beds, 360 and 480 s in slim planter and pot', await ev(`${cost}return [0,'g5','g3','g4'].map(i=>cost(i,'tomato',0,540,0))`), [[240, 4, 16.8, 0], [240, 4, 16.8, 0], [360, 4, 16.8, 0], [480, 4, 16.8, 0]]);
-  ok('with one a fifth less time, for the same water and light', await ev(`${cost}return [0,'g5','g3'].map(i=>cost(i,'tomato',1,540,0))`), [[192, 4, 16.8, 0], [192, 4, 16.8, 0], [288, 4, 16.8, 0]]);
+  ok('tomatoes without a support: 240 s in both beds, 360 and 480 s in slim planter and pot', await ev(`${cost}return [0,'g5','g3','g4'].map(i=>cost(i,'tomato',0,D.DAY+180,0))`), [[240, 4, 16.8, 0], [240, 4, 16.8, 0], [360, 4, 16.8, 0], [480, 4, 16.8, 0]]);
+  ok('with one a fifth less time, for the same water and light', await ev(`${cost}return [0,'g5','g3'].map(i=>cost(i,'tomato',1,D.DAY+180,0))`), [[192, 4, 16.8, 0], [192, 4, 16.8, 0], [288, 4, 16.8, 0]]);
   ok('and so is every next harvest', await ev(`${cost}return [[0,0],[0,1],['g3',1]].map(([i,s])=>cost(i,'tomato',s,60,0,1)[0])`), [240, 192, 288]);
-  ok('grapes: 600 s, then every 480 s, and half as long again in a slim planter', await ev(`${cost}return [0,'g5','g3'].map(i=>[cost(i,'grapes',1,540,0),cost(i,'grapes',1,60,0,1)[0]])`), [[[600, 10, 42, 0], 480], [[600, 10, 42, 0], 480], [[900, 10, 42, 0], 720]]);
+  ok('grapes: 600 s, then every 480 s, and half as long again in a slim planter', await ev(`${cost}return [0,'g5','g3'].map(i=>[cost(i,'grapes',1,D.DAY+180,0),cost(i,'grapes',1,60,0,1)[0]])`), [[[600, 10, 42, 0], 480], [[600, 10, 42, 0], 480], [[900, 10, 42, 0], 720]]);
   ok('drip irrigation uses the same power for a harvest', await ev(`${cost}return [0,1].map(s=>cost(0,'tomato',s,60,1)).map(r=>[r[0],r[3]])`), [[240, 2.4], [192, 2.4]]);
   ok('a support changes nothing for the older crops', await ev(`const Q=await import('/js/plots.js'),old=['lettuce','potato','strawberry','herbs','carrot',null],f=s=>{for(const q of Q.spots())if(q.i!=='g4'){delete q.p.s;if(s)q.p.s=1;}return Q.spots().map(q=>old.map(k=>Q.slowOf(q.t,k)));};const a=f(0),b=f(1);return [JSON.stringify(a)===JSON.stringify(b),a]`), [true, [[1, 1, 1, 1, 1, 1], [1.5, 1.5, 1.5, 1, 1.5, 1.5], [2, 2, 2, 1, 2, 2], [1, .75, 1, 1, .75, 1]]]);
   ok('the older crops cost, sell and take what they did', await ev(`return ['lettuce','potato','strawberry','herbs','carrot'].map(k=>{const c=D.CROPS[k];return [c.cost,c.sell,c.time,c.again||0];})`), [[2, 6, 45, 0], [5, 16, 120, 0], [12, 42, 280, 360], [6, 8, 120, 120], [4, 13, 90, 0]]);
-  ok('glass and a support work together by day', await ev(`${RUN}S.rooms[1]=[7,4,'green'];W.relayout();const p=W.obj('g5').plot,one=t=>{Object.assign(p,{c:'tomato',g:0,m:1,h:1,l:1,s:1});go(12,{t});return Math.round(p.g*100);};return [one(60),one(540)]`), [9, 6]);
+  ok('glass and a support work together by day', await ev(`${RUN}S.rooms[1]=[7,4,'green'];W.relayout();const p=W.obj('g5').plot,one=t=>{Object.assign(p,{c:'tomato',g:0,m:1,h:1,l:1,s:1});go(12,{t});return Math.round(p.g*100);};return [one(60),one(D.DAY+180)]`), [9, 6]);
   for (const k of ['tomato', 'grapes']) {
     await garden({ c: k, g: .4, m: 0, h: 1, s: 1 }); ok(`${k}: before the first harvest a dry plant withers and leaves the support, after it it rests`, await ev(`${RUN}Object.assign(S.plots[0],{n:1});go(260,{water:0});return [W.obj('g5').plot,S.plots[0]].map(p=>[p.c,p.x??null,p.s])`), [[null, k, 1], [k, null, 1]]);
     await garden({ c: k, g: 1, m: .5, s: 1 }, `S.bag={iron:32}`); await press('g5'); ok('a full backpack leaves the fruit on the plant', await ev(`return [W.obj('g5').plot.g,W.obj('g5').plot.n??0,S.bag]`), [1, 0, { iron: 32 }]);
@@ -251,7 +251,7 @@ try {
   await menu('g4'); ok('but not in a pot', (await text('#cstat')).includes('support'), false); await ev('U.hideCtx()');
   const page = async who => {
     const hit = who === 'phone' ? tap : click; await ev(`S.les.support=2;U.panel('help')`); if (who === 'phone' && await ev(`return !!document.querySelector('#helpback')?.offsetParent`)) await tap('#helpback');
-    for (const [k, words] of [['tomato', ['Seed 15 coins, sells for 26 coins, and is ready in about 240 s', 'new fruit every 240 s', 'about 192 s in a garden bed']], ['grapes', ['Seed 40 coins, sells for 72 coins, and is ready in about 600 s', 'new fruit every 480 s', 'Grows only on a Plant support', 'Not in a pot']]]) {
+    for (const [k, words] of [['tomato', ['Seed 15 coins, sells for 26 coins, and is ready in about 4 h', 'new fruit every 4 h', 'about 3 h 12 min in a garden bed']], ['grapes', ['Seed 40 coins, sells for 72 coins, and is ready in about 10 h', 'new fruit every 8 h', 'Grows only on a Plant support', 'Not in a pot']]]) {
       if (who === 'phone' && await ev(`return !!document.querySelector('#helpback')?.offsetParent`)) await tap('#helpback');
       await ev(`const q=document.querySelector('#helpq');q.value='${k}';q.dispatchEvent(new Event('input'));U.hud()`); await hit(`[data-x="fg:open:crop:${k}"]`); const t = await text('#helppage'); await shot(`guide-${k}-${who}`);
       ok(`${who}, Field Guide, ${k}: price, times and support`, [words.filter(w => !t.includes(w)), /undefined|NaN|[{}|]/.test(t)], [[], false]);
@@ -285,7 +285,7 @@ try {
     await zoom(3.4); await ev(`gm.camX=${X0 + 112}-gm.VW/2;gm.camY=${Y0 + 262}-gm.VH/2`); await sleep(250); await shot(name);
   };
   await show([look('tomato'), on(look('tomato')), on(look('grapes')), on([{ c: null }, { x: 'grapes' }, { c: 'lettuce', g: 1, m: 1 }, { c: 'carrot', g: 1, m: 1 }, { c: 'strawberry', g: 1, m: 1 }, { c: 'grapes', g: 1, m: 1 }, { c: 'tomato', g: 1, m: 1 }, { c: 'grapes', g: .5, h: .4, m: 0 }])], 'stages');
-  await ev(`gm.paused=false;S.t=600;S.power=S.core=20`); await sleep(200); await ev(`gm.paused=true`); await shot('stages-night'); await ev(`gm.paused=false`);
+  await ev(`gm.paused=false;S.t=D.DAY+240;S.power=S.core=20`); await sleep(200); await ev(`gm.paused=true`); await shot('stages-night'); await ev(`gm.paused=false`);
   await farm([[6, 8], [7, 8], [8, 8], [9, 8]], [6, 8, 'W'], [...on(look('tomato')), ...on(look('grapes'))].map((c, i) => plant(100 + i, i % 2 ? 'slim' : 'deepbed', X0 + 10 + i * 12, Y0 + 234 + (i % 4 > 1 ? 0 : 0), 1, c)).join('') + `gm.panned=true;S.t=100;gm.paused=true;Object.assign(M.P,{x:${X0 + 216},y:${Y0 + 270}})`); await zoom(3.4); await ev(`gm.camX=${X0 + 100}-gm.VW/2;gm.camY=${Y0 + 240}-gm.VH/2`); await sleep(250); await shot('stages-turned'); await ev(`gm.paused=false`);
   ok('no script errors', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }

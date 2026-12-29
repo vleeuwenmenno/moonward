@@ -96,7 +96,7 @@ try {
   await stroke(396, 332, 428, 332); await click('[data-lay="done"]');
   ok('dragging over a line upgrades it, all still pointing the same way', await ev(`return [Object.keys(S.tier).sort(),['49,41','50,41','51,41','52,41','53,41'].map(k=>S.belts[k]),S.bag.belt,S.bag.belt2||0]`), [['49,41', '50,41', '51,41', '52,41', '53,41'], [0, 0, 0, 0, 0], 5, 0]);
   await base(line(0, 0) + `S.belts={};S.hat={};S.bag={belt3:4,belt4:4,belt2:4,belt:4};S.power=20;for(let t=0;t<4;t++){belt([49,50,51,52,53].map(x=>x+','+(39+t)),0);if(t)for(let x=49;x<54;x++)S.tier[x+','+(39+t)]=t;S.bits['51,'+(39+t)]={k:'iron',p:.5};}${view}U.panel('build')`); await sleep(100); await shot('lines-tiers');
-  ok('its menu shows the speed', await ev(`U.panel(null);U.openMenu('belt:50,42');const t=document.querySelector('#ctx').textContent;U.hideCtx();return /Mk IV/.test(t)&&/of 360 a min/.test(t)`));
+  ok('its menu shows the speed', await ev(`U.panel(null);U.openMenu('belt:50,42');const t=document.querySelector('#ctx').textContent;U.hideCtx();return /Mk IV/.test(t)&&/of 360 an hour/.test(t)`));
   // underground belts
   const dig = (a = '50,41', b = '54,41') => `const box=obj(12,'chest',488,326,{items:{}});W.relayout();belt(['48,41','49,41'],0);B.setPiece('${a}','under',0);B.setPiece('${b}','under',0);belt(['55,41','56,41','57,41','58,41','59,41'],0);hat('60,41','hin',0);const feed=(n,f='48,41')=>{let k=0;for(let t=0;t<n*20&&k<n;t++){if(!S.bits[f]){S.bits[f]={k:'iron',p:0};k++;}sim(.1);}sim(12);},lie=()=>Object.keys(S.bits).length,e=k=>S.hat[k]?.e||0;`;
   ok('the second piece becomes the exit, and items come through', await base(dig() + `feed(20);return [e('50,41'),e('54,41'),B.mate('50,41'),B.mate('54,41'),box.items,lie()]`), [0, 1, '54,41', '50,41', { iron: 20 }, 0]);
