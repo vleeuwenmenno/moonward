@@ -33,12 +33,12 @@ try {
   await load();
   await click('[data-m="view:new"]'); await click('[data-m="new:1"]');
   await catching(true, 60); // warm up
-  // five minutes at a time, in turns, so that a busy moment of the computer never decides
-  const off = [], on = []; let last;
-  for (let i = 0; i < 9; i++) { off.push(6 * await timed(async () => (await catching(false, 300))[0])); on.push(6 * await timed(async () => { last = await catching(true, 300); return last[0]; })); }
-  const a = Math.min(...off), b = Math.min(...on); // the fastest, because other work on the computer only makes it slower
-  console.log(`     half an hour away with 800 items on belts: ${a.toFixed(2)} s, with the network ${b.toFixed(2)} s (+${((b / a - 1) * 100).toFixed(0)}%). Eight hours would be ${(a * 16).toFixed(0)} and ${(b * 16).toFixed(0)} s`);
-  ok('the network adds little to coming back', b < a * 1.15 + .1);
+  // one minute at a time, with and without the network right after each other, in turns. A busy moment of the computer then slows down both, or spoils only a few of the pairs
+  const off = [], more = [], one = async data => { let r; const s = await timed(async () => (r = await catching(data, 60))[0]); if (data) last = r; return s; }; let last;
+  for (let i = 0; i < 45; i++) { const first = await one(i % 2 > 0), second = await one(i % 2 === 0), [a, b] = i % 2 ? [second, first] : [first, second]; off.push(a); more.push(b / a); }
+  const middle = l => l.sort((x, y) => x - y)[l.length >> 1], a = middle(off) * 30, b = middle(more);
+  console.log(`     half an hour away with 800 items on belts: ${a.toFixed(2)} s, with the network ${(a * b).toFixed(2)} s (+${((b - 1) * 100).toFixed(0)}%). Eight hours would be ${(a * 16).toFixed(0)} and ${(a * b * 16).toFixed(0)} s`);
+  ok('the network adds little to coming back', b < 1.16);
   ok('and is not worked out again on the way; nothing is lost', [last[1], last[2]], [true, 800 + 32 * 800]);
   const p = [], q = []; for (let i = 0; i < 3; i++) { p.push(await frames(false)); q.push(await frames(true)); }
   console.log(`     one frame: ${Math.min(...p).toFixed(2)} ms, with the network ${Math.min(...q).toFixed(2)} ms`);
