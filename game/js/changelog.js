@@ -4,15 +4,21 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 283, notes: [
+  { v: 284, notes: [
     ['new', 'Time is now shown as game time: one real minute is one hour on the Moon, so a day lasts 24 hours.'],
     ['new', 'The top of the screen shows the time of day. The sun rises at 06:00 and sets at 18:00.'],
     ['better', 'Only the clock changed: machines, crops and suit air last as long as before.'],
   ] },
-  { v: 282, notes: [
+  { v: 283, notes: [
     ['better', 'Days and nights are twice as long.'],
     ['better', 'Farms you already have keep their day number and time of day.'],
     ['better', 'A night takes twice as much from your batteries, so a small farm can use one more battery or panel.'],
+  ] },
+  { v: 282, notes: [
+    ['better', 'The bar at the bottom shows what you carry and can place, instead of a row of buttons that say 0.'],
+    ['new', 'Build opens a window with everything you can make, by category, with what it costs.'],
+    ['new', 'With Print requests, ask a 3D printer for one or five straight from the Build window, or see what is missing.'],
+    ['new', 'Press Q for Build, and Shift with 1 to 9 for the things in the bar.'],
   ] },
   { v: 281, notes: [
     ['better', 'The game is now called Moonward. Your farms and settings stay as they are.'],

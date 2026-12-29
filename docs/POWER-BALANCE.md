@@ -1,6 +1,6 @@
 # Power balance | Measurements and recommendations
 
-First measured on 27 December 2026 with game version 259, and again on 28 December 2026 after the repair of the oxygen generator in version 261. The slower electric furnace of version 277 was measured on 29 December 2026; the other tables are from before it. Version 282 made days and nights twice as long; everything below that section is still for a cycle of 720 s. The recommendations at the end are advice, not decisions, except where they say decided. Back to the [index](README.md).
+First measured on 27 December 2026 with game version 259, and again on 28 December 2026 after the repair of the oxygen generator in version 261. The slower electric furnace of version 277 was measured on 29 December 2026; the other tables are from before it. Version 283 made days and nights twice as long; everything below that section is still for a cycle of 720 s. The recommendations at the end are advice, not decisions, except where they say decided. Back to the [index](README.md).
 
 ## The short version
 
@@ -9,9 +9,9 @@ First measured on 27 December 2026 with game version 259, and again on 28 Decemb
 3. Less battery capacity is no substitute for losses. It rarely changes anything where energy itself is short.
 4. If battery losses are wanted at all, try 95% first. That is still open.
 
-## Version 282, nights twice as long
+## Version 283, nights twice as long
 
-**Decided by the owner on 30 December 2026:** 720 s of day and 720 s of night, was 360 and 360. A night takes twice the energy, a day makes twice as much, and no battery changed. Measured in the real game in steps of 0.1 s, version 281 → version 282. "Stopped" is the part of the night in which powered machines stood still.
+**Decided by the owner on 30 December 2026:** 720 s of day and 720 s of night, was 360 and 360. A night takes twice the energy, a day makes twice as much, and no battery changed. Measured in the real game in steps of 0.1 s, version 282 → version 283. "Stopped" is the part of the night in which powered machines stood still.
 
 | Farm | Lowest charge, kWh | Stopped, s a cycle | Stopped, part of the night | Lowest pressure, bar | Crops in 1440 s | Plates in 1440 s |
 |---|---|---|---|---|---|---|
@@ -22,7 +22,7 @@ First measured on 27 December 2026 with game version 259, and again on 28 Decemb
 | Mid B | 86.5 → 0.3 | 0 → 138 | 0 → 19% | 1.00 → 1.00 | 48 → 43.3 | 89.4 → 80 |
 | Mid C | 80 → 80 | 0 → 0 | 0 → 0% | 1.00 → 1.00 | 48 → 48 | 89.4 → 89.3 |
 
-The forecast stays within 2 s of the simulation, and energy adds up. All results are in [version 282](measurements/power-balance-v282.md).
+The forecast stays within 2 s of the simulation, and energy adds up. All results are in [version 283](measurements/power-balance-v283.md).
 
 **The start of the game holds.** With the shelter, one panel and one battery (Early A) nothing stops. A farm that did only what the missions ask and then recycled the shelter (one small panel, one battery, one room, one bed, a furnace) stands still for 252 s of the night, was 97 s, and keeps 1 bar.
 
@@ -77,7 +77,7 @@ The rest of this page was written for version 259, except where it names version
 
 ## How power works today
 
-One real minute counts as one hour of energy, so kWh = kW × minutes. A cycle of day and night is 24 minutes, half of it daylight (12 minutes until version 281).
+One real minute counts as one hour of energy, so kWh = kW × minutes. A cycle of day and night is 24 minutes, half of it daylight (12 minutes until version 282).
 
 | Source or store | Today |
 |---|---|
@@ -217,7 +217,7 @@ A fuel cell that returns 60 to 70% loses more than any battery considered here. 
 
 ## Open decisions
 
-- Do small farms get help with the longer nights, such as 6 kWh kept for the air instead of 3? See [version 282](#version-282-nights-twice-as-long).
+- Do small farms get help with the longer nights, such as 6 kWh kept for the air instead of 3? See [version 283](#version-283-nights-twice-as-long).
 - Battery losses at all, and which numbers?
 - Is the built-in store free of losses?
 - Does an advanced battery appear, in which tier and at what price?
