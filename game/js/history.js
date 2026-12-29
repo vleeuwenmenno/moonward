@@ -16,6 +16,7 @@ import { hud, isOn, nameOf, panel, windowTitle } from './ui.js';
 import { FLOW, gasIcon, gasMeter, gasName, powerMeter } from './meter.js';
 import { ranges } from './range-pick.js';
 import { energyText, gasText, powerText } from './units.js';
+import { timeText } from './time.js';
 
 export const SAMPLE = 1, AWAY = 30; // seconds between two looks at every thing, also while time away is worked out
 const TINY = 1e-6;
@@ -230,7 +231,6 @@ export function past(id, res, i, n) {
   const h = networks(), r = isNet(id) ? netOf(id) : null, b = PW[i], have = Math.min(n, h.n[i], b.keep), s = h.of.get((r ? r.key : id) + '|' + res);
   return Array.from({ length: have }, (_, j) => { const k = h.n[i] - have + j, at = k % b.keep * 2; return r && k < r.born[i] ? null : s ? [s.ring[i][at], s.ring[i][at + 1]] : [0, 0]; });
 }
-const ago = s => s < 120 ? s + ' s' : s < 7200 ? Math.round(s / 60) + ' min' : +(s / 3600).toFixed(1) + ' h';
 // one drawing: lines is [[which number of an entry, colour]...], top: the highest value
 function plot(d, n, top, lines, label) {
   const X = j => ((n - d.length + j) / (n - 1) * 300).toFixed(1);
@@ -248,8 +248,8 @@ export function flowGraph(id, res, { words = 'in', by = false, title } = {}) {
   const sign = (v, dir) => power ? powerMeter(v, dir) : gasMeter(res, v, dir);
   const sides = by ? [[0, 'Moved', 'by']] : [[0, w[0], 'in'], [1, w[1], 'out']], what = power ? 'Power' : gasName(res);
   return ranges(title) + `<p class="legend">${sides.map(([k, t, dir]) => `<span><i style="background:${FLOW[dir]}"></i>${t}, average ${sign(avg(k), dir)}</span>`).join('')}</p>
-<div class="gwrap"><div class="gaxis"><span>${say(top)}</span><span>${say(top / 2)}</span><span>${say(0)}</span></div><div>${plot(d, n, top, sides.map(([k, , dir]) => [k, FLOW[dir]]).reverse(), `${what}: ${sides.map(([k, t]) => `${t.toLowerCase()} ${say(avg(k))} on average`).join(', ')}`)}<div class="gtime"><span>${ago(sec)} ago</span><span>now</span></div></div></div>
-<p><small>Peak ${say(peak)}. ${sides.map(([k, t], j) => `${j ? t.toLowerCase() : t} ${total(k)}`).join(', ')}${have < sec ? `, over the ${ago(have)} recorded so far` : ''}.</small></p>`
+<div class="gwrap"><div class="gaxis"><span>${say(top)}</span><span>${say(top / 2)}</span><span>${say(0)}</span></div><div>${plot(d, n, top, sides.map(([k, , dir]) => [k, FLOW[dir]]).reverse(), `${what}: ${sides.map(([k, t]) => `${t.toLowerCase()} ${say(avg(k))} on average`).join(', ')}`)}<div class="gtime"><span>${timeText(sec)} ago</span><span>now</span></div></div></div>
+<p><small>Peak ${say(peak)}. ${sides.map(([k, t], j) => `${j ? t.toLowerCase() : t} ${total(k)}`).join(', ')}${have < sec ? `, over the ${timeText(have)} recorded so far` : ''}.</small></p>`
     + (isNet(id) ? levelGraph(id, i, n) : '');
 }
 

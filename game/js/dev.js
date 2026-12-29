@@ -6,7 +6,7 @@ import { item, tanks } from './world.js';
 import { gm } from './state.js';
 import { $, cv, over, setHTML } from './core.js';
 import { ALL, BOX, FROM, GEAR, ITEMN, SELLS, RGRP, TECH, FURNI, airMax, bagCap, bagCells, canPlace, capOf, fitN, ic, powerCap, stores } from './data.js';
-import { CYCLE, DAY } from './time.js';
+import { CYCLE, DAY, countText } from './time.js';
 import { search } from './handbook.js';
 import { energyText, storedText } from './units.js';
 import { sfx } from './audio.js';
@@ -106,7 +106,7 @@ export function devRender() {
   $('devcheats').style.display = tab === 'cheats' ? 'block' : 'none';
   if (tab === 'cheats') {
     $('devcr').placeholder = Math.floor(gm.S.cr || 0);
-    setHTML($('devstat'), `Battery ${storedText(gm.S.power || 0, powerCap())} · Water ${waterText(tanks())} · Suit ${Math.ceil(gm.oxy || 0)}s`);
+    setHTML($('devstat'), `Battery ${storedText(gm.S.power || 0, powerCap())} · Water ${waterText(tanks())} · Suit ${countText(gm.oxy || 0)}`);
   } else setHTML($('devgrid'), shown().map(k => `<button class="devit" data-dev="item" data-item="${k}" title="${nameOf(k)} (${k})">${ic(k)}<span>${nameOf(k)}</span></button>`).join('') || '<p class="note">Nothing found.</p>');
   const t = msg || (gm.touchy ? 'Tap for your backpack. Hold, then drag to the ground or a slot.' : 'Click for your backpack, with Shift for 64. Drag to the ground or a slot.');
   if ($('devmsg').textContent !== t) $('devmsg').textContent = t;

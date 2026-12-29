@@ -169,7 +169,7 @@ try {
   const page = async who => {
     const hit = who === 'phone' ? tap : click; await ev(`S.tech.herbs=1;S.les.herbs=2;U.panel('help')`); if (who === 'phone' && await ev(`return !!document.querySelector('#helpback')?.offsetParent`)) await tap('#helpback');
     await ev(`const q=document.querySelector('#helpq');q.value='herbs';q.dispatchEvent(new Event('input'));U.hud()`); await hit('[data-x="fg:open:crop:herbs"]'); const t = await text('#helppage'); await shot(`guide-${who}`);
-    ok(`${who}, Field Guide: price, times, soil and no research`, [t.includes('Seed 6 coins, sells for 8 coins, and is ready in about 120 s'), t.includes('has new leaves every 120 s after that, without a new seed'), t.includes('Grows at full speed in a garden bed, a slim planter and a pot.'), t.includes('Needed for research'), t.includes('too shallow')], [true, true, true, false, false]);
+    ok(`${who}, Field Guide: price, times, soil and no research`, [t.includes('Seed 6 coins, sells for 8 coins, and is ready in about 2 h'), t.includes('has new leaves every 2 h after that, without a new seed'), t.includes('Grows at full speed in a garden bed, a slim planter and a pot.'), t.includes('Needed for research'), t.includes('too shallow')], [true, true, true, false, false]);
     await hit('#helppage [data-x="fg:go:les:herbs"]'); ok('its lesson opens and counts as read', [(await text('#helppage')).includes('Growing herbs'), await ev(`return S.les.herbs`)], [true, 1]);
     await hit('#helppage [data-x="fg:go:crop:herbs"]'); await hit('#helppage [data-x="fg:go:tech:herbs"]'); ok('the project links back to the crop', await ev(`return !!document.querySelector('#helppage [data-x="fg:go:crop:herbs"]')`)); await ev(`U.panel(null)`);
   };
@@ -179,7 +179,7 @@ try {
 
   // ---- the tray, the row and the key ----
   await garden({}, `S.seed='lettuce'`); await key('4'); ok('key 4 chooses them', await ev(`return S.seed`), 'herbs');
-  ok('desktop: all four seeds stand in the row', await ev(`return [document.querySelectorAll('#seeds [data-seed]').length,document.querySelector('#seeds [data-seed="herbs"]').title]`), [4, 'Herbs: costs 6 per bed, sells for 8, grows in 120 s, then every 120 s. Good in pots. key 4']); await shot('row-desktop');
+  ok('desktop: all four seeds stand in the row', await ev(`return [document.querySelectorAll('#seeds [data-seed]').length,document.querySelector('#seeds [data-seed="herbs"]').title]`), [4, 'Herbs: costs 6 per bed, sells for 8, grows in 2 h, then every 2 h. Good in pots. key 4']); await shot('row-desktop');
   for (const [w, h] of [[320, 568], [390, 844], [844, 390], [768, 1024]]) {
     await screen(w, h, true); await garden({}, `gm.touchy=true;S.seed='lettuce'`); await sleep(60);
     if (await ev(`return !!document.querySelector('#seeds [data-seeds]')`)) { await tap('[data-seeds]'); await shot(`tray-${w}`); ok(`${w}x${h}: nothing in the tray is cut off or too small`, await ev(`return [...document.querySelectorAll('#tray button')].filter(b=>{const r=b.getBoundingClientRect();return r.width<44||r.height<44||r.left<0||r.right>innerWidth||b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1;}).length`), 0); await tap('#tray [data-seed="herbs"]'); } else await tap('#seeds [data-seed="herbs"]');

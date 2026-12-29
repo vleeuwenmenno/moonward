@@ -89,7 +89,7 @@ try {
   await base(`S.objs[0].e=15;S.power=0;S.core=0;S.t=D.DAY+40;M.P.x=240;M.P.y=330;gm.panned=true;gm.camX=330-gm.VW/2;gm.camY=338-gm.VH/2;for(let i=0;i<20;i++)M.sim(.05)`); await sleep(120); await shot('power-apart');
 
   // cancel
-  ok('print in the shelter: open it with low power', await base(print + `S.sh.job={id:'cable',t:3,n:3,done:1};S.sh.mat={ironbar:5};S.power=4;M.sim(.05);gm.selR='cable';U.panel('craft');U.hud();return document.querySelector('#cdet').textContent`).then(t => /\d+s/.test(t) && /printing at \d+% speed/.test(t))); await sleep(100); await shot('power-print');
+  ok('print in the shelter: open it with low power', await base(print + `S.sh.job={id:'cable',t:3,n:3,done:1};S.sh.mat={ironbar:5};S.power=4;M.sim(.05);gm.selR='cable';U.panel('craft');U.hud();return document.querySelector('#cdet').textContent`).then(t => /\d+ min/.test(t) && /printing at \d+% speed/.test(t))); await sleep(100); await shot('power-print');
   const cost = await ev(`return D.RECIPES.find(r=>r[0]==='cable')[3][0]`);
   await click('[data-x="pstop"]'); ok('cancel returns what is not printed', await ev(`return [S.sh.job,S.sh.mat]`), [null, Object.assign({ ironbar: 5 }, Object.fromEntries(Object.entries(cost).map(([k, n]) => [k, (k === 'ironbar' ? 5 : 0) + 2 * n])))]);
   ok('a second cancel does nothing', await ev(`U.guideAct;return !document.querySelector('[data-x="pstop"]')`));

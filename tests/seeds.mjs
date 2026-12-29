@@ -175,7 +175,7 @@ try {
     await pick('potato'); await look(X0 + 56, Y0 + 28); await once('p0'); await idle(); ok('and a new press plants the seed chosen now, once', [(await plots())[0], await money()], [['potato', 0, false], [195, 1]]);
   };
   await both(false, 'mouse');
-  ok('the row tells that a strawberry bears again', await ev(`U.hud();return ['strawberry','potato'].map(k=>document.querySelector('#seeds [data-seed="'+k+'"]').title)`), ['Strawberry: costs 12 per bed, sells for 42, grows in 280 s, then every 360 s. key 3', 'Potato: costs 5 per bed, sells for 16, grows in 120 s. Not in pots. key 2']);
+  ok('the row tells that a strawberry bears again', await ev(`U.hud();return ['strawberry','potato'].map(k=>document.querySelector('#seeds [data-seed="'+k+'"]').title)`), ['Strawberry: costs 12 per bed, sells for 42, grows in 4 h 40 min, then every 6 h. key 3', 'Potato: costs 5 per bed, sells for 16, grows in 2 h. Not in pots. key 2']);
 
   // ---- phone: two taps, and nothing else happens ----
   await screen(390, 844, true); await garden(`gm.touchy=true`); await look(X0 + 56, Y0 + 28);
@@ -197,7 +197,7 @@ try {
   // ---- phone: the tray with plants that bear again and the question about clearing ----
   await both(true, 'phone');
   await garden(`gm.touchy=true;S.seed='lettuce';Object.assign(S.plots[0],${RIPE})`); await look(X0 + 56, Y0 + 28); await tap('[data-seeds]');
-  ok('phone: the tray tells that a strawberry bears again', await ev(`return document.querySelector('#tray [data-seed="strawberry"]').title.includes('grows in 280 s, then every 360 s')`));
+  ok('phone: the tray tells that a strawberry bears again', await ev(`return document.querySelector('#tray [data-seed="strawberry"]').title.includes('grows in 4 h 40 min, then every 6 h')`));
   await tapAt(await world('p0')); ok('a tap on ripe fruit beside the tray only closes it', [await tray(), await todo(), (await plots())[0]], [SHUT, [], ['strawberry', 0, true]]);
   await tapAt(await world('p0')); await idle(); ok('the next tap picks it', [(await plots())[0], await ev(`return [S.bag.strawberry,S.cr]`)], [['strawberry', 1, false], [1, 200]]);
   await look(X0 + 56, Y0 + 28); { const p = await world('p0'); await touch('touchStart', p); await sleep(560); await touch('touchEnd'); await sleep(120); } await tap('#ctx [data-cmd="cropAsk"]'); await shot('phone-clear-question'); await tap('[data-seeds]');

@@ -8,14 +8,14 @@ import { sfx } from './audio.js';
 import { save } from './save.js';
 import { setPreference } from './preferences.js';
 import { hud } from './ui.js';
+import { timeText } from './time.js';
 
 const BUTTON = '[data-x="ranges:open"]', GAP = 4, EDGE = 8;
 let list = null, isOpen = false;
 const chosen = () => RANGES[gm.S.rng] ? gm.S.rng : 2;
-const words = s => s < 3600 ? s / 60 + (s === 60 ? ' minute' : ' minutes') : s / 3600 + (s === 3600 ? ' hour' : ' hours');
 const caret = '<svg class="caret" viewBox="0 0 7 4" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h7v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z" fill="currentColor"/></svg>';
 // title: what stands in front of it
-export const ranges = (title = '<span>Time shown</span>') => { const t = words(RANGES[chosen()][1]).replace(/^1 /, ''); return `<div class="ranges">${title}<button data-x="ranges:open" aria-haspopup="listbox" aria-controls="rangelist" aria-expanded="${isOpen}" aria-label="Time shown: the last ${t}">Last ${t}${caret}</button></div>`; };
+export const ranges = (title = '<span>Time shown</span>') => { const t = timeText(RANGES[chosen()][1]); return `<div class="ranges">${title}<button data-x="ranges:open" aria-haspopup="listbox" aria-controls="rangelist" aria-expanded="${isOpen}" aria-label="Time shown: the last ${t}">Last ${t}${caret}</button></div>`; };
 
 const button = () => document.querySelector('.panel.on ' + BUTTON);
 // below the button when there is room, otherwise as low as the screen allows
@@ -54,7 +54,7 @@ export function openRanges() {
   if (closeRanges()) return;
   if (!button()) return;
   if (!list) build();
-  list.innerHTML = RANGES.map(([, s], j) => `<button role="option" tabindex="-1" data-x="range:${j}" aria-selected="${j === chosen()}">${words(s)}</button>`).join('');
+  list.innerHTML = RANGES.map(([, s], j) => `<button role="option" tabindex="-1" data-x="range:${j}" aria-selected="${j === chosen()}">${timeText(s)}</button>`).join('');
   isOpen = true; list.classList.add('on');
   button().setAttribute('aria-expanded', 'true');
   sfx('tap'); place();

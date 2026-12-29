@@ -166,7 +166,7 @@ try {
     ok('and it says what it does', await p(), 'Making 3 potato seeds'); await shot(`table-${who}`);
     await ev(`const o=S.objs[4];S.mlinks=[];S.dataLinks=[];o.out={seedPotato:511};o.inv={potato:1};U.hud()`); ok('or that it is full, also with room for one', await p(), 'Output is full. Take something out');
     await ev(`const o=S.objs[4];o.out={seedPotato:6};o.inv={};U.hud()`); await hit('[data-x="xoutbag"]'); ok('Take all brings the seeds to the backpack', await ev(`return [S.bag.seedPotato,Object.values(S.objs[4].out).some(Boolean)]`), [6, false]); await ev(`U.panel(null)`);
-    await ev(`U.panel('help');U.doX('fg:open:rec:xseed',1);U.hud()`); const r = await text('#helppage'); ok('Field Guide: the recipe tells what it does', [r.includes('3 seeds'), r.includes('8 s'), r.includes('1 kW'), /undefined|NaN|[{}|]/.test(r)], [true, true, true, false]);
+    await ev(`U.panel('help');U.doX('fg:open:rec:xseed',1);U.hud()`); const r = await text('#helppage'); ok('Field Guide: the recipe tells what it does', [r.includes('3 seeds'), r.includes('8 min'), r.includes('1 kW'), /undefined|NaN|[{}|]/.test(r)], [true, true, true, false]);
     await ev(`U.doX('fg:go:les:seedtable',1);U.hud()`); const l = await text('#helppage'); ok('its lesson has words for this device', [l.includes(finger ? 'Tap it' : 'Click it'), /undefined|NaN|[{}|]/.test(l)], [true, false]);
     await ev(`U.doX('fg:go:mat:seedPotato',1);U.hud()`); const s = await text('#helppage'); ok('and the page of a seed leads to the crop and the table', [s.includes('Made from'), s.includes('Seed table'), /undefined|NaN|[{}|]/.test(s)], [true, true, false]); await ev(`U.panel(null)`);
   }

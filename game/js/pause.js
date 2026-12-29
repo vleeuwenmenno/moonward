@@ -1,7 +1,7 @@
 import { stopWorld } from './ui-audio.js';
 // js/pause.js - Little Moon Farm: the pause menu (Esc). Freezes the game, holds the audio settings and quits to the main menu.
 import { bindPreferences, soundControls } from './preferences.js';
-import { CYCLE } from './time.js';
+import { dayOf } from './time.js';
 import { gm } from './state.js';
 import { $, setHTML } from './core.js';
 import { sfx } from './audio.js';
@@ -10,7 +10,7 @@ import { leaveToMenu } from './menu.js';
 import { pageHead, panel, hideCtx, quick } from './ui.js';
 
 let view='main';
-const where=()=>`${gm.slot?'Slot '+gm.slot:'Not in a slot'}${gm.S&&gm.S.landed?' · Day '+(1+Math.floor(gm.S.t/CYCLE)):''}`;
+const where=()=>`${gm.slot?'Slot '+gm.slot:'Not in a slot'}${gm.S&&gm.S.landed?' · Day '+dayOf(gm.S.t):''}`;
 function body(){
 if(view==='settings')return `<div class="pbox">${pageHead('snd','Audio','<button data-p="back">‹ Back</button>')}
 ${soundControls("p")}

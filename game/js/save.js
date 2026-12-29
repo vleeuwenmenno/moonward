@@ -2,7 +2,7 @@
 import { gm } from './state.js';
 import { $, LIM, clamp } from './core.js';
 import { CROPS, airMax } from './data.js';
-import { CYCLE } from './time.js';
+import { CYCLE, dayOf } from './time.js';
 import {cleanRooms} from './rooms.js';
 import {cleanPos, comeHome, inLock, inRoom, unstick, rocketDown} from './world.js';
 import { GRACE, P, pod } from './sim.js';
@@ -58,7 +58,7 @@ export const cutText=()=>[...(gm.cameHome?['There was no way back to the airlock
 // A single save from before slots ('moonfarm' in the browser, 'save' on the host) shows up as slot 1.
 export const SLOTS=3,slotKey=i=>'moonfarm_'+i,hostKey=i=>'save'+i;
 export const slotRaw=i=>(gm.slots&&gm.slots[i])||null;
-export function slotInfo(raw){try{const d=JSON.parse(raw);if(d&&d.v<VERSION)return{bad:1,old:1};if(!d||d.v!==VERSION||!Array.isArray(d.rooms))return null;return{day:1+Math.floor((d.t||0)/(d.cyc||720)),cr:Math.floor(d.cr||0),rooms:d.rooms.length,last:d.last||0};}catch(e){return null;}}
+export function slotInfo(raw){try{const d=JSON.parse(raw);if(d&&d.v<VERSION)return{bad:1,old:1};if(!d||d.v!==VERSION||!Array.isArray(d.rooms))return null;return{day:dayOf((d.t||0)*CYCLE/(d.cyc||720)),cr:Math.floor(d.cr||0),rooms:d.rooms.length,last:d.last||0};}catch(e){return null;}}
 export function storeSlot(i,raw){if(!gm.slots)gm.slots={};gm.slots[i]=raw||null;if(gm.host){for(const k of i===1?[hostKey(1),'save']:[hostKey(i)])parent.postMessage({mvl:'storage',op:'set',key:k,value:raw||''},'*');return;}if(!gm.canSave)return;try{if(raw)localStorage.setItem(slotKey(i),raw);else{localStorage.removeItem(slotKey(i));if(i===1)localStorage.removeItem('moonfarm');}}catch(e){gm.canSave=false;saveInfo();}}
 export function clearSlot(i){storeSlot(i,null);}
 // something that is still being dragged is saved where it stood

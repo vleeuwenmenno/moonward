@@ -251,7 +251,7 @@ try {
   await menu('g4'); ok('but not in a pot', (await text('#cstat')).includes('support'), false); await ev('U.hideCtx()');
   const page = async who => {
     const hit = who === 'phone' ? tap : click; await ev(`S.les.support=2;U.panel('help')`); if (who === 'phone' && await ev(`return !!document.querySelector('#helpback')?.offsetParent`)) await tap('#helpback');
-    for (const [k, words] of [['tomato', ['Seed 15 coins, sells for 26 coins, and is ready in about 240 s', 'new fruit every 240 s', 'about 192 s in a garden bed']], ['grapes', ['Seed 40 coins, sells for 72 coins, and is ready in about 600 s', 'new fruit every 480 s', 'Grows only on a Plant support', 'Not in a pot']]]) {
+    for (const [k, words] of [['tomato', ['Seed 15 coins, sells for 26 coins, and is ready in about 4 h', 'new fruit every 4 h', 'about 3 h 12 min in a garden bed']], ['grapes', ['Seed 40 coins, sells for 72 coins, and is ready in about 10 h', 'new fruit every 8 h', 'Grows only on a Plant support', 'Not in a pot']]]) {
       if (who === 'phone' && await ev(`return !!document.querySelector('#helpback')?.offsetParent`)) await tap('#helpback');
       await ev(`const q=document.querySelector('#helpq');q.value='${k}';q.dispatchEvent(new Event('input'));U.hud()`); await hit(`[data-x="fg:open:crop:${k}"]`); const t = await text('#helppage'); await shot(`guide-${k}-${who}`);
       ok(`${who}, Field Guide, ${k}: price, times and support`, [words.filter(w => !t.includes(w)), /undefined|NaN|[{}|]/.test(t)], [[], false]);

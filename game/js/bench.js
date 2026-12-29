@@ -4,12 +4,13 @@ import { ITEMN, PACKS, RECIPES, TECH, costOf, ic, made, openTech, up } from './d
 import { LAB, fits, floorCells, owned, rebuild, relayout, setBench } from './world.js';
 import { over } from './core.js';
 import { forecast } from './sim.js';
-import { float, no, span } from './ui.js';
+import { float, no } from './ui.js';
 import { save } from './save.js';
 import { sfx } from './audio.js';
 import { pageLink } from './handbook.js';
 import { useMeter } from './meter.js';
 import { energyText, powerText } from './units.js';
+import { timeText } from './time.js';
 
 // what is saved: gm.S.up.aicomp is 1 while the computer is installed and missing otherwise, gm.S.aiSide is the slot it uses ('left' or 'right'),
 // gm.S.res.ai is 1 for a Tier 3 or 4 project, which runs on the advanced bench, and gm.S.res.old is 1 for a study from before the AI computer, which stays at OLD_KW.
@@ -79,7 +80,7 @@ export function installAI(side) {
 export function labLeft() {
   if (gm.lampsOff) return 'No power';
   const s = gm.FC?.lab;
-  return s === null || s === undefined ? 'Waiting for power' : s < 120 ? Math.ceil(s) + 's' : span(s);
+  return s === null || s === undefined ? 'Waiting for power' : timeText(Math.ceil(s));
 }
 // what a project needs from the power network: the running one from what it really uses, as an old study can be on less, any other as if you start it now
 export function powerNote(id) {
@@ -87,7 +88,7 @@ export function powerNote(id) {
   const kw = projectKW(id), t = studySecs(id), p = `Uses ${powerText(kw)} while studying, ${energyText(kw * t / 60)} in total.`;
   if (gm.S.res || !benchOK(id)) return p;
   const s = forecast({ t, kw }).lab;
-  return p + (s === null ? ' There is not enough power to finish it within a day.' : s > t * 1.05 + 1 ? ` Power is short: it would take about ${span(s)}.` : '');
+  return p + (s === null ? ' There is not enough power to finish it within a day.' : s > t * 1.05 + 1 ? ` Power is short: it would take about ${timeText(Math.ceil(s))}.` : '');
 }
 // the next step towards the advanced bench
 const aiCost = () => { const c = RECIPES.find(r => r[0] === 'aicomp')[3][0]; return Object.keys(c).map(k => `${c[k]} ${ITEMN[k].toLowerCase()}s`).join(', '); };

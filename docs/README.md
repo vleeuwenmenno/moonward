@@ -1,6 +1,6 @@
 # Moonward | Plans and roadmap
 
-Status of 30 December 2026, game version 282. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
+Status of 30 December 2026, game version 283. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
 
 ## The name
 
@@ -43,6 +43,7 @@ What the game does today is described in [HANDOFF.md](../HANDOFF.md), never here
 | G4 electric and gas furnaces | Shipped in version 277, choices approved by the owner, a new game played by hand still has to be timed | [G4](GAS-PLAN.md#g4-electric-and-gas-furnaces), [how it works](../HANDOFF.md#electric-and-gas-furnaces-29-december-2026) |
 | G5 to G12 | Approved direction, not started | [GAS-PLAN.md](GAS-PLAN.md) |
 | Oxygen generator repair | Shipped in version 261 | [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026), [measurements](POWER-BALANCE.md#version-261-measured-again) |
+| All times as time on the Moon | Shipped in version 283 | [how it works](../HANDOFF.md#the-clock-on-the-moon-30-december-2026) |
 | Days and nights twice as long | Shipped in version 282, the owner still has to decide whether small farms need help | [how it works](../HANDOFF.md#longer-days-30-december-2026), [measurements](POWER-BALANCE.md#version-282-nights-twice-as-long) |
 | Battery efficiency | Open, needs a decision; the generator repair is done | [POWER-BALANCE.md](POWER-BALANCE.md#recommendations) |
 | Travel beyond the Moon | Approved direction, after the industrial expansion | [SPACE-PLAN.md](SPACE-PLAN.md) |

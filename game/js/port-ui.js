@@ -9,6 +9,7 @@ import { found } from './dev.js';
 import { hud } from './ui.js';
 import { currentDevice } from './digital-ui.js';
 import { isPort, portHatches } from './ports.js';
+import { perHour } from './time.js';
 
 const HELP = {
   din: { items: 'Only the items you choose go into the storage.', not: 'Everything goes into the storage, except the items you choose.', any: 'Everything goes into the storage.' },
@@ -19,7 +20,7 @@ export const portRow = o => [o.k === 'dout' ? 'Gives out' : 'Takes in', ruleText
 
 export function portPanel(o) {
   const r = o.r[0], n = portHatches(o).length, q = $('portq').value.trim().toLowerCase(), pick = r.m !== 'any';
-  setHTML($('diginfo'), `<p class="note">Up to ${Math.round(60 * (gm.lampsOff ? 1 : gm.pace))} items a minute${n > 1 ? `, for all ${n} hatches together` : ''}.</p>`);
+  setHTML($('diginfo'), `<p class="note">Up to ${perHour(Math.round(60 * (gm.lampsOff ? 1 : gm.pace)), 'items')}${n > 1 ? `, for all ${n} hatches together` : ''}.</p>`);
   setHTML($('portmode'), Object.keys(MODESF).map(m => `<button class="${m === r.m ? 'on' : ''}" data-x="pmode:${m}" aria-pressed="${m === r.m}">${MODESF[m]}</button>`).join(''));
   setHTML($('portnote'), HELP[o.k][r.m]);
   $('portq').style.display = $('portgrid').style.display = pick ? '' : 'none';
