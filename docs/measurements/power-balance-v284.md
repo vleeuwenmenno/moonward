@@ -1,4 +1,4 @@
-Game version 283. All totals are for one cycle of 1440 s. "gap" is the energy of the whole run that is not accounted for: made + unpaid - used - lost because full - change in charge.
+Game version 284. All totals are for one cycle of 1440 s. "gap" is the energy of the whole run that is not accounted for: made + unpaid - used - lost because full - change in charge.
 
 ## live, steps of 0.1 s
 

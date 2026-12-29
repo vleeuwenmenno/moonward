@@ -4,15 +4,18 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 284, notes: [
+  { v: 285, notes: [
     ['new', 'Time is now shown as game time: one real minute is one hour on the Moon, so a day lasts 24 hours.'],
     ['new', 'The top of the screen shows the time of day. The sun rises at 06:00 and sets at 18:00.'],
     ['better', 'Only the clock changed: machines, crops and suit air last as long as before.'],
   ] },
-  { v: 283, notes: [
+  { v: 284, notes: [
     ['better', 'Days and nights are twice as long.'],
     ['better', 'Farms you already have keep their day number and time of day.'],
     ['better', 'A night takes twice as much from your batteries, so a small farm can use one more battery or panel.'],
+  ] },
+  { v: 283, notes: [
+    ['better', 'The map has no title bar any more, so you see more of the land; ✕ is now a button in the top right corner.'],
   ] },
   { v: 282, notes: [
     ['better', 'The bar at the bottom shows what you carry and can place, instead of a row of buttons that say 0.'],
