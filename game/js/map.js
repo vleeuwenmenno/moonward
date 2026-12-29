@@ -93,7 +93,10 @@ if(l.length<FINE*.9)for(const q of l){const t=fineTile(q[0],q[1]);if(t)put(t,q[0
 missing+=todo.length;todo=todo.sort((p,q)=>p[0]-q[0]).map(q=>q[1]);}
 // drawing takes time as well, so these two always get a little of their own
 const extra=Math.max(until,performance.now()+2);if(wanted(todo,extra))landRest(until);
-const os=clamp(z*18,2,14),oreT=Math.max(until,performance.now()+4);for(let b=Math.floor(y0/RG);b*RG<y1;b++)for(let a=Math.floor(x0/RG);a*RG<x1;a++)if(gm.S.seen[a+','+b]){const ores=oresOf(a,b,oreT);if(!ores){missing++;continue;}for(const o of ores)if(!o.dead&&!gm.S.cleared?.[o.id]&&seenAt(o.x+8,o.y+6)){const n=leftOf(o);if(z>.3&&n){const q=Math.round(clamp(z*17,8,20)*d);x.drawImage(spr(o.k),X(o.x+8)-(q>>1),Y(o.y+6)-(q>>1),q,q);}else B(X(o.x+8),Y(o.y+6),Math.min(os,7),n?MCOL[o.k][0]:'#77728f',z>.1);}}
+const os=clamp(z*18,2,14),oreT=Math.max(until,performance.now()+4),fields=[];
+// look them all up before the first is drawn, or on a slow device the drawing leaves no time for the last ones, in every frame again
+for(let b=Math.floor(y0/RG);b*RG<y1;b++)for(let a=Math.floor(x0/RG);a*RG<x1;a++)if(gm.S.seen[a+','+b]){const l=oresOf(a,b,oreT);if(l)fields.push(l);else missing++;}
+for(const ores of fields){for(const o of ores)if(!o.dead&&!gm.S.cleared?.[o.id]&&seenAt(o.x+8,o.y+6)){const n=leftOf(o);if(z>.3&&n){const q=Math.round(clamp(z*17,8,20)*d);x.drawImage(spr(o.k),X(o.x+8)-(q>>1),Y(o.y+6)-(q>>1),q,q);}else B(X(o.x+8),Y(o.y+6),Math.min(os,7),n?MCOL[o.k][0]:'#77728f',z>.1);}}
 fog(x,w,h,d);
 if(gm.S.rooms.length){if(z>.12)x.drawImage(baseC,X(gm.BQ.x),Y(gm.BQ.y),X(gm.BQ.x+gm.BQ.w)-X(gm.BQ.x),Y(gm.BQ.y+gm.BQ.h)-Y(gm.BQ.y));else for(const [a,b] of gm.S.rooms){const u=X(BX+a*T),v=Y(BY+b*T),q=Math.max(3*d,X(BX+a*T+T)-u);x.fillStyle='#e6a068';x.fillRect(u,v,q,q);}}
 if(z>.12){x.fillStyle='#b98d55';const q=Math.max(1,Math.round(8*z*d));for(const k in gm.S.belts){const [a,b]=k.split(',').map(Number);x.fillRect(X(a*8),Y(b*8),q,q);}}

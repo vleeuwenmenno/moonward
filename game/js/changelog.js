@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 287, notes: [
+    ['fix', 'On a slow phone the map now shows the ores of all the land you explored, also when you zoom far out.'],
+  ] },
   { v: 286, notes: [
     ['new', 'Time is now shown as game time: one real minute is one hour on the Moon, so a day lasts 24 hours.'],
     ['new', 'The top of the screen shows the time of day. The sun rises at 06:00 and sets at 18:00.'],
