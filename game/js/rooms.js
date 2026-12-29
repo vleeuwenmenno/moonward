@@ -114,7 +114,7 @@ function tubeDepth(s, u, v, far) {
 // the shape of one room; next(s) gives the neighbour on side s
 export function shapeOf(r, next, corner = () => false, flat = [0, 0, 0, 0]) {
   const kind = kindAt(r), t = turnOf(r), k = KINDS[kind], c = [0, 1, 2, 3].map(s => { const b = next(s); return b ? join(r, b, s) : 0; });
-  const form = k.form || kind, s = { kind, form, glass: k.glass, turn: t, tube: isTube(kind), open: [0, 1, 2, 3].map(i => side(r, i) !== '.'), c, flat, floor: r[4], arc: form === 'arc' ? t : -1 };
+  const form = k.form || kind, s = { kind, form, glass: k.glass, turn: t, tube: isTube(kind), open: [0, 1, 2, 3].map(i => side(r, i) !== '.'), c, flat, floor: r[4], panes: paned(r), arc: form === 'arc' ? t : -1 };
   s.full = [0, 1, 2, 3].map(i => c[i] === 2 && c[(i + 1) % 4] === 2 && corner(i));
   // a half round room is flat on one side and round on the opposite one
   s.q = [0, 1, 2, 3].map(i => form === 'gcut' ? i === (t + 2) % 4 ? 56 : 8 : form === 'half' && ((i - t + 4) % 4) > 1 ? 28 : k.q || 0);
@@ -179,7 +179,9 @@ export function wallInset(at) {
 
 // ---------- placing and picking up ----------
 // as it is saved: a turn or a floor only when there is one
-export const packRoom = (x, y, kind, turn, floor) => floor ? [x, y, kind, turn, floor] : turn ? [x, y, kind, turn] : [x, y, kind];
+// panes: 1 for a large glass dome with reinforced panes, on all four quarters alike
+export const paned = r => r[2] === 'bigdome' && r[5] === 1;
+export const packRoom = (x, y, kind, turn, floor, panes) => panes ? [x, y, kind, turn, floor || null, 1] : floor ? [x, y, kind, turn, floor] : turn ? [x, y, kind, turn] : [x, y, kind];
 export const newRoom = (t, x, y) => packRoom(x, y, t.shape || t.kind, t.turn || 0, Object.hasOwn(FLOORS, gm.S.floor || '') ? gm.S.floor : null);
 // the same as a list: a dome is four rooms, clockwise from the north west, and x, y is the square of the first
 export const newRooms = (t, x, y) => (t.shape || t.kind) === 'bigdome' ? QX.map((q, i) => newRoom({ ...t, turn: i }, x + q, y + QY[i])) : [newRoom(t, x, y)];
@@ -247,7 +249,7 @@ export function cleanRooms(list, s = {}, fix = () => {}) {
     if (!Array.isArray(r) || !Number.isInteger(r[0]) || !Number.isInteger(r[1]) || seen.has(r[0] + ',' + r[1])) continue;
     seen.add(r[0] + ',' + r[1]);
     const kind = Object.hasOwn(KINDS, r[2]) ? r[2] : 'room', floor = Object.hasOwn(FLOORS, r[4]) ? r[4] : null, ok = Number.isInteger(r[3] === null && kind === 'bigdome' ? NaN : r[3] ?? 0) && r[3] >= 0 && r[3] < KINDS[kind].turns;
-    const n = packRoom(r[0], r[1], kind, ok ? r[3] : 0, floor);
+    const n = packRoom(r[0], r[1], kind, ok ? r[3] : 0, floor, kind === 'bigdome' && r[5] === 1);
     if (r[2] !== kind && n.length === 3) n.pop(); // plain square rooms from the first farms are just [x, y]
     if (!ok && r[3] !== undefined) { if (kind === 'bigdome') lost.add(n); else odd.push(n); }
     rooms.push(n);

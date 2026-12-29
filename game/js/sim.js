@@ -5,7 +5,7 @@ import { energyText } from './units.js';
 import { logPower } from './history.js';
 export { logPower };
 import { $, clamp, cv, hit, over, rectDist, rnd } from './core.js';
-import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, MACH, MATS, MCOL, O2KW, O2WATER, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, inGreen, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, barAfter, o2Can, o2Need, station, setStation, powerCap, recipeName, rtgNow, seedBill,seedOf, sellOf, spr, sunOn, up, worn, SELLS } from './data.js';
+import { ALL, podOff, stores, wired, CROPS, CYCLE, FURNI, GEAR, ITEMN, MACH, MATS, MCOL, O2KW, O2WATER, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, sunOf, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, barAfter, o2Can, o2Need, station, setStation, powerCap, recipeName, rtgNow, seedBill,seedOf, sellOf, spr, sunOn, up, worn, SELLS } from './data.js';
 import { sfx } from './audio.js';
 import {newRooms, spotIn} from './rooms.js';
 import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, atLarge, blk, cableLen, clearNode, cross, cutOff, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
@@ -181,7 +181,7 @@ if(melting&&on){gm.S.melt=Math.min(1,gm.S.melt+wt/4);if(gm.S.melt>=1&&hasRoom(su
 beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.id)?wt:st)/dt);
 // 1e-9: many small steps can add up to a hair under 1, and a plant that is ripe must not take another refill for that.
 // The same goes for a plant that dries out within DRYRIPE of ripe while the base is close to 1 bar; see dryRipe above
-for(const q of grow){const {p,t}=q;if(p.c&&p.g<1&&atHome(q)){if(p.m<=0&&on&&!dryRipe(p)&&pumpOn(q))refill(q);if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5&&(t.tree||inGreen(q))?1.5:1)/growTime(p)/slowOf(t,p.c);p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/slowOf(t,p.c));}if(p.g>1-1e-9||dryRipe(p))p.g=1;}}
+for(const q of grow){const {p,t}=q;if(p.c&&p.g<1&&atHome(q)){if(p.m<=0&&on&&!dryRipe(p)&&pumpOn(q))refill(q);if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5?sunOf(q):1)/growTime(p)/slowOf(t,p.c);p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/slowOf(t,p.c));}if(p.g>1-1e-9||dryRipe(p))p.g=1;}}
 if(!gm.away)for(const q of grow)tend(q,dt);
 regrow(dt);if(gm.away)meteorsAway(dt);
 if(gm.S.res&&on){gm.S.res.t-=wt*labRate(gm.S.res.id);if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id])gm.S.up[id]=1;if(gm.started){float('Discovered: '+recipeName(id),LAB.x+LAB.w/2,LAB.y-10,'#ffe08a');}}}

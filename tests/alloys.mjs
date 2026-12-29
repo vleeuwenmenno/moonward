@@ -63,7 +63,7 @@ const screen = async (width, height, mobile) => { await cdp('Emulation.setDevice
 const reload = async () => { await ev(`V.save()`); await load(); await ev(`document.querySelector('[data-m="play:1"]').click()`); await sleep(100); await zoom(2); };
 
 const ROOMS = [[6, 4], [7, 4], [8, 4]], WALL = [6, 4, 'S'];
-const SIZES = { gtank: [14, 16], gtankl: [26, 16], gvalve: [12, 8], gpump: [16, 12], gfilter: [16, 12], gmixer: [24, 16], electrolyser: [24, 16], gvent: [12, 10], xgasfurnace: [24, 16] };
+const SIZES = { gtank: [14, 16], gtankl: [26, 16], gtanks: [34, 20], gvalve: [12, 8], gpump: [16, 12], gfilter: [16, 12], gmixer: [24, 16], electrolyser: [24, 16], gvent: [12, 10], xgasfurnace: [24, 16] };
 const dev = (id, k, x, y, more = {}) => `S.objs.push(${JSON.stringify({ id, k, big: 0, x: X0 + x, y: Y0 + y, w: SIZES[k][0], h: SIZES[k][1], e: 0, dust: 0, ...more })});S.nid=Math.max(S.nid,${id + 1});`;
 const lab = (things, pipes = [], more = '') => farm(ROOMS, WALL, `S.tech.gas=S.tech.electro=S.tech.gasmix=S.tech.gasfurnace=S.tech.factory=S.tech.furnace=1;gm.paused=true;S.les={};${things}S.gasPipes=${JSON.stringify(pipes)};W.relayout();${more}`); // paused: only the test makes time pass
 const T = (id, x, gas, more = {}) => dev(id, 'gtank', x, 14, { ...(gas ? { gas } : {}), ...more }), FI = (id, x, take, more = { on: 1 }) => dev(id, 'gfilter', x, 18, { take, ...more });
@@ -203,6 +203,77 @@ try {
   const file = f => readFileSync(join(import.meta.dirname, 'saves', f + '.json'), 'utf8');
   for (const f of ['v187', 'v206', 'v219', 'v276']) ok(`a farm from ${f} opens with every machine as it was`, await ev(`const d=${file(f)},s=V.merge(JSON.parse(JSON.stringify(d))),l=q=>JSON.stringify([q.fin,q.fout,q.gin,q.pin,q.cin,q.prog,q.sh.fin,q.sh.prog,q.objs.map(o=>[o.k,o.inv,o.out,o.prog,o.pick])]);return [s.v,l(s)===l(d)]`), [7, true]);
   await lab(''); ok('a damaged choice is no choice, and a real one stays', await gas(`const f=(id,pick,k='xgasfurnace')=>({id,k,x:400,y:320,w:3,h:3,inv:{iron:2},out:{},prog:.5,pick}),s=JSON.parse(JSON.stringify(S));s.objs=[f(1,'gold'),f(2,'constructor'),f(3,7),f(4,'steel'),f(5,'steel','xfurnace'),f(6,'iron')];return V.merge(s).objs.map(o=>o.pick??null)`), [null, null, null, 'steel', null, null]);
+
+  // ---- one thing to print from each material ----
+  const NEWER = ['gtanks', 'lining', 'panes'];
+  ok('each of the three asks for its own material, waits for the project and has all its texts', await ev(`const F=await import('/js/handbook.js'),l=Object.values((await import('/js/guide.js')).helpBook()).flat();return ${JSON.stringify(NEWER)}.map(k=>{const r=D.RECIPES.find(q=>q[0]===k),rows=D.SPR[k];S.tech={gasfurnace:1,bigdome:1};const before=D.known(k);S.tech.alloys=1;const after=D.known(k);return [r[3],before,after,!!(D.ITEMN[k]&&D.INFO[k]&&D.TAG[k]&&D.STK[k]===1&&D.RGRP.some(g=>g[1].includes(k))&&rows.length===8&&rows.every(q=>q.length===8&&[...q].every(c=>c==='.'||D.PAL[c]))),/undefined|NaN/.test(F.fact(k))||!F.fact(k),!!l.find(e=>e.id==='rec:'+k)];})`), [[[{ steel: 8, copperbar: 4 }], false, true, true, false, true], [[{ ceramic: 6 }], false, true, true, false, true], [[{ rglass: 8, ironbar: 4 }], false, true, true, false, true]]);
+  ok('panes also need the large glass dome, and the lining and the panes are not in Build', await ev(`S.tech={gasfurnace:1,alloys:1};const a=D.known('panes');S.bag={lining:1,panes:1,gtanks:1};U.panel('build');U.hud();return [a,D.canPlace('lining'),D.canPlace('panes'),D.canPlace('gtanks'),[...document.querySelectorAll('#build [data-place]')].map(b=>b.dataset.place).filter(k=>${JSON.stringify(NEWER)}.includes(k))]`), [false, false, false, true, ['gtanks']]);
+
+  // ---- the furnace lining ----
+  await ev(`S.mlinks=[];S.dataLinks=[];S.keep=[]`); // what the checks above left behind
+  const LINE = { inv: { iron: 10 }, out: {}, prog: 0 };
+  for (const finger of [false, true]) {
+    await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'phone' : 'desktop';
+    await lab(...oven(FUEL, { iron: 10 }), `S.tech.alloys=1;gm.touchy=${finger};S.bag={};`);
+    ok(`${who}: without a lining in the backpack its window has no row for one`, await gas(`win(1);return !!document.querySelector('[data-x^="gasLine"]')`), false);
+    await gas(`S.bag={lining:1};win(1)`); await hit('[data-x="gasLine:in"]');
+    ok(`${who}: Install puts it in and it uses 10% less`, await gas(`return [o(1).lined,S.bag.lining||0,Q.fuelOf(o(1)),/It burns 1.125 units/.test(win(1)),/Uses 10% less fuel/.test(win(1)),U.statsOf('g1').rows.some(r=>r&&r[0]==='Lining')]`), [1, 0, 1.125, true, true, true]);
+    await shot(`b-lining-${who}`); ok(`${who}: its button is big enough`, await ev(`return document.querySelector('[data-x="gasLine:out"]').getBoundingClientRect().height>=43.5`));
+    await hit('[data-x="gasLine:out"]'); ok(`${who}: Remove gives it back`, await gas(`return [o(1).lined??null,S.bag.lining,Q.fuelOf(o(1))]`), [null, 1, 1.25]);
+  }
+  await screen(1440, 900, false); await zoom(2);
+  for (const [name, pick, inv, n, secs, fuel] of [['ordinary smelting', '', { iron: 10 }, 10, 4, 1.25], ['steel', 'steel', { ironbar: 10, titanium: 5 }, 5, 8, 2.5], ['ceramics', 'ceramic', { quartz: 15, ice: 5 }, 5, 6, 1.875]]) {
+    await lab(...oven(FUEL, inv, { lined: 1, ...(pick ? { pick } : {}) })); ok(`${name} with a lining: as fast as before, on 90% of the fuel`, await gas(`go(${n * secs + .3});return [Object.values(o(1).out)[0],r6(100-has(2).fuel)]`), [n, +(n * fuel * .9).toFixed(4)]);
+  }
+  await lab(...oven(FUEL, { iron: 10 }), `S.bag={lining:1};`); ok('put in halfway, only the rest of the item uses less, and no progress is lost', await gas(`go(2);win(1);const p=o(1).prog,u=100-has(2).fuel;U.doX('gasLine:in');const q=o(1).prog;go(2.05);return [p===q,o(1).out.ironbar,Math.abs(100-has(2).fuel-u-.5625)<.02]`), [true, 1, true]);
+  await lab(dev(1, 'xgasfurnace', 8, 12, { inv: {}, out: {}, prog: 0, lined: 1 }), [], `S.bag={};`); ok('picking up the furnace gives back the lining too', await gas(`U.use('g1','take');return [S.bag,S.objs.length]`), [{ xgasfurnace: 1, lining: 1 }, 0]);
+  await lab(dev(1, 'xgasfurnace', 8, 12, { inv: {}, out: {}, prog: 0, lined: 1 }), [], `S.bag={};for(const k of D.MATS)if(D.usedCells(S.bag)<D.bagCap()-1)S.bag[k]=64;`); ok('without room for both it stays', await gas(`const n=D.bagCap()-D.usedCells(S.bag);U.use('g1','take');win(1);const a=[n,S.objs.length,o(1).lined];S.bag.wafer=(S.bag.wafer||0)+640;U.doX('gasLine:out');return [...a,o(1).lined,S.bag.lining||0]`), [1, 1, 1, 1, 0]);
+  await lab(...oven({ fuel: 50 }, { iron: 5 }, { lined: 1 }), `gm.paused=false;`); await reload(); await ev(`gm.paused=true`); ok('a save keeps the lining', await gas(`return [o(1).lined,Q.fuelOf(o(1)),V.fresh().v]`), [1, 1.125, 7]);
+  await lab(''); ok('a damaged save: only a gas furnace has a lining, and at most one', await gas(`const f=(id,k,lined)=>({id,k,x:400,y:320,w:3,h:3,inv:{},out:{},prog:0,lined}),s=JSON.parse(JSON.stringify(S));s.objs=[f(1,'xgasfurnace',5),f(2,'xgasfurnace','x'),f(3,'xgasfurnace',0),f(4,'xfurnace',1),f(5,'gtank',1),f(6,'xgasfurnace')];return V.merge(s).objs.map(q=>q.lined??null)`), [1, 1, null, null, null, null]);
+
+  // ---- the steel gas tank ----
+  for (const finger of [false, true]) {
+    await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'phone' : 'desktop';
+    await farm(ROOMS, WALL, `gm.touchy=${finger};S.tech.gas=S.tech.alloys=1;S.bag={gtanks:1};`); await hit('#bbuild'); await hit('[data-place="gtanks"]');
+    ok(`${who}: the ghost of a steel tank starts on a free spot outside`, await ev(`return [gm.arr,gm.arrD?.ok,W.inRoom(gm.NEW.x+4,gm.NEW.y+4)]`), [true, true, false]); await shot(`b-ghost-${who}`);
+    await ev(`Object.assign(gm.NEW,{x:${X0 + 40},y:${Y0 - 32}});gm.arrD.ok=I.valid('new');U.placeCtx('new')`); await hit('[data-mv="1"]'); ok(`${who}: and it is built`, await ev(`run(60,()=>S.objs.length>0);return S.objs.map(q=>[q.k,q.w,q.h])`), [['gtanks', 34, 20]]);
+  }
+  await screen(1440, 900, false); await zoom(2);
+  ok('it does not fit inside', await ev(`return [${Y0 + 12},${Y0 - 32}].map(y=>W.fitsOut({k:'gtanks',x:${X0 + 100},y,w:34,h:20}))`), [false, true]);
+  await lab(dev(1, 'gtanks', 40, -32) + dev(2, 'gtank', 40, 14, { gas: { h2: 100 } }), [['g1:io', 'g2:io']]); ok('joined tanks fill to the same part of their size', await gas(`go(1);return [r6(has(1).h2+has(2).h2),Math.abs(has(1).h2/2000-has(2).h2/100)<1e-6]`), [100, true]);
+  await lab(dev(1, 'gtanks', 40, -32, { gas: { fuel: 1500 } }), [], `S.bag={};`); if (shots) { const low = Y0 + 72; await ev(`const o=S.objs[0];o.y=${low};S.objs.push({...o,id:2,k:'gtankl',x:o.x+42,y:${low}+4,w:26,h:16,gas:{h2:300}});gm.panned=true;gm.camX=${X0 + 70}-gm.VW/2;gm.camY=${Y0 + 50}-gm.VH/2`); await sleep(150); await shot('b-tank'); await ev(`S.objs.pop();S.objs[0].y=${Y0 - 32};W.relayout()`); } await gas(`win(1)`); await shot('b-tank-window');
+  ok('its window tells how full it is', await gas(`const t=win(1);return [/75%/.test(t),/2,?000 units/.test(t),/Steel gas tank/i.test(document.querySelector('#mtitle').innerText)]`), [true, true, true]);
+  ok('a picked up tank keeps its gas for the next steel tank only', await gas(`U.use('g1','take');const a=[S.bag.gtanks,G.keptGas('gtanks')!=='',G.keptGas('gtankl')];const m=(k,x)=>{const [w,h]=D.SIZE[k];Object.assign(M.P,{x:${X0 + 50},y:${Y0 + 48}});M.finish({k:'build',kind:k,x,y:${Y0 - 32},w,h});return S.objs.at(-1);};S.bag.gtankl=1;const b=m('gtankl',${X0 + 100}),c=m('gtanks',${X0 + 40});return [...a,mix(b.gas),mix(c.gas)]`), [1, true, '', {}, { fuel: 1500 }]);
+  ok('a save cannot hold more than fits', await gas(`const s=JSON.parse(JSON.stringify(S));s.objs=[{id:1,k:'gtanks',x:400,y:290,w:34,h:20,gas:{h2:9000}}];return V.merge(s).objs[0].gas.h2<=2000`));
+
+  // ---- reinforced panes ----
+  const QD = [[8, 4], [9, 4], [9, 5], [8, 5]], DOME = QD.map(([x, y], i) => [x, y, 'bigdome', i]), GREEN = [[6, 4], [7, 4], ...DOME], HX = 24 + 56 * 9, HY = 80 + 56 * 5, R = `const R=await import('/js/rooms.js'),UI=await import('/js/rooms-ui.js');`;
+  const glass = (rooms, more = '') => farm(rooms, WALL, `S.tech.gas=S.tech.gasfurnace=S.tech.alloys=S.tech.bigdome=S.tech.floors=1;gm.paused=true;Object.assign(M.P,{x:${X0 + 28},y:${Y0 + 28}});${more}`);
+  const set = `S.rooms.filter(r=>r[2]==='bigdome').map(r=>r[5]===1)`, ALL4 = [true, true, true, true], NONE = [false, false, false, false];
+  for (const finger of [false, true]) {
+    await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'phone' : 'desktop';
+    await glass(GREEN, `gm.touchy=${finger};S.bag={panes:1};Object.assign(M.P,{x:${HX},y:${HY}});`); await ev(`gm.panned=true;gm.camX=${HX}-gm.VW/2;gm.camY=${HY}-gm.VH/2;U.hud()`); await sleep(120); await shot(`b-dome-before-${who}`);
+    await ev(`U.openMenu('room:8,4')`); await sleep(80); await shot(`b-dome-menu-${who}`); await hit('#ctx [data-cmd="paneUp"]'); await ev(`run(5,()=>S.rooms.some(r=>r[5]))`);
+    ok(`${who}: Reinforce puts the panes on all four quarters`, await ev(`return [${set},S.bag.panes||0,U.statsOf('room:9,5').rows.filter(r=>/Glass|Plants/.test(r[0]))]`), [ALL4, 0, [['Glass', 'Reinforced'], ['Plants by day', '75% faster']]]);
+    await ev(`U.hideCtx()`); await sleep(150); await shot(`b-dome-${who}`); await ev(`U.openMenu('room:9,5')`); await sleep(80); await hit('#ctx [data-cmd="paneDown"]');
+    ok(`${who}: Take panes gives them back`, await ev(`return [${set},S.bag.panes,U.statsOf('room:9,5').rows.find(r=>r[0]==='Plants by day')[1]]`), [NONE, 1, '50% faster']); await ev(`U.hideCtx()`);
+  }
+  await screen(1440, 900, false); await zoom(2);
+  const PANED = GREEN.map(r => r[2] ? [...r, null, 1] : r), grow = `const p=S.plots[0],r=W.ITEMS.p0;delete S.off.p0;const grow=(x,y,t,c='lettuce')=>{r.x=x-r.w/2;r.y=y-r.h/2;Object.assign(p,{c,g:0,m:1,h:1,l:1});S.air=S.bar=1;S.power=S.core=20;gm.cut=false;S.t=t;M.sim(1);return p.g;};`;
+  const rates = `${grow}const a=grow(${X0 + 28},${Y0 + 28},60),n=grow(${X0 + 28},${Y0 + 28},540);return [[-20,-20],[20,-20],[20,20],[-20,20],[0,0]].map(([u,v])=>[Math.round(grow(${HX}+u,${HY}+v,60)/a*100),Math.round(grow(${HX}+u,${HY}+v,540)/n*100)])`;
+  await glass(PANED); ok('plants grow 75% faster by day anywhere inside, and as before at night', await ev(rates), Array(5).fill([175, 100]));
+  await glass(GREEN); ok('without panes it stays 50%', await ev(rates), Array(5).fill([150, 100]));
+  await glass([...PANED, [10, 4, 'gdome']]); ok('a round greenhouse beside it stays at 50%', await ev(`${grow}const a=grow(${X0 + 28},${Y0 + 28},60);return Math.round(grow(${24 + 56 * 10 + 28},${Y0 + 28},60)/a*100)`), 150);
+  const tree = `S.objs.push({id:50,k:'treebed',x:${HX - 12},y:${HY - 12},w:24,h:24,e:0,dust:0,plot:{c:'apple',g:0,m:1,h:1,l:1}});W.relayout();S.air=S.bar=1;S.power=S.core=20;S.t=60;M.sim(1);return S.objs.at(-1).plot.g`;
+  await glass(GREEN); const slow = await ev(tree); await glass(PANED); ok('trees too', Math.round(await ev(tree) / slow * 1000) / 1000, 1.167);
+  await glass(PANED); ok('another floor keeps them, for one dome and for all rooms', await ev(`${R}for(const q of S.rooms)UI.setFloor(q,'steel');const a=${set},f=S.rooms.map(q=>q[4]);for(const q of S.rooms)UI.setFloor(q,'garden');return [a,f,${set}]`), [ALL4, Array(6).fill('steel'), ALL4]);
+  await glass(PANED, `S.bag={};`); await reload(); ok('a save keeps them', await ev(`return [${set},gm.PN.size]`), [ALL4, 4]);
+  await glass(PANED, `S.bag={};S.worn={pack:1};`); ok('picking up the dome gives back dome and panes', await ev(`const w=U.deconWhy('room:9,5');U.deconstruct('room:9,5');return [w,S.rooms.length,S.bag]`), ['', 2, { bigdome: 1, panes: 1 }]);
+  await glass(PANED, `S.bag={};S.worn={};for(const k of D.MATS)if(D.usedCells(S.bag)<D.bagCap()-4)S.bag[k]=64;`); ok('without room for both the dome stays', await ev(`const free=D.bagCap()-D.usedCells(S.bag),w=U.deconWhy('room:9,5');U.deconstruct('room:9,5');return [free,w,S.rooms.length,${set}]`), [4, 'Make room in your backpack for its reinforced panes too', 6, ALL4]);
+  const mend = rooms => ev(`const s=JSON.parse(JSON.stringify(S));s.rooms=${JSON.stringify(rooms)};return V.merge(s).rooms`);
+  await glass(GREEN); ok('a damaged save: one quarter that knows is enough, also with a quarter gone', await Promise.all([PANED.map((r, i) => i === 3 ? r : r.slice(0, 4)), PANED.filter((r, i) => i !== 4)].map(async l => (await mend(l)).filter(r => r[2] === 'bigdome').map(r => r[5]))), [[1, 1, 1, 1], [1, 1, 1, 1]]);
+  ok('panes on another room, or of another kind, are no panes', await mend([[6, 4, 'room', 0, null, 1], [7, 4, 'green', 0, null, 1], ...DOME.map(r => [...r, null, 'x'])]), [[6, 4, 'room'], [7, 4, 'green'], [8, 4, 'bigdome'], ...DOME.slice(1)]);
+  ok('what is left of a lost dome has none', await ev(`const s=JSON.parse(JSON.stringify(S));s.rooms=[[6,4],[7,4],[8,4,'bigdome',0,null,1]];return V.merge(s).rooms.every(r=>r.length<6)`));
 
   // ---- counted back to ore ----
   ok('raw ore for a thing of steel counts the iron and the titanium', await ev(`return U.rawOf({steel:3,ironbar:1})`), { iron: 7, titanium: 3 });

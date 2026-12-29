@@ -12,6 +12,8 @@ export const gasSprites = {
   gauge:['..jjjj..','.jwwwtj.','.jwrrtj.','.jwrwtj.','jjttttjj','wojjjjow','..jEEj..','..jjjj..'],
   tank:['...oo...','..jwwj..','.jwlltj.','.jooOOj.','.jwCctj.','.jwCctj.','.jttttj.','.j....j.'],
   largeTank:['..jooj..','.jwwlltj','jwlltttj','jyoOooOj','jwccjttj','jwCCjttj','jttttttj','.jj..jj.'],
+  steelTank:['.jjoojj.','jwllttTj','jyoyyooj','jltwwtkj','jltCCtkj','jyoyyooj','jkkkkkkj','jj.jj.jj'],
+  lining:['........','jjjjjjjj','jwwjwwwj','jKKjKKKj','jjjjjjjj','jwwwjwwj','jKKKjKKj','jjjjjjjj'],
   gvent:['.w...w..','...w...w','.jjjjjj.','jyooooyj','jwjjjjwj','jtwwwwtj','jtjjjjtj','.jjOOjj.'],
   furnace:['.....jj.','.jjjjww.','jwwwwttj','jtOOOOtj','jOywwyOj','jOyyyyOj','jttttttj','CC.jj.jj'],
   electrolyser:['.cc..ww.','.Cj..tj.','jwwwwwwj','jcCjlljj','jCcjlTjj','jcCjlljj','jtttooyj','.jj..jj.'],
@@ -27,7 +29,7 @@ export const gasGlyph=key=>letters[key]||letters.X;
 
 export function paintGas(R,kind,{x,y,w,h},{
   rot=0,mask=10,gas='-',fill=0,flow=0,phase=0,closed=false,powered=true,
-  off=false,running=false,blocked='',reserved='',shut=false,share=null,good=false,color=gases[gas]||gold
+  off=false,running=false,blocked='',reserved='',shut=false,share=null,good=false,lined=false,color=gases[gas]||gold
 }={}) {
   const turn=rot&3, W=turn&1?h:w, H=turn&1?w:h;
   // Round shared edges once so adjacent plates meet on odd-sized footprints.
@@ -81,7 +83,8 @@ export function paintGas(R,kind,{x,y,w,h},{
     box(W-8,1,5,7,ink); box(W-7,2,3,6,steel); box(W-7,2,1,6,light); box(W-8,0,5,2,ink); box(W-7,1,3,1,brass);
     box(0,7,W,H-8,ink); box(1,6,W-2,H-6,ink); box(1,8,W-2,H-10,steel); box(2,7,W-4,2,rim); box(2,7,W-4,1,light); box(1,H-3,W-2,1,brass);
     box(0,H-7,6,5,ink); box(0,H-6,5,3,blocked==='F'?red:gases.F); box(0,H-6,5,1,light);
-    box(6,9,W-9,H-13,ink); box(7,10,W-11,H-15,burning?'#7a2c2a':'#241c2b');
+    box(6,9,W-9,H-13,ink); if(lined) for(let i=0;i<W-10;i+=3) box(6+i,9,2,1,i%2?'#c0b4b6':light);
+    box(7,10,W-11,H-15,burning?'#7a2c2a':'#241c2b');
     if(burning) for(let i=0;i<W-11;i++){
       const tall=2+(i*5+tick*(i&1?3:2))%4;
       box(7+i,H-5-tall,1,tall,'#ff8a4a'); if(tall>2) box(7+i,H-5-tall+2,1,tall-2,gold); if(tall>4) box(7+i,H-6,1,1,light);
@@ -102,8 +105,8 @@ export function paintGas(R,kind,{x,y,w,h},{
     return;
   }
   const level=n=>Math.round(n*Math.max(0,Math.min(1,fill)));
-  if(kind==='tank'||kind==='largeTank'){
-    const big=kind==='largeTank', n=H-8,f=fill>0?Math.max(1,level(n)):0;
+  if(kind==='tank'||kind==='largeTank'||kind==='steelTank'){
+    const big=kind==='largeTank',hard=kind==='steelTank', n=H-8,f=fill>0?Math.max(1,level(n)):0;
     box(mx-3,0,6,2,brass); box(mx-2,0,4,1,gold);
     for(const b of [3,H-5]){
       box(0,b,W,2,ink); box(1,b,W-2,1,gold);
@@ -111,6 +114,11 @@ export function paintGas(R,kind,{x,y,w,h},{
     if(big) for(const a of [3,W-5]){
       box(a,2,2,H-5,steel); box(a,2,1,H-6,light);
       for(let b=4;b<H-4;b+=5) box(a,b,2,1,ink);
+    }
+    if(hard){ // plates of dark steel with a row of rivets, held by four heavy bands
+      box(1,5,W-2,H-10,'#56657f'); box(2,5,W-4,1,rim); box(1,5,2,H-10,rim); box(W-3,5,2,H-10,'#465069');
+      for(const a of [8,W-10]){ box(a,2,2,H-4,ink); box(a,3,1,H-6,steel); for(let b=5;b<H-5;b+=4) box(a,b,1,1,light); }
+      for(const a of [5,W-6]) for(let b=7;b<H-6;b+=4) box(a,b,1,1,rim);
     }
     box(mx-4,3,9,n+2,ink); box(mx+1,4,3,n,steel);
     box(mx+1,H-4-f,3,f,color);

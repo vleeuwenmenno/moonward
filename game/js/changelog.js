@@ -4,6 +4,11 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 284, notes: [
+    ['new', 'Print a Steel gas tank from hardened steel: it stands outside and holds 2,000 units, as much as four large tanks.'],
+    ['new', 'Print a Furnace lining from industrial ceramics and install it in a gas furnace, which then uses 10% less fuel.'],
+    ['new', 'Print Reinforced panes from reinforced glass for a large glass dome: plants in it then grow 75% faster by day.'],
+  ] },
   { v: 283, notes: [
     ['new', 'A gas furnace also makes Industrial ceramics from 3 quartz and 1 ice, and Reinforced glass from 2 glass and 1 titanium.'],
   ] },

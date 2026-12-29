@@ -3,12 +3,12 @@ import { gm } from './state.js';
 import { $ } from './core.js';
 import { isRm, fitsRoom, lockWhy, placeNew, remap, rmAt } from './world.js';
 import { ITEMN, isRoom, ic } from './data.js';
-import { KINDS, isTube, packRoom, partsOf, roomName, roomOf, shapesFor } from './rooms.js';
+import { KINDS, isTube, packRoom, paned, partsOf, roomName, roomOf, shapesFor } from './rooms.js';
 import { FLOORS, floorKnown, floorOf, floorPic } from './floors.js';
 import { shapePic } from './base-art.js';
 import { sfx } from './audio.js';
 import { save } from './save.js';
-import { hideCtx, hud, placeCtx } from './ui.js';
+import { bagFits, give, hideCtx, hud, no, placeCtx } from './ui.js';
 
 const ghost = () => gm.arr && gm.arrD.id === 'new' && isRoom(gm.NEW.k) ? gm.NEW : null;
 const last = {}; // the shape used most recently, for each item
@@ -75,7 +75,16 @@ export function floorMenu() {
 export function setFloor(r, id) {
   if (!Object.hasOwn(FLOORS, id)) return;
   const kind = r[2] || 'room';
-  r.splice(0, 5, ...packRoom(r[0], r[1], kind, r[3] || 0, id === floorOf([0, 0, kind]) ? null : id));
+  r.splice(0, 6, ...packRoom(r[0], r[1], kind, r[3] || 0, id === floorOf([0, 0, kind]) ? null : id, paned(r)));
+}
+// reinforced panes on the large glass dome whose menu is open, or off it
+export function setPanes(id, on) {
+  const r = roomOf(...rmAt(id)), bag = gm.S.bag;
+  if (r?.[2] !== 'bigdome' || paned(r) === on) return;
+  if (on) { if (!(bag.panes > 0)) { no('No reinforced panes in your backpack. Print them first'); return; } if (!--bag.panes) delete bag.panes; if (gm.hand?.k === 'panes') gm.hand = null; }
+  else { if (!bagFits({ panes: 1 })) { no('No room in your backpack'); return; } give('panes', 1); }
+  for (const q of partsOf(r)) q.splice(0, 6, ...packRoom(q[0], q[1], 'bigdome', q[3] || 0, q[4], on));
+  sfx(on ? 'buy' : 'drop'); repaint();
 }
 function repaint() { remap(); placeNew(); save(); hud(); }
 

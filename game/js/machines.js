@@ -28,7 +28,9 @@ export const mixOf=o=>{const m=XDEF[o?.k]?.mixes;return m&&typeof o.pick==='stri
 export const usesOf=(o,k)=>mixOf(o)?.cost||{[k]:XDEF[o.k].need||1};
 export const secsOf=o=>mixOf(o)?.t||XDEF[o.k].t;
 // fuel is burnt by the second, so a mix that takes twice as long takes twice as much
-export const fuelOf=o=>XDEF[o.k].fuel*secsOf(o)/XDEF[o.k].t;
+// lined: a gas furnace with a Furnace lining in it burns this part of the fuel
+export const LINED=.9;
+export const fuelOf=o=>XDEF[o.k].fuel*secsOf(o)/XDEF[o.k].t*(o.lined?LINED:1);
 export const makes=o=>{const d=XDEF[o.k];if(mixOf(o))return {[o.pick]:o.pick};return !d.pick?d.make:o.pick&&d.make[o.pick]?{[o.pick]:d.make[o.pick]}:{};};
 export const takes=(o,k)=>{const d=XDEF[o.k],m=mixOf(o);if(m)return Object.hasOwn(m.cost,k);return !!d.inOK(k)&&(!d.pick||o.pick===k);};
 // what it waits for, in words
@@ -43,8 +45,8 @@ export const countOf=(k,n)=>`${n} ${ITEMN[k].toLowerCase()}${n>1&&PLURAL.include
 export const mixCost=m=>Object.keys(m.cost).map(k=>countOf(k,m.cost[k])).join(' and ');
 // the fuel for one piece of a mix
 export const mixFuel=k=>+fuelOf({k:'xgasfurnace',pick:k}).toFixed(3);
-// a damaged save: a choice that this machine does not know is no choice
-export const cleanPicks=things=>{for(const o of things)if(o.pick!==undefined&&isXMach(o)&&!mixOf(o)&&!(XDEF[o.k].pick&&typeof o.pick==='string'&&Object.hasOwn(XDEF[o.k].make,o.pick)))delete o.pick;};
+// a damaged save: a choice that this machine does not know is no choice, and only a gas furnace has a lining
+export const cleanPicks=things=>{for(const o of things){if(o.lined!==undefined){if(o.lined&&XDEF[o.k]?.fuel)o.lined=1;else delete o.lined;}if(o.pick!==undefined&&isXMach(o)&&!mixOf(o)&&!(XDEF[o.k].pick&&typeof o.pick==='string'&&Object.hasOwn(XDEF[o.k].make,o.pick)))delete o.pick;}};
 // runs on electricity. A gas furnace does not, so a blackout does not stop it
 export const needsPower=o=>!XDEF[o?.k]?.fuel;
 export const isXKey=k=>Object.hasOwn(XDEF,k),isXMach=o=>!!o&&isXKey(o.k),xBase=k=>XDEF[k]?.base;
