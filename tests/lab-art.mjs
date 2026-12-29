@@ -93,7 +93,7 @@ try {
         const id=state==='idle'?null:state==='assisted'?'factory':w===20?'rtg2':'rtg';
         await art(`
           W.setBench(${w===30});S.aiSide='${slot}';S.res=null;
-          S.core=S.power=${state==='blackout'?0:state==='assisted'?5:20};
+          S.core=S.power=${state==='blackout'?0:state==='assisted'?8:20};
           const id=${JSON.stringify(id)};
           if(id){
             for(const k of D.TECH[id][3])S.tech[k]=1;
@@ -145,7 +145,7 @@ try {
     for(const id of ['bike','factory']){
       S.bag=D.costOf(id);
       if(!B.startProject(id))throw Error(id);
-      S.core=S.power=5;tick();
+      S.core=S.power=8;tick();
       if(!B.benchView().boost||gm.labWork!==1||count()!==2||!(gm.pace>0&&gm.pace<1))throw Error('assisted low power '+id+' '+[gm.labWork,count(),gm.pace]);
       S.res=null;tick();
     }

@@ -4,11 +4,31 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 288, notes: [
+  { v: 293, notes: [
     ['better', 'Made the automatic checks behind the game more reliable; nothing plays differently.'],
   ] },
-  { v: 287, notes: [
+  { v: 292, notes: [
     ['fix', 'A double click on the title puts a window back in its place, also when the game is running slowly.'],
+  ] },
+  { v: 291, notes: [
+    ['new', 'Print a Steel gas tank from hardened steel: it stands outside and holds 2,000 units, as much as four large tanks.'],
+    ['new', 'Print a Furnace lining from industrial ceramics and install it in a gas furnace, which then uses 10% less fuel.'],
+    ['new', 'Print Reinforced panes from reinforced glass for a large glass dome: plants in it then grow 75% faster by day.'],
+  ] },
+  { v: 290, notes: [
+    ['new', 'A gas furnace also makes Industrial ceramics from 3 quartz and 1 ice, and Reinforced glass from 2 glass and 1 titanium.'],
+  ] },
+  { v: 289, notes: [
+    ['new', 'Research Advanced materials and set a gas furnace to Hardened steel: 2 iron plates and 1 titanium become 1 in 8 seconds.'],
+    ['new', 'Belts, data links, Keep making and Keep in stock bring both ingredients, and a belt that brings too much of one never gets stuck.'],
+  ] },
+  { v: 288, notes: [
+    ['better', 'Machines now stop sooner when batteries run low, so your air lasts through the night.'],
+    ['better', 'They slow down below 9 kWh and leave the last 6 kWh for air, instead of 6 and 3.'],
+    ['better', 'An electrolyser that runs by day or always waits below 9 kWh too, and goes on from 13.'],
+  ] },
+  { v: 287, notes: [
+    ['fix', 'On a slow phone the map now shows the ores of all the land you explored, also when you zoom far out.'],
   ] },
   { v: 286, notes: [
     ['new', 'Time is now shown as game time: one real minute is one hour on the Moon, so a day lasts 24 hours.'],

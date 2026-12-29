@@ -37,6 +37,7 @@ export const SLACK = { part: .05, units: 1 };
 export const GASDEV = {
   gtank: { cap: 100, ports: [{ id: 'io', n: 'Tank port', x: 7, y: 13 }] },
   gtankl: { cap: 500, out: 1, ports: [{ id: 'io', n: 'Tank port', x: 13, y: 13 }] },
+  gtanks: { cap: 2000, out: 1, ports: [{ id: 'io', n: 'Tank port', x: 17, y: 17 }] },
   gvalve: { ports: [{ id: 'a', n: 'Left side', x: 1, y: 5 }, { id: 'b', n: 'Right side', x: 10, y: 5 }], joins: o => o.on ? [['a', 'b']] : [] },
   gpump: { ports: [{ id: 'in', n: 'Inlet', x: 1, y: 8 }, { id: 'out', n: 'Outlet', x: 14, y: 8 }] },
   electrolyser: { ports: [{ id: 'h2', n: 'Hydrogen outlet', x: 5, y: 13, gives: 'h2' }, { id: 'o2', n: 'Oxygen outlet', x: 17, y: 13, gives: 'o2' }] },
@@ -62,7 +63,7 @@ export const portOf = id => { const o = portObj(id); return isGasDev(o) && GASDE
 export const portsOf = o => GASDEV[o.k].ports.map(p => portId(o, p.id));
 export const portAt = id => { const o = portObj(id), p = portOf(id); return [o.x + p.x, o.y + p.y]; };
 export const portName = id => `${portOf(id).n.toLowerCase()} of ${gasName(portObj(id))}`;
-export const gasName = o => ({ gtank: 'gas tank', gtankl: 'large gas tank', gvalve: 'gas valve', gpump: 'gas pump', gfilter: 'gas filter', gmixer: 'gas mixer', xgasfurnace: 'gas furnace', electrolyser: 'electrolyser', gvent: 'oxygen vent' })[o.k] + ' #' + o.id;
+export const gasName = o => ({ gtank: 'gas tank', gtankl: 'large gas tank', gtanks: 'steel gas tank', gvalve: 'gas valve', gpump: 'gas pump', gfilter: 'gas filter', gmixer: 'gas mixer', xgasfurnace: 'gas furnace', electrolyser: 'electrolyser', gvent: 'oxygen vent' })[o.k] + ' #' + o.id;
 // the port of o that is closest to this point
 export const nearPort = (o, x, y) => GASDEV[o.k].ports.map(p => [Math.hypot(o.x + p.x - x, o.y + p.y - y), portId(o, p.id)]).sort((a, b) => a[0] - b[0])[0][1];
 

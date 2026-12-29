@@ -86,7 +86,7 @@ try {
   ok('a blackout only makes it wait', await ev(alone + `bin.pick='potato';bin.inv={potato:2};sim(5);const p=bin.prog;S.power=0;sim(5,.05,0);const q=bin.prog;sim(5.4);return [Math.abs(p-q)<.02,full(bin.inv),full(bin.out)]`), [true, {}, { plantfood: 1 }]);
   ok('it can only be picked up when it is empty', await ev(alone + `bin.pick='potato';const r=[];for(const [i,o] of [[{potato:1},{}],[{},{plantfood:1}],[{},{}]]){bin.inv=i;bin.out=o;U.use('g7','take');r.push(S.objs.includes(bin));}return [...r,S.bag.xcompost,S.bag.potato||0,S.bag.plantfood||0]`), [true, true, false, 1, 0, 0]);
 
-  ok('low power slows it down', await ev(alone + `bin.pick='potato';bin.inv={potato:9};S.power=4.5;M.sim(.05);const p=gm.pace;return [p>0&&p<1,Math.abs(bin.prog-.05*p/10)<1e-9]`), [true, true]);
+  ok('low power slows it down', await ev(alone + `bin.pick='potato';bin.inv={potato:9};S.power=7.5;M.sim(.05);const p=gm.pace;return [p>0&&p<1,Math.abs(bin.prog-.05*p/10)<1e-9]`), [true, true]);
   ok('while you are away it goes on and nothing is lost', await ev(alone + `bin.pick='potato';bin.inv={potato:9};bin.out={plantfood:510};S.power=S.core=20;M.catchUp(100);return [full(bin.inv),full(bin.out)]`), [{ potato: 5 }, { plantfood: 512 }]);
 
   // ---------- hatches and belts ----------

@@ -1,7 +1,7 @@
 // js/gas-ui.js - Little Moon Farm: the window, the menu rows and the drawing of gas tanks, valves, pumps, filters, mixers, electrolysers and oxygen vents, and the fuel of a gas furnace
 import { gm } from './state.js';
 import { $, mini, setHTML } from './core.js';
-import { ITEMN } from './data.js';
+import { ITEMN, ic } from './data.js';
 import { bothRow, gasSigns, portSign, powerRow, useSign } from './flows.js';
 import { meters } from './meter.js';
 import { energyText } from './units.js';
@@ -13,15 +13,23 @@ import { paintGas, paintGasPipe, paintPort } from './gas-art.js';
 import { capIn, supplyOf, waterIn, waterText } from './water.js';
 import { FILLS, KEEPS, MODES, SPLIT, airLasts, fillOf, keepOf, keptText, modeOf, splitBlocked, splitPart, splitState, splitWorks, ventBlocked, ventState, ventWorks, waterKept } from './electro.js';
 import { MIXER, TARGET, blendOf, dialOf, inRange, mixBlocked, mixState, mixWorks } from './gas-mix.js';
-import { XDEF, busyX } from './machines.js';
+import { LINED, busyX, fuelOf, mixOf, secsOf } from './machines.js';
 import { burnFull, burnState, burnWorks, fuelIn, fuelWhy, isBurner } from './gas-furnace.js';
 import { AIRKEEP, FILTER, GAS, GASDEV, GASES, agreed, emptyGas, emptying, gasLetter, gasWord, isFilter, isMixer, isMover, isShut, reserve, setMix, shutBy, takeOf, tankFill, airKeep, canFlip, currentGas, cutPipes, fillText, gasDevs, gasFill, gasIn, gasInfo, gasMix, gasNet, isGasTank, isLoose, isPump, isSplitter, isValve, isVent, keptGas, mixRows, mixText, otherPort, pctText, pipeLen, portAt, portFlow, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, reserveWhy, sameNet, setGas, turnMix, unitText } from './gas.js';
 import { timeText } from './time.js';
 
 // the parts of the window of a gas furnace that are about its fuel. The rest is the window of every loose machine, see xMachPanel in ui.js
-const itemsLeft = o => Math.floor(fuelIn(o) / XDEF[o.k].fuel + 1e-6);
-export const fuelStatus = o => `<p role="status">${burnState(o)}${burnWorks(o) ? `, ${timeText(XDEF[o.k].t)} each` : ''}</p>`;
-export const fuelLevel = o => { const p = portId(o, 'fuel'), n = itemsLeft(o); return `<div class="cap"><span>Fuel</span></div>${meters(...gasSigns('g' + o.id))}${meter(p)}${fuelWhy(o) ? gasNet(p).cap ? `<p class="note">In the pipe: ${mixText(gasMix(gasNet(p))).toLowerCase()}.</p>` : '' : `<p class="note">Enough for ${n} item${n === 1 ? '' : 's'}. It burns ${XDEF[o.k].fuel} units for each and uses no electricity.</p>`}`; };
+const itemsLeft = o => Math.floor(fuelIn(o) / fuelOf(o) + 1e-6);
+export const fuelStatus = o => `<p role="status">${burnState(o)}${burnWorks(o) ? `, ${timeText(secsOf(o))} each` : ''}</p>`;
+export const fuelLevel = o => { const p = portId(o, 'fuel'), n = itemsLeft(o); return `<div class="cap"><span>Fuel</span></div>${meters(...gasSigns('g' + o.id))}${meter(p)}${fuelWhy(o) ? gasNet(p).cap ? `<p class="note">In the pipe: ${mixText(gasMix(gasNet(p))).toLowerCase()}.</p>` : '' : `<p class="note">Enough for ${n} item${n === 1 ? '' : 's'}. It burns ${+fuelOf(o).toFixed(3)} units for each and uses no electricity.</p>`}`; };
+// a lining goes in and out like a data link, see link-ui.js
+export const liningRow = o => !isBurner(o) || !o.lined && !(gm.S.bag.lining > 0) ? '' : `<div class="item mlink">${ic('lining')}<div>Furnace lining<small>Uses ${Math.round((1 - LINED) * 100)}% less fuel</small></div><button data-x="gasLine:${o.lined ? 'out' : 'in'}">${o.lined ? 'Remove' : 'Install'}</button></div>`;
+function setLining(o, on) {
+  if (!isBurner(o) || !!o.lined === on || on && !(gm.S.bag.lining > 0)) return;
+  if (on) { if (!--gm.S.bag.lining) delete gm.S.bag.lining; if (gm.hand?.k === 'lining') gm.hand = null; o.lined = 1; sfx('buy'); }
+  else { if (!bagFits({ lining: 1 })) { say('No room in your backpack for the lining'); hud(); return; } delete o.lined; give('lining', 1); sfx('drop'); }
+  save(); hud();
+}
 export const fuelPipes = o => `<div class="cap"><span>Gas pipes</span></div>${portRows(o)}${gm.clock - gm.sayT < 4 && gm.sayTx ? `<p class="bsay" role="status">${gm.sayTx}</p>` : ''}`;
 const upper = t => t[0].toUpperCase() + t.slice(1), slow = () => gm.pace < .995 && !gm.lampsOff ? ', slower on low power' : '';
 const joinedTanks = port => gasNet(port).tanks.length;
@@ -137,10 +145,11 @@ function setChoice(o, k, t) {
 }
 export function gasCmd(v) {
   const [a, p, ...rest] = v.split(':');
-  if (!['gasFlip', 'gasAdd', 'gasCut', 'gasSet', 'gasWater', 'gasEmpty'].includes(a)) return false;
+  if (!['gasFlip', 'gasAdd', 'gasCut', 'gasSet', 'gasWater', 'gasEmpty', 'gasLine'].includes(a)) return false;
   const o = currentGas();
   if (!o || !isOn('machine')) return true;
   if (a === 'gasFlip') { flipGas(o, shown?.id === o.id ? shown.ok : new Map()); return true; }
+  if (a === 'gasLine') { setLining(o, p === 'in'); return true; }
   if (a === 'gasEmpty') {
     if (!isGasTank(o)) return true;
     if (p === 'yes' && asking(o)) { const n = mixRows(emptyGas(o)).reduce((s, r) => s + r.amount, 0); ask = null; say(`${unitText(n)} let out`); sfx('air'); save(); }
@@ -164,7 +173,7 @@ export function gasRows(o) {
   const [a, b] = portsOf(o), side = p => gasNet(p).cap ? `${fillText(gasFill(p))}${gasIn(p) > 0 ? `, ${mixText(gasMix(gasNet(p))).toLowerCase()}` : ''}` : 'No tank';
   if (isBurner(o)) {
     const sum = l => Object.values(l || {}).reduce((s, v) => s + v, 0), n = itemsLeft(o), k = busyX(o);
-    return [[['Status', burnState(o)], ['Fuel', side(a)], !fuelWhy(o) && ['Enough for', `${n} item${n === 1 ? '' : 's'}`], ['Uses', gasSigns('g' + o.id).join('')], ['Input', sum(o.inv)], ['Output', sum(o.out)]], k ? o.prog || 0 : 0, burnWorks(o) ? '#ffb347' : '#6d6886'];
+    return [[['Status', burnState(o)], mixOf(o) && ['Set to', ITEMN[o.pick]], ['Fuel', side(a)], !fuelWhy(o) && ['Enough for', `${n} item${n === 1 ? '' : 's'}`], ['Uses', gasSigns('g' + o.id).join('')], o.lined && ['Lining', `${Math.round((1 - LINED) * 100)}% less fuel`], ['Input', sum(o.inv)], ['Output', sum(o.out)]], k ? o.prog || 0 : 0, burnWorks(o) ? '#ffb347' : '#6d6886'];
   }
   if (isGasTank(o)) {
     const n = joinedTanks(a), l = mixRows(o.gas || {});
@@ -188,7 +197,8 @@ export function drawGas(o, R) {
     const kept = o.id ? o : gm.S.gasKept?.find(q => q.k === o.k), contents = kept?.gas, only = kept?.only;
     const rows = mixRows(contents || {}), fill = rows.reduce((a, r) => a + r.amount, 0) / dev.cap;
     const gas = rows.length > 1 ? 'M' : rows[0] ? gasLetter(rows[0].k) : '-';
-    paintGas(R, o.k === 'gtankl' ? 'largeTank' : 'tank', { x, y: y - 8, w, h: h + 8 },
+    const up = o.k === 'gtanks' ? 10 : 8;
+    paintGas(R, { gtankl: 'largeTank', gtanks: 'steelTank' }[o.k] || 'tank', { x, y: y - up, w, h: h + up },
       { gas, fill, color: rows.length === 1 ? rows[0].c : undefined, reserved: only ? gasLetter(only) : '', shut: !!o.id && isShut(o) });
   } else if (isValve(o)) {
     paintGas(R, 'valve', { x, y: y - 2, w, h: h + 2 }, { closed: !o.on });
@@ -206,7 +216,7 @@ export function drawGas(o, R) {
       running: !!o.id && splitWorks(o), blocked: o.id ? splitBlocked(o) : '', phase: gm.clock });
   } else if (isBurner(o)) {
     // blocked: F without fuel, X while its output is full. A ghost shows it at rest
-    paintGas(R, 'furnace', { x, y: y - 6, w, h: h + 6 }, { running: !!o.id && burnWorks(o), blocked: !o.id ? '' : burnFull(o) ? 'X' : fuelWhy(o) ? 'F' : '', fill: o.id && busyX(o) ? o.prog || 0 : 0, phase: gm.clock });
+    paintGas(R, 'furnace', { x, y: y - 6, w, h: h + 6 }, { lined: !!o.lined, running: !!o.id && burnWorks(o), blocked: !o.id ? '' : burnFull(o) ? 'X' : fuelWhy(o) ? 'F' : '', fill: o.id && busyX(o) ? o.prog || 0 : 0, phase: gm.clock });
   } else if (isVent(o)) {
     // blocked: there is no pure oxygen on its pipe. At rest it has some, but the pressure is high enough. A ghost shows it at rest
     paintGas(R, 'vent', { x, y: y - 5, w, h: h + 5 }, { running: !!o.id && portFlow(portId(o, 'in')) < 0, blocked: o.id && ventBlocked(o) ? 'O' : '', phase: gm.clock });

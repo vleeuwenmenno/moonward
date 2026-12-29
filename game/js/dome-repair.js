@@ -131,7 +131,7 @@ export function mendDomes(rooms, lost, s, fix) {
   for (const r of left) if (!lost.has(r)) for (let i = 0; i < 4; i++) { const x = r[0] - QX[turnOf(r)], y = r[1] - QY[turnOf(r)], k = key(x + QX[i], y + QY[i]); claims.set(k, (claims.get(k) || new Set()).add(key(x, y))); }
   const drop = b => b.q.forEach(p => { if (p && left.delete(p)) loose.push(p); });
   const whole = b => {
-    const floor = b.q.find(p => p?.[4])?.[4], now = QX.map((a, i) => packRoom(b.x + a, b.y + QY[i], 'bigdome', i, floor)), after = [...rooms];
+    const floor = b.q.find(p => p?.[4])?.[4], now = QX.map((a, i) => packRoom(b.x + a, b.y + QY[i], 'bigdome', i, floor, b.q.some(p => p?.[5]))), after = [...rooms];
     b.q.forEach((p, i) => { if (p) after.splice(after.indexOf(p), 1, now[i]); });
     b.q.forEach((p, i) => { if (!p) after.splice(Math.max(...now.map(r => after.indexOf(r))) + 1, 0, now[i]); });
     const missing = now.filter((r, i) => !b.q[i]);
@@ -147,7 +147,7 @@ export function mendDomes(rooms, lost, s, fix) {
     if (pick.length * 4 === new Set(group.flatMap(b => b.squares)).size) pick.forEach(whole); else group.forEach(drop);
   }
   loose.push(...left);
-  for (const r of rooms.filter(r => loose.includes(r))) r.splice(2, 3, ...remains(farm(), rooms, r, lost.has(r)));
+  for (const r of rooms.filter(r => loose.includes(r))) r.splice(2, 4, ...remains(farm(), rooms, r, lost.has(r)));
   if (loose.length) fix(`A large glass dome could not be repaired. What was left of it is now ${loose.length === 1 ? 'a greenhouse room' : loose.length + ' greenhouse rooms'}.`);
 }
 

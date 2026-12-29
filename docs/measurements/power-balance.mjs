@@ -1,5 +1,6 @@
 // Measures the six farms of docs/POWER-BALANCE.md with the game as it is, in muted headless Chromium. Nothing in the game is changed or patched.
-// node docs/measurements/power-balance.mjs [folder that holds game/]   without a folder: this checkout. Takes a few minutes; save the output with > file.txt
+// node docs/measurements/power-balance.mjs [folder that holds game/] [part of the name of a table]   without a folder: this checkout. All tables take a few minutes;
+// give the name of one (0.1, 60 fps, 144, uneven, away or nights) to measure them next to each other. Save the output with > file.txt
 // An older version: git worktree add --detach ../old <commit>, then give ../old as the folder.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -44,6 +45,9 @@ const none = [0, 0], FARMS = {
   'Mid B': { rooms: 4, solar: [0, 2], bat: [0, 1], rtg: none, crop: 'potato', beds: 4, furnace: 1, drip: 1 },
   'Mid C': { rooms: 4, solar: [0, 1], bat: [1, 0], rtg: [0, 1], crop: 'potato', beds: 4, furnace: 1, drip: 1 },
 };
+// small farms after the shelter is gone, with too little power for a night
+const small = (rooms, panels, bats, beds = 2) => ({ rooms, solar: [panels, 0], bat: [bats, 0], rtg: none, crop: 'lettuce', beds, furnace: 1 });
+const SMALL = { '1 room, 1 panel, 1 battery, 1 bed': small(1, 1, 1, 1), '2 rooms, 1 panel, 1 battery': small(2, 1, 1), '2 rooms, 1 panel, no battery': small(2, 1, 0), '4 rooms, 2 panels, no battery': small(4, 2, 0), '4 rooms, 2 panels, 1 battery': small(4, 2, 1) };
 // Panels stay clean, the tank is refilled, beds are replanted at once and the furnace always has iron. `pace` is a list of step sizes that is gone through again and again.
 // Every total comes from what the game itself shows: what comes in, what goes out, the charge, and the water missing from the tank (beds are watered by hand here,
 // so only the generator and drip irrigation drink; drip is counted by its refills).
@@ -69,14 +73,14 @@ const run = (c, o) => ev(`const c=${JSON.stringify(c)},o=${JSON.stringify(o)},pa
   m=null;gm.away=false;if(!o.away){Object.assign(S,{power:cap*.6,t:D.DAY,bar:1,air:1});gm.cut=gm.lampsOff=false;gm.genOn=true;for(const i of beds)Object.assign(Q.emptyPlot(S.plots[i]),{c:c.crop,g:0,m:1,h:1});step();r.says=M.forecast().off;let t=0;while(t<D.CYCLE&&!(gm.pace<.99))t+=step();r.real=t<D.CYCLE?t:null;}
   return r;`);
 const f = (v, d = 1) => (Object.is(+(+v).toFixed(d), -0) ? 0 : +v).toFixed(d), uneven = [1 / 60, 1 / 144, .1, .031, 1 / 60, .0071, .05, 1 / 144, .1, .0123];
-const WAYS = { 'live, steps of 0.1 s': { pace: [.1], settle: 12, cycles: 6 }, 'live, 60 fps': { pace: [1 / 60], settle: 12, cycles: 6 }, 'live, 144 fps': { pace: [1 / 144], settle: 12, cycles: 6 }, 'live, uneven frames': { pace: uneven, settle: 12, cycles: 6 }, '8 hours away': { pace: [1], settle: 4, hours: 8, away: 1 } };
+const WAYS = { 'live, steps of 0.1 s': { pace: [.1], settle: 12, cycles: 6 }, 'live, 60 fps': { pace: [1 / 60], settle: 12, cycles: 6 }, 'live, 144 fps': { pace: [1 / 144], settle: 12, cycles: 6 }, 'live, uneven frames': { pace: uneven, settle: 12, cycles: 6 }, '8 hours away': { pace: [1], settle: 4, hours: 8, away: 1 }, 'small farms, nights': { pace: [.1], settle: 12, cycles: 6, farms: SMALL } };
 try {
   await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Page.navigate', { url });
   for (let i = 0; i < 80; i++) { await sleep(100); if (await ev('return !!gm.menuShown').catch(() => 0)) break; }
   console.log(`Game version ${await ev(`return (await import('/js/changelog.js')).GAME_VERSION`)}. All totals are for one cycle of ${await ev('return D.CYCLE')} s. "gap" is the energy of the whole run that is not accounted for: made + unpaid - used - lost because full - change in charge.`);
-  for (const [way, o] of Object.entries(WAYS)) {
+  for (const [way, o] of Object.entries(WAYS).filter(w => w[0].includes(process.argv[3] || ''))) {
     console.log(`\n## ${way}\n\n| Farm | Made kWh | Used kWh | Generator kWh | Generator water | Stored kWh | Lost, full kWh | Unpaid kWh | Slowed s | Stopped s | Lowest charge | Lowest bar | Under 0.5 bar s | Crops | Plates | Forecast s | Slows after s | Gap kWh |\n|${'---|'.repeat(18)}`);
-    for (const name in FARMS) { const r = await run(FARMS[name], o); console.log(`| ${[name, f(r.made), f(r.used), f(r.o2), f(r.water), f(r.stored), f(r.lost), f(r.unpaid), f(r.slow, 0), f(r.off, 0), f(r.min), f(r.bar, 2), f(r.thin, 0), f(r.crops, 2), f(r.plates), r.says ?? 'none', r.real == null ? 'never' : f(r.real), f(r.gap, 6)].join(' | ')} |`); }
+    const farms = o.farms || FARMS; for (const name in farms) { const r = await run(farms[name], o); console.log(`| ${[name, f(r.made), f(r.used), f(r.o2), f(r.water), f(r.stored), f(r.lost), f(r.unpaid), f(r.slow, 0), f(r.off, 0), f(r.min), f(r.bar, 2), f(r.thin, 0), f(r.crops, 2), f(r.plates), r.says ?? 'none', r.real == null ? 'never' : f(r.real), f(r.gap, 6)].join(' | ')} |`); }
   }
 } catch (e) { failed++; console.log('FAIL', e.message); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

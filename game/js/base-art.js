@@ -59,7 +59,7 @@ function paintRoom(s, X, Y, floor, set) {
   for (let v = 0; v < T; v++) for (let u = 0; u < T; u++) {
     const d = shapeDepth(s, u + .5, v + .5), x = X + u, y = Y + v;
     if (d < 0) continue;
-    if (s.kind === 'bigdome') { set(x, y, domePixel(s.turn, u, v, d, at(x, y, false))); continue; }
+    if (s.kind === 'bigdome') { set(x, y, domePixel(s.turn, u, v, d, at(x, y, false), s.panes)); continue; }
     if (d < 7) { set(x, y, wall(s, u + .5, v + .5, d, x, y)); continue; }
     let c = at(x, y, u === 0 || v === 0);
     if (s.glass) c = mul(c, roof(s, u + .5, v + .5, x, y));

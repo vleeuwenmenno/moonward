@@ -50,11 +50,11 @@ try {
         if(${night})R(0,0,120,120,NIGHT);
         Object.assign(D.SPR,orchardSprites);
         const icons=Object.keys(orchardSprites).map((k,i)=>{
-          const x=4+i*24;g.drawImage(D.spr(k),x,124,16,16);
+          const x=4+i*20;g.drawImage(D.spr(k),x,124,16,16);
           return g.getImageData(x,124,16,16).data.join();
         });
         return [circle,seams,new Set(frames).size,new Set(icons).size,Object.values(orchardSprites).every(rows=>rows.length===8&&rows.every(row=>row.length===8&&[...row].every(c=>c==='.'||D.PAL[c]))),sheet.clientWidth<=innerWidth];
-      `),[true,true,7,5,true,true]);
+      `),[true,true,7,6,true,true]);
       await shot('f9-'+(mobile?'phone':'desktop')+(night?'-night':'-day'));
     }
   }

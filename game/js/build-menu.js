@@ -2,7 +2,7 @@
 // everything you can make, by category (BUILD_CATS and buildCat in data.js), and asks a printer for what you do not have.
 import { gm } from './state.js';
 import { $, setHTML } from './core.js';
-import { BELTS, BUILD_CATS, FURNI, GATE, INST, ITEMN, RECIPES, RGRP, STK, TAG, buildCat, canPlace, have, hasPrinter, ic, known, lvl, made, unreleased, up } from './data.js';
+import { BELTS, BUILD_CATS, FURNI, GATE, INFO, INST, ITEMN, RECIPES, RGRP, STK, TAG, buildCat, canPlace, have, hasPrinter, ic, known, lvl, made, unreleased, up } from './data.js';
 import { addTask, P, pod } from './sim.js';
 import { mountOf } from './world.js';
 import { isData } from './digital.js';
@@ -23,9 +23,11 @@ export const toolSel = k => `[${attr(k)}]`;
 const idOf = k => k === 'bed' ? 'beds' : k, itemOf = id => id === 'beds' ? 'bed' : id;
 export const placeable = k => canPlace(k) || !!LINK[k] || BELTS.includes(k);
 // in the order of the recipes, then what only comes from the shop or the lander
-const order = () => [...new Set([...RGRP.flatMap(g => g[1].map(itemOf)), ...Object.keys(STK), ...Object.keys(FURNI), ...INST])].filter(placeable);
+// what goes into something that stands already, from the window or the menu of that. The Build window lists it to print it and says where it goes; it cannot be placed, so it is never in the bar
+const FITTED = ['lining', 'panes'], fitted = k => FITTED.includes(k), listable = k => placeable(k) || fitted(k);
+const all = () => [...new Set([...RGRP.flatMap(g => g[1].map(itemOf)), ...Object.keys(STK), ...Object.keys(FURNI), ...INST])], order = () => all().filter(placeable);
 const carrying = k => gm.S.bag[k] > 0;
-const listed = () => order().filter(k => carrying(k) || printRecipe(idOf(k)) || made(k) > 0);
+const listed = () => all().filter(listable).filter(k => carrying(k) || printRecipe(idOf(k)) || made(k) > 0);
 // why a cable or pipe that you carry cannot be used yet, or ''
 const stuck = k => k === 'cable' && !gm.S.objs.length ? 'Place something that needs power first' : k === 'gpipe' && !gasDevs().length ? 'Place a gas machine first' : k === 'dcable' && !gm.S.objs.some(isData) ? 'Place a data device first' : '';
 // what is being placed, laid or connected now
@@ -115,13 +117,14 @@ function plan(k, n) {
 
 const tile = (k, now) => {
   const n = gm.S.bag[k] || 0, name = TAG[k] || ITEMN[k];
-  if (n) { const why = stuck(k); return `<button class="btile${k === now ? ' on' : ''}" data-k="${k}" ${attr(k)} ${why ? 'aria-disabled="true"' : ''} aria-label="${ITEMN[k]}, you carry ${n}. ${why || 'Place it'}" title="${ITEMN[k]}">${ic(k)}<span>${name}</span>${why ? `<small>${why}</small>` : ''}<b>${n}</b></button>`; }
+  if (n && !fitted(k)) { const why = stuck(k); return `<button class="btile${k === now ? ' on' : ''}" data-k="${k}" ${attr(k)} ${why ? 'aria-disabled="true"' : ''} aria-label="${ITEMN[k]}, you carry ${n}. ${why || 'Place it'}" title="${ITEMN[k]}">${ic(k)}<span>${name}</span>${why ? `<small>${why}</small>` : ''}<b>${n}</b></button>`; }
   const q = printRecipe(idOf(k)), s = making(k)?.small || (l => l && `${l.n} ${l.small}`)(lies(k));
-  return `<button class="btile none${k === want ? ' sel' : ''}" data-want="${k}" aria-pressed="${k === want}" aria-label="${ITEMN[k]}, you carry none${s ? ', ' + s : ''}" title="${ITEMN[k]}">${ic(k)}<span>${name}</span>${s ? `<em>${s}</em>` : ''}${q ? `<small>${Object.keys(q.cost).map(m => `<i>${ic(m)}${q.cost[m]}</i>`).join('')}</small>` : ''}<b>0</b></button>`;
+  return `<button class="btile${n ? '' : ' none'}${k === want ? ' sel' : ''}" data-want="${k}" aria-pressed="${k === want}" aria-label="${ITEMN[k]}, you carry ${n || 'none'}${s ? ', ' + s : ''}" title="${ITEMN[k]}">${ic(k)}<span>${name}</span>${s ? `<em>${s}</em>` : ''}${q ? `<small>${Object.keys(q.cost).map(m => `<i>${ic(m)}${q.cost[m]}</i>`).join('')}</small>` : ''}<b>${n}</b></button>`;
 };
 function details(k) {
   const id = idOf(k), r = RECIPES.find(a => a[0] === id), q = printRecipe(id), at = lies(k), busy = making(k);
   let h = `<div class="dhead">${ic(k)}<div><b>${ITEMN[k]}</b><small>${r ? r[2] : ''}</small></div></div>`;
+  if (fitted(k)) h += `<p class="note">${INFO[k]}</p>`;
   if (at) h += `<p class="good">You have ${at.n} ${at.where}.</p>`;
   if (busy) h += `<p class="good">${busy.text}</p>`;
   if (q) {
@@ -137,10 +140,10 @@ export function buildPanel() {
   const l = listed(), now = inHand(), mine = l.filter(carrying), of = c => l.filter(k => buildCat(k) === c);
   const cats = [...new Set([...BUILD_CATS, ...l.map(buildCat)])].filter(c => of(c).length);
   if (cat !== 'All' && cat !== 'Carried' && !cats.includes(cat)) cat = 'All';
-  if (want && (carrying(want) || !l.includes(want))) want = null;
+  if (want && (carrying(want) && !fitted(want) || !l.includes(want))) want = null;
   setHTML($('buildcats'), ['All', 'Carried', ...cats].map(c => `<button class="${c === cat ? 'on' : ''}" data-bcat="${c}" aria-pressed="${c === cat}">${c}${c === 'Carried' ? ` ${mine.length}` : ''}</button>`).join(''));
   const box = $('buildgrid'), top = box.scrollTop, part = (t, a) => `<h3>${t}</h3><div class="bgrid">${a.map(k => tile(k, now)).join('')}</div>`;
-  const locked = RECIPES.some(([id]) => placeable(itemOf(id)) && GATE[id] !== 'never' && !unreleased(id) && !known(id));
+  const locked = RECIPES.some(([id]) => listable(itemOf(id)) && GATE[id] !== 'never' && !unreleased(id) && !known(id));
   setHTML(box, (cat === 'Carried' ? mine.length ? part('In your backpack', mine) : '<p class="note">You carry nothing that you can place.</p>' : cats.filter(c => cat === 'All' || c === cat).map(c => part(c, of(c))).join(''))
     + (locked && cat !== 'Carried' ? '<p class="note">More to build comes with Research.</p>' : ''));
   box.scrollTop = top;

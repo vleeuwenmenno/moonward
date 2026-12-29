@@ -20,6 +20,7 @@ export const gm = {
   seenV: 0,
   ICE: new Set(), // mined ice that is growing back
   KM: new Map(),
+  PN: new Set(),
   RM: new Set(),
   SH: new Map(), // the shape of every room and tube, see rooms.js
   CUT: null, // the squares that are cut off from the main part of the base, only in a damaged save, see cutRooms() in rooms.js

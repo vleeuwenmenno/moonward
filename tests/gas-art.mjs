@@ -16,11 +16,11 @@ try {
       function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
       R(0,0,154,184,'#29263d');
       const sizes={pipe:[12,12],port:[8,8],valve:[12,12],pump:[12,12],gauge:[14,14],
-        tank:[14,18],largeTank:[22,26],electrolyser:[24,18],filter:[16,12],mixer:[24,19],vent:[12,15],furnace:[24,22]};
-      for(const [id,key] of Object.entries({gtank:'tank',gtankl:'largeTank',gvalve:'valve',gpump:'pump',gpipe:'pipe',gfilter:'filter',gmixer:'mixer',electrolyser:'electrolyser',gvent:'gvent',xgasfurnace:'furnace'}))
+        tank:[14,18],largeTank:[22,26],steelTank:[34,30],electrolyser:[24,18],filter:[16,12],mixer:[24,19],vent:[12,15],furnace:[24,22]};
+      for(const [id,key] of Object.entries({gtank:'tank',gtankl:'largeTank',gtanks:'steelTank',lining:'lining',gvalve:'valve',gpump:'pump',gpipe:'pipe',gfilter:'filter',gmixer:'mixer',electrolyser:'electrolyser',gvent:'gvent',xgasfurnace:'furnace'}))
         if(D.SPR[id]!==gasSprites[key])throw Error(id+' icon');
       if(D.SPR.pipe===gasSprites.pipe)throw Error('water pipe icon replaced');
-      for(const [i,key] of Object.keys(sizes).entries()){
+      for(const [i,key] of [...Object.keys(sizes),'lining'].entries()){
         const rows=gasSprites[key==='vent'?'gvent':key];
         if(rows.length!==8||rows.some(row=>row.length!==8)) return key;
         rows.forEach((row,j)=>[...row].forEach((c,k)=>{
@@ -39,14 +39,14 @@ try {
       }
       for(const kind in sizes)for(let rot=0;rot<4;rot++)
         draw(kind,0,20,{rot,flow:1,gas:'M',fill:1,running:true});
-      for(const [key,state] of Object.entries({tank:{fill:1},largeTank:{fill:.5},
+      for(const [key,state] of Object.entries({tank:{fill:1},largeTank:{fill:.5},steelTank:{fill:.5},
         valve:{closed:true},pump:{powered:false},gauge:{flow:-1},electrolyser:{blocked:'H'},filter:{powered:false},mixer:{blocked:'O'},vent:{blocked:'O'},furnace:{blocked:'F'}}))
         if(draw(key,0,20,{})===draw(key,0,20,state))return key;
-      for(const [a,b] of [[{},{reserved:'H'}],[{reserved:'H'},{reserved:'O'}],[{reserved:'H'},{reserved:'H',shut:true}]])for(const key of ['tank','largeTank'])if(draw(key,0,20,a)===draw(key,0,20,b))return key+' reserved';
+      for(const [a,b] of [[{},{reserved:'H'}],[{reserved:'H'},{reserved:'O'}],[{reserved:'H'},{reserved:'H',shut:true}]])for(const key of ['tank','largeTank','steelTank'])if(draw(key,0,20,a)===draw(key,0,20,b))return key+' reserved';
       if(draw('mixer',0,20,{share:.67,good:true})===draw('mixer',0,20,{share:.4})||draw('mixer',0,20,{running:true})===draw('mixer',0,20,{running:true,phase:.25}))return 'mixer gauge';
       R(0,16,112,168,'#29263d');
       if(new Set([{},{running:true},{blocked:'O'}].map(s=>draw('vent',0,20,s))).size<3)return 'vent states';
-      if(new Set([{},{running:true},{running:true,phase:.5},{blocked:'F'},{blocked:'X'},{running:true,fill:.5}].map(s=>draw('furnace',0,20,s))).size<6)return 'furnace states';
+      if(new Set([{},{running:true},{running:true,phase:.5},{blocked:'F'},{blocked:'X'},{running:true,fill:.5},{lined:true}].map(s=>draw('furnace',0,20,s))).size<7)return 'furnace states';
       for(let i=0;i<5;i++){
         const y=18+i*33;
         R(0,y,112,31,i%2?'#66576b':'#867484');

@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273 and G4 since version 277, the rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, and G5 since version 291 (its materials since 289 and 290). The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -263,7 +263,7 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 
 ## G5 Advanced materials
 
-*Tier 3. Needs G4.*
+*Tier 3. Needs G4.* **In the game: hardened steel since version 289, ceramics and reinforced glass since 290, and one thing to make from each since 291.** The three materials below that nothing needs yet wait for later phases. How it works: [HANDOFF.md](../HANDOFF.md#advanced-materials-30-december-2026).
 
 **Approved**
 
@@ -279,13 +279,41 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 | Heat shield | entering an atmosphere |
 | Superalloy | craft that fly between planets |
 
-**Open**
+**Approved by the owner on 30 December 2026**, the points that were open:
 
-- **Recipes with more than one ingredient.** A machine today turns one material into one product. Alloys need more, which touches the input box, hatches, belts, data links and Keep in stock. Build and test that first, with one alloy.
-- Ingredients, amounts and times.
-- Which materials are in the first release. Recommendation: hardened steel, ceramics and reinforced glass; the others when something needs them.
+1. **Recipes with more than one ingredient come first, with hardened steel only**, in a release of their own. They work through the whole chain: input box, hatches, belts, data links, Keep making and Keep in stock.
+2. **Then industrial ceramics and reinforced glass**, also in a release of their own.
+3. **Then one new thing for each of the three materials.** Hardened steel: a stronger gas pump or a larger gas tank. Ceramics: a lining that makes a gas furnace use 10% less fuel. Reinforced glass: something for a large glass dome.
+4. The heat-resistant alloy, the heat shield and the superalloy stay in this plan for later, when something needs them.
 
-**Checks:** two ingredients arriving unevenly on one belt never block the machine for good. Keep in stock does not make too much with several furnaces. Cancelling gives back every ingredient. A test goes through all older recipes and proves that none needs a new material.
+**Tuning**
+
+| Material | Ingredients for one | Time | Fuel mixture |
+|---|---|---|---|
+| Hardened steel | 2 iron plates and 1 titanium | 8 s | 2.5 units |
+| Industrial ceramics | 3 quartz and 1 ice | 6 s | 1.875 units |
+| Reinforced glass | 2 glass and 1 titanium | 8 s | 2.5 units |
+
+- Only in a gas furnace. It burns by the second, 0.3125 units, so a material that takes twice as long takes twice the fuel. That follows from G4 and was not chosen separately.
+- The titanium is the raw one from the rocks. It can be mined long before the gas furnace.
+- The project **Advanced materials** costs 8 tech and 8 advanced packs and comes after the gas furnace. It also opens the three things below. The panes need the project Large glass dome as well.
+
+| Made from the materials | Recipe | What it does |
+|---|---|---|
+| Steel gas tank | 8 hardened steel and 4 copper ingots | Holds 2,000 units, four times a large tank. Outdoors, 34 by 20 steps, one port |
+| Furnace lining | 6 industrial ceramics | That gas furnace burns 10% less: 1.125 units instead of 1.25 for an ordinary item, 2.25 for steel |
+| Reinforced panes | 8 reinforced glass and 4 iron plates | Plants in that large glass dome grow 75% faster by day instead of 50% |
+
+**Choices made while building:**
+
+- **A larger tank, not a stronger pump.** One pump moves 2 units a second, and that is six gas furnaces at once. What runs short is room: hydrogen for the night, for fuel cells (G6) and for the pad reserve (G7).
+- **The lining goes into a gas furnace that stands**, from its window, like a data link, and comes out again.
+- **The panes go on a dome that stands**, from the menu of its floor, like a plant support. A second kind of dome would have made players take down a farm to improve it. Air, light and power of the dome stay the same.
+- Picking up the furnace or the dome gives the lining or the panes back too.
+
+**How it turned out:** the player sets a gas furnace to one material, and then it does nothing else. A furnace that would guess from what is inside could start on ordinary plates that were meant for steel. Each ingredient has a slot of its own. When a belt brings too much of one while the other is still behind it, the furnace passes the extra items to its output, because nothing else can free the belt.
+
+**Checks:** two ingredients arriving unevenly on one belt never block the machine for good. Keep in stock does not make too much with several furnaces. Cancelling gives back every ingredient. A test goes through all older recipes and proves that none needs a new material. A lining saves 10% for every kind of work and never changes the time. Lining and panes survive saving, another floor and picking up. All of these are in `tests/alloys.mjs`.
 
 ## G6 Fuel cells
 
@@ -308,7 +336,7 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 **Open**
 
 - Does a fuel cell charge batteries, or only cover the load? Recommendation: only the load, except when keeping a chosen level.
-- What counts as an emergency? Recommendation: just above the 6 kWh where machines start to slow down.
+- What counts as an emergency? Recommendation: just above the 9 kWh where machines start to slow down.
 - Is the water returned as water to a pipe? Then it needs room, and it must not count as plant water for the Water recycler.
 
 **Checks:** a closed loop of electrolyser and fuel cell with no other source always runs down, for every setting and frame rate. All four modes over a whole day and night, live and away. A blackout starts it without power from outside. No flicker around the chosen level. The forecast and the power window count it.
@@ -492,7 +520,7 @@ Dedicated export flights and long-range flights are possible later. Times count 
 |---|---|
 | Pressure or only amount; may gas be released | G1, G2 |
 | When and where the slower furnace applies: decided on 29 December 2026 | G4 |
-| Recipes with several ingredients | G5 |
+| Recipes with several ingredients: decided on 30 December 2026 | G5 |
 | Boil-off while away | G7 |
 | Sponsored flights for existing farms | G8 |
 | Cap on growth bonuses | G9 |

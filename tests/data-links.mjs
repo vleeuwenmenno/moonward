@@ -47,7 +47,7 @@ try {
   // power
   const kw = `Math.round(gm.wants.data*6000)/100`;
   ok('the only controller pays for everything', await ev(net + `run(.1);return [${kw},Math.round(gm.draws.data*6000)/100]`), [1.25, 1.25]);
-  ok('less power, less used', await ev(`S.power=4;S.objs=S.objs;run(.05);const p=gm.pace;return [p<1,Math.abs(gm.draws.data-gm.wants.data*p)<1e-9]`), [true, true]);
+  ok('less power, less used', await ev(`S.power=7;S.objs=S.objs;run(.05);const p=gm.pace;return [p<1,Math.abs(gm.draws.data-gm.wants.data*p)<1e-9]`), [true, true]);
   ok('it comes from the battery once', await ev(net + `S.bar=0;S.air=0;S.power=20;const M2=M;M2.sim(60);return Math.round((20-S.power)*100)/100`), 1.25);
   ok('no power: nothing works, and it comes back by itself', await ev(net + `S.power=0;run(.2);const a=state0();S.power=20;run(.2);return [a,state0()];function state0(){return [N.offWhy(S.objs[1]),N.online(N.netOf(S.objs[1]))]}`), [['No power, items are safe', false], ['', true]]);
   ok('data cables carry no power', await ev(net + `S.wires=[];S.objs.push({id:9,k:'bat',x:560,y:240,w:16,h:14,e:50,dust:0});W.regrid(()=>{S.wires=[['g9','g1']]});run(.1);return [N.offWhy(S.objs[0]),gm.LINK.has('g1'),gm.LINK.has('g2')]`), ['Connect the controller to base power', false, false]);

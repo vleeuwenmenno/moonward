@@ -166,7 +166,7 @@ try {
   await rooms(10);
   ok('empty rooms without air use no power', await ev(`S.wires.push(['base','g900']);(await import('/js/world.js')).relayout();S.power=4;M.sim(1);return [D.lifeUse(),D.lightUse(),+(S.power-4).toFixed(3)]`), [0, 0, 0.05]);
   ok('rooms with air use 0.3 kW each', await ev(`S.bar=S.air=1;return Math.round((D.lifeUse()+D.lightUse())*600)/10`), 3);
-  const speed = async n => { await rooms(n); return ev(`S.wires.push(['base','g900']);(await import('/js/world.js')).relayout();S.power=3;gm.cut=true;S.sh.job={id:'solar',t:8,n:1,done:0};let s=0;while(S.sh.job&&s<3600){M.sim(.1);s+=.1;}S.sh.out={};return Math.round(s)`); };
+  const speed = async n => { await rooms(n); return ev(`S.wires.push(['base','g900']);(await import('/js/world.js')).relayout();S.power=6;gm.cut=true;S.sh.job={id:'solar',t:8,n:1,done:0};let s=0;while(S.sh.job&&s<3600){M.sim(.1);s+=.1;}S.sh.out={};return Math.round(s)`); };
   ok('empty rooms do not slow the shelter printer', await speed(15) === await speed(0));
   await rooms(2); ok('a room next to another can still go', await ev(`return U.deconWhy('room:7,1')`), '');
   await rooms(1); ok('the last room can be picked up', await ev(`const why=U.deconWhy('room:6,1');U.deconstruct('room:6,1');M.update(.05);return [why,S.rooms.length,S.bag.room,S.bag.cable,S.wires.length,S.bar]`), ['', 0, 1, 1, 0, 0]);

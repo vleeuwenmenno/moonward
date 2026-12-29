@@ -3,6 +3,9 @@
 // No imports: data.js uses this while it loads. tests/units.mjs refuses a unit that is written by hand in any other file.
 export const UNIT = { power: 'kW', energy: 'kWh' }; // for texts that explain the unit itself
 
+// Stored power in kWh: below slow all machines run slower, and they leave the last keep for air and the airlock. That is what two rooms need from there to sunrise. See paceFor() in sim.js
+export const RESERVE = { keep: 6, slow: 9 };
+
 const TINY = 1e-6;
 // digits: decimals above the smallest unit. Rounding can carry over: 999.6 W is 1 kW
 const trim = (v, digits) => v < 100 - .5 / 10 ** digits ? +v.toFixed(digits) : Math.round(v);

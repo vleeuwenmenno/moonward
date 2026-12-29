@@ -3,28 +3,36 @@ import { packet } from './seed-art.js';
 
 export const orchardSprites = {
   bigdome: ['..llll..','.lTcccl.','lTlccClC','lclcCCcC','lclcCCcC','CGEGGGgC','.egggde.','..dddd..'],
+  panes: ['jjjjjjj.','jTlcclj.','jlccljjj','jcclTjlj','jclTljcj','jjjjjjcj','..jlcclj','..jjjjjj'],
   orchard: ['...GGg..','.GGruGg.','GuGggGrg','grggugdd','.ddnbd..','...Bb...','..gnbg..','.dGgggd.'],
   treebed: ['.BBBBBB.','BnnGGnnB','BnGgbnnB','BngnbnnB','BnnnbnnB','BnnnbnnB','byBBBByb','.nnnnnn.'],
   apple: ['....nGG.','...bng..','.RRrRrr.','RRwRrrrr','RrRrrrrr','rrrrrrrn','.rrrrrn.','..rnrr..'],
   seedApple: packet('R','wnGG','RrRr','rrrr','wrwr'),
 };
 
-// In base-art paintRoom after clipping d<0, set(x,y,domePixel(s.turn,u,v,d,at(x,y,false)))
+// In base-art paintRoom after clipping d<0, set(x,y,domePixel(s.turn,u,v,d,at(x,y,false),s.panes))
+// panes: reinforced glass, with half as many ribs, steel edges and brighter light on the floor
 // and continue. Keep the later door and night passes. Use one floor throughout.
 // Turns NW NE SE SW = 0 1 2 3 (sides wwnn, q=56, full inner corner).
 // u,v are integer pixel indices, d is the existing shapeDepth at the pixel centre.
-export function domePixel(turn,u,v,d,floor) {
+export function domePixel(turn,u,v,d,floor,panes) {
   const x=u+.5-(turn===0||turn===3?56:0), y=v+.5-(turn<2?56:0);
   const light=-(x+y)/80;
   if(d>=7) {
     // Paired crescent reflections fade into the floor, underneath all plants.
     const shine=x<-9&&y<-10&&((d>12&&d<14)||(d>16&&d<17&&x<-22));
-    const f=d<10?.82:shine?1.17:x>10&&y>8&&d>12&&d<14?.92:1;
+    const f=d<10?.82:shine?panes?1.3:1.17:x>10&&y>8&&d>12&&d<14?.92:1;
     return f===1?floor:floor.map(c=>c*f);
   }
   // 24 panes around a common centre. The doubled ribs straddle quarter seams.
-  const p=Math.floor((Math.atan2(y,x)/Math.PI+1)*168)%14;
+  const p=Math.floor((Math.atan2(y,x)/Math.PI+1)*168)%(panes?28:14);
   if(d>=5) return d<6?[47,99,91]:[58,75,85];
+  if(panes) {
+    if(d<1) return [255,255,255];
+    if(d<2||!p||p===27) return p&&p!==27?[150,170,196]:[70,84,112];
+    if((p+Math.floor(d))%14===7) return [240,255,255];
+    return [120+light*30,205+light*25,226+light*18];
+  }
   if(d<1) return [245,255,248];
   if(d<2||p===13) return [177,208,213].map(c=>c+light*22);
   if(!p) return [104,137,157];

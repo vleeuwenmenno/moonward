@@ -7,13 +7,13 @@
 // got counts what came out of the storage and is still waiting in a printer, so that Cancel can send it back. want.ask is the
 // number of a request at a terminal (requests.js), and due counts finished items of such requests that still have to be sent.
 // auto is set by keep.js: {k, n}, the material a furnace, grinder, press or centrifuge fetches now without being set to it, and
-// how many. got and due count for these machines too, but only what was fetched that way. It is never saved in use: it is planned again.
+// {material: how many}. got and due count for these machines too, but only what was fetched that way. It is never saved in use: it is planned again.
 // The print carries both apart: job.ask, and job.send for the promise that it goes to the storage, which also holds after a cancel.
 import { gm } from './state.js';
 import { BOX, ITEMN, MACH, RECIPES, STK, canStore, elsewhere, fitN } from './data.js';
 import { HOME, ITEMS, item, obj, owned } from './world.js';
 import { outFull } from './belts.js';
-import { XDEF, ensureX, givesOf, isXMach, loopRecipe, makes, printRecipe, procOf, xInputBox } from './machines.js';
+import { XDEF, ensureX, givesOf, isXMach, loopRecipe, mixOf, makes, printRecipe, procOf, usesOf, xInputBox } from './machines.js';
 import { batch, madeOf, outstanding, repairAsks, requeue, stopAsk } from './requests.js';
 import { linksOf, netOf, offWhy, online, relinkData, store, take } from './datanet.js';
 
@@ -31,17 +31,18 @@ export const newLink = (id, on) => hydrate({ id, k: 'dlink', on, cin: 0, cout: 0
 export const printLink = s => s === gm.S ? linkOf('print') : s.id && s.k === 'xprinter' ? linkOf('g' + s.id) : undefined;
 
 // ---------- the machine a link is in ----------
+// make: {work: product} and uses(work): {material: number}. For most machines the work is named after its one material, see makes() in machines.js
 export function side(o) {
   const S = gm.S;
   if (o.on === 'print') return { s: S, inv: S.mat, out: S.out, box: 'stock' };
-  if (MACH[o.on]) { const M = MACH[o.on]; return { inv: S[M.in], out: S[M.out], box: M.box, make: M.make, need: M.need || 1, gives: givesOf(M) }; }
+  if (MACH[o.on]) { const M = MACH[o.on]; return { inv: S[M.in], out: S[M.out], box: M.box, make: M.make, need: M.need || 1, uses: k => ({ [k]: M.need || 1 }), gives: givesOf(M) }; }
   const m = obj(o.on);
   if (!m) return null;
   ensureX(m);
   const d = XDEF[m.k];
-  return { s: m.k === 'xprinter' ? m : null, inv: m.inv, out: m.out, box: xInputBox(m), make: makes(m), need: d.need, gives: givesOf(d), pick: m.pick };
+  return { s: m.k === 'xprinter' ? m : null, inv: m.inv, out: m.out, box: xInputBox(m), make: makes(m), need: d.need, uses: k => usesOf(m, k), gives: givesOf(d), pick: m.pick, mix: !!mixOf(m) };
 }
-// what a link can keep a machine supplied with: [material, product], or nothing for a printer
+// what a link can keep a machine supplied with: [work, product], or nothing for a printer
 export const feeds = on => { const o = obj(on), m = MACH[on] ? MACH[on].make : isXMach(o) ? makes(o) : {}; return Object.entries(m); };
 
 // ---------- printing from the storage ----------
@@ -100,15 +101,20 @@ export function printDone(s, j) {
   const o = j.send && printLink(s), k = madeOf(j.id);
   if (o) (o.due ??= {})[k] = (o.due[k] || 0) + batch(j.id);
 }
-// A machine that is no printer has used a batch of k and finished its work: gives pieces of made. What was put in by hand or by a hatch goes first, so
+// A machine that is no printer has used the materials for work k and finished it: gives pieces of made. What was put in by hand or by a hatch goes first, so
 // it never stays behind as half a batch that nobody asked for, and what came from the storage fills up the rest. What is left
 // of that can still go back. got is never more than what is really in the machine.
 // A piece with anything from the storage in it was made for keep.js and goes to the storage. survey() in keep.js counts the same way
 export function machineDone(on, k, made, gives = 1) {
-  const o = linkOf(on), used = o?.got[k] ? Math.max(0, o.got[k] - (side(o)?.inv[k] || 0)) : 0;
-  if (used < 1) return;
-  if (!(o.got[k] -= used)) delete o.got[k];
-  (o.due ??= {})[made] = (o.due[made] || 0) + gives;
+  const o = linkOf(on), m = o && side(o);
+  let any = false;
+  if (m) for (const i in m.uses(k)) {
+    const used = Math.max(0, (o.got[i] || 0) - (m.inv[i] || 0));
+    if (used < 1) continue;
+    if (!(o.got[i] -= used)) delete o.got[i];
+    any = true;
+  }
+  if (any) (o.due ??= {})[made] = (o.due[made] || 0) + gives;
 }
 // what came from the storage and was not used goes back at once, as far as there is room. The rest follows later, see strayOne()
 export function sendBack(o) {
@@ -161,8 +167,11 @@ function needs(o, m) {
     const q = recipe(o, m);
     return q ? lacks(q, m.inv) : [];
   }
-  const f = o.feed || o.auto?.n > 0 && o.auto.k;
-  return f && m.make[f] && (m.inv[f] || 0) < 2 * m.need && !outFull(m.out, m.make[f], m.gives) ? [f] : [];
+  const f = o.feed || o.auto?.k;
+  if (!f || !m.make[f] || outFull(m.out, m.make[f], m.gives)) return [];
+  // enough for two pieces of work at a time. Of several ingredients the one there is least of goes first, so they arrive together
+  const u = m.uses(f), has = i => (m.inv[i] || 0) / u[i];
+  return Object.keys(u).filter(i => has(i) < 2 && (o.feed || o.auto.n[i] > 0)).sort((a, b) => has(a) - has(b));
 }
 // How many of k there are to fetch. What runs by itself leaves alone what orders and requests still need, or neither gets finished
 function there(o, c, k) {
@@ -173,7 +182,7 @@ function fetchOne(o, m, c) {
   if (!k || take(c, k, 1) < 1) return false;
   m.inv[k] = (m.inv[k] || 0) + 1;
   const auto = !m.s && !o.feed;
-  if (auto) o.auto.n--;
+  if (auto) o.auto.n[k]--;
   if (m.s || auto) o.got[k] = (o.got[k] || 0) + 1;
   return true;
 }
@@ -182,7 +191,8 @@ function fetchOne(o, m, c) {
 function strayOne(o, m, c) {
   // half a batch that keep.js does not need any more, or a crop that was chosen before
   if (!m.s) {
-    const k = Object.keys(o.got).find(i => m.inv[i] > 0 && o.feed !== i && o.auto?.k !== i && (m.inv[i] < m.need || !m.make[i]));
+    const goal = o.feed || o.auto?.k, wants = goal && m.make[goal] ? m.uses(goal) : {}, whole = i => Object.keys(m.make).some(w => { const u = m.uses(w); return u[i] && Object.keys(u).every(q => m.inv[q] >= u[q]); });
+    const k = Object.keys(o.got).find(i => m.inv[i] > 0 && !wants[i] && !whole(i));
     if (!k || store(c, k, 1) < 1) return false;
     if (!--m.inv[k]) delete m.inv[k];
     if (!--o.got[k]) delete o.got[k];

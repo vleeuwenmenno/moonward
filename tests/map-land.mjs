@@ -39,6 +39,11 @@ try {
   const more = await ev(`const L=await import('/js/land.js'),open=()=>{let l=[];for(let y=-12;y<16;y++)for(let x=-12;x<16;x++)if(L.chunkSeen(x,y))l.push(x+','+y);return l;},a=new Set(open());A.reveal({x:1500,y:500});return open().filter(k=>!a.has(k)).length`);
   await quiet(); ok('new land paints its own chunks and no other', [more > 0, (await stats()).painted - once[0]], [true, more]);
 
+  // ---------- a slow device ----------
+  // a clock that only moves when a marker is drawn: a full picture of markers then takes longer than a frame has for looking up ores
+  ok('drawing many ores never keeps the last regions from getting theirs', await ev(`${frame}W.genWorld();Object.assign(A.mapView(),{t:0,follow:false,z:.1,x:330,y:460});const g=document.querySelector('#mapc').getContext('2d'),fill=g.fillRect;let t=performance.now(),n=0;performance.now=()=>t;g.fillRect=function(...a){t+=.1;fill.apply(this,a);};try{do A.drawMap(0);while(A.mapStats().missing&&++n<30);}finally{delete performance.now;delete g.fillRect;}return [n<30,A.mapStats().missing]`), [true, 0]);
+  await quiet();
+
   // ---------- the cap ----------
   const cap = await ev(`const L=await import('/js/land.js');return [L.FINE,L.ROUGH]`);
   ok('never more tiles than the cap', await ev(`const L=await import('/js/land.js'),H=await import('/js/heightmap.js');for(let i=0;i<L.ROUGH+50;i++)L.roughTile(0,1000+i,0,1e15);for(let i=0;i<L.FINE+50;i++)L.keepTile(5000+i,0);const s=A.mapStats();return [s.fine,s.rough,s.bytes<8e7]`), [...cap, true]);
