@@ -129,7 +129,7 @@ try {
   ok('a blackout only makes it wait', await ev(alone + `bin.pick='potato';bin.inv={potato:2};sim(5);const p=bin.prog;S.power=0;sim(5,.05,0);const q=bin.prog;sim(5.4);return [Math.abs(p-q)<.02,full(bin.inv),full(bin.out)]`), [true, {}, { plantfood: 1 }]);
   ok('it can only be picked up when it is empty', await ev(alone + `bin.pick='potato';const r=[];for(const [i,o] of [[{potato:1},{}],[{},{plantfood:1}],[{},{}]]){bin.inv=i;bin.out=o;U.use('g7','take');r.push(S.objs.includes(bin));}return [...r,S.bag.xcompost,S.bag.potato||0,S.bag.plantfood||0]`), [true, true, false, 1, 0, 0]);
 
-  ok('low power slows it down', await ev(alone + `bin.pick='potato';bin.inv={potato:9};S.power=4.5;M.sim(.05);const p=gm.pace;return [p>0&&p<1,Math.abs(bin.prog-.05*p/10)<1e-9]`), [true, true]);
+  ok('low power slows it down', await ev(alone + `bin.pick='potato';bin.inv={potato:9};S.power=7.5;M.sim(.05);const p=gm.pace;return [p>0&&p<1,Math.abs(bin.prog-.05*p/10)<1e-9]`), [true, true]);
   ok('while you are away it goes on and nothing is lost', await ev(alone + `bin.pick='potato';bin.inv={potato:9};bin.out={plantfood:510};S.power=S.core=20;M.catchUp(100);return [full(bin.inv),full(bin.out)]`), [{ potato: 5 }, { plantfood: 512 }]);
 
   // ---------- hatches and belts ----------
@@ -227,7 +227,7 @@ try {
     // seconds, water, lamp power and drip power for one harvest, without and with plant food; nothing else grows or drinks
     const r = await ev(RUN + `const q=()=>Q.spot(${JSON.stringify(i)}),cost=(f,t,drip)=>{for(const o of Q.spots()){Object.assign(Q.emptyPlot(o.p),{l:1,d:o.i===${JSON.stringify(i)}?1:0});delete o.p.s;}const p=q().p;Object.assign(p,{c:'${c}',m:1});if(${s})p.s=1;if(f)p.f=1;S.up.drip=drip;S.tankw={wtank:12};
       let n=0,w=0,lamp=0,pipe=0;for(;p.g<1&&n<90000;n++){S.t=t;S.power=S.core=20;S.air=S.bar=1;S.tankw.wtank=12;gm.genOn=false;gm.cut=false;if(!drip&&p.m<=0)p.m=1;const m=p.m;M.sim(.05);if(!drip)w+=m-p.m;lamp+=(gm.wants.lamps||0)*.05;pipe+=(gm.wants.drip||0)*.05;}return [n*.05,w,lamp,pipe];};
-      const near=(a,b)=>Math.round(b/a*50)/50,night=[0,1].map(f=>cost(f,450,0)),day=[0,1].map(f=>cost(f,60,1));return [near(night[0][0],night[1][0]),near(night[0][1],night[1][1]),night[0][2]>0,near(night[0][2],night[1][2]),near(day[0][0],day[1][0]),day[0][3]>0,near(day[0][3],day[1][3])];`);
+      const near=(a,b)=>Math.round(b/a*50)/50,night=[0,1].map(f=>cost(f,D.DAY+90,0)),day=[0,1].map(f=>cost(f,60,1));return [near(night[0][0],night[1][0]),near(night[0][1],night[1][1]),night[0][2]>0,near(night[0][2],night[1][2]),near(day[0][0],day[1][0]),day[0][3]>0,near(day[0][3],day[1][3])];`);
     ok(`${name}: a fifth less time, and a harvest takes the same water, lamp power and drip power`, r, [.8, 1, true, 1, .8, true, 1]);
   }
   ok('a garden without plant food is as it was', await ev(`const Q=await import('/js/plots.js');return Object.keys(Q.SOIL).every(t=>D.KEYS.every(k=>Q.slowOf({...Q.SOIL[t],fed:1},k)===Q.slowOf(Q.SOIL[t],k)))`));

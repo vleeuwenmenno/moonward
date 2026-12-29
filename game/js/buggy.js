@@ -15,6 +15,7 @@ import { BX, BY, T, freeNear, indoors, inLock, obj, unstick } from './world.js';
 import { P, path, puff, rectOf, spend } from './sim.js';
 import { save } from './save.js';
 import { HINT, boxGrid, cap, float, handBar, hud, no, panel } from './ui.js';
+import { timeText } from './time.js';
 
 export const CAP = 10, TRUNK = 12, COST = { ironbar: 8, copperbar: 4, wafer: 4 }, TOW = 30, CHARGE = 6, DRIVE = 4.2;
 const FAST = 165, SLOW = 34, CABIN = .2, SUN = .7; // units a second; kW
@@ -96,7 +97,7 @@ export function garagePanel() {
   const b = buggy(), o = garage(); if (!o) return;
   if (!b) { setHTML($('garageinfo'), `<p>Put the parts in your backpack and build your buggy here. It drives more than twice as fast as you can run, carries its own air and has a trunk.</p>${Object.keys(COST).map(need).join('')}<button class="go" data-x="bug:build" ${lacks() ? 'disabled' : ''}>Build the buggy</button>`); return; }
   const here = chargerFor(b), c = Math.min(TOW, Math.floor(gm.S.cr));
-  setHTML($('garageinfo'), `<div class="item"><div>Battery<small>${chargeText(b)}</small></div>${Math.round(b.e / CAP * 100)}%</div><div class="wide">${mini(b.e / CAP, '#9df08a')}</div><p>${b.flat ? 'Empty.' : `Enough for about ${secondsLeft()} seconds of driving.`} Charging uses ${powerText(CHARGE)}.</p>${meters(useSign('g' + o.id))}` +
+  setHTML($('garageinfo'), `<div class="item"><div>Battery<small>${chargeText(b)}</small></div>${Math.round(b.e / CAP * 100)}%</div><div class="wide">${mini(b.e / CAP, '#9df08a')}</div><p>${b.flat ? 'Empty.' : `Enough for about ${timeText(secondsLeft())} of driving.`} Charging uses ${powerText(CHARGE)}.</p>${meters(useSign('g' + o.id))}` +
     (here ? '<p>The buggy is parked here. ' + (driving() ? 'Tap where you want to go.' : 'Tap it to climb in.') + '</p>' : driving() ? '' : `<p>The buggy is somewhere else. The map shows where.</p><button class="go" data-x="bug:tow">Bring it back${c ? ' ' + ic('coin') + ' ' + c : ''}</button>`));
 }
 export function trunkPanel() {

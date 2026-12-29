@@ -31,7 +31,6 @@ export function toggleSeeds(keys) {
   sfx('tap');
   if (closeSeeds(keys)) return;
   if (anyPanel()) panel(null);
-  $('build').classList.remove('on');
   if (gm.menuId) hideCtx();
   open = true; hud();
   const on = open && ($('tray').querySelector('.on') || $('tray').querySelector('button'));
@@ -60,9 +59,10 @@ function fits(html) {
   if (now === measured) return;
   setHTML($('seeds'), html);
   if ($('seeds')._h !== html) return; // a button is being pressed: later
-  bar.style.width = 'max-content';
+  const carry = $('carry').style, two = bar.classList.contains('two'); // what you carry comes after the seeds: carryBar()
+  bar.classList.remove('two'); carry.display = 'none'; bar.style.width = 'max-content';
   row = bar.offsetWidth <= innerWidth - 16; measured = now;
-  bar.style.width = '';
+  bar.style.width = carry.display = ''; bar.classList.toggle('two', two);
 }
 document.fonts?.addEventListener?.('loadingdone', () => { measured = ''; });
 

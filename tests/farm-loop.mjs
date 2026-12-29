@@ -144,7 +144,7 @@ try {
   // ---- farms of older versions. The files are saves of the games of commit 9bc3401 (187) and 6969a8f (206) themselves ----
   for (const v of [187, 206]) {
     const raw = readFileSync(join(import.meta.dirname, 'saves', `v${v}.json`), 'utf8');
-    ok(`a farm of version ${v} loads without repairs and keeps every field it had, apart from the plan of Keep in stock, which is made again`, await ev(`const d=JSON.parse(${JSON.stringify(raw)}),g=V.merge(JSON.parse(${JSON.stringify(raw)})),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);for(const l of d.mlinks)delete l.auto;return [g.fixes.length,Object.keys(d).filter(k=>k!=='fixes'&&!same(d[k],JSON.parse(JSON.stringify(g[k]??null))))]`), [0, []]);
+    ok(`a farm of version ${v} loads without repairs and keeps every field it had, apart from the plan of Keep in stock, which is made again, and the time of day, which moves to the longer day`, await ev(`const d=JSON.parse(${JSON.stringify(raw)}),g=V.merge(JSON.parse(${JSON.stringify(raw)})),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);for(const l of d.mlinks)delete l.auto;d.t=d.t*D.CYCLE/(d.cyc||720);d.cyc=D.CYCLE;return [g.fixes.length,Object.keys(d).filter(k=>k!=='fixes'&&!same(d[k],JSON.parse(JSON.stringify(g[k]??null))))]`), [0, []]);
     await ev(`localStorage.moonfarm_1=JSON.stringify({...JSON.parse(${JSON.stringify(raw)}),last:Date.now()})`);
     for (const phone of [false, true]) {
       await screen(phone ? 390 : 1440, phone ? 844 : 900, phone); await ev(`gm.started=false;localStorage.moonfarm_1=JSON.stringify({...JSON.parse(${JSON.stringify(raw)}),last:Date.now()})`); await load(); await click('[data-m="play:1"]'); await sleep(150);

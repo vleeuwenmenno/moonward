@@ -74,11 +74,11 @@ says('energy', energyText, [[0, '0 Wh'], [.0002, '<1 Wh'], [.4, '400 Wh'], [.999
 says('a balance always has its sign', balanceText, [[0, '0 W'], [.3, '+300 W'], [-1.5, '−1.5 kW'], [12, '+12 kW']]);
 says('what is stored never says too much', (e, cap) => storedText(e, cap), [[[59.99, 60], '59/60 kWh'], [[60, 60], '60/60 kWh'], [[.8509, 60], '850 Wh/60 kWh'], [[0, 20], '0/20 kWh'], [[3, 20], '3/20 kWh']]);
 ok('rounded down', [chargeOf(1.99), chargeOf(.9999)], [1, .999]);
-says('gas goes from minutes to seconds', gasText, [[0, '0 units/min'], [.0001, '<0.1 units/min'], [1 / 60, '1 unit/min'], [.3125, '18.8 units/min'], [.9996, '1 unit/s'], [1, '1 unit/s'], [2, '2 units/s'], [-2.55, '2.5 units/s']]);
+says('gas goes from hours to minutes', gasText, [[0, '0 units/h'], [.0001, '<0.1 units/h'], [1 / 60, '1 unit/h'], [.3125, '18.8 units/h'], [.9996, '1 unit/min'], [1, '1 unit/min'], [2, '2 units/min'], [-2.55, '2.5 units/min']]);
 
 // ---- nobody writes a unit by hand ----
 const JS = join(root, 'js'), bare = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/([^:'"`])\/\/ .*$/gm, '$1');
-const HAND = /\bkWh?\b|\bMWh?\b|\d ?Wh?\b(?!=)|\} Wh?\b|['"`] Wh?\b|\b(units?|fuel) (a|per) (second|minute)|units?\/(s|min)/;
+const HAND = /\bkWh?\b|\bMWh?\b|\d ?Wh?\b(?!=)|\} Wh?\b|['"`] Wh?\b|\b(units?|fuel) (a|per) (second|minute|hour)|units?\/(s|min|h)/;
 ok('no unit of power, energy or gas flow is written outside units.js', readdirSync(JS).filter(f => f.endsWith('.js') && !['units.js', 'changelog.js'].includes(f)).flatMap(f => bare(readFileSync(join(JS, f), 'utf8')).split('\n').map((l, i) => [f, i + 1, l.match(HAND)]).filter(q => q[2]).map(([f, i, m]) => `${f}:${i} ${m.input.slice(Math.max(0, m.index - 30), m.index + 30)}`)), []);
 
 // ---- a farm with one of everything ----
@@ -109,7 +109,7 @@ try {
   ok('what all things use together is what the base uses', [near(sums.use, sums.useNow), sums.kinds > 10], [true, true]);
   ok('and the same for what is made', near(sums.make, sums.genNow));
   ok('the batteries share what is left over or short', await lab(`const cap=D.powerCap(),b=W0.obj('g'+ID.bat);return Math.abs(F.chargeNow(b)-gm.net*60*60/cap)<1e-6&&F.chargeNow(b)<0`));
-  ok('low power counts too', await lab(`S.power=3.5;gm.cut=false;go(.05);const p=gm.pace,r=[p>0&&p<.9,Math.abs(F.useNow('g'+ID.furnace)-1.5*p)<1e-6];S.power=0;S.objs.find(o=>o.id===ID.bat).e=0;gm.lampsOff=true;r.push(F.useNow('g'+ID.furnace));gm.lampsOff=false;S.power=40;gm.cut=false;go(1);return r`), [true, true, 0]);
+  ok('low power counts too', await lab(`S.power=6.5;gm.cut=false;go(.05);const p=gm.pace,r=[p>0&&p<.9,Math.abs(F.useNow('g'+ID.furnace)-1.5*p)<1e-6];S.power=0;S.objs.find(o=>o.id===ID.bat).e=0;gm.lampsOff=true;r.push(F.useNow('g'+ID.furnace));gm.lampsOff=false;S.power=40;gm.cut=false;go(1);return r`), [true, true, 0]);
   ok('gas goes in on one side and out on the other', await lab(`const g=k=>F.gasNow('g'+ID[k]).map(f=>[f.k,f.dir,+f.rate.toFixed(3)]);return [g('split'),g('mixer').map(q=>q.slice(0,2)),g('gasfurnace'),g('filter'),g('pump')]`),
     [[['h2', 'out', .267], ['o2', 'out', .133]], [['h2', 'in'], ['o2', 'in'], ['fuel', 'out']], [['fuel', 'in', .313]], [['o2', 'by', 1]], [['o2', 'by', 2]]]);
 
@@ -122,7 +122,7 @@ try {
   ok('every menu does too', await lab(`${LOOSE}const bad=[],d=document.createElement('div');for(const id of [...all(),'bike']){for(const [a,b] of U.statsOf(id).rows){d.innerHTML=b;const l=loose(d);if(l.length&&a!=='Saves now')bad.push([id,a,...l]);}}return bad;`), []);
   ok('a sign says its direction, also to a screen reader', await ev(`const X=await import('/js/meter.js'),d=document.createElement('div'),f=h=>{d.innerHTML=h;const m=d.firstChild;return [m.className,m.getAttribute('aria-label'),m.textContent,[...m.children].map(e=>e.matches('.arr')?'arrow':e.matches('span')?'text':'icon').join(' ')];};return [X.useMeter(1.5),X.makeMeter(.05),X.useMeter(0),X.gasMeter('h2',2,'in'),X.gasMeter('fuel',.02,'out'),X.gasMeter('o2',1,'by'),X.balanceMeter(-3),X.storeMeter(-2)].map(f)`), [
     ['meter power in', 'Uses 1.5 kW', '1.5 kW', 'arrow icon text'], ['meter power out', 'Makes 50 W', '50 W', 'icon arrow text'], ['meter power', 'No power flows', '0 W', 'arrow icon text'],
-    ['meter gas in', 'Takes in 2 units/s of hydrogen', '2 units/s', 'arrow icon text'], ['meter gas out', 'Gives out 1.2 units/min of fuel mixture', '1.2 units/min', 'icon arrow text'], ['meter gas by', 'Moves 1 unit/s of oxygen', '1 unit/s', 'arrow icon arrow text'],
+    ['meter gas in', 'Takes in 2 units/min of hydrogen', '2 units/min', 'arrow icon text'], ['meter gas out', 'Gives out 1.2 units/h of fuel mixture', '1.2 units/h', 'icon arrow text'], ['meter gas by', 'Moves 1 unit/min of oxygen', '1 unit/min', 'arrow icon arrow text'],
     ['meter power in', 'Short, uses more than it makes: −3 kW', '−3 kW', 'arrow icon text'], ['meter power out', 'Gives 2 kW', '2 kW', 'icon arrow text']]);
   ok('the Field Guide uses them for its numbers', await ev(`const l=Object.values((await import('/js/guide.js')).helpBook()).flat(),h=i=>l.find(e=>e.id===i).h;return [h('how:What uses power').includes('class="meter power in"'),l.some(e=>/undefined|NaN/.test(e.h)&&/kW|Wh/.test(e.h))]`), [true, false]);
 

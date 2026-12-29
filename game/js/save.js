@@ -1,7 +1,8 @@
 // js/save.js - Little Moon Farm: save data format, saving to the browser or host storage, save codes
 import { gm } from './state.js';
 import { $, LIM, clamp } from './core.js';
-import { CROPS, CYCLE, DAY, airMax } from './data.js';
+import { CROPS, airMax } from './data.js';
+import { CYCLE, dayOf } from './time.js';
 import {cleanRooms} from './rooms.js';
 import {cleanPos, comeHome, inLock, inRoom, unstick, rocketDown} from './world.js';
 import { GRACE, P, pod } from './sim.js';
@@ -32,7 +33,9 @@ export const VERSION=7;
 const ROVER=['rover','seeder','hangar'];
 function noRover(s,things){for(const o of [s.up,s.bag,s.mat,s.hop,s.out,s.cargo,s.tech,s.sw,s.sh.mat,s.sh.out,s.buggy?.items,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...Object.values(s.drives||{}).map(d=>d?.items),...things.flatMap(o=>[o.items,o.inv,o.out])])if(o&&typeof o==='object')for(const k of ROVER)delete o[k];
 s.rooms=s.rooms.map(r=>r[2]==='hangar'?r.slice(0,2):r);if(ROVER.includes(s.res?.id))s.res=null;for(const o of [s,s.sh])if(ROVER.includes(o.job?.id))o.job=null;if(s.rv){s.pad+=Number.isFinite(s.rv.cargo)?s.rv.cargo:0;delete s.rv;}delete s.auto;}
-export function merge(d){if(d&&d.v<VERSION)throw Error('old save');if(!d||d.v!==VERSION||!Array.isArray(d.rooms)||!Array.isArray(d.plots)||d.plots.length!==12||typeof d.cr!=='number')throw Error('bad save');const f=fresh(),s=Object.assign(fresh(),d);if(![.5,.75,1,1.25,1.5,1.75,2].includes(s.sensitivity))delete s.sensitivity;const things=(Array.isArray(s.objs)?s.objs:[]).filter(o=>o&&typeof o==='object');s.st={...f.st,...d.st};s.sh={...f.sh,...d.sh};
+// a farm from when a day was shorter keeps its day number and its time of day: noon of day 5 stays noon of day 5
+function newDays(s,d){const was=d.cyc>0?d.cyc:720;s.t=Number.isFinite(s.t)&&s.t>0?s.t*CYCLE/was:0;s.cyc=CYCLE;}
+export function merge(d){if(d&&d.v<VERSION)throw Error('old save');if(!d||d.v!==VERSION||!Array.isArray(d.rooms)||!Array.isArray(d.plots)||d.plots.length!==12||typeof d.cr!=='number')throw Error('bad save');const f=fresh(),s=Object.assign(fresh(),d);if(![.5,.75,1,1.25,1.5,1.75,2].includes(s.sensitivity))delete s.sensitivity;const things=(Array.isArray(s.objs)?s.objs:[]).filter(o=>o&&typeof o==='object');newDays(s,d);s.st={...f.st,...d.st};s.sh={...f.sh,...d.sh};
 for(const k in s.bits)if(typeof s.bits[k]==='number')s.bits[k]={k:'ice',p:s.bits[k]};
 // storage terminals were taken out while Phase 1C was being built
 if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,s.hop,s.out,s.sh.mat,s.sh.out,...things.flatMap(o=>[o.items,o.inv,o.out])])if(o){delete o.store;delete o.wstore;}}
@@ -55,7 +58,7 @@ export const cutText=()=>[...(gm.cameHome?['There was no way back to the airlock
 // A single save from before slots ('moonfarm' in the browser, 'save' on the host) shows up as slot 1.
 export const SLOTS=3,slotKey=i=>'moonfarm_'+i,hostKey=i=>'save'+i;
 export const slotRaw=i=>(gm.slots&&gm.slots[i])||null;
-export function slotInfo(raw){try{const d=JSON.parse(raw);if(d&&d.v<VERSION)return{bad:1,old:1};if(!d||d.v!==VERSION||!Array.isArray(d.rooms))return null;return{day:1+Math.floor((d.t||0)/(d.cyc||720)),cr:Math.floor(d.cr||0),rooms:d.rooms.length,last:d.last||0};}catch(e){return null;}}
+export function slotInfo(raw){try{const d=JSON.parse(raw);if(d&&d.v<VERSION)return{bad:1,old:1};if(!d||d.v!==VERSION||!Array.isArray(d.rooms))return null;return{day:dayOf((d.t||0)*CYCLE/(d.cyc||720)),cr:Math.floor(d.cr||0),rooms:d.rooms.length,last:d.last||0};}catch(e){return null;}}
 export function storeSlot(i,raw){if(!gm.slots)gm.slots={};gm.slots[i]=raw||null;if(gm.host){for(const k of i===1?[hostKey(1),'save']:[hostKey(i)])parent.postMessage({mvl:'storage',op:'set',key:k,value:raw||''},'*');return;}if(!gm.canSave)return;try{if(raw)localStorage.setItem(slotKey(i),raw);else{localStorage.removeItem(slotKey(i));if(i===1)localStorage.removeItem('moonfarm');}}catch(e){gm.canSave=false;saveInfo();}}
 export function clearSlot(i){storeSlot(i,null);}
 // something that is still being dragged is saved where it stood

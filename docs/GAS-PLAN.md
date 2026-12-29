@@ -162,7 +162,7 @@ There is no separate gauge to build: every tank, valve and pump has one in its w
 
 **How it works.** Surplus means that the batteries are above a chosen level and more power comes in than goes out. Use two levels, such as on above 80% and off below 70%, so it does not flicker.
 
-**The generator no longer wastes power.** Since version 261 it holds 1 bar for 1.6 kWh and 0.6 water per room and cycle, see [the measurements](POWER-BALANCE.md#version-261-measured-again). Balance G2 against those numbers: stored oxygen saves little on a base that is already full.
+**The generator no longer wastes power.** Since version 261 it holds 1 bar for 1.6 kWh and 0.6 water per room and 720 s of play (a cycle until version 284), see [the measurements](POWER-BALANCE.md#version-261-measured-again). Balance G2 against those numbers: stored oxygen saves little on a base that is already full.
 
 **What was built, and turned out differently.** See [how it works](../HANDOFF.md#electrolysis-and-stored-oxygen-28-december-2026). The owner approved these choices:
 
@@ -308,7 +308,7 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 **Open**
 
 - Does a fuel cell charge batteries, or only cover the load? Recommendation: only the load, except when keeping a chosen level.
-- What counts as an emergency? Recommendation: just above the 6 kWh where machines start to slow down.
+- What counts as an emergency? Recommendation: just above the 9 kWh where machines start to slow down.
 - Is the water returned as water to a pipe? Then it needs room, and it must not count as plant water for the Water recycler.
 
 **Checks:** a closed loop of electrolyser and fuel cell with no other source always runs down, for every setting and frame rate. All four modes over a whole day and night, live and away. A blackout starts it without power from outside. No flicker around the chosen level. The forecast and the power window count it.
@@ -333,7 +333,7 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 | Cryogenic tank | 1,000 | 2 kW |
 | Large cryogenic tank | 5,000 | 6 kW |
 
-Kept cold for a whole cycle, that is 24 and 72 kWh. The small one takes 70% of what a small solar panel makes, so it is not a tank to own by accident.
+Kept cold for 720 s of play, that is 24 and 72 kWh. (A whole day since version 285 is twice that.) The small one takes 70% of what a small solar panel makes, so it is not a tank to own by accident.
 
 Example for the pad: 80 of 100 ready, 2 a minute, ready in 10 minutes, rocket back in 14.
 

@@ -1,15 +1,9 @@
 // js/biome-art.js - Little Moon Farm: what tells the terrain types apart on the ground: their colour, their texture and loose stones
 // The types and their order are those of TERRAIN in terrain.js: plains, highlands, basalt, boulder field, craters, dust, frost.
 // Everything here follows from the seed and the position, and nothing can be walked into.
-import { hash } from './terrain.js';
+import { hash, palettes } from './relief.js';
+export { palettes };
 
-const tones = [0x504a67,0x645e7b,0x79738e,0x8c869e,0x9f99ae,0xb3adbf,0xc7c1d0,0xdcd6dd];
-// red, green and blue of each type against the plain grey, weaker in the lightest tones so highlights stay moonlike
-const tint = [[1,1,1],[1.04,1.04,.98],[.92,.95,1.02],[1.05,.97,.89],[.96,.98,1.01],[1.1,1.01,.86],[.85,1.02,1.1]];
-export const palettes = tint.map(t => tones.map((c, i) => {
-  const s = 1 - i * .055, ch = [c >> 16, c >> 8 & 255, c & 255].map((v, a) => Math.min(255, Math.round(v * (1 + (t[a] - 1) * s))));
-  return ch[0] << 16 | ch[1] << 8 | ch[2];
-}));
 const css = palettes.map(p => p.map(c => '#' + c.toString(16).padStart(6, '0')));
 
 // ---------- loose stones ----------

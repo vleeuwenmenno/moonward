@@ -5,6 +5,7 @@ import { ITEMN, PACKS, TECH, costOf, ic, known, openTech } from './data.js';
 import { sfx } from './audio.js';
 import { hud } from './ui.js';
 import { benchBox, benchOK, benchStep, hasAI, installAI, labLeft, needsAI, labRate, packTier, powerNote, studySecs, studyTime, tierPacks } from './bench.js';
+import { timeText } from './time.js';
 
 const CW=156,CH=92,TILE=50,PADL=34,PADT=30,GAP=26,STEP=72,SEP=48,HEAD=62; // STEP and SEP: extra room between two tiers, enough for the names of narrow tiers on a phone on its side, and at the line between the benches
 const TIERS=[1,2,3,4],TINT=['','#86cf62','#8fdcf2','#d8ccff','#ffe08a'],SHORT={sci1:'Field',sci2:'Tech',sci3:'Advanced',sci4:'Deep space'};
@@ -121,7 +122,7 @@ function details(id){const [b,,,needs,d,name]=TECH[id],s=stateOf(id),c=costOf(id
 const why=s==='done'||s==='busy'?'':res?`Busy with ${TECH[res.id][5].toLowerCase()}`:s==='lock'?'Study what it needs first':s==='bench'?' ':s==='open'?'Not enough science packs':'';
 $('techcols').style.setProperty('--c',BRANCH[b]);setHTML($('techinfo'),`<div class="dhead winhead">${techIcon(id)}<div><b>${name}</b><small style="color:${BRANCH[b]}">${b} · Tier ${packTier(id)}</small></div><button class="close" data-pop="close" aria-label="Close details" title="Close details">✕</button></div><p>${d}.</p>`+
 (s==='done'?'<p class="tok">✓ You know this.</p>':s==='busy'?`<div class="printbar busy" style="--p:${Math.round(clamp(1-res.t/studyTime(id),0,1)*100)}%"><button class="go" disabled><span><b>Studying</b><span class="tm">${labLeft()}</span></span></button></div><p class="note">${powerNote(id)}</p>`:
-`${bench?`<div class="upg"><b>Needs the advanced bench</b><p>Tiers 3 and 4 need an AI computer in this station. ${benchStep()}</p><button data-x="bench:open">Show the bench</button></div>`:''}<h4>Costs</h4>${Object.keys(c).map(k=>`<div class="need ${stock(k)>=c[k]?'ok':'no'}">${ic(k)}<div>${ITEMN[k]}</div><b>${stock(k)}/${c[k]}</b></div>`).join('')}<button class="go" data-x="res:${id}" ${why?'disabled':''}>Research</button><p class="note">${why.trim()?why+'. ':''}${+studySecs(id).toFixed(1)} seconds of study${labRate(id)>1?', 25% faster with your AI computer':''}${off?', once the base has power':''}. ${powerNote(id)}</p>`)+
+`${bench?`<div class="upg"><b>Needs the advanced bench</b><p>Tiers 3 and 4 need an AI computer in this station. ${benchStep()}</p><button data-x="bench:open">Show the bench</button></div>`:''}<h4>Costs</h4>${Object.keys(c).map(k=>`<div class="need ${stock(k)>=c[k]?'ok':'no'}">${ic(k)}<div>${ITEMN[k]}</div><b>${stock(k)}/${c[k]}</b></div>`).join('')}<button class="go" data-x="res:${id}" ${why?'disabled':''}>Research</button><p class="note">${why.trim()?why+'. ':''}${timeText(studySecs(id))} of study${labRate(id)>1?', 25% faster with your AI computer':''}${off?', once the base has power':''}. ${powerNote(id)}</p>`)+
 (needs.length?`<h4>Needs</h4><div class="tls">${needs.map(link).join('')}</div>`:'')+(next.length?`<h4>Leads to</h4><div class="tls">${next.map(link).join('')}</div>`:''));}
 
 // drag, wheel, pinch and buttons. A press that moved never chooses a project

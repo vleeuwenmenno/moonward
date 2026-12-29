@@ -4,8 +4,40 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 282, notes: [
+  { v: 289, notes: [
     ['better', 'The new icon shows a sprout reaching for a star from a crescent moon.'],
+  ] },
+  { v: 288, notes: [
+    ['better', 'Machines now stop sooner when batteries run low, so your air lasts through the night.'],
+    ['better', 'They slow down below 9 kWh and leave the last 6 kWh for air, instead of 6 and 3.'],
+    ['better', 'An electrolyser that runs by day or always waits below 9 kWh too, and goes on from 13.'],
+  ] },
+  { v: 287, notes: [
+    ['fix', 'On a slow phone the map now shows the ores of all the land you explored, also when you zoom far out.'],
+  ] },
+  { v: 286, notes: [
+    ['new', 'Time is now shown as game time: one real minute is one hour on the Moon, so a day lasts 24 hours.'],
+    ['new', 'The top of the screen shows the time of day. The sun rises at 06:00 and sets at 18:00.'],
+    ['better', 'Only the clock changed: machines, crops and suit air last as long as before.'],
+  ] },
+  { v: 285, notes: [
+    ['better', 'Days and nights are twice as long.'],
+    ['better', 'Farms you already have keep their day number and time of day.'],
+    ['better', 'A night takes twice as much from your batteries, so a small farm can use one more battery or panel.'],
+  ] },
+  { v: 284, notes: [
+    ['better', 'The map opens with its land already painted: the game does that quietly after your farm loads.'],
+    ['better', 'Zooming and moving the map no longer paints the same land again, so it stays smooth.'],
+    ['fix', 'Zooming far out over a lot of explored land no longer makes the map stutter.'],
+  ] },
+  { v: 283, notes: [
+    ['better', 'The map has no title bar any more, so you see more of the land; ✕ is now a button in the top right corner.'],
+  ] },
+  { v: 282, notes: [
+    ['better', 'The bar at the bottom shows what you carry and can place, instead of a row of buttons that say 0.'],
+    ['new', 'Build opens a window with everything you can make, by category, with what it costs.'],
+    ['new', 'With Print requests, ask a 3D printer for one or five straight from the Build window, or see what is missing.'],
+    ['new', 'Press Q for Build, and Shift with 1 to 9 for the things in the bar.'],
   ] },
   { v: 281, notes: [
     ['better', 'The game is now called Moonward. Your farms and settings stay as they are.'],

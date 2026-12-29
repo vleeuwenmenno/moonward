@@ -2,14 +2,14 @@
 // Water leaves the tanks in the same moment as its gas goes into others, so nothing is ever on its way. The settings are on the object: on, mode, fill, keep, let (see below).
 // The oxygen generator knows nothing of all this. The vent works before it in every step, so it finds the base full and rests; without stored oxygen it works as always
 import { gm } from './state.js';
-import { energyText } from './units.js';
+import { RESERVE, energyText } from './units.js';
 import { LEAK } from './data.js';
 import { addWater, capIn, supplyOf, waterIn } from './water.js';
 import { addGas, airKeep, AIRKEEP, breathable, gasIn, gasInfo, gasMix, gasNet, gasDevs, gasRoom, isSplitter, isVent, kept, noteFlow, portId, refuses, SLACK, takeOnly, unitText } from './gas.js';
 
 // water: how much it splits in a second at full speed, for kw. h2 and o2: units out of 1 water. So 1 water costs 4 kWh and gives 8 hydrogen and 4 oxygen.
-// low, start: with less than low kWh stored it stops, except on surplus power, and it goes on from start. Below 6 kWh all machines slow down
-export const SPLIT = { kw: 8, water: 1 / 30, h2: 8, o2: 4, low: 6, start: 10 };
+// low, start: with less than low kWh stored it stops, except on surplus power, and it goes on from start. low is where all machines slow down
+export const SPLIT = { kw: 8, water: 1 / 30, h2: 8, o2: 4, low: RESERVE.slow, start: RESERVE.slow + 4 };
 // 1 unit of oxygen is 1 bar in one room. rate: units a second of one vent
 export const VENT = { rate: 2 };
 // surplus: only power that is left over once the batteries are full enough. day: by daylight. always: day and night

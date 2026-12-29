@@ -87,7 +87,7 @@ try {
   ok('every table knows both machines, and they wait for the project', await ev(`return ['electrolyser','gvent'].filter(k=>!(D.ITEMN[k]&&D.INFO[k]&&D.SPR[k]?.length===8&&D.SPR[k].every(l=>l.length===8)&&D.STK[k]&&D.RGRP.find(g=>g[0]==='Gas')[1].includes(k)&&D.gatesOf(k).join()==='electro'&&!D.known(k)&&D.SIZE[k]&&D.PART[k]&&D.canPlace(k)))`), []);
   ok('they are made of early materials only', await ev(`return [...new Set(D.RECIPES.filter(r=>['electrolyser','gvent'].includes(r[0])).flatMap(r=>Object.keys(r[3][0])))].sort()`), ['copperbar', 'ironbar', 'wafer']);
   ok('no mission asks for it, and only Gas mixing comes after it', await ev(`const G=await import('/js/guide.js');return [Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('electro')),D.RECIPES.filter(r=>r[3].some(c=>c.electrolyser||c.gvent)).length,G.MI.filter(m=>/electro/i.test(m.map(String).join())).length]`), [['gasmix'], 0, 0]);
-  ok('the topic, recipes and power list give the numbers of the game', await gas(`const l=Object.values((await import('/js/guide.js')).helpBook()).flat(),f=i=>l.find(e=>e.id===i).h.replace(/<[^>]*>/g,' '),t=f('how:Electrolysis and stored oxygen');return [t.includes(E.SPLIT.h2+' units of hydrogen and '+E.SPLIT.o2+' of oxygen'),t.replace(/\\s+/g,' ').includes('8 kW , 1 water in 30 s'),t.includes('Keep your oxygen generator'),f('how:What uses power').replace(/\\s+/g,' ').includes('Up to 8 kW , only while it splits water'),f('rec:electrolyser').includes('Uses 8 kW at full speed'),f('rec:gvent').includes('Uses no power'),l.some(e=>/undefined|NaN/.test(e.h)&&/electroly/i.test(e.h)),l.some(e=>/makes gas yet/.test(e.h))]`), [true, true, true, true, true, true, false, false]);
+  ok('the topic, recipes and power list give the numbers of the game', await gas(`const l=Object.values((await import('/js/guide.js')).helpBook()).flat(),f=i=>l.find(e=>e.id===i).h.replace(/<[^>]*>/g,' '),t=f('how:Electrolysis and stored oxygen');return [t.includes(E.SPLIT.h2+' units of hydrogen and '+E.SPLIT.o2+' of oxygen'),t.replace(/\\s+/g,' ').includes('8 kW , 1 water in 30 min'),t.includes('Keep your oxygen generator'),f('how:What uses power').replace(/\\s+/g,' ').includes('Up to 8 kW , only while it splits water'),f('rec:electrolyser').includes('Uses 8 kW at full speed'),f('rec:gvent').includes('Uses no power'),l.some(e=>/undefined|NaN/.test(e.h)&&/electroly/i.test(e.h)),l.some(e=>/makes gas yet/.test(e.h))]`), [true, true, true, true, true, true, false, false]);
 
   // ---- placed, piped and set the way a player does ----
   for (const finger of [false, true]) {
@@ -114,7 +114,7 @@ try {
     ok(`${who}: every outlet has its own tank and the vent its oxygen`, await ev(`return [S.gasPipes,S.bag.gpipe||0]`), [[[`g${E1}:h2`, 'g2:io'], [`g${E1}:o2`, 'g3:io'], [`g${V1}:in`, 'g3:io']], 0]);
     await open(E1); await hit('[data-x="gasFlip"]'); for (const v of ['keep:75', 'fill:80', 'let:1', 'mode:always']) await hit(`[data-x="gasSet:${v}"]`);
     ok(`${who}: the window switches and sets it`, await gas(`const q=o(${E1});return [q.on,q.keep,q.fill,q.let,q.mode,document.querySelectorAll('#machine [aria-pressed="true"]').length,!!document.querySelector('[data-x="gasSet:fill:80"]')]`), [1, 75, 80, 1, 'always', 4, false]);
-    ok(`${who}: and it runs`, await gas(`go(30);U.hud();const t=document.querySelector('#machine').innerText.replace(/\\s+/g,' ');return [Math.round(has(2).h2),Math.round(left()),/Splitting water 8 kW/.test(t),/Hydrogen 16 units\\/min 8% full 8 of 100 units\\./.test(t),/1[01][.\\d]*\\/12, and it leaves 9/.test(t),/undefined|NaN/.test(t)]`), [8, 11, true, true, true, false]);
+    ok(`${who}: and it runs`, await gas(`go(30);U.hud();const t=document.querySelector('#machine').innerText.replace(/\\s+/g,' ');return [Math.round(has(2).h2),Math.round(left()),/Splitting water 8 kW/.test(t),/Hydrogen 16 units\\/h 8% full 8 of 100 units\\./.test(t),/1[01][.\\d]*\\/12, and it leaves 9/.test(t),/undefined|NaN/.test(t)]`), [8, 11, true, true, true, false]);
     await shot(`e-run-${who}`); await hit('[data-x="gasSet:let:0"]'); ok('Stop takes the release back', await gas(`return o(${E1}).let??null`), null);
     await open(V1); await hit('[data-x="gasSet:keep:50"]'); ok(`${who}: the vent keeps what you choose and has no switch`, await gas(`const t=document.querySelector('#machine').innerText.replace(/\\s+/g,' ');return [o(${V1}).keep,!!document.querySelector('#machine [data-x="gasFlip"]'),/Oxygen in store/.test(t),/50 units now/.test(t)]`), [50, false, true, true]); await shot(`e-vent-${who}`);
     // its menu
@@ -171,24 +171,24 @@ try {
   // ---- the same at every frame rate and in big steps ----
   const rates = []; for (const dt of ['1/60', '1/144', 'i%3?.011:.043', '1']) { await plant({ vent: null, h2: { h2: 70 } }); rates.push(await gas(`let t=0,k=0;for(let i=0;t<90;i++){const dt=Math.min(${dt},90-t);calm();M.sim(dt);k+=(gm.draws.electrolyser||0)*dt;t+=dt;}return {k,w:left(),...all()}`)); }
   ok('60 and 144 pictures a second, uneven ones and steps of a second end the same', rates.every(r => near(r, { k: 12, w: 9, h2: 94, o2: 12 }, 1e-4)), true); if (!rates.every(r => near(r, { k: 12, w: 9, h2: 94, o2: 12 }, 1e-4))) console.log(JSON.stringify(rates));
-  await plant({ vent: null }); ok('on low power it is slower and costs as much for the same gas', await gas(`let k=0;for(let i=0;i<1200;i++){S.t=60;S.power=S.core=6.5;gm.cut=false;gm.pace=1;M.sim(.05);k+=(gm.draws.electrolyser||0)*.05;}return [r6(k/(12-left())),left()<12]`), [4, true]);
+  await plant({ vent: null }); ok('on low power it is slower and costs as much for the same gas', await gas(`let k=0;for(let i=0;i<1200;i++){S.t=60;S.power=S.core=9.5;gm.cut=false;gm.pace=1;M.sim(.05);k+=(gm.draws.electrolyser||0)*.05;}return [r6(k/(12-left())),left()<12]`), [4, true]);
   await plant({ vent: null }); ok('without power it makes nothing', await gas(`const k=go(20,.05,0);calm(0);return [k,left(),state()]`), [0, 12, 'No power']);
 
   // ---- when it runs ----
   const sunny = (el, extra = '', n = 3) => plant({ vent: null, water: 48, el, more: [...Array(n)].map((_, i) => dev(20 + i, 'solar', 8 + i * 30, 76)).join('') + dev(30, 'bat', 120, 76) + `S.up.tank=2;S.wires=[['base','g20'],['base','g30']${n > 1 ? ",['g20','g21']" : ''}${n > 2 ? ",['g21','g22']" : ''}];${extra}` });
   // a whole day with real power. Every second: what is stored, what the machine used
-  const day = (from = 30) => gas(`S.t=${from};gm.cut=false;gm.lampsOff=false;gm.pace=1;S.core=10;S.power=10;o(30).e=0;S.air=S.bar=S.setbar=1;const cap=D.powerCap(),l=[];let k=0,flips=0,was=null,low=99;for(let i=0;i<720*20;i++){S.air=S.bar=1;gm.genOn=false;for(const g of [2,3])delete o(g).gas;S.tankw.g10=48;M.sim(.05);const u=gm.draws.electrolyser||0;k+=u*.05;const on=u>1e-9;if(was!==null&&on!==was)flips++;was=on;low=Math.min(low,S.power);if(i%20===19)l.push(+S.power.toFixed(5));}return {cap,l,k,flips,low}`);
+  const day = (from = 30) => gas(`S.t=${from};gm.cut=false;gm.lampsOff=false;gm.pace=1;S.core=10;S.power=10;o(30).e=0;S.air=S.bar=S.setbar=1;const cap=D.powerCap(),l=[];let k=0,flips=0,was=null,low=99;for(let i=0;i<D.CYCLE*20;i++){S.air=S.bar=1;gm.genOn=false;for(const g of [2,3])delete o(g).gas;S.tankw.g10=48;M.sim(.05);const u=gm.draws.electrolyser||0;k+=u*.05;const on=u>1e-9;if(was!==null&&on!==was)flips++;was=on;low=Math.min(low,S.power);if(i%20===19)l.push(+S.power.toFixed(5));}return {cap,l,k,flips,low}`);
   await sunny({ on: undefined }); const off = await day(); await sunny({ mode: undefined }); const spare = await day();
   ok('on spare power the batteries stand every second as if it was not there', [off.k, spare.k > 1, off.l.every((v, i) => Math.abs(v - spare.l[i]) < 1e-3)], [0, true, true]);
   ok('it does not flicker at dawn, dusk or a full battery', spare.flips <= 4, true); console.log(`     spare power: ${spare.k.toFixed(1)} kWh a day with 3 panels, ${spare.flips} switches, battery ${spare.cap} kWh`);
   await sunny({ mode: undefined, fill: 60 }); const sixty = await day();
   ok('with 60% it starts sooner and never takes the battery below that', [sixty.k >= spare.k, sixty.l.every((v, i) => v >= Math.min(off.l[i], off.cap * .6) - 1e-3)], [true, true]);
   ok('60% does not flicker either', sixty.flips <= 4, true);
-  await sunny({ mode: undefined }, '', 1); ok('without anything left over it says so', await gas(`S.t=400;S.core=S.power=20;o(30).e=0;M.sim(.05);const a=state();S.t=60;S.core=S.power=5;o(30).e=0;M.sim(.05);return [a,state(),left()]`), ['Waits for spare power', 'Waits: the batteries fill first', 48]);
+  await sunny({ mode: undefined }, '', 1); ok('without anything left over it says so', await gas(`S.t=D.DAY+40;S.core=S.power=20;o(30).e=0;M.sim(.05);const a=state();S.t=60;S.core=S.power=5;o(30).e=0;M.sim(.05);return [a,state(),left()]`), ['Waits for spare power', 'Waits: the batteries fill first', 48]);
   await sunny({ mode: 'day' }); const byDay = await day(); await sunny({ mode: 'always' }); const always = await day();
-  ok('by day it uses more, always the most, and neither empties the battery', [byDay.k > spare.k, always.k >= byDay.k, byDay.low >= 5, always.flips <= 40], [true, true, true, true]); console.log(`     by day ${byDay.k.toFixed(1)} kWh, always ${always.k.toFixed(1)} kWh, lowest ${byDay.low.toFixed(1)} and ${always.low.toFixed(1)}, ${always.flips} switches`);
-  await plant({ vent: null }); ok('below 6 kWh it stops and goes on from 10', await gas(`const a=[];for(const p of [12,7,5.9,7,9.9,10.1,7]){go(.1,.05,p);a.push(state()==='Splitting water');}return a`), [true, true, false, false, false, true, true]);
-  await plant({ vent: null, el: { mode: 'day' } }); ok('by day it waits for the sun', await gas(`go(1);const a=state();S.t=560;S.power=S.core=20;M.sim(.05);return [a,state()]`), ['Splitting water', 'Waits for daylight']);
+  ok('by day it uses more, always the most, and neither empties the battery', [byDay.k > spare.k, always.k >= byDay.k, byDay.low >= 8, always.flips <= 40], [true, true, true, true]); console.log(`     by day ${byDay.k.toFixed(1)} kWh, always ${always.k.toFixed(1)} kWh, lowest ${byDay.low.toFixed(1)} and ${always.low.toFixed(1)}, ${always.flips} switches`);
+  await plant({ vent: null }); ok('below 9 kWh it stops and goes on from 13', await gas(`const a=[];for(const p of [15,10,8.9,10,12.9,13.1,10]){go(.1,.05,p);a.push(state()==='Splitting water');}return a`), [true, true, false, false, false, true, true]);
+  await plant({ vent: null, el: { mode: 'day' } }); ok('by day it waits for the sun', await gas(`go(1);const a=state();S.t=D.DAY+200;S.power=S.core=20;M.sim(.05);return [a,state()]`), ['Splitting water', 'Waits for daylight']);
 
   // ---- the oxygen vent ----
   const GEN = `delete S.off.o2gen;S.pos.o2gen=[${X0 + 136},${Y0 + 14}];W.applyPos();`, withGen = (o = {}) => plant({ ...o, el: { on: undefined }, more: GEN + (o.more || ''), pipes: [['g10', 'g1'], ['g10', 'o2gen']] });
@@ -209,7 +209,7 @@ try {
   await drain(); ok('a pump leaves the part that is kept for the air, and says so', await gas(`go(60);const h=has(3).o2;return [h>24&&h<=25,G.pumpState(o(5)),r6(h+has(6).o2)>89]`), [true, 'The rest is kept for the air in your base', true]);
   await drain({ keep: 75 }); ok('75% as well', await gas(`go(60);const h=has(3).o2;return h>74&&h<=75`), true);
   ok('other machines neither, only the vent', await gas(`const h=has(3).o2;return [r6(G.takeOnly('g3:io','o2',50)),mix(G.takeGas('g3:io',50)),r6(G.takeOnly('g3:io','o2',1,true))]`), [0, {}, 1]);
-  await plant({ o2: { o2: 60 } }); ok('its window and the air window say how long it lasts', await gas(`go(1);U.panel('atmo');U.hud();const a=document.querySelector('#atmo').innerText.replace(/\\s+/g,' ');U.panel(null);return [/Stored oxygen holds the pressure/.test(a),/Stored oxygen Goes first, the generator after it \\d+ min/.test(a)]`), [true, true]);
+  await plant({ o2: { o2: 60 } }); ok('its window and the air window say how long it lasts', await gas(`go(1);U.panel('atmo');U.hud();const a=document.querySelector('#atmo').innerText.replace(/\\s+/g,' ');U.panel(null);return [/Stored oxygen holds the pressure/.test(a),/Stored oxygen Goes first, the generator after it \\d+ (day|h)/.test(a)]`), [true, true]);
   // split again into the air: what goes round costs more than the generator
   ok('water through the electrolyser gives less air for more power than the generator', await gas(`return [E.SPLIT.o2<.24*20,E.SPLIT.kw/60/E.SPLIT.water>D.O2KW/60*20]`), [true, true]);
 
@@ -219,13 +219,16 @@ try {
   ok('plants, melter and generator at the same tank: it only takes what is above its part, and they go on below it', shared, [0, true, true, true, true, 0, true]);
 
   // ---- the forecast ----
-  for (const [name, el] of [['always', { mode: 'always' }], ['by day', { mode: 'day' }], ['spare power', { mode: undefined }]]) {
+  // in a night this long the base itself empties the battery; on spare power the electrolyser must not make that come sooner
+  const said = [];
+  for (const [name, el] of [['without', { on: undefined }], ['always', { mode: 'always' }], ['by day', { mode: 'day' }], ['spare power', { mode: undefined }]]) {
     await plant({ vent: null, el, water: 48, more: dev(30, 'bat', 120, 76) + `S.up.tank=2;S.wires=[['base','g30']];` });
-    const r = await gas(`S.t=30;S.core=20;o(30).e=0;S.power=20;gm.cut=false;M.sim(.05);const f=M.forecast();let off=null;for(let t=0;t<720&&off===null;t+=.05){S.air=S.bar=1;M.sim(.05);if(gm.pace<.99)off=t;}return [f.off,off]`);
-    ok(`the forecast knows it: ${name}`, name === 'spare power' ? r : [r[0] !== null, Math.abs(r[0] - r[1]) < 20], name === 'spare power' ? [null, null] : [true, true]); console.log(`     ${name}: forecast ${r[0]}, played ${r[1] === null ? null : r[1].toFixed(0)}`);
+    const r = await gas(`S.t=30;S.core=20;o(30).e=0;S.power=20;gm.cut=false;M.sim(.05);const f=M.forecast();let off=null;for(let t=0;t<D.CYCLE&&off===null;t+=.05){S.air=S.bar=1;M.sim(.05);if(gm.pace<.99)off=t;}return [f.off,off]`);
+    ok(`the forecast knows it: ${name}`, r[0] !== null && Math.abs(r[0] - r[1]) < 20); said.push(r[0]); console.log(`     ${name}: forecast ${r[0]}, played ${r[1] === null ? null : r[1].toFixed(0)}`);
   }
-  const dusk = async o2 => { await withGen({ o2 }); return gas(`S.t=400;S.core=S.power=9;gm.cut=false;M.sim(.05);return M.forecast().off`); }, bare = await dusk(), full = await dusk({ o2: 100 });
-  ok('stored oxygen saves the power of the generator, also in the forecast', bare !== null && (full === null || full > bare + 30), true); console.log(`     from 9 kWh at night: ${bare} s without, ${full} s with 100 oxygen`);
+  ok('and on spare power it is as long as without the machine', said[3], said[0]);
+  const dusk = async o2 => { await withGen({ o2 }); return gas(`S.t=D.DAY+40;S.core=S.power=12;gm.cut=false;M.sim(.05);return M.forecast().off`); }, bare = await dusk(), full = await dusk({ o2: 100 });
+  ok('stored oxygen saves the power of the generator, also in the forecast', bare !== null && (full === null || full > bare + 30), true); console.log(`     from 12 kWh at night: ${bare} s without, ${full} s with 100 oxygen`);
   await plant({ vent: null }); ok('the forecast changes nothing', await gas(`go(2);const a=JSON.stringify(S);M.forecast();return a===JSON.stringify(S)`), true);
 
   // ---- away ----

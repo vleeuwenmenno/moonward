@@ -158,7 +158,7 @@ try {
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); const who = finger ? 'phone' : 'desktop';
     await ev(`S.tech.wheat=S.up.wheat=1;S.les=Object.fromEntries((await import('/js/guide.js')).LES.map(l=>[l[0],1]));U.panel('help');U.hud()`); await sleep(100);
-    ok(`${who}: the Field Guide finds wheat, with its price and time`, await ev(`const e=document.querySelector('#helpq');e.value='wheat';e.dispatchEvent(new Event('input'));const l=[...document.querySelectorAll('#helplist .fgrow')],f=l.find(q=>/^\\s*Wheat/.test(q.innerText));f?.click();await new Promise(r=>setTimeout(r,80));const t=document.querySelector('#helppage').innerText;return [t.includes('Wheat'),/\\b14\\b/.test(t),/150|2:30|2 min/.test(t),/undefined|NaN/.test(t)]`), [true, true, true, false]);
+    ok(`${who}: the Field Guide finds wheat, with its price and time`, await ev(`const e=document.querySelector('#helpq');e.value='wheat';e.dispatchEvent(new Event('input'));const l=[...document.querySelectorAll('#helplist .fgrow')],f=l.find(q=>/^\\s*Wheat/.test(q.innerText));f?.click();await new Promise(r=>setTimeout(r,80));const t=document.querySelector('#helppage').innerText;return [t.includes('Wheat'),/\\b14\\b/.test(t),/2 h 30 min/.test(t),/undefined|NaN/.test(t)]`), [true, true, true, false]);
     await shot(`guide-${who}`); await ev(`U.panel(null)`);
   }
 } catch (e) { failed++; console.log('FAIL', e.stack); }

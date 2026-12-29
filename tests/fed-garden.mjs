@@ -69,7 +69,7 @@ const KIT = `const Q=await import('/js/plots.js'),H=await import('/js/water.js')
 const calm=(p=20)=>{S.power=S.core=p;gm.cut=p===0;S.air=S.bar=S.setbar=1;gm.genOn=false;},wet=()=>H.waterIn(W.tanks()),pend=()=>r(G(20)?.pend||0),sum=()=>wet()+C.recyclers().reduce((a,o)=>a+(o.pend||0),0);
 const set=({light=1,saver=1,rec=1})=>{S.objs=S.objs.filter(o=>o.k!=='glight'&&o.k!=='wrecycle');if(light)S.objs.push({id:9,k:'glight',big:0,x:${X0 + 88},y:${Y0 + 28},w:8,h:8,e:0,dust:0});if(rec)S.objs.push({id:20,k:'wrecycle',big:0,x:${X0 + 32},y:${Y0 + 32},w:16,h:16,e:0,dust:0});S.up.drip2=saver;W.relayout();};
 const clear=()=>{for(const q of Q.spots())Object.assign(Q.emptyPlot(q.p),{l:1,d:0});},put=(i,c,f,o={})=>Object.assign(Q.spot(i).p,{c,d:1,g:0,m:0,...f?{f:1}:{},...o});
-const go=(s,{t=540,p=20,dt=.05,stop,each}={})=>{const a={s:0,took:0,refills:0,lamp:0,pump:0,rec:0},P=Q.spots();gm.away=true;for(let c=0;c<Math.round(s/dt)&&!(stop&&stop());c++){if(t!==null)S.t=t;calm(p);const m=P.map(q=>q.p.m),n=H.refillWater();M.sim(dt);
+const go=(s,{t=D.DAY+180,p=20,dt=.05,stop,each}={})=>{const a={s:0,took:0,refills:0,lamp:0,pump:0,rec:0},P=Q.spots();gm.away=true;for(let c=0;c<Math.round(s/dt)&&!(stop&&stop());c++){if(t!==null)S.t=t;calm(p);const m=P.map(q=>q.p.m),n=H.refillWater();M.sim(dt);
   P.forEach((q,j)=>{if(q.p.m>m[j]){a.refills++;a.took+=n*Q.manyOf(q.t);}});a.s+=dt;a.lamp+=(gm.draws.lamps||0)*dt;a.pump+=(gm.draws.drip||0)*dt;a.rec+=(gm.draws.recycle||0)*dt;each&&each();}gm.away=false;return a;};
 const ripe=i=>()=>Q.spot(i).p.g>=1;
 // one whole harvest in place i, and then the time that the recycler still needs
@@ -94,7 +94,7 @@ try {
     ok(`${name}: that takes 2 s at 2 kW for each water, with and without plant food`, bad((a, b, w) => [a, b].every(x => near(x.rec, w.rec ? x.took * 4 / 60 : 0, 1e-4))), []);
     ok(`${name}: lamp and pump use the same energy for a harvest, and near the light 60% of the lamp`, bad((a, b, w, c, l) => near(b.lamp / a.lamp, 1, .003) && near(b.pump / a.pump, 1, .003) && near(a.lamp / l[0][0].lamp, w.light ? .6 : 1, .001)), []);
   }
-  ok('in kW, without and with plant food: a tray 5.25 lamp and 0.75 pump, then a quarter more; the light takes 40% off the lamp only', await ev(`${KIT}return [['g3',0],['g3',1],['g6',0],['g6',1]].map(([i,f])=>[0,1].map(light=>{set({light});clear();put(i,'lettuce',f,{m:1});S.t=540;calm();M.sim(.05);return [gm.wants.lamps,gm.wants.drip].map(v=>r(v*60));}))`), [[[5.25, .75], [3.15, .75]], [[6.5625, .9375], [3.9375, .9375]], [[5.6, .8], [3.36, .8]], [[7, 1], [4.2, 1]]]);
+  ok('in kW, without and with plant food: a tray 5.25 lamp and 0.75 pump, then a quarter more; the light takes 40% off the lamp only', await ev(`${KIT}return [['g3',0],['g3',1],['g6',0],['g6',1]].map(([i,f])=>[0,1].map(light=>{set({light});clear();put(i,'lettuce',f,{m:1});S.t=D.DAY+180;calm();M.sim(.05);return [gm.wants.lamps,gm.wants.drip].map(v=>r(v*60));}))`), [[[5.25, .75], [3.15, .75]], [[6.5625, .9375], [3.9375, .9375]], [[5.6, .8], [3.36, .8]], [[7, 1], [4.2, 1]]]);
 
   // ---- tanks ----
   await garden();
@@ -113,14 +113,14 @@ try {
   // ---- pressure: a real generator with a tank of its own (g50, further from the plants) holds the base at 1 bar, also from a start just below it. A dry plant that is a hair short of ripe is then ripe, without one more refill ----
   await garden(`delete S.off.o2gen;S.pos.o2gen=[${X0 + 10},${Y0 + 8}];S.pos.wtank=[${X0 + 38},${Y0 + 14}];W.applyPos();S.pipes=[['wtank','g20'],['g50','o2gen']];W.relayout();`);
   const air = (i, c, o) => ev(`${KIT}set({});clear();put('${i}','${c}',${o.f ?? 1});S.tankw={wtank:12,g50:12};S.up.tank=2;W.relayout();S.setbar=${o.set ?? 1};S.bar=S.air=${o.start ?? .9999};gm.genOn=${!o.cold};const p=Q.spot('${i}').p,w0=S.tankw.wtank;let n=0,m=0,low=9,high=0,ran=0;
-    for(;p.g<1&&n<40000;n++){S.t=540;S.power=S.core=20;gm.cut=false;S.tankw.g50=12;const was=p.m;M.sim(.05);if(p.m>was)m++;low=Math.min(low,S.bar);high=Math.max(high,S.bar);ran+=gm.genOn;}const s=n*.05;clear();for(let j=0;j<400;j++){S.power=S.core=20;S.tankw.g50=12;M.sim(.05);}const v=[m,r(w0-S.tankw.wtank-pend(),3),r(s,1),high<=1&&ran>0,low];S.up.tank=0;return v`);
+    for(;p.g<1&&n<40000;n++){S.t=D.DAY+180;S.power=S.core=20;gm.cut=false;S.tankw.g50=12;const was=p.m;M.sim(.05);if(p.m>was)m++;low=Math.min(low,S.bar);high=Math.max(high,S.bar);ran+=gm.genOn;}const s=n*.05;clear();for(let j=0;j<400;j++){S.power=S.core=20;S.tankw.g50=12;M.sim(.05);}const v=[m,r(w0-S.tankw.wtank-pend(),3),r(s,1),high<=1&&ran>0,low];S.up.tank=0;return v`);
   const RIPE = [['g3', 'herbs', 2, .9, 76.8], ['g6', 'herbs', 2, 1.8, 96], ['g3', 'tomato', 4, 1.8, 153.6], ['g6', 'tomato', 4, 3.6, 288]];
   for (const [name, o] of [['running', {}], ['from a cold start', { start: .99993, cold: 1 }]]) { const l = []; for (const [i, c] of RIPE) l.push(await air(i, c, o)); ok(`a generator ${name}: the same refills, 40% back, 80% of the time`, l.map((v, i) => [v[0], v[1], near(v[2], RIPE[i][4], .6), v[3], v[4] > .999]), RIPE.map(v => [v[2], v[3], true, true, true])); }
   ok('at 0.9 bar it takes a refill more, with and without plant food', [(await air('g3', 'herbs', { set: .9, start: .9 }))[0], (await air('g3', 'herbs', { set: .9, start: .9, f: 0 }))[0]], [3, 3]);
 
   // ---- power ----
   await garden();
-  ok('low power: slower, for the same water and energy', await ev(`${KIT}return ['g6','g3'].map(i=>{const a=harvest(i,'herbs',1),b=harvest(i,'herbs',1,{},{p:4});return [b.s>2*a.s,b.refills===a.refills,Math.abs(b.net-a.net)<1e-6,...['lamp','pump','rec'].map(k=>Math.abs(b[k]/a[k]-1)<.005)];})`), Array(2).fill(Array(6).fill(true)));
+  ok('low power: slower, for the same water and energy', await ev(`${KIT}return ['g6','g3'].map(i=>{const a=harvest(i,'herbs',1),b=harvest(i,'herbs',1,{},{p:7});return [b.s>2*a.s,b.refills===a.refills,Math.abs(b.net-a.net)<1e-6,...['lamp','pump','rec'].map(k=>Math.abs(b[k]/a[k]-1)<.005)];})`), Array(2).fill(Array(6).fill(true)));
   ok('a blackout halfway stops everything and takes no plant food; after it the harvest needs what was left', await ev(`${KIT}return ['g6','g3'].map(i=>{const whole=harvest(i,'herbs',1);clear();S.tankw={wtank:9,g50:9};put(i,'herbs',1);const p=Q.spot(i).p,a=go(1),before=[p.g,p.m,p.f,wet(),pend()];const dark=go(90,{p:0}),same=JSON.stringify(before)===JSON.stringify([p.g,p.m,p.f,wet(),pend()]);p.m=0;const dry=go(30,{p:0});p.m=before[1];
     const b=go(500,{stop:ripe(i)});clear();go(10);return [before[4]>0,same,dark.took+dry.took+dark.rec+dark.lamp+dark.pump,Math.abs(a.s+b.s-whole.s)<.06,Math.abs(18-sum()-whole.net)<1e-6];})`), Array(2).fill([true, true, 0, true, true]));
 
@@ -133,10 +133,10 @@ try {
   // ---- away ----
   const away = (t, s, off) => garden().then(() => ev(`${KIT}clear();put('g6','herbs',1);put('g3','herbs',1);S.t=${t};calm();if(${off})M.catchUp(${s});else{gm.away=true;for(let i=0;i<${s}*20;i++)M.sim(.05);gm.away=false;}return ['g6','g3'].map(i=>{const p=Q.spot(i).p;return [p.c,r(p.g,2),p.f];}).concat([[r(wet(),3),pend()],r(S.power,1)])`));
   // the power may differ a little: in steps of a second a lamp starts a moment after each refill
-  const day = [await away(60, 110, false), await away(60, 110, true)], night = [await away(450, 60, false), await away(450, 60, true)];
+  const day = [await away(60, 110, false), await away(60, 110, true)], night = [await away('D.DAY+90', 60, false), await away('D.DAY+90', 60, true)];
   ok('away by day: two harvests ripe and still fed, for 2.7 water in total', day[1].slice(0, 3), [['herbs', 1, 1], ['herbs', 1, 1], [15.3, 0]]);
   ok('the same as playing, by day and by night', [day, night].map(([a, b]) => [0, 1].every(i => a[i][0] === b[i][0] && near(a[i][1], b[i][1], .02) && a[i][2] === b[i][2]) && near(a[2][0], b[2][0], 1e-3) && a[2][1] === b[2][1] && near(a[3], b[3], .5) && a[3] < 16), [true, true]);
-  await garden(); ok('away without power nothing grows, runs or gets lost', await ev(`${KIT}clear();put('g6','herbs',1,{g:.4});put('g3','herbs',1,{g:.4});G(20).pend=.6;S.t=450;calm(0);M.catchUp(60);return [...['g6','g3'].flatMap(i=>{const p=Q.spot(i).p;return [p.g,p.f];}),pend(),wet()]`), [.4, 1, .4, 1, .6, 18]);
+  await garden(); ok('away without power nothing grows, runs or gets lost', await ev(`${KIT}clear();put('g6','herbs',1,{g:.4});put('g3','herbs',1,{g:.4});G(20).pend=.6;S.t=D.DAY+90;calm(0);M.catchUp(60);return [...['g6','g3'].flatMap(i=>{const p=Q.spot(i).p;return [p.g,p.f];}),pend(),wet()]`), [.4, 1, .4, 1, .6, 18]);
 
   // ---- saving ----
   await garden(`S.tankw={wtank:12,g50:12};`);
@@ -150,15 +150,15 @@ try {
   const lab = (more = '') => garden(`S.objs=S.objs.filter(o=>o.k!=='wrecycle');S.pipes=[['wtank','g50']];delete S.tech.wrecycle;S.up.lab=1;delete S.off.lab;S.pos.lab=[${X0 + 30},${Y0 + 8}];S.up.aicomp=1;S.aiSide='right';W.applyPos();W.relayout();S.tech.computing=1;S.bag={sci2:4,sci3:4};${more}`);
   await lab(); ok('the Water recycler is studied while fed plants grow: both take their normal time', await ev(`${KIT}const B=await import('/js/bench.js');clear();put('g6','herbs',1);put('g3','herbs',1);B.startProject('wrecycle');const need=B.labSecs(),kw=B.labKW(),p=Q.spot('g3').p;let done=0,grown=0,t=0;const known=D.known('wrecycle');go(200,{each:()=>{t+=.05;if(!S.res&&!done)done=t;if(p.g>=1&&!grown)grown=t;}});return [known,Math.abs(done-need)<.1,kw,r(grown,2),S.tech.wrecycle,D.known('wrecycle')]`), [false, true, 30, 76.8, 1, true]);
   await lab(`${thing(20, 'wrecycle', X0 + 32, Y0 + 32, 16, 16)}S.pipes.push(['wtank','g20']);W.relayout();`);
-  const plan = await ev(`${KIT}const B=await import('/js/bench.js');clear();put('g6','herbs',1,{m:1});put('g3','herbs',1,{m:1});G(20).pend=.8;B.startProject('wrecycle');S.res.t=10*B.labRate('wrecycle');S.t=450;calm();M.sim(.05);calm();const f=M.forecast();let off=null,done=null;for(let t=0;t<300&&(done===null||off===null);t+=.05){M.sim(.05);if(off===null&&gm.pace<.99)off=t;if(!S.res&&done===null)done=t;}return [f.off,off,f.lab,done]`);
+  const plan = await ev(`${KIT}const B=await import('/js/bench.js');clear();put('g6','herbs',1,{m:1});put('g3','herbs',1,{m:1});G(20).pend=.8;B.startProject('wrecycle');S.res.t=10*B.labRate('wrecycle');S.t=D.DAY+90;calm();M.sim(.05);calm();const f=M.forecast();let off=null,done=null;for(let t=0;t<300&&(done===null||off===null);t+=.05){M.sim(.05);if(off===null&&gm.pace<.99)off=t;if(!S.res&&done===null)done=t;}return [f.off,off,f.lab,done]`);
   ok('the forecast counts study, lamps, pumps and recycler together, and comes true', [near(plan[0], plan[1], 4), near(plan[2], plan[3], 2), near(plan[3], 10, .2), plan[1] > 15], Array(4).fill(true));
 
   // ---- the forecast without a study ----
   await garden();
   ok('it counts a quarter more recycling with plant food, and none without a recycler', await ev(`${KIT}const f=n=>{clear();put('g6','herbs',n,{m:1});put('g3','herbs',n,{m:1});return C.recycleLoad().map(l=>l.flow);},[a,...more]=f(0),[b]=f(1);set({rec:0});return [more.length,r(b/a),a>0,C.recycleLoad()]`), [0, 1.25, true, []]);
-  const cast = f => garden().then(() => ev(`${KIT}clear();put('g6','tomato',${f},{m:1});put('g3','tomato',${f},{m:1});S.t=460;calm();M.sim(.05);calm();const c=M.forecast().off;let t=0;for(;gm.pace>=.99&&t<400;t+=.25)M.sim(.25);return [c,t]`)), [c0, c1] = [await cast(0), await cast(1)];
+  const cast = f => garden().then(() => ev(`${KIT}clear();put('g6','tomato',${f},{m:1});put('g3','tomato',${f},{m:1});S.t=D.DAY+100;calm();M.sim(.05);calm();const c=M.forecast().off;let t=0;for(;gm.pace>=.99&&t<400;t+=.25)M.sim(.25);return [c,t]`)), [c0, c1] = [await cast(0), await cast(1)];
   ok('and tells when the power runs low, sooner with plant food', [c1[0] < c0[0], near(...c0, 6), near(...c1, 6)], [true, true, true]);
-  await garden(`gm.paused=false;S.t=540;for(const o of S.objs)if(o.plot)Object.assign(o.plot,{c:'herbs',g:.7,m:1,f:1});W.obj('g20').pend=4;gm.panned=true;gm.camX=${X0 + 56}-gm.VW/2;gm.camY=${Y0 + 28}-gm.VH/2`); await sleep(300); await shot('fed-garden');
+  await garden(`gm.paused=false;S.t=D.DAY+180;for(const o of S.objs)if(o.plot)Object.assign(o.plot,{c:'herbs',g:.7,m:1,f:1});W.obj('g20').pend=4;gm.panned=true;gm.camX=${X0 + 56}-gm.VW/2;gm.camY=${Y0 + 28}-gm.VH/2`); await sleep(300); await shot('fed-garden');
   ok('no errors in the console', errors, []);
 } catch (e) { failed++; console.log('FAIL', e.message, errors); await shot('failure'); }
 finally { ws.close(); browser.kill(); server.close(); await sleep(300); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

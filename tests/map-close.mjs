@@ -79,7 +79,7 @@ try {
   await size(1440, 900); await load(); await ev(`window.gmx=gm`); await click('[data-m="view:new"]'); await click('[data-m="new:1"]');
   await ev(`S.landed=S.stepped=S.blasted=1;S.les=Object.fromEntries((await import('/js/guide.js')).LES.map(l=>[l[0],1]));S.gh=1;gm.genOn=false;S.map=1001;M.resetActors()`);
   // three rooms and an explored trail to the east, at night
-  await ev(`document.querySelector('#modal').style.display='none';gm.started=true;gm.intro=0;S.rooms=[[6,4],[7,4],[8,4]];S.lockOff=0;S.lock=[6,4,'W'];S.air=S.bar=1;S.rocket='gone';S.objs=[{id:900,k:'shelter',x:180,y:300,w:44,h:20,e:0,dust:0},{id:901,k:'solar',x:640,y:300,w:25,h:16,e:0,dust:0}];S.nid=1000;S.t=500;S.seen={};W.relayout();M.P.in=null;M.P.x=700;M.P.y=420;W.unstick(M.P);gm.oxy=180;for(let i=0;i<14;i++)A.reveal({x:300+i*110,y:420+Math.sin(i)*160});gm.panned=false;gm.camX=R.camT();gm.camY=R.camTY()`);
+  await ev(`document.querySelector('#modal').style.display='none';gm.started=true;gm.intro=0;S.rooms=[[6,4],[7,4],[8,4]];S.lockOff=0;S.lock=[6,4,'W'];S.air=S.bar=1;S.rocket='gone';S.objs=[{id:900,k:'shelter',x:180,y:300,w:44,h:20,e:0,dust:0},{id:901,k:'solar',x:640,y:300,w:25,h:16,e:0,dust:0}];S.nid=1000;S.t=D.DAY+140;S.seen={};W.relayout();M.P.in=null;M.P.x=700;M.P.y=420;W.unstick(M.P);gm.oxy=180;for(let i=0;i<14;i++)A.reveal({x:300+i*110,y:420+Math.sin(i)*160});gm.panned=false;gm.camX=R.camT();gm.camY=R.camTY()`);
   await settle();
 
   const key = async (k, more = {}) => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, text: k.length === 1 ? k : undefined, code: k, ...more }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k }); };

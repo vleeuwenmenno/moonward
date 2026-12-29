@@ -4,11 +4,12 @@ import { $, LIM, clamp, setHTML } from './core.js';
 import { ITEMN, MCOL, ORES, SPR, kindOf, spr, up } from './data.js';
 import { BX, BY, PADR, T, baseC, indoors, rocketRect, rocketDown } from './world.js';
 import { P, homeTime, leftOf } from './sim.js';
-import { CH, RG, TERRAIN, mapTile, obsIn, region, stone, terrainAt } from './terrain.js';
-import { paintRelief } from './heightmap.js';
+import { CH, RG, TERRAIN, oresOf, terrainAt } from './terrain.js';
+import { FINE, ROUGH, chunkSeen, fineTile, landRest, landStats, landStep, roughTile, seenMore, wanted } from './land.js';
 import { size, zlim } from './render.js';
 import { isOn } from './ui.js';
 import { driving, secondsLeft } from './buggy.js';
+import { timeText } from './time.js';
 
 // ---------- explored land ----------
 // gm.S.seen holds one entry per region: 1 when all of it is known, else 16 hex digits, one bit per 50 x 50 units
@@ -19,27 +20,20 @@ export function seenAt(x,y){const rx=Math.floor(x/RG),ry=Math.floor(y/RG),k=rx+'
 // land around someone becomes known; does nothing until they have moved a bit
 export function reveal(e){const at=Math.floor(e.x/20)+','+Math.floor(e.y/20);if(owner===gm.S&&spot.get(e)===at)return;const dirty=new Set();for(let y=Math.floor((e.y-SIGHT[1])/CELL);y*CELL<e.y+SIGHT[1];y++)for(let x=Math.floor((e.x-SIGHT[0])/CELL);x*CELL<e.x+SIGHT[0];x++){if(Math.hypot((x*CELL+25-e.x)/SIGHT[0],(y*CELL+25-e.y)/SIGHT[1])>1)continue;
 const rx=Math.floor(x/8),ry=Math.floor(y/8),k=rx+','+ry;if(gm.S.seen[k]===1)continue;const b=sheet(k),m=1<<x-rx*8,j=y-ry*8;if(!(b[j]&m)){b[j]|=m;dirty.add(k);}}
-sheet('0,0');spot.set(e,at);for(const k of dirty){const b=sheet(k);gm.S.seen[k]=b.every(v=>v===255)?1:[...b].map(v=>v.toString(16).padStart(2,'0')).join('');}if(dirty.size)gm.seenV++;}
+sheet('0,0');spot.set(e,at);for(const k of dirty){const b=sheet(k);gm.S.seen[k]=b.every(v=>v===255)?1:[...b].map(v=>v.toString(16).padStart(2,'0')).join('');seenMore(k);}if(dirty.size)gm.seenV++;}
 export function look(){if(!gm.S.landed)return;reveal(P);}
 
 // ---------- the map view ----------
 // The map is the game itself, seen from further away. z is screen pixels per world unit; x, y is the middle.
 // Close by, the game draws the land as always (gm.mapLive) and this canvas only adds what hides unvisited land.
 // Further out this canvas shows painted land at half size, and rough tiles of whole regions beyond that.
-const M={x:0,y:0,z:.4,open:false,follow:true,key:null,from:0,t:0,last:.4,shut:false,lit:null,glow:0},ZMIN=.022,DETAIL=.25,LIVE=7e5,rough=new Map(),fine=new Map();let base=0;
+const M={x:0,y:0,z:.4,open:false,follow:true,key:null,from:0,t:0,last:.4,shut:false,lit:null,glow:0},ZMIN=.022,DETAIL=.25,LIVE=7e5;let base=0,missing=0;
 const centre=()=>{M.x=P.x;M.y=P.y;M.follow=true;},keep=()=>{M.x=clamp(M.x,-LIM,LIM);M.y=clamp(M.y,-LIM,LIM);};
 const gameScale=()=>{const r=$('stage').getBoundingClientRect();return r.width?zlim(r)[0]:3;};
 export const mapView=()=>M;
+// missing: how many tiles and regions of the last picture were not there yet
+export const mapStats=()=>({missing,...landStats()});
 export function mapZoom(f,sx=0,sy=0){if(M.shut)return;M.t=0;const z=clamp(M.z*f,ZMIN,gameScale()*2);if(!M.follow||sx||sy){M.x+=sx/M.z-sx/z;M.y+=sy/M.z-sy/z;}if(sx||sy)M.follow=false;M.z=z;keep();}
-
-// a rough tile is 50 pixels wide: one region at level 0, sixteen at level 1
-function tile(l,tx,ty,until){const k=l+':'+tx+','+ty,n=l?4:1;let t=rough.get(k);if(t){rough.delete(k);rough.set(k,t);return t;}if(performance.now()>until)return null;
-t=document.createElement('canvas');t.width=t.height=50;t.getContext('2d').putImageData(mapTile(tx*n*RG,ty*n*RG,n*8),0,0);rough.set(k,t);if(rough.size>900)rough.delete(rough.keys().next().value);return t;}
-// the painted ground of one chunk with its boulders, at two units a pixel
-function detail(cx,cy,until){const k=cx+','+cy;let c=fine.get(k);if(c){fine.delete(k);fine.set(k,c);}else fine.set(k,c={cx,cy,cv:document.createElement('canvas')});if(c.half)return c.half;
-if(performance.now()>until||!paintRelief(c,until))return null;const X=cx*CH,Y=cy*CH,h=document.createElement('canvas'),g=h.getContext('2d');h.width=h.height=CH/2;g.imageSmoothingEnabled=false;g.scale(.5,.5);g.drawImage(c.cv,0,0);
-for(const b of obsIn({x:X-30,y:Y-30,w:CH+60,h:CH+60}).sort((a,b)=>a.y+a.h-b.y-b.h)){const s=stone(b);g.drawImage(s.c,b.x-1-X,b.y-s.up-Y);}
-c.half=h;c.cv=null;if(fine.size>800)fine.delete(fine.keys().next().value);return h;}
 
 // How far every spot of a region is from unvisited land, up to 24 units, in 64 x 64 steps; 0 is unvisited. null when nothing there is known
 const DS=RG/64,REACH=24,edges=new Map();
@@ -74,26 +68,35 @@ M.t=M.len=still()?0:OPEN+Math.min(.32,.08*Math.log2(Math.max(1,Math.hypot(M.dx/c
 M.t=Math.max(0,M.t-dt);if(!M.t){leave();return false;}
 const e=ease(1-M.t/M.len),[x,y]=aim(c.clientHeight/to);M.z=M.from*Math.pow(to/M.from,e);M.x=x+M.dx*(1-e)/M.z;M.y=y+M.dy*(1-e)/M.z;return true;}
 // called every frame before the game itself is drawn, because the camera follows the map while it is open
-export function drawMap(dt=0){const open=isOn('map');if(!gm.mapOn&&!open)return;if(open&&M.shut&&M.S!==gm.S)leave();if(!open&&!closing(dt))return;const c=$('mapc'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+export function drawMap(dt=0){const open=isOn('map');landStep(open||gm.mapOn);if(!gm.mapOn&&!open)return;if(open&&M.shut&&M.S!==gm.S)leave();if(!open&&!closing(dt))return;const c=$('mapc'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
 if(open&&(!M.open||M.shut)){if(M.S!==gm.S){M.S=gm.S;M.last=.4;}M.to=Math.min(M.last,gameScale()*.5);
 if(!M.shut){M.x=gm.camX+gm.VW/2;M.y=gm.camY+gm.VH/2;M.z=gameScale()*(gm.S.zm||1);}M.open=gm.mapOn=true;M.shut=false;$('map').classList.remove('shut');M.from=M.z;M.t=OPEN;M.follow=true;M.glow=gm.mapOut;if(still()){M.t=0;M.z=M.to;}}
 // it opens by zooming out from what was on the screen, also when it was still closing
 if(open)gm.mapOut=0;if(!open);else if(M.t>0){M.t=Math.max(0,M.t-dt);const e=ease(1-M.t/OPEN);gm.mapOut=M.glow*(1-e);M.z=M.from*Math.pow(M.to/M.from,e);M.x+=(P.x-M.x)*e;M.y+=(P.y-M.y)*e;}else if(M.follow){M.x=P.x;M.y=P.y;}
-if(base!==gm.HS){base=gm.HS;rough.clear();fine.clear();edges.clear();}
+if(base!==gm.HS){base=gm.HS;edges.clear();}
 const z=M.z,d=Math.min(2,window.devicePixelRatio||1),W=Math.round(w*d),Hh=Math.round(h*d);if(c.width!==W||c.height!==Hh){c.width=W;c.height=Hh;}
-const x=c.getContext('2d'),X=v=>Math.round(((v-M.x)*z+w/2)*d),Y=v=>Math.round(((v-M.y)*z+h/2)*d),x0=M.x-w/2/z,x1=M.x+w/2/z,y0=M.y-h/2/z,y1=M.y+h/2/z,until=performance.now()+7;
+const x=c.getContext('2d'),X=v=>Math.round(((v-M.x)*z+w/2)*d),Y=v=>Math.round(((v-M.y)*z+h/2)*d),x0=M.x-w/2/z,x1=M.x+w/2/z,y0=M.y-h/2/z,y1=M.y+h/2/z,until=performance.now()+6;missing=0;
 x.imageSmoothingEnabled=false;x.clearRect(0,0,W,Hh);gm.mapLive=w*h/z/z<=LIVE;
 // once the game itself is in the picture again, its light and sky come back and the static fades, so that nothing jumps at the end
 if(!open&&gm.mapLive){const e=ease(1-M.t/M.len);M.lit??=e;gm.mapOut=M.glow+(1-M.glow)*(e-M.lit)/(1-M.lit);}c.style.opacity=gm.mapLive?1-gm.mapOut:1;
 // markers keep a readable size at every zoom
 const B=(u,v,s,col,edge=1)=>{const q=Math.round(s*d);if(u<-q||v<-q||u>W+q||v>Hh+q)return;if(edge){const e=Math.round(d);x.fillStyle='#17132a';x.fillRect(u-(q>>1)-e,v-(q>>1)-e,q+2*e,q+2*e);}x.fillStyle=col;x.fillRect(u-(q>>1),v-(q>>1),q,q);};
 const put=(t,a,b,n)=>{const u=X(a),v=Y(b);x.drawImage(t,u,v,X(a+n)-u,Y(b+n)-v);},known=(a,b,n)=>{for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(gm.S.seen[(a+i)+','+(b+j)])return true;return false;};
-if(gm.mapLive){gm.mapZ=z;size();gm.camX=M.x-gm.VW/2;gm.camY=M.y-gm.VH/2;gm.panned=true;fog(x,w,h,d);}
-else{const l=z<.062?1:0,n=(l?4:1)*RG;
-for(let b=Math.floor(y0/n);b*n<y1;b++)for(let a=Math.floor(x0/n);a*n<x1;a++)if(known(l?a*4:a,l?b*4:b,l?4:1)){const t=tile(l,a,b,until);if(t)put(t,a*n,b*n,n);}
-if(z>=DETAIL){const l=[];for(let b=Math.floor(y0/CH);b*CH<y1;b++)for(let a=Math.floor(x0/CH);a*CH<x1;a++){const e=edge(Math.floor(a/2),Math.floor(b/2));if(!e)continue;let any=false;for(let j=0;j<4&&!any;j++)for(let i=0;i<4&&!any;i++)any=seenAt(a*CH+i*50+25,b*CH+j*50+25);if(any)l.push([Math.hypot((a+.5)*CH-M.x,(b+.5)*CH-M.y),a,b]);}
-for(const [,a,b] of l.sort((p,q)=>p[0]-q[0])){const t=detail(a,b,until);if(t)put(t,a*CH,b*CH,CH);}}
-const os=clamp(z*18,2,14);for(let b=Math.floor(y0/RG);b*RG<y1;b++)for(let a=Math.floor(x0/RG);a*RG<x1;a++)if(gm.S.seen[a+','+b])for(const o of region(a,b).nodes)if(!o.dead&&seenAt(o.x+8,o.y+6)){const n=leftOf(o);if(z>.3&&n){const q=Math.round(clamp(z*17,8,20)*d);x.drawImage(spr(o.k),X(o.x+8)-(q>>1),Y(o.y+6)-(q>>1),q,q);}else B(X(o.x+8),Y(o.y+6),Math.min(os,7),n?MCOL[o.k][0]:'#77728f',z>.1);}
+if(gm.mapLive){gm.mapZ=z;size();gm.camX=M.x-gm.VW/2;gm.camY=M.y-gm.VH/2;gm.panned=true;fog(x,w,h,d);landRest(until);}
+else{let todo=[];const far=new Map(),some=(x1-x0)*(y1-y0)/RG/RG>ROUGH*.8,l=z<.062||some?1:0,n=(l?4:1)*RG;
+for(let b=Math.floor(y0/n);b*n<y1;b++)for(let a=Math.floor(x0/n);a*n<x1;a++)if(known(l?a*4:a,l?b*4:b,l?4:1)){const t=roughTile(l,a,b,until);if(t)put(t,a*n,b*n,n);else{missing++;if(!l)far.set((a>>2)+','+(b>>2),[a>>2,b>>2]);}}
+// a region without its tile yet is no hole: one tile of the next size covers sixteen of them. The static hides what was not visited
+if(far.size){x.globalCompositeOperation='destination-over';const late=performance.now()+3;for(const [a,b] of far.values()){const t=roughTile(1,a,b,late);if(t)put(t,a*4*RG,b*4*RG,4*RG);}x.globalCompositeOperation='source-over';}
+if(z>=DETAIL){const l=[];for(let b=Math.floor(y0/CH);b*CH<y1;b++)for(let a=Math.floor(x0/CH);a*CH<x1;a++){const e=edge(Math.floor(a/2),Math.floor(b/2));if(e&&chunkSeen(a,b))l.push([a,b]);}
+// a screen so big that not all of it can be kept shows the rough tiles
+if(l.length<FINE*.9)for(const q of l){const t=fineTile(q[0],q[1]);if(t)put(t,q[0]*CH,q[1]*CH,CH);else todo.push([Math.hypot((q[0]+.5)*CH-M.x,(q[1]+.5)*CH-M.y),q]);}
+missing+=todo.length;todo=todo.sort((p,q)=>p[0]-q[0]).map(q=>q[1]);}
+// drawing takes time as well, so these two always get a little of their own
+const extra=Math.max(until,performance.now()+2);if(wanted(todo,extra))landRest(until);
+const os=clamp(z*18,2,14),oreT=Math.max(until,performance.now()+4),fields=[];
+// look them all up before the first is drawn, or on a slow device the drawing leaves no time for the last ones, in every frame again
+for(let b=Math.floor(y0/RG);b*RG<y1;b++)for(let a=Math.floor(x0/RG);a*RG<x1;a++)if(gm.S.seen[a+','+b]){const l=oresOf(a,b,oreT);if(l)fields.push(l);else missing++;}
+for(const ores of fields){for(const o of ores)if(!o.dead&&!gm.S.cleared?.[o.id]&&seenAt(o.x+8,o.y+6)){const n=leftOf(o);if(z>.3&&n){const q=Math.round(clamp(z*17,8,20)*d);x.drawImage(spr(o.k),X(o.x+8)-(q>>1),Y(o.y+6)-(q>>1),q,q);}else B(X(o.x+8),Y(o.y+6),Math.min(os,7),n?MCOL[o.k][0]:'#77728f',z>.1);}}
 fog(x,w,h,d);
 if(gm.S.rooms.length){if(z>.12)x.drawImage(baseC,X(gm.BQ.x),Y(gm.BQ.y),X(gm.BQ.x+gm.BQ.w)-X(gm.BQ.x),Y(gm.BQ.y+gm.BQ.h)-Y(gm.BQ.y));else for(const [a,b] of gm.S.rooms){const u=X(BX+a*T),v=Y(BY+b*T),q=Math.max(3*d,X(BX+a*T+T)-u);x.fillStyle='#e6a068';x.fillRect(u,v,q,q);}}
 if(z>.12){x.fillStyle='#b98d55';const q=Math.max(1,Math.round(8*z*d));for(const k in gm.S.belts){const [a,b]=k.split(',').map(Number);x.fillRect(X(a*8),Y(b*8),q,q);}}
@@ -108,10 +111,10 @@ if(px<0||py<0||px>W||py>Hh){const u=clamp(px,12*d,W-12*d),v=clamp(py,70*d,Hh-90*
 
 export function mapPanel(){const key=(c,t)=>`<span><i style="background:${c}"></i>${t}</span>`,air=Math.max(0,Math.ceil(gm.oxy));
 M.key??=!document.body.classList.contains('phone');$('map').classList.toggle('keys',M.key);
-// the title bar comes below the gauges, which take two lines on a narrow screen
+// the legend and the buttons come below the gauges, which take two lines on a narrow screen
 const hud=$('hud');$('map').style.setProperty('--top',Math.max(56,hud.offsetTop+hud.offsetHeight+4)+'px');
 
-setHTML($('mapinfo'),`<p>You are on: ${TERRAIN[terrainAt(P.x,P.y)].toLowerCase()}. ${driving()?`The buggy can drive for about ${secondsLeft()}s more.`:`Suit air ${air}s, walking home takes about ${Math.ceil(homeTime())}s.`}</p><div class="key">${['ice',...ORES].map(k=>key(MCOL[k][0],ITEMN[k])).join('')}${key('#e6a068','Base')}${key('#d8434e','Rocket')}${gm.S.objs.some(o=>o.k==='beacon')?key('#ff8a80','Beacon'):''}${gm.S.buggy?key('#ff9a5a','Buggy'):''}${key('#ffe08a','Placed things')}${key('#fff','You')}${key('#383349','Not visited')}</div><p><small>${gm.touchy?'Drag to look around, pinch to zoom, tap to go there.':'Drag to look around, scroll to zoom, click to go there.'}</small></p>`);}
+setHTML($('mapinfo'),`<p>You are on: ${TERRAIN[terrainAt(P.x,P.y)].toLowerCase()}. ${driving()?`The buggy can drive for about ${timeText(secondsLeft())} more.`:`Suit air ${timeText(air)}, walking home takes about ${timeText(Math.ceil(homeTime()))}.`}</p><div class="key">${['ice',...ORES].map(k=>key(MCOL[k][0],ITEMN[k])).join('')}${key('#e6a068','Base')}${key('#d8434e','Rocket')}${gm.S.objs.some(o=>o.k==='beacon')?key('#ff8a80','Beacon'):''}${gm.S.buggy?key('#ff9a5a','Buggy'):''}${key('#ffe08a','Placed things')}${key('#fff','You')}${key('#383349','Not visited')}</div><p><small>${gm.touchy?'Drag to look around, pinch to zoom, tap to go there.':'Drag to look around, scroll to zoom, click to go there.'}</small></p>`);}
 
 // drag, wheel, pinch and buttons. A press that moved is never a walk
 export function wireMap(go){const c=$('mapc'),pts=fingers;let moved=false,gap=0;
