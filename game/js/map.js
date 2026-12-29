@@ -107,7 +107,7 @@ if(px<0||py<0||px>W||py>Hh){const u=clamp(px,12*d,W-12*d),v=clamp(py,70*d,Hh-90*
 
 export function mapPanel(){const key=(c,t)=>`<span><i style="background:${c}"></i>${t}</span>`,air=Math.max(0,Math.ceil(gm.oxy));
 M.key??=!document.body.classList.contains('phone');$('map').classList.toggle('keys',M.key);
-// the title bar comes below the gauges, which take two lines on a narrow screen
+// the legend and the buttons come below the gauges, which take two lines on a narrow screen
 const hud=$('hud');$('map').style.setProperty('--top',Math.max(56,hud.offsetTop+hud.offsetHeight+4)+'px');
 
 setHTML($('mapinfo'),`<p>You are on: ${TERRAIN[terrainAt(P.x,P.y)].toLowerCase()}. ${driving()?`The buggy can drive for about ${secondsLeft()}s more.`:`Suit air ${air}s, walking home takes about ${Math.ceil(homeTime())}s.`}</p><div class="key">${['ice',...ORES].map(k=>key(MCOL[k][0],ITEMN[k])).join('')}${key('#e6a068','Base')}${key('#d8434e','Rocket')}${gm.S.objs.some(o=>o.k==='beacon')?key('#ff8a80','Beacon'):''}${gm.S.buggy?key('#ff9a5a','Buggy'):''}${key('#ffe08a','Placed things')}${key('#fff','You')}${key('#383349','Not visited')}</div><p><small>${gm.touchy?'Drag to look around, pinch to zoom, tap to go there.':'Drag to look around, scroll to zoom, click to go there.'}</small></p>`);}
