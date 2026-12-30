@@ -5,7 +5,8 @@ import { $, setHTML, versionText } from './core.js';
 import { audio, vol } from './audio.js';
 import { SLOTS, cutText, fresh, fixText, merge, save, saveInfo, slotRaw, slotInfo, clearSlot } from './save.js';
 import { rebuild } from './world.js';
-import { resetActors, catchUp } from './sim.js';
+import { resetActors, catchUp, forecast } from './sim.js';
+import { boilText } from './cryo.js';
 import { pageHead, panel, modal, hud, hideCtx } from './ui.js';
 import { EARLIER, RELEASES } from './changelog.js';
 
@@ -23,7 +24,7 @@ function logHTML(){return `<div class="mbox wide log">${pageHead('book','Changel
 <div id="loglist" role="region" aria-labelledby="logtitle" tabindex="0">${RELEASES.map((r,i)=>release('Version '+r.v,i?'':'this version',r.notes)).join('')}<p class="logpart">After version 137, before changes had numbers</p>${EARLIER.map(e=>release(e.date,'',e.notes)).join('')}</div></div>`;}
 const sink=`<div class="mbox"><div class="mlogo"><img src="icon.svg" alt=""></div>`;
 function mainHTML(){const c=best(),any=[1,2,3].some(i=>slotRaw(i));
-return `${sink}<h1>Moonward</h1><p class="sub ver">${versionText}</p><p class="sub">${note()}</p>${c?`<button class="big mgo" data-m="play:${c}">Continue<small>Slot ${c} · ${line(info(c))}</small></button>`:''}<button class="${c?'':'big'}" data-m="view:new">New game</button><button data-m="view:load" ${any?'':'disabled'}>Load game</button><div class="pair"><button data-m="view:settings">Settings</button><button data-m="view:log">Changelog</button></div></div>`;}
+return `${sink}<h1>Moonward</h1><p class="sub ver">${versionText}</p><p class="sub">${note()}</p>${c&&c===gm.slot&&boilText(gm.FC)?`<p class="sub coldnote" role="status">${boilText(gm.FC)}</p>`:''}${c?`<button class="big mgo" data-m="play:${c}">Continue<small>Slot ${c} · ${line(info(c))}</small></button>`:''}<button class="${c?'':'big'}" data-m="view:new">New game</button><button data-m="view:load" ${any?'':'disabled'}>Load game</button><div class="pair"><button data-m="view:settings">Settings</button><button data-m="view:log">Changelog</button></div></div>`;}
 function audioHTML(){return `<div class="pbox">${pageHead('gear','Settings',back)}<p class="sub">Sound</p>
 ${soundControls("a")}
 <p class="sub ver">${versionText}</p>
@@ -47,7 +48,7 @@ export function hideMenu(){gm.menuShown=false;$('menu').classList.remove('on');}
 function openSlot(i,s,announce,fixes=[]){gm.slot=i;gm.S=s;applyPreferences();gm.storageErr='';audio();vol();resetActors();fixes=[...fixes,...cutText()];rebuild();hideMenu();panel(null);gm.started=true;gm.lastF=performance.now();let l=[];if(announce)l=catchUp(Math.max(0,(Date.now()-s.last)/1000));save();saveInfo();hud();if(fixes.length||l.length)modal(fixes.length?'Your farm was repaired':'Welcome back',[...fixes,...l],'Back to the farm');}
 function startLoad(i){const raw=slotRaw(i);if(!raw)return;let s;try{s=merge(JSON.parse(raw));}catch(e){gm.storageErr='That save could not be read.';render();return;}openSlot(i,s,true,fixText(s,i,raw));}
 function startNew(i){const mv=gm.S.mv??.6,sv=gm.S.sv??.7,s=fresh();s.mv=mv;s.sv=sv;gm.slots[i]=null;openSlot(i,s,false);}
-export function leaveToMenu(){if(gm.started)save();panel(null);hideCtx();gm.lay=null;gm.wire=null;gm.arr=false;showMenu('main');}
+export function leaveToMenu(){if(gm.started){save();gm.FC=forecast();}panel(null);hideCtx();gm.lay=null;gm.wire=null;gm.arr=false;showMenu('main');}
 // opens a page of the menu. The list of changes gets the keyboard focus, so the arrow keys scroll it, and its button gets it back
 function go(to){const from=view;view=gm.menuView=to;pend='';render();$('menu').scrollTop=0;if(to==='settings')$('amv').focus();else if(from==='settings')$('menu').querySelector('[data-m="view:settings"]').focus();else if(to==='log')$('loglist').focus({preventScroll:true});else if(from==='log')$('menu').querySelector('[data-m="view:log"]').focus();}
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&gm.menuShown&&(view==='log'||view==='settings')){e.preventDefault();go('main');}});

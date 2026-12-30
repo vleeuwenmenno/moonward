@@ -3,7 +3,7 @@ import { gm } from './state.js';
 import { $, cv, hit, over, rectDist } from './core.js';
 import { AFTER, BELTS, FURNI, RIGORE, isRig, INST, ITEMN, MACH, PART, PNODE, SIZE, beds, fitN, fitsNow, isRoom, up } from './data.js';
 import { sfx } from './audio.js';
-import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padX, padY, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, posOf, rebuild, regrid, relayout, rmAt, rmRect, roomId, setBench, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, lockWhy, rocketDown, tanks, stretch, rigPatch, topOf, turnBed, turns } from './world.js';
+import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PADR, PADZ, padTank, padX, padY, PRINT, T, TERM, WALLK, WRECK, ahead, cableLen, findSpot, fits, fitsLock, fitsOut, fitsRoom, findOre, geo, gxOf, gyOf, hopRect, inLock, inRoom, inWorld, indoorB, indoors, isBelt, isRm, item, lightsRect, mountOK, mountOf, nearIce, nearWall, nodeAt, obj, objAt, owned, posOf, rebuild, regrid, relayout, rmAt, rmRect, roomId, setBench, slab, solids, tileKey, tileRect, wallAhead, wallRect, xy, landerHere, lockWhy, rocketDown, tanks, stretch, rigPatch, topOf, turnBed, turns } from './world.js';
 import { save } from './save.js';
 import { isRecycler, recyclers } from './recycler.js';
 import { splitters } from './electro.js';
@@ -103,9 +103,11 @@ export function startMove(id,unpacked){const r=item(id);if(!r)return;if(gm.arr&&
 $('ctx').innerHTML='<button class="nope" data-mv="0" aria-label="Cancel move">✕</button>'+(turns(id)||id==='new'&&isPiece(gm.NEW.k)?'<button data-mv="turn" aria-label="Turn it">↻</button>':'')+'<button class="yes" data-mv="1" aria-label="Confirm move">✓</button>';shapeBar();placeCtx(id);sfx('tap');hud();}
 
 export function endMove(keep){const d=gm.arrD,at=d&&d.dev&&{...item(d.id)};finishMove(keep);if(at&&gm.arrD!==d)devPlaced(d,keep,at);}
+// the gas machine that is moved: the landing pad has ports for gas pipes too
+export const gasOf=id=>id==='pad'?padTank():obj(id);
 function finishMove(keep){if(!gm.arr)return;const d=gm.arrD,r=item(d.id),back=()=>{r.x=d.x;r.y=d.y;if(turns(d.id)){r.w=d.w;r.h=d.h;}};if(keep&&!d.ok){sfx('no');float(!mountOf(d.id)&&lockWhy(()=>valid(d.id),d.id==='new')||domeWhy(r)||'No room there',r.x+r.w/2,r.y);return;}
 // the data cables that do not reach the new spot come along in the backpack; without room for them the ghost stays
-const data=isData(obj(d.id))?d.id:linkOf(d.id)?'g'+linkOf(d.id).id:null,tight=keep&&data?linksOf(data).filter(w=>cableLen(w[0],w[1])>CABLE):[],gas=keep&&isGasDev(obj(d.id))?pipesOn(obj(d.id)).filter(w=>longPipes().includes(w)):[]; // and gas pipes
+const data=isData(obj(d.id))?d.id:linkOf(d.id)?'g'+linkOf(d.id).id:null,tight=keep&&data?linksOf(data).filter(w=>cableLen(w[0],w[1])>CABLE):[],gd=gasOf(d.id),gas=keep&&isGasDev(gd)?pipesOn(gd).filter(w=>longPipes().includes(w)):[]; // and gas pipes
 if(keep&&data&&!bagFits({dcable:tight.length,cable:gm.S.wires.filter(w=>w.includes(d.id)&&cableLen(w[0],w[1])>CABLE).length})){no('Make room in your backpack for the cables first');return;}
 if(gas.length&&!bagFits({gpipe:gas.length})){no('Make room in your backpack for the gas pipes first');return;}
 if(r.k==='orerig'&&d.id!=='new'&&(!keep||r.x===d.x&&r.y===d.y)){r.a=d.patch;r.at=d.x+','+d.y;} // back where it was: the same patch, also when another one is closer by now
@@ -127,7 +129,7 @@ const sameSpot=(r,d)=>d.id!=='new'&&r.x===d.x&&r.y===d.y&&(!turns(d.id)||r.w===d
 export function turnNew(){if(gm.arr&&turns(gm.arrD.id)){const d=gm.arrD,r=item(d.id),{x,y}=r;turnBed(r);d.ox-=r.x-x;d.oy-=r.y-y;d.ok=sameSpot(r,d)||valid(d.id);sfx('switch');if(!d.drag)placeCtx(d.id);hud();return;}if(gm.arr&&gm.arrD.id==='new'&&isRoom(gm.NEW.k)){turnRoom();return;}if(gm.arr&&gm.arrD.id==='new'&&isPiece(gm.NEW.k)){sfx(turnPiece(gm.NEW)?'switch':'no');hud();}}
 
 export function dragItem(x,y){if(gm.arrD.id==='new'&&isPiece(gm.NEW.k)){gm.arrD.ok=dragPiece(gm.NEW,x,y);return;}const m=mountOf(gm.arrD.id);if(m){const c=nearWall(x,y);if(!c||c.join()===m.at.join())return;m.at=c;gm.arrD.ok=mountOK(m.k,c,m.id);return;}if(gm.arrD.id==='lock'){const c=nearWall(x,y);if(!c||(gm.arrD.cand&&c.join()===gm.arrD.cand.join()))return;gm.arrD.cand=c;gm.arrD.ok=c.join()===gm.S.lock.join()||fitsLock(c);gm.LK=geo(c);return;}
-const r=item(gm.arrD.id),mn=(gm.arrD.id==='new'?gm.NEW:r).k==='miner'?nearIce(x,y):null,rm=gm.arrD.id==='new'&&isRoom(gm.NEW.k),st=r===PADZ?8:gridOf(r.k);let nx=rm?BX+gxOf(x-(r.w-T)/2)*T:Math.round((x-gm.arrD.ox)/st)*st,ny=rm?BY+gyOf(y-(r.h-T)/2)*T:Math.round((y-gm.arrD.oy)/st)*st;if(mn){nx=mn.x;ny=mn.y-4;}if(nx===r.x&&ny===r.y)return;r.x=nx;r.y=ny;gm.arrD.ok=sameSpot(r,gm.arrD)||(rm?fitTurn(gm.NEW):valid(gm.arrD.id));if(rm){shapeBar();hud();}if(obj(gm.arrD.id))stretch();}
+const r=item(gm.arrD.id),mn=(gm.arrD.id==='new'?gm.NEW:r).k==='miner'?nearIce(x,y):null,rm=gm.arrD.id==='new'&&isRoom(gm.NEW.k),st=r===PADZ?8:gridOf(r.k);let nx=rm?BX+gxOf(x-(r.w-T)/2)*T:Math.round((x-gm.arrD.ox)/st)*st,ny=rm?BY+gyOf(y-(r.h-T)/2)*T:Math.round((y-gm.arrD.oy)/st)*st;if(mn){nx=mn.x;ny=mn.y-4;}if(nx===r.x&&ny===r.y)return;r.x=nx;r.y=ny;gm.arrD.ok=sameSpot(r,gm.arrD)||(rm?fitTurn(gm.NEW):valid(gm.arrD.id));if(rm){shapeBar();hud();}if(gasOf(gm.arrD.id))stretch();}
 
 export function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*gm.VW+gm.camX,(e.clientY-r.top)/r.height*gm.VH+gm.camY];}
 

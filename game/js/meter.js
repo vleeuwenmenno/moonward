@@ -3,7 +3,7 @@
 // The words and numbers come from units.js. Directions: 'in' uses or fills, 'out' makes or empties, 'by' passes through (a pump), '' stands still. An amount of nothing always stands still
 import { ic } from './data.js';
 import { gasText, balanceText, powerText } from './units.js';
-import { gasInfo, gasLetter } from './gas.js';
+import { gasInfo, gasLetter, isLiquid } from './gas.js';
 import { gasGlyph } from './gas-art.js';
 
 const px = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
@@ -11,10 +11,11 @@ const svg = (w, h, cls, body) => `<svg class="${cls}" viewBox="0 0 ${w} ${h}" sh
 export const FLOW = { in: '#ff8a80', out: '#9df08a', by: '#8fdcf2', '': '#6d6886' };
 const arrow = d => svg(7, 7, 'arr', px(0, 3, 3, 1, FLOW[d]) + [7, 5, 3, 1].map((h, i) => px(3 + i, (7 - h) / 2, 1, h, FLOW[d])).join(''));
 const CLOUD = [[3, 5], [1, 9], [0, 11], [0, 11], [0, 11], [0, 11], [0, 11], [1, 9], [3, 5]];
+const DROP = [[5, 1], [4, 3], [2, 7], [1, 9], [1, 9], [1, 9], [1, 9], [2, 7], [4, 3]]; // a liquid
 // any: more than one gas
 export function gasIcon(k) {
   const c = k === 'any' ? '#ffd17e' : gasInfo(k).c, l = k === 'any' ? 'M' : gasLetter(k);
-  return svg(11, 9, 'i cloud', CLOUD.map(([x, w], y) => px(x, y, w, 1, c)).join('') + gasGlyph(l).map((row, y) => [0, 1, 2].filter(x => row & 4 >> x).map(x => px(4 + x, y + 2, 1, 1, '#17132a')).join('')).join(''));
+  return svg(11, 9, 'i cloud', (k !== 'any' && isLiquid(k) ? DROP : CLOUD).map(([x, w], y) => px(x, y, w, 1, c)).join('') + gasGlyph(l).map((row, y) => [0, 1, 2].filter(x => row & 4 >> x).map(x => px(4 + x, y + 2, 1, 1, '#17132a')).join('')).join(''));
 }
 const WORD = { power: { in: 'Uses', out: 'Makes', by: 'Passes on', '': 'No power flows' }, gas: { in: 'Takes in', out: 'Gives out', by: 'Moves', '': 'No gas flows' } };
 const safe = t => t.replace(/</g, '&lt;');

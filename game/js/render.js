@@ -256,7 +256,7 @@ import {isRecycler,recyclerWorks} from './recycler.js';
 import {gasDevs,isCell,isGasDev,isSplitter,portObj} from './gas.js';
 import {splitWorks} from './electro.js';
 import {cellWorks} from './fuel-cell.js';
-import {drawGas,drawGasPipes,drawPorts} from './gas-ui.js';
+import {drawGas,drawPadTank,drawGasPipes,drawPorts} from './gas-ui.js';
 import {hasLink,linksOf,moving,netOf,online} from './datanet.js';
 import {paintCrate} from './salvage.js';
 import {isXMach,paintXMachine} from './machines.js';
@@ -533,7 +533,7 @@ R(378,104,2,10,'#6d6886');R(372,98,14,7,'#c98d58');R(375,101,7,1,'#fff6e0');R(38
 g.restore();
 if(gm.S.crate){const {x,y}=CRATE;R(x,y,14,12,'#b77b4f');R(x,y,14,2,'#e0aa72');R(x+6,y,2,12,'#8b5a43');R(x+1,y+5,12,1,'#8b5a43');if(Math.sin(gm.clock*4)>0){R(x+6,y-7,2,4,'#fff3b0');R(x+6,y-2,2,1,'#fff3b0');}}
 // pad
-if(up('pad'))shifted(deck)();
+if(up('pad')){shifted(deck)();drawPadTank(R);}
 const active=ni>0&&!gm.lampsOff ? spots().filter(({p})=>lampOn(p)) : [];
 const litLights=new Set();
 if(gm.S.landed){

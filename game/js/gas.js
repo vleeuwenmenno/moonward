@@ -4,23 +4,29 @@
 // so taking them away never loses any. Every change goes through draw(), pour() and spread() below, and they keep the amount of each gas.
 // A tank can be reserved for one gas (o.only). It closes its port while its pipe holds anything else, see fit().
 // Who makes or uses gas has its own file: electro.js has the electrolyser and the oxygen vent, gas-mix.js the gas mixer, gas-furnace.js the gas furnace, fuel-cell.js the fuel cell. A gas filter is a pump for one gas and lives here.
+// Liquid hydrogen and liquid oxygen are gases of their own here (liquid: 1), and only fit on cold ports: see coldWhy(). Who makes and keeps them is in cryo.js, and the landing pad takes them in pad-reserve.js.
 // Later machines need two things: a row in GASDEV, and addGas / takeGas / takeOnly / moveGas on their ports. A new gas is one row in GASES. See "Gas" in HANDOFF.md
 import { gm } from './state.js';
 import { SIZE } from './data.js';
-import { CABLE, obj } from './world.js';
+import { CABLE, PADTANK, obj, padTank } from './world.js';
 import { splitState, ventState } from './electro.js';
 import { mixState } from './gas-mix.js';
 import { burnState, isBurner } from './gas-furnace.js';
 import { cellState } from './fuel-cell.js';
+import { liqState } from './cryo.js';
+import { reserveState } from './pad-reserve.js';
 
 export const GASES = {
   h2: { n: 'Hydrogen', f: 'H2', c: '#9fd8ff' },
   o2: { n: 'Oxygen', f: 'O2', c: '#f4f7ff' },
   fuel: { n: 'Fuel mixture', f: 'H2 + O2', l: 'F', c: '#ffa94d' }, // made by a gas mixer: a gas of its own, so a filter takes it whole and never splits it
   co2: { n: 'Carbon dioxide', f: 'CO2', c: '#9aa0ae' },
+  lh2: { n: 'Liquid hydrogen', f: 'LH2', l: 'H', c: '#6fb7ff', liquid: 1 }, // made by a liquefier, 1 unit from 1 unit of gas
+  lo2: { n: 'Liquid oxygen', f: 'LO2', l: 'O', c: '#c3d4ff', liquid: 1 },
 };
 export const gasLetter = k => gasInfo(k).l || gasInfo(k).f[0];
 export const gasWord = k => gasInfo(k).n.toLowerCase();
+export const isLiquid = k => !!k && !!gasInfo(k).liquid;
 // a gas this version does not know, from a newer save, is kept and moved like any other, and shown by its key
 const isGas = k => /^[a-z][a-z0-9]{0,11}$/.test(k);
 export const gasInfo = k => Object.hasOwn(GASES, k) ? GASES[k] : { n: k.toUpperCase(), f: k.toUpperCase(), c: '#c5bfd2' };
@@ -33,29 +39,35 @@ export const FILTER = { rate: 1, kw: 3 };
 export const SLACK = { part: .05, units: 1 };
 
 // What has gas ports. ports: id, name for the player, and the place on the object where the pipe goes in. cap: how many units it holds, on the port called in `store` or else the first; without cap it holds nothing. out: it stands outside the base.
-// On a port, gives: the only gas a machine puts in there, takes: the only gas it takes out. life: an oxygen vent, which keeps back a part of its tanks for the air of the base.
+// On a port, gives: the only gas a machine puts in there, takes: the only gas it takes out. cold: a port for liquids, any: a port for both (see coldWhy), every other port is for gas. cool: the kW that keep a cryogenic tank cold, life: an oxygen vent, which keeps back a part of its tanks for the air of the base.
 // joins(o): the groups of its ports that are one space right now. More ports, more vessels and other machines fit in here without changes below
 export const GASDEV = {
   gtank: { cap: 100, ports: [{ id: 'io', n: 'Tank port', x: 7, y: 13 }] },
   gtankl: { cap: 500, out: 1, ports: [{ id: 'io', n: 'Tank port', x: 13, y: 13 }] },
   gtanks: { cap: 2000, out: 1, ports: [{ id: 'io', n: 'Tank port', x: 17, y: 17 }] },
-  gvalve: { ports: [{ id: 'a', n: 'Left side', x: 1, y: 5 }, { id: 'b', n: 'Right side', x: 10, y: 5 }], joins: o => o.on ? [['a', 'b']] : [] },
-  gpump: { ports: [{ id: 'in', n: 'Inlet', x: 1, y: 8 }, { id: 'out', n: 'Outlet', x: 14, y: 8 }] },
+  gvalve: { ports: [{ id: 'a', n: 'Left side', x: 1, y: 5, any: 1 }, { id: 'b', n: 'Right side', x: 10, y: 5, any: 1 }], joins: o => o.on ? [['a', 'b']] : [] },
+  gpump: { ports: [{ id: 'in', n: 'Inlet', x: 1, y: 8, any: 1 }, { id: 'out', n: 'Outlet', x: 14, y: 8, any: 1 }] },
   electrolyser: { ports: [{ id: 'h2', n: 'Hydrogen outlet', x: 5, y: 13, gives: 'h2' }, { id: 'o2', n: 'Oxygen outlet', x: 17, y: 13, gives: 'o2' }] },
   gfilter: { ports: [{ id: 'in', n: 'Inlet', x: 1, y: 8 }, { id: 'out', n: 'Outlet', x: 14, y: 8 }] },
   gmixer: { ports: [{ id: 'h2', n: 'Hydrogen inlet', x: 1, y: 3 }, { id: 'o2', n: 'Oxygen inlet', x: 1, y: 13 }, { id: 'fuel', n: 'Fuel outlet', x: 22, y: 8, gives: 'fuel' }] },
   xgasfurnace: { ports: [{ id: 'fuel', n: 'Fuel inlet', x: 2, y: 11, takes: 'fuel' }] },
   fuelcell: { ports: [{ id: 'h2', n: 'Hydrogen inlet', x: 2, y: 12, takes: 'h2' }, { id: 'o2', n: 'Oxygen inlet', x: 21, y: 12, takes: 'o2' }] },
+  liquefier: { ports: [{ id: 'in', n: 'Gas inlet', x: 2, y: 12 }, { id: 'out', n: 'Cold outlet', x: 21, y: 12, cold: 1 }] },
+  cryotank: { cap: 1000, out: 1, cool: 2, ports: [{ id: 'io', n: 'Cold port', x: 13, y: 15, cold: 1 }] },
+  cryotankl: { cap: 5000, out: 1, cool: 6, ports: [{ id: 'io', n: 'Cold port', x: 20, y: 21, cold: 1 }] },
+  padfuel: { out: 1, ports: [{ id: 'lh2', n: 'Liquid hydrogen inlet', x: 4, y: 31, cold: 1, takes: 'lh2' }, { id: 'lo2', n: 'Liquid oxygen inlet', x: 4, y: 42, cold: 1, takes: 'lo2' }] }, // the landing pad, see PADTANK in world.js
   gvent: { life: 1, ports: [{ id: 'in', n: 'Oxygen inlet', x: 5, y: 7, takes: 'o2' }] },
 };
 export const isGasDev = o => !!o && Object.hasOwn(GASDEV, o.k);
 export const isGasTank = o => isGasDev(o) && GASDEV[o.k].cap > 0;
 export const gasInside = o => isGasDev(o) && !GASDEV[o.k].out; // stands in the base
-export const isValve = o => o?.k === 'gvalve', isPump = o => o?.k === 'gpump', isSplitter = o => o?.k === 'electrolyser', isVent = o => o?.k === 'gvent', isFilter = o => o?.k === 'gfilter', isMixer = o => o?.k === 'gmixer', isCell = o => o?.k === 'fuelcell';
+export const isValve = o => o?.k === 'gvalve', isPump = o => o?.k === 'gpump', isSplitter = o => o?.k === 'electrolyser', isVent = o => o?.k === 'gvent', isFilter = o => o?.k === 'gfilter', isMixer = o => o?.k === 'gmixer', isCell = o => o?.k === 'fuelcell', isLiquefier = o => o?.k === 'liquefier', isPadFuel = o => o?.k === 'padfuel';
+export const isCryo = o => isGasDev(o) && GASDEV[o.k].cool > 0;
 export const isMover = o => isPump(o) || isFilter(o);
 export const takeOf = o => o.take || 'h2'; // the gas a filter takes out
-export const canFlip = o => isValve(o) || isMover(o) || isSplitter(o) || isMixer(o) || isCell(o); // has a switch
-export const gasDevs = () => gm.S.objs.filter(isGasDev);
+export const canFlip = o => isValve(o) || isMover(o) || isSplitter(o) || isMixer(o) || isCell(o) || isLiquefier(o); // has a switch
+// everything with gas ports. The landing pad is one too, once there is liquid fuel to give it
+export const gasDevs = () => { const l = gm.S.objs.filter(isGasDev); if (padTank()) l.push(PADTANK); return l; };
 export const currentGas = () => gm.S.objs.find(o => o.id === gm.xmId && isGasDev(o));
 
 // a port is written as 'g7:out', also in a save
@@ -65,7 +77,7 @@ export const portOf = id => { const o = portObj(id); return isGasDev(o) && GASDE
 export const portsOf = o => GASDEV[o.k].ports.map(p => portId(o, p.id));
 export const portAt = id => { const o = portObj(id), p = portOf(id); return [o.x + p.x, o.y + p.y]; };
 export const portName = id => `${portOf(id).n.toLowerCase()} of ${gasName(portObj(id))}`;
-export const gasName = o => ({ gtank: 'gas tank', gtankl: 'large gas tank', gtanks: 'steel gas tank', gvalve: 'gas valve', gpump: 'gas pump', gfilter: 'gas filter', gmixer: 'gas mixer', xgasfurnace: 'gas furnace', electrolyser: 'electrolyser', fuelcell: 'fuel cell', gvent: 'oxygen vent' })[o.k] + ' #' + o.id;
+export const gasName = o => ({ gtank: 'gas tank', gtankl: 'large gas tank', gtanks: 'steel gas tank', gvalve: 'gas valve', gpump: 'gas pump', gfilter: 'gas filter', gmixer: 'gas mixer', xgasfurnace: 'gas furnace', electrolyser: 'electrolyser', fuelcell: 'fuel cell', gvent: 'oxygen vent', liquefier: 'liquefier', cryotank: 'cryogenic tank', cryotankl: 'large cryogenic tank', padfuel: 'landing pad' })[o.k] + (isPadFuel(o) ? '' : ' #' + o.id);
 // the port of o that is closest to this point
 export const nearPort = (o, x, y) => GASDEV[o.k].ports.map(p => [Math.hypot(o.x + p.x - x, o.y + p.y - y), portId(o, p.id)]).sort((a, b) => a[0] - b[0])[0][1];
 
@@ -82,14 +94,14 @@ export function stretchGas() { const l = longPipes(), old = nets().loose; if (l.
 // { of: the network of every port, pumps: pumps and filters (only: the one gas it takes), loose: pipes that are too long, own: { o, p }, the machine and the place of every port }. A network: { ports, every: [{ o, cap }], tanks: those of every that are open, cap: of the open ones, res: there is a reserved tank, gives: the gases that machines put in, vents: the oxygen vents on it }. Kept until things, pipes or valves change; relink() makes a new gm.LINK after building, moving and loading
 let known = null;
 function nets() {
-  const { objs, gasPipes } = gm.S, k = known;
-  if (k && k.link === gm.LINK && k.objs === objs && k.pipes === gasPipes && k.nObjs === objs.length && k.nPipes === gasPipes.length) return k;
-  return known = { link: gm.LINK, objs, pipes: gasPipes, nObjs: objs.length, nPipes: gasPipes.length, ...build(gasPipes, new Set(longPipes())) };
+  const { objs, gasPipes } = gm.S, k = known, pad = !!padTank();
+  if (k && k.pad === pad && k.link === gm.LINK && k.objs === objs && k.pipes === gasPipes && k.nObjs === objs.length && k.nPipes === gasPipes.length) return k;
+  return known = { pad, link: gm.LINK, objs, pipes: gasPipes, nObjs: objs.length, nPipes: gasPipes.length, ...build(gasPipes, new Set(longPipes())) };
 }
 // the networks these pipes make. isOn says which valves are open, so a change can be looked at before it is made
 function build(gasPipes, loose, isOn = o => o.on) {
   const next = new Map(), own = new Map(), tanks = new Map(), of = new Map(), pumps = [], join = (a, b) => { if (next.has(a) && next.has(b)) { next.get(a).push(b); next.get(b).push(a); } };
-  for (const o of gm.S.objs) if (isGasDev(o)) {
+  for (const o of gasDevs()) {
     const d = GASDEV[o.k], id = p => portId(o, p);
     for (const p of d.ports) { next.set(id(p.id), []); own.set(id(p.id), { o, p }); }
     for (const l of d.joins?.({ ...o, on: isOn(o) }) || []) for (const p of l.slice(1)) join(id(l[0]), id(p));
@@ -252,7 +264,19 @@ export const hasGasPipe = (a, b) => gm.S.gasPipes.some(l => l.includes(a) && l.i
 export const pipesOn = o => gm.S.gasPipes.filter(l => l.some(p => portObj(p) === o));
 export const otherPort = (l, port) => l[0] === port ? l[1] : l[0];
 // waiting: pipes that are laid first
-export const gasWhy = (a, b, waiting = []) => !portOf(a) || !portOf(b) ? 'That is gone' : portObj(a) === portObj(b) ? 'Choose another machine' : hasGasPipe(a, b) ? 'Already connected' : pipeLen(a, b) > CABLE ? 'Too far. Place it closer, or a valve in between' : reserveWhy([...waiting, [a, b]]);
+export const gasWhy = (a, b, waiting = []) => !portOf(a) || !portOf(b) ? 'That is gone' : portObj(a) === portObj(b) ? 'Choose another machine' : hasGasPipe(a, b) ? 'Already connected' : pipeLen(a, b) > CABLE ? 'Too far. Place it closer, or a valve in between' : coldWhy([...waiting, [a, b]]) || reserveWhy([...waiting, [a, b]]);
+// Liquids need cold pipes, and a gas that gets in there would freeze. So a cold port never shares pipes with a port for gas, also not through a valve or a pump, whether that is open or on or not.
+// Those two take either, and are cold or warm by what they are joined to. Returns the pipes that would bring cold and warm together, the first ones laid go first
+function coldClash(devs, pipes) {
+  const up = new Map(), cold = new Map(), top = p => { while (up.get(p) !== p) p = up.get(p); return p; };
+  const both = (a, b) => { const l = [cold.get(top(a)), cold.get(top(b))]; if (l[0] !== undefined && l[1] !== undefined && l[0] !== l[1]) return false; const t = top(b); up.set(top(a), t); cold.set(t, l[1] ?? l[0]); return true; };
+  for (const o of devs) for (const p of GASDEV[o.k].ports) { const id = portId(o, p.id); up.set(id, id); cold.set(id, p.any ? undefined : !!p.cold); }
+  for (const o of devs) { const l = GASDEV[o.k].ports.filter(p => p.any).map(p => portId(o, p.id)); for (const p of l.slice(1)) both(l[0], p); }
+  return pipes.filter(([a, b]) => up.has(a) && up.has(b) && !both(a, b));
+}
+const coldWhy = pipes => !gm.S.objs.some(o => isCryo(o) || isLiquefier(o)) && !padTank() ? '' : coldClash(gasDevs(), [...gm.S.gasPipes, ...pipes]).length ? 'Liquid and gas need pipes of their own. A liquefier goes in between' : '';
+// a tank for one liquid on the inlet of the landing pad for the other
+const padWhy = n => { const p = n.ports.map(p => [p, portOf(p)]).find(([, p]) => p.cold && p.takes), t = p && n.every.find(t => t.o.only && t.o.only !== p[1].takes); return t ? `That ${gasName(t.o)} is for ${gasWord(t.o.only)}, and this inlet takes ${gasWord(p[1].takes)}` : p && n.ports.some(q => portOf(q).cold && portOf(q).takes && portOf(q).takes !== p[1].takes) ? 'The two inlets of the pad need pipes of their own' : ''; };
 // The reserved tank in a network that has to stay closed there, and the gas that is in its way: [o, k], or null
 function clash(n) {
   if (!n.res) return null;
@@ -264,6 +288,8 @@ function clash(n) {
 export function reserveWhy(pipes, turn) {
   if (!gm.S.objs.some(o => o.only && isGasTank(o))) return '';
   for (const n of new Set(build([...gm.S.gasPipes, ...pipes], new Set(), o => o === turn || o.on).of.values())) {
+    const bad = padWhy(n);
+    if (bad) return bad;
     const c = clash(n);
     if (c && n.every.some(({ o }) => o.only && !clash(gasNet(portsOf(o)[0])))) return `${gasName(c[0])[0].toUpperCase() + gasName(c[0]).slice(1)} is reserved for ${gasWord(c[0].only)}, not ${gasWord(c[1])}`;
   }
@@ -334,7 +360,7 @@ export const fillText = p => `${pctText(p)} full`;
 export const mixRows = m => { const all = sum(m); return Object.keys(m).filter(k => m[k] > 0).map(k => ({ k, ...gasInfo(k), amount: m[k], part: m[k] / all })).sort((a, b) => b.amount - a.amount); };
 export const pctText = p => p > .995 && p < 1 - TINY ? '>99%' : p > 0 && p < .005 ? '<1%' : Math.round(p * 100) + '%';
 export const mixText = m => mixRows(m).map((r, i, l) => l.length > 1 ? `${pctText(r.part)} ${r.n.toLowerCase()}` : r.n).join(', ') || 'Empty';
-export const gasTip = o => isGasTank(o) ? `${isShut(o) ? 'port closed, ' : ''}${fillText(tankFill(o))}${sum(o.gas || {}) > 0 ? `, ${mixText(o.gas).toLowerCase()}` : ''}` : isValve(o) ? o.on ? 'open' : 'closed' : isMover(o) ? pumpState(o).toLowerCase() : isMixer(o) ? mixState(o).toLowerCase() : isSplitter(o) ? splitState(o).toLowerCase() : isCell(o) ? cellState(o).toLowerCase() : isVent(o) ? ventState(o).toLowerCase() : isBurner(o) ? burnState(o).toLowerCase() : '';
+export const gasTip = o => isGasTank(o) ? `${isShut(o) ? 'port closed, ' : ''}${fillText(tankFill(o))}${sum(o.gas || {}) > 0 ? `, ${mixText(o.gas).toLowerCase()}` : ''}` : isValve(o) ? o.on ? 'open' : 'closed' : isMover(o) ? pumpState(o).toLowerCase() : isMixer(o) ? mixState(o).toLowerCase() : isSplitter(o) ? splitState(o).toLowerCase() : isCell(o) ? cellState(o).toLowerCase() : isVent(o) ? ventState(o).toLowerCase() : isBurner(o) ? burnState(o).toLowerCase() : isLiquefier(o) ? liqState(o).toLowerCase() : isPadFuel(o) ? reserveState().toLowerCase() : '';
 
 // ---------- reserving and emptying a tank ----------
 export const tankFill = o => sum(o.gas || {}) / GASDEV[o.k].cap;
@@ -346,6 +372,8 @@ export const shutBy = o => { const c = clash(gasNet(portsOf(o)[0])); return c ? 
 export function reserve(o, k) {
   const n = gasNet(portsOf(o)[0]), old = o.only, other = kinds(o.gas || {}).find(q => q !== k), rival = k && n.every.find(t => t.o !== o && t.o.only && t.o.only !== k);
   if ((old || '') === k) return '';
+  if (isCryo(o) !== isLiquid(k)) return isCryo(o) ? 'This tank is for one liquid' : 'Liquids need a cryogenic tank';
+  if (isCryo(o) && n.ports.some(p => portOf(p).takes)) return 'It is joined to the landing pad. Take that pipe off first';
   if (k && other) return `It holds ${gasWord(other)}. Take that out first`;
   if (rival) return `It is joined to a tank for ${gasWord(rival.o.only)}`;
   if (isShut(o) && sum(o.gas || {}) > TINY) return `There is ${shutBy(o)} in its pipe. Take that out first`;
@@ -359,10 +387,18 @@ export const emptying = o => isShut(o) ? [o] : gasNet(portsOf(o)[0]).tanks.map(t
 // lets that gas out for good and returns it. The player asks for this in the window of the tank; nothing else ever does
 export function emptyGas(o) { const l = emptying(o), gone = gasMix({ tanks: l.map(o => ({ o })) }); for (const q of l) delete q.gas; settleGas(); return gone; }
 
+// n units that are lost, out of this one tank. The others on its pipes then share what is left, as always
+export function loseGas(o, n) { const all = sum(o.gas || {}); if (!(n > 0) || !(all > 0)) return; if (n >= all - TINY) delete o.gas; else for (const k in o.gas) o.gas[k] *= 1 - n / all; level(gasNet(portsOf(o)[0])); refit(gasNet(portsOf(o)[0])); }
+
 // ---------- a tank that is picked up ----------
 // Its own gas waits apart for the next tank of the same size that is placed, so nothing is lost and nothing is mixed. Returns how much that was
-export function keepGas(o) { const n = sum(o.gas || {}); if (n > 0) { (gm.S.gasKept ??= []).push({ k: o.k, gas: o.gas, ...(o.only && { only: o.only }) }); delete o.gas; } return n; }
-export function takeKeptGas(o) { const l = gm.S.gasKept || [], i = l.findIndex(q => q.k === o.k); if (i < 0) return; const q = l.splice(i, 1)[0]; o.gas = q.gas; if (q.only) o.only = q.only; }
+export function keepGas(o) { const n = sum(o.gas || {}); if (n > 0) { (gm.S.gasKept ??= []).push({ k: o.k, gas: o.gas, ...(o.only && { only: o.only }), ...(o.heat > 0 && { heat: o.heat }) }); delete o.gas; } return n; }
+export function takeKeptGas(o) {
+  const l = gm.S.gasKept || [], i = l.findIndex(q => q.k === o.k), q = i < 0 ? null : l.splice(i, 1)[0];
+  if (q) { o.gas = q.gas; if (q.only) o.only = q.only; if (q.heat) o.heat = q.heat; }
+  // a cryogenic tank is always for one liquid: the one with the fewest tanks so far
+  if (isCryo(o) && !o.only) { const n = k => gm.S.objs.filter(t => t !== o && isCryo(t) && t.only === k).length; o.only = n('lo2') < n('lh2') ? 'lo2' : 'lh2'; }
+}
 export const keptGas = k => { const q = (gm.S.gasKept || []).find(q => q.k === k); return q ? `${unitText(sum(q.gas))} (${mixText(q.gas).toLowerCase()})` : ''; };
 
 // ---------- a save from outside can hold anything ----------
@@ -370,23 +406,38 @@ const cleanMix = (m, most) => {
   const l = m && typeof m === 'object' && !Array.isArray(m) ? real(m) : {}, all = sum(l);
   return !(all > 0) || !Number.isFinite(all) ? null : all > most * (1 + 1e-9) ? portion(l, most) : l;
 };
+// what a tank may hold: a cryogenic tank only the liquid it is for, and any other tank no liquids
+const coldOnly = (o, m) => { const l = Object.keys(m || {}).filter(k => isCryo(o) ? k === o.only : !isLiquid(k)); return l.length ? Object.fromEntries(l.map(k => [k, m[k]])) : null; };
+const liquidOf = o => ['lh2', 'lo2'].find(k => k === o.only) || ['lh2', 'lo2'].find(k => o.gas?.[k] > 0) || 'lh2';
 const fitting = (k, m) => isGas(k) && kinds(m || {}).every(q => q === k);
 export function cleanGas(s, things) {
   const ports = new Set();
   for (const o of things) if (isGasDev(o)) {
     [o.w, o.h] = SIZE[o.k];
-    const m = isGasTank(o) && cleanMix(o.gas, GASDEV[o.k].cap);
+    if (isCryo(o)) o.only = liquidOf(o);
+    const m = isGasTank(o) && coldOnly(o, cleanMix(o.gas, GASDEV[o.k].cap));
     if (m) o.gas = m; else delete o.gas;
-    if (!(isGasTank(o) && fitting(o.only, o.gas))) delete o.only;
-    if (!(isFilter(o) && isGas(o.take))) delete o.take;
+    if (!(isGasTank(o) && fitting(o.only, o.gas) && isCryo(o) === isLiquid(o.only))) delete o.only;
+    if (!(isFilter(o) && isGas(o.take) && !isLiquid(o.take))) delete o.take;
     if (o.on && canFlip(o)) o.on = 1; else delete o.on;
     for (const p of portsOf(o)) ports.add(p);
   }
+  const pad = s.up?.pad && s.tech?.cryo ? [PADTANK] : [];
+  for (const o of pad) for (const p of portsOf(o)) ports.add(p);
   const seen = new Set();
   s.gasPipes = (Array.isArray(s.gasPipes) ? s.gasPipes : []).filter(l => {
     if (!Array.isArray(l) || l.length !== 2 || !l.every(p => ports.has(p)) || l[0].split(':')[0] === l[1].split(':')[0]) return false;
     const key = [...l].sort().join();
     return !seen.has(key) && !!seen.add(key);
   });
-  s.gasKept = (Array.isArray(s.gasKept) ? s.gasKept : []).map(q => q && Object.hasOwn(GASDEV, q.k) && GASDEV[q.k].cap ? { k: q.k, gas: cleanMix(q.gas, GASDEV[q.k].cap), ...(fitting(q.only, q.gas) && { only: q.only }) } : null).filter(q => q?.gas);
+  const bad = new Set(coldClash([...things.filter(isGasDev), ...pad], s.gasPipes));
+  if (bad.size) s.gasPipes = s.gasPipes.filter(l => !bad.has(l));
+  s.gasKept = (Array.isArray(s.gasKept) ? s.gasKept : []).map(q => q && Object.hasOwn(GASDEV, q.k) && GASDEV[q.k].cap ? keptOf({ k: q.k, gas: cleanMix(q.gas, GASDEV[q.k].cap), only: q.only }, q.heat) : null).filter(q => q?.gas);
+}
+
+function keptOf(q, heat) {
+  if (isCryo(q)) { q.only = liquidOf(q); if (heat > 0 && Number.isFinite(heat)) q.heat = heat; }
+  q.gas = coldOnly(q, q.gas);
+  if (!(fitting(q.only, q.gas) && isCryo(q) === isLiquid(q.only))) delete q.only;
+  return q;
 }

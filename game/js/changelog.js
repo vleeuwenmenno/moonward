@@ -4,6 +4,13 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 295, notes: [
+    ['new', 'Research Liquid fuel: a Liquefier turns hydrogen or oxygen into a cold liquid, and Cryogenic tanks keep 1,000 or 5,000 units of it.'],
+    ['new', 'Cold tanks need power for cooling. Without it nothing is lost for 6 hours, and then a little boils off, also while you are away.'],
+    ['new', 'The power window, the tanks and the main menu warn you when the coming day would cost liquid fuel.'],
+    ['new', 'Your landing pad fills its own reserve for the next flight and tells when it is ready or what it waits for. You can take the fuel back.'],
+    ['new', 'Research Better insulation and cold tanks last twice as long without power.'],
+  ] },
   { v: 294, notes: [
     ['new', 'Research Fuel cells and turn stored hydrogen and oxygen back into power, up to 12 kW, and most of the water.'],
     ['new', 'A fuel cell runs always, at night, in an emergency, or to keep your batteries at 25, 50 or 75%.'],

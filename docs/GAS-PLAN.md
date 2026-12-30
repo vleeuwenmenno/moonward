@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), and G6 since version 294. The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), G6 since version 294, and G7 since version 295. The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -369,29 +369,53 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 - Cryogenic tanks need cooling. They show how full they are, their temperature and whether cooling works.
 - **Losing power is forgiving:** first a grace period without loss, then slow boil-off. Better insulation is a research project.
 - **The landing pad has its own reserve for the next flight.** The rocket can be fuelled for its next trip while it is still away, and the pad shows when the reserve will be ready.
-- Proposed with it: a propellant processor and a refuelling station.
 
-**Tuning**
+**Decided on 30 December 2026**
 
-| Tank | Holds | Cooling |
-|---|---|---|
-| Cryogenic tank | 1,000 | 2 kW |
-| Large cryogenic tank | 5,000 | 6 kW |
+- **Grace and boil-off.** Without cooling a tank loses nothing for 6 hours on the Moon, which is 6 minutes of play. After that 1% of what is left boils off every hour. A whole night without any power costs 6% of what is in the tank.
+- **Away:** the same rules as live. The forecast warns in the farm, in the Power window and in the main menu when a tank will start to boil off. A tank never becomes empty this way.
+- **Cooling counts as a machine.** It slows down and stops together with the others when 6 kWh is left. The air goes first, and the grace period protects the tank.
+- **The propellant processor and the refuelling station are deferred.** Today they would only be more buildings, because fuel has one use and one destination. Look at them again with G8 or G11.
+- **Boiled-off gas that returns to a gas tank** is a research project for later.
 
-Kept cold for 720 s of play, that is 24 and 72 kWh. (A whole day since version 285 is twice that.) The small one takes 70% of what a small solar panel makes, so it is not a tank to own by accident.
+**Tuning** (each a single constant in `js/cryo.js`, `js/pad-reserve.js` or `GASDEV`)
 
-Example for the pad: 80 of 100 ready, 2 a minute, ready in 10 minutes, rocket back in 14.
+| Tank | Holds | Cooling | Kept cold for a day |
+|---|---|---|---|
+| Cryogenic tank | 1,000 | 2 kW | 48 kWh |
+| Large cryogenic tank | 5,000 | 6 kW | 144 kWh |
 
-**How it works.** The estimate uses the real speed over the last minutes and says "waiting for power" or "waiting for oxygen" instead of an endless time. Fuel in the reserve belongs to the next flight; the player can take it back.
+| | Value |
+|---|---|
+| Liquefier | 1 gas becomes 1 liquid, 0.5 a second, 8 kW: 26.7 kWh for 100 |
+| Grace period | 6 hours, 12 with Better insulation |
+| Boil-off after that | 1% an hour of what is left, 0.5% with Better insulation |
+| Cold again after cooling returns | three times as fast as it warmed up |
+| Reserve for one flight | 100 liquid hydrogen and 50 liquid oxygen, pumped in within 100 s of play |
+| Liquid fuel (project) | Industry, Tier 3, 10 tech and 10 advanced packs, after Advanced materials |
+| Better insulation (project) | Industry, Tier 3, 8 tech and 8 advanced packs, after Liquid fuel |
 
-**Open**
+The small tank takes 70% of what a small solar panel makes, so it is not a tank to own by accident. The measurements are in [POWER-BALANCE.md](POWER-BALANCE.md#liquid-fuel-version-295).
 
-- Length of the grace period and speed of the boil-off. Boiled-off gas could go back to a gas tank, with research.
-- **Boil-off while away.** Recommendation: the same rules, but a warning in the forecast before leaving. Coming back to an empty tank after one bad night would break "mistakes can be put right".
-- Is cooling cut together with other machines when power is short?
-- Do the propellant processor and refuelling station add a choice, or only more buildings?
+**How it works.** The estimate on the pad uses the real speed of the last 2 minutes of play and says "waiting for power" or "waiting for oxygen" instead of an endless time. Fuel in the reserve belongs to the next flight; the player can take it back.
 
-**Checks:** grace and boil-off are equal live and away. A blackout shorter than the grace period costs nothing. The estimate is within 10% in steady conditions. A reserve survives saving, moving the pad and cancelling an order.
+**Smaller choices made while building** (the recommended option each time, under the owner's policy)
+
+- **Flights do not use the reserve yet.** The rocket flies as before, so nobody's trade stops. G8 decides what a fuelled flight brings.
+- After taking fuel back the pad waits until the player chooses "Fill it again", so it does not pump the same fuel in at once.
+- Pumping into the pad needs no power, and the reserve itself does not boil off.
+- The reserve is kept when the pad is picked up, and goes along to the new place.
+- The tank on the cold outlet decides which liquid a liquefier makes. A new tank starts with the liquid that has the fewest tanks, and an empty one can be changed.
+- Cold and warm pipes never join. Valves and pumps work on both.
+- A liquefier stands inside without a cable. Cryogenic tanks stand outside and need a power cable.
+- An empty tank uses no power.
+- Cooling that runs at a quarter of its speed or more still keeps a tank cold.
+- The machines are made with hardened steel and ceramics from G5, some also with copper bars or wafers.
+- No new sounds.
+
+**Later:** liquid back to gas, a liquefier that only runs on spare power, boiled-off gas back to a tank, the propellant processor and the refuelling station.
+
+**Checks** (in `tests/cryo.mjs` and `tests/pad-reserve.mjs`): grace and boil-off are equal live and away. A blackout shorter than the grace period costs nothing. The estimate is within 10% in steady conditions. A reserve survives saving, moving the pad and cancelling an order. No fuel appears or disappears, apart from what boils off.
 
 ## G8 Rocket services
 
@@ -538,7 +562,7 @@ Dedicated export flights and long-range flights are possible later. Times count 
 | Pressure or only amount; may gas be released | G1, G2 |
 | When and where the slower furnace applies: decided on 29 December 2026 | G4 |
 | Recipes with several ingredients: decided on 30 December 2026 | G5 |
-| Boil-off while away | G7 |
+| Boil-off while away: decided on 30 December 2026 | G7 |
 | Sponsored flights for existing farms | G8 |
 | Cap on growth bonuses | G9 |
 

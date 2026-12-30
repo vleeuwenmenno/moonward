@@ -1,6 +1,6 @@
 # Moonward | Plans and roadmap
 
-Status of 30 December 2026, game version 294. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
+Status of 30 December 2026, game version 295. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
 
 ## The name
 
@@ -43,7 +43,8 @@ What the game does today is described in [HANDOFF.md](../HANDOFF.md), never here
 | G4 electric and gas furnaces | Shipped in version 277, choices approved by the owner, a new game played by hand still has to be timed | [G4](GAS-PLAN.md#g4-electric-and-gas-furnaces), [how it works](../HANDOFF.md#electric-and-gas-furnaces-29-december-2026) |
 | G5 advanced materials | Shipped in version 292: a steel gas tank, a furnace lining and reinforced panes, made from hardened steel (290), ceramics and reinforced glass (291). Heat-resistant alloy, heat shield and superalloy are for later | [G5](GAS-PLAN.md#g5-advanced-materials), [how it works](../HANDOFF.md#advanced-materials-30-december-2026) |
 | G6 fuel cells | Shipped in version 294, the open points were decided on 30 December 2026 | [G6](GAS-PLAN.md#g6-fuel-cells), [how it works](../HANDOFF.md#fuel-cells-30-december-2026) |
-| G7 to G12 | Approved direction, not started | [GAS-PLAN.md](GAS-PLAN.md) |
+| G7 liquid fuel and the pad reserve | Shipped in version 295, the open points were decided on 30 December 2026. Flights do not use the reserve yet | [G7](GAS-PLAN.md#g7-liquid-fuel-and-the-pad-reserve), [how it works](../HANDOFF.md#liquid-fuel-and-the-pad-reserve-30-december-2026) |
+| G8 to G12 | Approved direction, not started | [GAS-PLAN.md](GAS-PLAN.md) |
 | Oxygen generator repair | Shipped in version 261 | [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026), [measurements](POWER-BALANCE.md#version-261-measured-again) |
 | All times as time on the Moon | Shipped in version 286 | [how it works](../HANDOFF.md#the-clock-on-the-moon-30-december-2026) |
 | Days and nights twice as long | Shipped in version 285; since version 288 machines leave 6 kWh for the air, so small farms keep it through the night | [how it works](../HANDOFF.md#longer-days-30-december-2026), [measurements](POWER-BALANCE.md#version-288-more-kept-for-the-air) |

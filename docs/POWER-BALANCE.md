@@ -1,6 +1,6 @@
 # Power balance | Measurements and recommendations
 
-First measured on 27 December 2026 with game version 259, and again on 28 December 2026 after the repair of the oxygen generator in version 261. The slower electric furnace of version 277 was measured on 29 December 2026; the tables of versions 259 to 261 are from before it. The battery loss of version 293 was measured on 30 December 2026. Version 285 made days and nights twice as long; everything below the section about it is still for a cycle of 720 s. The recommendations at the end are advice, except where they say decided. Back to the [index](README.md).
+First measured on 27 December 2026 with game version 259, and again on 28 December 2026 after the repair of the oxygen generator in version 261. The slower electric furnace of version 277 was measured on 29 December 2026; the tables of versions 259 to 261 are from before it. The battery loss of version 293 and the liquid fuel of version 295 were measured on 30 December 2026. Version 285 made days and nights twice as long; everything below the section about it is still for a cycle of 720 s. The recommendations at the end are advice, except where they say decided. Back to the [index](README.md).
 
 ## The short version
 
@@ -8,6 +8,34 @@ First measured on 27 December 2026 with game version 259, and again on 28 Decemb
 2. Battery losses hit solar farms without spare power and hardly touch farms with a surplus or an RTG.
 3. Less battery capacity is no substitute for losses. It rarely changes anything where energy itself is short.
 4. **Done in version 293:** a battery keeps 95% of what goes in. With the days of version 285 none of the six farms makes less, only the smallest farms without any surplus do, see [the measurements](#batteries-keep-95-version-293).
+
+## Liquid fuel, version 295
+
+**Farms that do not use it are the same.** The six farms and the small farms at night give the same numbers as in version 293, in every column (live, steps of 0.1 s).
+
+What it costs:
+
+| | Power |
+|---|---|
+| Making 100 hydrogen and 50 oxygen from water | 50 kWh and 12.5 water |
+| Making them liquid | 40 kWh |
+| One reserve for a flight, together | 90 kWh |
+| Keeping one small tank cold, a day | 48 kWh |
+| Keeping one large tank cold, a day | 144 kWh |
+
+A base of three rooms with 900 liquid hydrogen and 900 liquid oxygen in two small tanks, and one more small battery. The liquefier runs without a pause from a gas tank that is kept full. Six cycles of 1440 s to settle, then the average of six, in steps of 0.1 s:
+
+| Power | Liquefier | Made liquid a day | Liquefier, kWh | Cooling, kWh | Stopped, s | Boiled off a day |
+|---|---|---|---|---|---|---|
+| 1 large panel, 1 large battery | off | 0 | 0 | 96 | 0 | 0 |
+| 1 large panel, 1 large battery | on | 330 | 101 | 50 | 659 | 78 of 1,800 |
+| 2 large panels, 1 large battery | on | 720 | 192 | 96 | 0 | 0 |
+| 1 large RTG | on | 720 | 192 | 96 | 0 | 0 |
+| 1 small panel | off | 0 | 0 | 49 | 645 | 62 of 1,800 |
+
+- **One large panel keeps two tanks cold, but does not also carry a liquefier.** That farm runs out every night and loses about 4% of its fuel a day. It still gains more than it loses.
+- **Two large panels carry everything**, with 61 kWh left at the lowest point.
+- **Even the smallest farm keeps most of its fuel:** 3 to 4% a day is lost on one small panel.
 
 ## Batteries keep 95%, version 293
 

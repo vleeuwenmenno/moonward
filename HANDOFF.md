@@ -452,6 +452,19 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **Saves** stay v:7 and older farms load unchanged; `cleanCells()` repairs odd settings. An older copy of the game does not know the machine, so do not go back with such a farm.
 - Test: `node tests/fuel-cell.mjs [screenshot folder]`. **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, a screen reader, and the prices and numbers in a full playthrough.
 
+## Liquid fuel and the pad reserve (30 December 2026)
+- **What it is:** G7 of [docs/GAS-PLAN.md](docs/GAS-PLAN.md#g7-liquid-fuel-and-the-pad-reserve), version 295. The Tier 3 project `cryo` (after `alloys`) gives a liquefier, two cryogenic tanks and a fuel reserve for the landing pad. `insul` makes the tanks keep cold longer.
+- **Liquids are gases in `GASES`** with `liquid: 1` (`lh2`, `lo2`), so tanks, pipes, history and saving treat them alike. Ask `isLiquid()`, `isCryo()`, `isLiquefier()`. Cold and warm never share pipes: `coldClash()` refuses it and `coldWhy()` says why. Valves and pumps take either.
+- **Cooling** (`js/cryo.js`, `COLD` and `LIQUEFY`): `o.heat` on a tank is the time it has gone without cooling, in seconds; absent means cold. Up to `grace` nothing is lost, then `boil` of what is left goes every hour, and cooling works it back `back` times as fast. The formula is exact for every step size, so live and away are equal. `o.gone` counts what boiled off, for the text and the checks.
+- **Power:** liquefiers and tanks are machines, so they slow down and stop with the rest at `RESERVE`. From a quarter of the pace a tank stays cold. An empty tank asks nothing.
+- **Forecast:** `coldLoad()` and `coldNext()` follow the tanks after a blackout, and `forecast().boil` holds how much boils off in the coming day (`n`) and from when (`at`). The Power window, the main menu and a float in the farm warn about it; `catchUp()` says what was lost.
+- **The pad** is a gas device without an object: `PADTANK` in `js/world.js`, id `gpad`, only there when `padTank()` says so. Code that looks up a `g` id gets it through `obj()`. What it holds is `gm.S.reserve = {lh2, lo2, hold}`, apart from the pad, so it survives picking the pad up.
+- **Filling** (`js/pad-reserve.js`, `FLIGHT`): `fillPad()` runs in `sim()`, also while the rocket is away. The estimate comes from what really flowed in the last 120 s at most. `takeBack()` puts back what fits and sets `hold`, and `fillAgain()` clears it.
+- **Flights do not use the reserve yet.** Nothing in `launch` or the orders reads it; that is for G8. Rockets that are away in older farms come back as before.
+- **Picture:** `paintGas()` kinds `liquefier`, `cryoTank`, `largeCryoTank` and `padTank`, with a frosty state, a warm one and boil-off. No sounds were added.
+- **Saves** stay v:7 and older farms load unchanged; `cleanCryo()` and `cleanReserve()` repair odd values. An older copy of the game does not know the machines or the liquids, so do not go back with such a farm.
+- Tests: `node tests/cryo.mjs [screenshot folder]` and `node tests/pad-reserve.mjs [screenshot folder]`. **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, a screen reader, and the prices and numbers in a full playthrough.
+
 ## Signs for power and gas (29 December 2026)
 
 - **What players see:** since version 278 every flow has the same sign. An arrow into the bolt or cloud is taken in, an arrow out of it is given out, and an arrow on both sides passes through (pumps and filters). The cloud has the colour and letter of its gas. A flow of nothing is grey.
