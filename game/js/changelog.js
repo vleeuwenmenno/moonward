@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 311, notes: [
+    ['better', 'The gas buggy is now the one for hauling: its trunk has 24 slots, twice as many as the ordinary buggy.'],
+  ] },
   { v: 310, notes: [
     ['better', 'However long you are away, a cold tank without cooling now loses at most 6% of its liquid fuel, and nothing with Better insulation.'],
   ] },

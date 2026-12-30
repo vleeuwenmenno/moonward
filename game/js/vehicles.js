@@ -12,7 +12,7 @@ import { P } from './sim.js';
 // A kind with gas drives on that gas, and then cap and e are units of it: use and air are the units a second for driving and for the air, fill what goes in each second at its own hangar, far one coin more for every so many units of distance when it is brought back. scan: it has a scanner, see scout.js
 export const VEHICLES = {
   buggy: { n: 'buggy', cap: 10, kw: 4.2, cabin: .2, charge: 6, sun: .7, fast: 165, slow: 34, trunk: 12, cost: { ironbar: 8, copperbar: 4, wafer: 4 }, tow: 30, park: 'garage', w: 32, h: 20 },
-  gasbuggy: { n: 'gas buggy', gas: 'h2', cap: 40, use: .16, air: .004, fill: 1, fast: 180, slow: 34, trunk: 16, cost: { steel: 8, ceramic: 2, rglass: 4, wafer: 4 }, tow: 30, far: 2000, park: 'gasbay', w: 32, h: 20 },
+  gasbuggy: { n: 'gas buggy', gas: 'h2', cap: 40, use: .16, air: .004, fill: 1, fast: 180, slow: 34, trunk: 24, cost: { steel: 8, ceramic: 2, rglass: 4, wafer: 4 }, tow: 30, far: 2000, park: 'gasbay', w: 32, h: 20 },
   scout: { n: 'scout', gas: 'h2', cap: 60, use: .1, air: .004, fill: 1, fast: 190, slow: 34, trunk: 8, scan: 1, cost: { steel: 8, ceramic: 4, rglass: 6, wafer: 8 }, tow: 30, far: 2000, park: 'gasbay', w: 32, h: 20 },
 };
 export const TOWMOST = 60; // bringing one back never costs more coins than this

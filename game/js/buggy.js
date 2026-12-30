@@ -167,7 +167,7 @@ function gasPart(o) {
 }
 const ABOUT = {
   buggy: 'It drives more than twice as fast as you can run, carries its own air and has a trunk.',
-  gasbuggy: 'It drives on hydrogen, a little faster than the ordinary buggy and almost twice as far.',
+  gasbuggy: 'It drives on hydrogen, almost twice as far as the ordinary buggy, and its trunk holds twice as much: the one for hauling.',
   scout: 'It drives on hydrogen and goes further than any other. The trunk is small, but its scanner finds the ore far around you.',
 };
 // everything about one vehicle in the window of its hangar

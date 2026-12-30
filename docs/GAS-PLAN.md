@@ -567,7 +567,7 @@ Only potatoes and carrots in a deep bed with every other bonus reach the cap: th
 | Driving takes | 4.2 kW | 0.16 hydrogen a second | 0.1 hydrogen a second |
 | Lasts | 2 min 23 s | 4 min 10 s | 10 min |
 | Range | 23,600 units | 45,000 units | 114,000 units |
-| Trunk | 12 slots | 16 slots | 8 slots |
+| Trunk | 12 slots | 24 slots (16 until version 311) | 8 slots |
 | Bringing it back | 30 coins | 30 coins, 1 more for every 2,000 units, 60 at most | the same as the gas buggy |
 
 The times are seconds of play. A canister holds 20 hydrogen. A Gas hangar gives 1 hydrogen a second to each vehicle.
@@ -583,6 +583,7 @@ The times are seconds of play. A canister holds 20 hydrogen. A Gas hangar gives 
 
 - **Hydrogen, not fuel mixture:** the table of gases above keeps hydrogen for vehicles, and G11 does not need G3.
 - **A hangar of its own,** the Gas hangar: outside, with one gas pipe and no cable. It works without power and while the player is away. The ordinary Hangar did not change.
+- **The gas buggy is the hauler** (approved by the owner on 31 December 2026, version 311): twice the trunk of the ordinary buggy. With 16 slots it was only 9% faster, and the scout beat it on speed and range.
 - **One vehicle of each kind,** side by side. They are never solid, so they cannot block each other, a hangar or a person.
 - **A canister goes in whole or not at all,** so nothing is spilled, and the empty one is kept. It also works in a vehicle that is not empty.
 - **A tow from the seat.** In an empty vehicle a button calls for help, also in the ordinary buggy. It brings the vehicle, the driver, the backpack and the trunk home. It never costs more coins than there are.
