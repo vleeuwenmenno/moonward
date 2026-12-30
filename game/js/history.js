@@ -15,6 +15,7 @@ import { sfx } from './audio.js';
 import { hud, isOn, nameOf, panel, windowTitle } from './ui.js';
 import { FLOW, gasIcon, gasMeter, gasName, powerMeter } from './meter.js';
 import { ranges } from './range-pick.js';
+import { airName, airThere, isAir, readIcon, readName, readText, readings } from './atmo.js';
 import { energyText, gasText, powerText } from './units.js';
 import { timeText } from './time.js';
 
@@ -128,6 +129,7 @@ function look(h, span) {
   for (const k in gm.draws) put(h, 'kind:' + k, 'power', gm.draws[k] * 60, 0);
   for (const k of ['solar', 'rtg']) put(h, 'kind:' + k, 'power', 0, c.made(k));
   put(h, 'kind:cell', 'power', 0, gm.cellNow * 60);
+  for (const [id, res, v] of readings()) put(h, id, res, v, 0);
   put(h, 'kind:bike', 'power', 0, pedalling() * 60);
   const loose = new Map(gm.NETS.map(n => [h.power.get(n[0]), n]));
   for (const r of h.nets) {
@@ -142,7 +144,7 @@ function look(h, span) {
 // a thing that was picked up takes its history along
 const gone = (key, have = null) => {
   const id = key.slice(0, key.indexOf('|'));
-  return isNet(id) ? !netOf(id) : /^N\d/.test(id) || id.startsWith('kind:') || id === 'bike' ? false : fixedIds().includes(id) ? !owned(id) : isBelt(id) ? !gm.S.hat[id.slice(5)] : isRm(id) ? !roomOf(...rmAt(id)) : /^p\d/.test(id) ? !gm.S.plots[+id.slice(1)] : have ? !have.has(id) : !obj(id);
+  return isAir(id) ? !airThere(id) : isNet(id) ? !netOf(id) : /^N\d/.test(id) || id.startsWith('kind:') || id === 'bike' ? false : fixedIds().includes(id) ? !owned(id) : isBelt(id) ? !gm.S.hat[id.slice(5)] : isRm(id) ? !roomOf(...rmAt(id)) : /^p\d/.test(id) ? !gm.S.plots[+id.slice(1)] : have ? !have.has(id) : !obj(id);
 };
 // dt seconds have passed, in a step of the simulation
 export function logPower(dt) {
@@ -233,7 +235,10 @@ export const tierOf = sec => sec <= 300 ? 0 : sec <= 1800 ? 1 : 2;
 // the entries of the last n steps of a thing or network, the oldest first: [used, made], or null from before a network was there
 export function past(id, res, i, n) {
   const h = networks(), r = isNet(id) ? netOf(id) : null, b = PW[i], have = Math.min(n, h.n[i], b.keep), s = h.of.get((r ? r.key : id) + '|' + res);
-  return Array.from({ length: have }, (_, j) => { const k = h.n[i] - have + j, at = k % b.keep * 2; return r && k < r.born[i] ? null : s ? [s.ring[i][at], s.ring[i][at + 1]] : [0, 0]; });
+  const l = Array.from({ length: have }, (_, j) => { const k = h.n[i] - have + j, at = k % b.keep * 2; return r && k < r.born[i] ? null : s ? [s.ring[i][at], s.ring[i][at + 1]] : [0, 0]; });
+  // A reading starts when there is something to read. Nothing before that was measured, and the entry in which it began holds only a part
+  if (isAir(id)) { const from = l.findIndex(p => p[0] > TINY); if (from) return l.map((p, j) => from < 0 || j <= from ? null : p); }
+  return l;
 }
 // one drawing: lines is [[which number of an entry, colour]...], top: the highest value
 function plot(d, n, top, lines, label) {
@@ -244,6 +249,7 @@ function plot(d, n, top, lines, label) {
 const WORDS = { in: ['Used', 'Made'], store: ['Filled', 'Gave'], tank: ['In', 'Out'] };
 // The same graph for a network and for one thing. words: which words to use, by: it only passes through, title: what stands beside the choice of time
 export function flowGraph(id, res, { words = 'in', by = false, title } = {}) {
+  if (isAir(id)) return readGraph(id, res, title);
   const sec = RANGES[gm.S.rng]?.[1] ?? 600, i = tierOf(sec), b = PW[i], n = Math.round(sec / b.step), d = past(id, res, i, n), seen = d.filter(Boolean), power = res === 'power';
   if (seen.length < 2) return ranges(title) + '<p><small>Collecting data. This range fills in as you play.</small></p>';
   const say = power ? powerText : gasText, w = WORDS[words], sum = k => seen.reduce((a, p) => a + p[k], 0), avg = k => sum(k) / seen.length;
@@ -258,6 +264,15 @@ export function flowGraph(id, res, { words = 'in', by = false, title } = {}) {
     + (isNet(id) ? levelGraph(id, i, n) : '');
 }
 
+// a reading of the Atmosphere Monitor: a height, so there is one line and nothing to add up
+function readGraph(id, res, title) {
+  const sec = RANGES[gm.S.rng]?.[1] ?? 600, i = tierOf(sec), b = PW[i], n = Math.round(sec / b.step), d = past(id, res, i, n), l = d.filter(Boolean).map(p => p[0]), say = v => readText(id, res, v);
+  if (l.length < 2) return ranges(title) + '<p><small>Collecting data. This range fills in as you play.</small></p>';
+  const high = Math.max(...l), low = Math.min(...l), top = Math.max(high * 1.08, .001);
+  return ranges(title) + `<div class="gwrap"><div class="gaxis"><span>${say(top)}</span><span>${say(top / 2)}</span><span>${say(0)}</span></div><div>${plot(d, n, top, [[0, '#8fdcf2']], `${readName(res)}, now ${say(l.at(-1))}`)}<div class="gtime"><span>${timeText(sec)} ago</span><span>now</span></div></div></div>
+<p><small>Now ${say(l.at(-1))}. Highest ${say(high)}, lowest ${say(low)}${l.length * b.step < sec ? `, over the ${timeText(l.length * b.step)} recorded so far` : ''}.</small></p>`;
+}
+
 // how full the batteries or tanks of a network were
 function levelGraph(id, i, n) {
   const d = past(id, 'level', i, n), what = id.startsWith('gas:') ? 'Gas in the tanks' : 'Stored in the batteries', last = d.at(-1)?.[0] || 0;
@@ -269,7 +284,7 @@ const KIND = {};
 // the name of a kind of machine, as the power window calls it
 export const kindName = (k, t) => { KIND[k] = t; return 'kind:' + k; };
 let view = null; // { id, res, back: the window to go back to, prev: what this window showed before }
-const nameFor = id => isNet(id) ? netName(id) : id.startsWith('kind:') ? KIND[id.slice(5)] || 'History' : thing(id);
+const nameFor = id => isAir(id) ? airName(id) : isNet(id) ? netName(id) : id.startsWith('kind:') ? KIND[id.slice(5)] || 'History' : thing(id);
 function thing(id) { const o = obj(id), t = isBelt(id) ? ITEMN[gm.S.hat[id.slice(5)]?.t] : isRm(id) ? 'Room' : nameOf(id); return t[0].toUpperCase() + t.slice(1) + (o ? ' #' + o.id : ''); }
 const icon = k => k === 'power' ? ic('power') : gasIcon(k);
 // what there is to see of a thing or network, power first
@@ -277,10 +292,11 @@ function tabs(id, res) {
   const h = networks(), l = new Set(), key = isNet(id) ? netOf(id)?.key : id;
   if (id.startsWith('net:')) return ['power'];
   if (h.of.has(key + '|power')) l.add('power');
-  if (id.startsWith('gas:')) for (const k in gasMix(gasNet(member(id)))) l.add(k); else { for (const f of gasNow(id)) l.add(f.k); l.add(res); }
+  if (isAir(id)) l.add(res); else if (id.startsWith('gas:')) for (const k in gasMix(gasNet(member(id)))) l.add(k); else { for (const f of gasNow(id)) l.add(f.k); l.add(res); }
   for (const k of h.of.keys()) if (k.startsWith(key + '|')) l.add(k.slice(key.length + 1));
   l.delete('level');
-  return [...l].sort((a, b) => (b === 'power') - (a === 'power'));
+  const first = k => k === 'power' || k === 'bar';
+  return [...l].sort((a, b) => first(b) - first(a) || (isAir(id) ? a.localeCompare(b) : 0));
 }
 // the networks a thing is on, as a list to go on to, each with what flows into and out of it now: the last look, so all of them are of the same moment
 const CHEVRON = '<svg class="chev" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h2v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-2v-1h1v-1h1v-1h1v-1h-1v-1h-1v-1h-1z" fill="currentColor"/></svg>';
@@ -290,7 +306,7 @@ function flowing(k, to) {
   return ['in', 'out'].map((dir, i) => k === 'power' ? powerMeter(sum[i], dir) : gasMeter(k, sum[i], dir)).join('');
 }
 function jumps(id, l) {
-  if (isNet(id) || id.startsWith('kind:')) return '';
+  if (isNet(id) || isAir(id) || id.startsWith('kind:')) return '';
   const o = obj(id), at = !o || gm.LINK.has(id) ? 'base' : id, out = l.includes('power') && netOf('net:' + at) ? [['power', 'net:' + at, 'Power']] : [];
   if (isGasDev(o)) for (const p of portsOf(o)) if (netOf('gas:' + p)) out.push([gasNow(id).find(f => f.port === p)?.k || 'any', 'gas:' + p, portOf(p).n]);
   return out.length ? `<div class="cap"><span>On these networks</span></div><div class="hnets">${out.map(([k, to, t]) => `<button data-x="hist:${k}|${to}">${icon(k)}<span class="nname"><small>${t}</small>${netName(to)}</span><span class="nflow">${flowing(k, to)}</span>${CHEVRON}</button>`).join('')}</div>` : '';
@@ -312,11 +328,11 @@ export function openHistory(v) {
 export function historyBack() { if (view?.prev) { view = view.prev; hud(); $('history').scrollTop = 0; return true; } const b = view?.back; if (!b) return null; Object.assign(gm, view.keep); return b; }
 export function historyPanel() {
   if (!view) return;
-  const { id, res } = view, o = isNet(id) ? null : obj(id), gas = id.startsWith('gas:');
+  const { id, res } = view, o = isNet(id) || isAir(id) ? null : obj(id), gas = id.startsWith('gas:');
   if (gone(id + '|')) { view = null; panel(null); return; }
-  const l = tabs(id, res), t = k => k === 'power' ? 'Power' : gasName(k);
-  windowTitle('histtitle', 'power', nameFor(id));
-  setHTML($('histinfo'), (l.length > 1 ? `<div class="cats htabs" role="group" aria-label="What to show">${l.map(k => `<button class="${k === res ? 'on' : ''}" data-x="hist:${k}|${id}" aria-pressed="${k === res}">${icon(k)}${t(k)}</button>`).join('')}</div>` : '')
+  const l = tabs(id, res), t = k => k === 'power' ? 'Power' : isAir(id) ? readName(k) : gasName(k), pic = isAir(id) ? readIcon : icon;
+  windowTitle('histtitle', isAir(id) ? 'air' : 'power', nameFor(id));
+  setHTML($('histinfo'), (l.length > 1 ? `<div class="cats htabs" role="group" aria-label="What to show">${l.map(k => `<button class="${k === res ? 'on' : ''}" data-x="hist:${k}|${id}" aria-pressed="${k === res}">${pic(k)}${t(k)}</button>`).join('')}</div>` : '')
     + flowGraph(id, res, { words: gas || isGasTank(o) ? 'tank' : o?.k === 'bat' ? 'store' : 'in', by: res !== 'power' && isMover(o), title: l.length > 1 ? undefined : `<h3>${t(res)}</h3>` }) + jumps(id, l)
     + (isNet(id) ? '<p class="note">When networks join, their histories are added up. A part that is split off starts again.</p>' : ''));
 }

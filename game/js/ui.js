@@ -23,6 +23,7 @@ import { save } from './save.js';
 import { RECYCLE, fitText, fullText, isRecycler, keepPend, keptText, pendText, recyclerFit, recyclerState, recyclerWorks, recyclers } from './recycler.js';
 import { LIQUEFY, cryoTanks, isCooling, liqWorks, liquefiers } from './cryo.js';
 import { FILTER, GAS, isFilter, canFlip, cutPipes, gasDevs, isGasDev, isGasTank, isCell, isPump, isSplitter, longPipes, keepGas, keptGas, pipesOn, portName, pumpWorks, currentGas, gasFill, pctText } from './gas.js';
+import { monitorPart } from './atmo.js';
 import { coldWarning, flipGas, flipLabel, padFacts, padLine, padPart, servicePart, fuelLevel, fuelPipes, fuelStatus, gasCmd, gasPanel, gasRows, liningRow } from './gas-ui.js';
 import { burnWorks, isBurner } from './gas-furnace.js';
 import { SPLIT, airLasts, airStored, splitWorks, splitters, vents } from './electro.js';
@@ -359,7 +360,7 @@ setHTML($('atmoinfo'),`<p class="flow" style="color:${gm.S.bar<.5?'#ff9a90':'#9d
 <div class="item"><div>Airlock cycle<small>Time and power per trip</small></div>${timeText(+((up('lock')?1.7:3.4)*(.2+.8*t)).toFixed(1))}, ${energyText(t)}</div>
 <div class="item"><div>Crop growth<small>Thicker air, happier plants</small></div>${Math.round((.8+.2*t)*100)}%</div>
 <div class="item"><div>Breathable if the generator stops<small>Down to 0.5 bar</small></div>${left?timeText(Math.round(left)):'none'}</div>
-${vents().length?`<div class="item"><div>Stored oxygen<small>Goes first, the generator after it</small></div>${airStored()>1e-6?timeText(Math.round(airLasts())):'none'}</div>`:''}<div class="item"><div>Water tank<small>The generator uses it up</small></div>${supplyOf('o2gen').length?waterText(supplyOf('o2gen')):'none'}</div>`);}
+${vents().length?`<div class="item"><div>Stored oxygen<small>Goes first, the generator after it</small></div>${airStored()>1e-6?timeText(Math.round(airLasts())):'none'}</div>`:''}<div class="item"><div>Water tank<small>The generator uses it up</small></div>${supplyOf('o2gen').length?waterText(supplyOf('o2gen')):'none'}</div>${monitorPart()}`);}
 
 export const sideOf=(x,y)=>{if(!inLock(x,y))return indoors(x,y)?'in':'out';const a=along(x,y);return a<0?'in':a>=24?'out':null;};
 export const GL={0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',5:'111100111001111',6:'111100111101111',7:'111001001001001',8:'111101111101111',9:'111101111001111',k:'100101110101101',h:'100100111101101',W:'1000110001101011010101010',C:'111100100100111',H:'101101111101101',I:'11111',M:'1000111011101011000110001',N:'111101101101101',O:'111101101101111',X:'101101010101101'};

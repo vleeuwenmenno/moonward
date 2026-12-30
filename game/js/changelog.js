@@ -4,6 +4,11 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 302, notes: [
+    ['new', 'Research the Atmosphere Monitor, a cheap Tier 2 project, to see how your pressure, oxygen and stored gases change.'],
+    ['new', 'Its readings are in the Atmosphere window. Press one to see its history.'],
+    ['better', 'Warnings about your air stay the same for everyone and never need research.'],
+  ] },
   { v: 301, notes: [
     ['new', 'Earth pays for your first three rocket flights from now on, on every farm. They take 17 min, as before.'],
     ['new', 'After that a flight without fuel takes 52 min. It always arrives, so you never need fuel to trade.'],

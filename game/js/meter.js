@@ -36,5 +36,7 @@ export const storeMeter = (kw, to) => powerMeter(kw, kw < 0 ? 'out' : 'in', { to
 // rate: units a second. k: which gas, or 'any'
 export const gasName = k => k === 'any' ? 'Mixed gas' : gasInfo(k).n;
 export const gasMeter = (k, rate, dir, to) => sign('gas', gasIcon(k), dir, gasText(rate), ' of ' + gasName(k).toLowerCase(), '', to, k);
+// a reading that is no flow, such as a pressure or how much there is. to: 'bar|air:base', what to open in the history
+export const readSign = (icon, text, name, to) => `<button class="meter read" data-x="hist:${to}" aria-label="${safe(name)} ${safe(text)}. Show its history" title="${safe(name)} ${safe(text)}. Click for its history">${icon}<span>${safe(text)}</span></button>`;
 // side by side, and on two lines where there is no room
 export const meters = (...l) => `<div class="meters">${l.filter(Boolean).join('')}</div>`;
