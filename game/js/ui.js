@@ -48,7 +48,7 @@ import { termReset } from './terminal.js';
 import { portReset, portRow } from './port-ui.js';
 import { isPort } from './ports.js';
 import { benchCmd, openTree, techPanel } from './tree.js';
-import { baseFed, pct, podState, CAT, FLY, P, PEDAL, addTask, airState, atBase, lowAir, nodeLeft, pedalling, piped, pod, powerState, powerWatch, puff, patchLeft, reap, rigState, rigsDigging, rocketBack, trouble } from './sim.js';
+import { baseFed, pct, podState, CAT, P, PEDAL, addTask, airState, atBase, lowAir, nodeLeft, pedalling, piped, pod, powerState, powerWatch, puff, patchLeft, reap, rigState, rigsDigging, flown, rocketBack, trouble } from './sim.js';
 import { devRender } from './dev.js';
 import { buggy, buggyCmd, chargeText, chargerFor, driveBar, driving, garagePanel, trunkPanel } from './buggy.js';
 import { escH, guide } from './guide.js';
@@ -363,7 +363,7 @@ ${vents().length?`<div class="item"><div>Stored oxygen<small>Goes first, the gen
 export const sideOf=(x,y)=>{if(!inLock(x,y))return indoors(x,y)?'in':'out';const a=along(x,y);return a<0?'in':a>=24?'out':null;};
 export const GL={0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',5:'111100111001111',6:'111100111101111',7:'111001001001001',8:'111101111101111',9:'111101111001111',k:'100101110101101',h:'100100111101101',W:'1000110001101011010101010',C:'111100100100111',H:'101101111101101',I:'11111',M:'1000111011101011000110001',N:'111101101101101',O:'111101101101111',X:'101101010101101'};
 
-export const shopItem=id=>SHOP.find(a=>a[0]===id&&a.length>1),backIn=()=>timeText(Math.ceil(rocketBack()||0)),backBar=()=>`<div class="wide">${mini(1-(rocketBack()||0)/FLY,'#ffb347')}</div>`;
+export const shopItem=id=>SHOP.find(a=>a[0]===id&&a.length>1),backIn=()=>timeText(Math.ceil(rocketBack()||0)),backBar=()=>`<div class="wide">${mini(flown(),'#ffb347')}</div>`;
 
 
 // the amount at the top counts all tanks, but one refill never does: this says so as soon as there is more than one supply
@@ -377,7 +377,7 @@ export function airChips(){const o=Math.max(0,Math.ceil(gm.oxy)),low=lowAir();le
 if(P.suit===4||gm.oxy<airMax()-1)h+=`<span class="stat${low?' warn':''}" title="Oxygen left in your suit">${ic('o2')}<em>Suit air</em>${mini(gm.oxy/airMax(),low?'#ff7468':'#8fdcf2')}${countText(o)}</span>`;
 if(gm.S.bar<.5||indoors(P.x,P.y))h+=`<button class="chip" data-air aria-label="Air pressure"><span class="stat${gm.S.bar<.5?' warn':''}" title="Air pressure in the base, set to ${gm.S.setbar.toFixed(1)} bar">${ic('air')}<em>Base</em>${gm.S.bar.toFixed(2)} bar</span></button>`;return h;}
 
-export function rocketChip(){const b=rocketBack();if(b===null)return'';const it=gm.S.buy&&shopItem(gm.S.buy);return`<span class="stat" title="${it?'Bringing: '+it[1]:'Delivering your crops'}">${ic('rocket')}<em>Rocket</em>${mini(1-b/FLY,'#ffb347')}${backIn()}</span>`;}
+export function rocketChip(){const b=rocketBack();if(b===null)return'';const it=gm.S.buy&&shopItem(gm.S.buy);return`<span class="stat" title="${it?'Bringing: '+it[1]:'Delivering your crops'}">${ic('rocket')}<em>Rocket</em>${mini(flown(),'#ffb347')}${backIn()}</span>`;}
 
 
 export const isOn=id=>$(id).classList.contains('on'),pinned=()=>$('dev').classList.contains('pin'),anyPanel=()=>!!document.querySelector('.panel.on:not(.pin)'),got=k=>!!(gm.S.bag[k]||gm.S.out[k]||gm.S.sh.out[k]||gm.S.tech[k]||up(k)>0);
@@ -404,7 +404,7 @@ if(n){const f=netInfo(n);h+=gauge('power',ic('power'),'Power',f.cap?f.e/f.cap:0,
 if(suitShown()){const low=lowAir()&&!P.in;h+=gauge('air',ic('o2'),'Suit air',gm.oxy/airMax(),'#8fdcf2',low?countText(gm.oxy):'',low?'warn':'');if(baseGasp())h+=gauge('base',ic('air'),'Base air',0,'',gm.S.bar.toFixed(1),'warn');}
 else h+=gauge('base',ic('air'),'Base air',gm.S.bar/1.2,'#8bd66f',gm.S.bar<.5?gm.S.bar.toFixed(1):'',gm.S.bar<.5?'warn':'');
 h+=gauge('clock',`<svg class="i" viewBox="0 0 12 16" shape-rendering="crispEdges" aria-hidden="true">${day?sunAt(0):moonAt(0,'#17132a')}</svg>`,day?'Daytime':'Night',left/(day?DAY:CYCLE-DAY),day?'#f0c56a':'#7f8fe0',clockText(gm.S.t),day&&left<=60?'soon':'');
-if(back!==null)h+=gauge('rocket',ic('rocket'),'Rocket',1-back/FLY,'#ffb347','','');return h;}
+if(back!==null)h+=gauge('rocket',ic('rocket'),'Rocket',flown(),'#ffb347','','');return h;}
 
 export function gaugeCard(){const el=$('gcard');if(gm.gz==='rocket'&&rocketBack()===null)gm.gz=null;const on=phone()&&gm.started&&gm.gz&&!anyPanel();el.classList.toggle('on',!!on);if(!on)return;el.style.top=$('top').offsetHeight+'px';let h='';
 if(gm.gz==='coin')h=`<b>${Math.max(0,Math.floor(gm.S.cr-gm.owed))} coins</b><p>Sell crops with the rocket to earn more.</p>`;

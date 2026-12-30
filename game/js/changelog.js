@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 296, notes: [
+    ['fix', 'A rocket on its way keeps its arrival time when you hide the tab or close the game, and no longer lands early.'],
+  ] },
   { v: 295, notes: [
     ['new', 'Research Liquid fuel: a Liquefier turns hydrogen or oxygen into a cold liquid, and Cryogenic tanks keep 1,000 or 5,000 units of it.'],
     ['new', 'Cold tanks need power for cooling. Without it nothing is lost for 6 hours, and then a little boils off, also while you are away.'],

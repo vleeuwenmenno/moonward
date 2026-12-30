@@ -132,7 +132,7 @@ try {
   // ---- together with clearing and plants that bear again ----
   const RIPE = `{c:'strawberry',g:1,m:.8,h:1}`, plots = () => ev(`return S.plots.slice(0,4).map(p=>[p.c,p.n??0,p.g>=1])`), money = () => ev(`return [S.cr,S.st.plant-gm.was0]`), told = t => ev(`return [...document.querySelectorAll('.float')].some(e=>e.textContent.startsWith('${t}'))`);
   // no crop is for sale now, so the shop gets one for a moment
-  ok('a delivered crop does not change the chosen seed, on the pad or while away', await ev(`const R=[];for(const [k,go] of [['potato',M.deliver],['strawberry',M.deliver],['strawberry',()=>M.catchUp(1)]]){const row=[k,D.CROPS[k].n,'',[1]];D.SHOP.push(row);try{S.up[k]=0;S.seed='lettuce';S.buy=k;go();R.push([S.up[k],S.seed,S.buy]);}finally{D.SHOP.pop();}}return R`), Array(3).fill([1, 'lettuce', null]));
+  ok('a delivered crop does not change the chosen seed, on the pad or while away', await ev(`const R=[];for(const [k,go] of [['potato',M.deliver],['strawberry',M.deliver],['strawberry',()=>{S.go=1;M.catchUp(20);}]]){const row=[k,D.CROPS[k].n,'',[1]];D.SHOP.push(row);try{S.up[k]=0;S.seed='lettuce';S.buy=k;go();R.push([S.up[k],S.seed,S.buy]);}finally{D.SHOP.pop();}}return R`), Array(3).fill([1, 'lettuce', null]));
   const both = async (finger, who) => {
     const start = (more = '') => garden(`gm.touchy=${finger};S.seed='strawberry';gm.was0=S.st.plant;document.querySelectorAll('.float').forEach(e=>e.remove());${more}`).then(() => look(X0 + 56, Y0 + 28)), hit = finger ? tap : click;
     const pick = async k => { if (await ev(`return !!document.querySelector('#seeds [data-seeds]')`)) { await hit('[data-seeds]'); await hit(`#tray [data-seed="${k}"]`); } else await hit(`#seeds [data-seed="${k}"]`); };

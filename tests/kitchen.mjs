@@ -76,7 +76,7 @@ const alone = comp + `S.mlinks=[];S.dataLinks=[];W.relayout();`;
 const MAKE = [['strawberry', 'jam', 105], ['grapes', 'juice', 180], ['tomato', 'sauce', 65], ['wheat', 'flour', 36]];
 const PRICE = { lettuce: 6, potato: 16, strawberry: 42, herbs: 8, carrot: 13, tomato: 26, grapes: 72, wheat: 14, apple: 28, jam: 105, juice: 180, sauce: 65, flour: 36 };
 // a landing pad with a rocket on it, and the astronaut beside it
-const pad = (more = '') => farm(ROOMS, WALL, `S.up.pad=1;delete S.off.pad;S.rocket='pad';S.pos.pad=[232,456];W.applyPos();W.relayout();S.hold={};S.holdInv=[];S.pad=S.go=S.flying=S.buy=0;S.crate=0;S.cr=10;S.st.sold=0;gm.RK={s:'idle',t:0};Object.assign(M.P,{x:260,y:440,suit:4});${more}`);
+const pad = (more = '') => farm(ROOMS, WALL, `S.up.pad=1;delete S.off.pad;S.rocket='pad';S.pos.pad=[232,456];W.applyPos();W.relayout();S.hold={};S.holdInv=[];S.pad=S.go=S.flying=S.buy=0;delete S.flight;S.crate=0;S.cr=10;S.st.sold=0;gm.RK={s:'idle',t:0};Object.assign(M.P,{x:260,y:440,suit:4});${more}`);
 
 try {
   await cdp('Runtime.enable'); await cdp('Page.enable'); await screen(1440, 900, false);

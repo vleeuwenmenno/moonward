@@ -70,7 +70,7 @@ const near = (a, b, e = 1e-6) => typeof a === 'number' ? Math.abs(a - b) <= e : 
 const press = async (p, finger) => { if (finger) { await touch('touchStart', p); await touch('touchEnd'); } else { await mouse('mousePressed', p); await mouse('mouseReleased', p); } await sleep(120); };
 // The landing pad stands under the base with cryogenic tanks 3 (hydrogen) and 4 (oxygen) between it and the base, piped to its two inlets
 const PX = X0 + 104, PY = Y0 + 96, PIPES = [['g3:io', 'gpad:lh2'], ['g4:io', 'gpad:lo2']];
-const plant = ({ h = 400, o = 400, more = '', gasPipes = PIPES, wires = [['base', 'g30'], ['g30', 'g3'], ['g3', 'g4']], up = 1 } = {}) => farm(ROOMS, WALL, `S.tech.gas=S.tech.electro=S.tech.cryo=1;gm.paused=true;gm.RK={s:'idle',t:0};delete S.reserve;S.pad=0;S.go=0;S.buy=null;S.flying=0;S.hold={};S.up.brush=1;S.up.pad=${up};S.pos.pad=[${PX},${PY}];S.rocket='pad';S.les={};W.applyPos();${dev(3, 'cryotank', 48, 72, { only: 'lh2', ...(h ? { gas: { lh2: h } } : {}) })}${dev(4, 'cryotank', 78, 72, { only: 'lo2', ...(o ? { gas: { lo2: o } } : {}) })}${dev(30, 'bat', 20, 76)}${more}S.wires=${JSON.stringify(wires)};S.gasPipes=${JSON.stringify(gasPipes)};W.relayout();`);
+const plant = ({ h = 400, o = 400, more = '', gasPipes = PIPES, wires = [['base', 'g30'], ['g30', 'g3'], ['g3', 'g4']], up = 1 } = {}) => farm(ROOMS, WALL, `S.tech.gas=S.tech.electro=S.tech.cryo=1;gm.paused=true;gm.RK={s:'idle',t:0};delete S.reserve;S.pad=0;S.go=0;S.buy=null;S.flying=0;delete S.flight;S.hold={};S.up.brush=1;S.up.pad=${up};S.pos.pad=[${PX},${PY}];S.rocket='pad';S.les={};W.applyPos();${dev(3, 'cryotank', 48, 72, { only: 'lh2', ...(h ? { gas: { lh2: h } } : {}) })}${dev(4, 'cryotank', 78, 72, { only: 'lo2', ...(o ? { gas: { lo2: o } } : {}) })}${dev(30, 'bat', 20, 76)}${more}S.wires=${JSON.stringify(wires)};S.gasPipes=${JSON.stringify(gasPipes)};W.relayout();`);
 // liquefiers inside that feed the two tanks, from large gas tanks
 const works = (h = 1, o = 1) => dev(1, 'liquefier', 20, 12, { on: h }) + dev(2, 'liquefier', 70, 12, { on: o }) + dev(5, 'gtank', 4, 14, { gas: { h2: 100 } }) + dev(6, 'gtank', 104, 14, { gas: { o2: 100 } });
 const FEED = [...PIPES, ['g5:io', 'g1:in'], ['g6:io', 'g2:in'], ['g1:out', 'g3:io'], ['g2:out', 'g4:io']];
@@ -142,7 +142,7 @@ try {
   }
   const tight = [];
   for (const [w, h, name] of [[1440, 900, 'wide'], [390, 844, 'tall'], [740, 360, 'low'], [320, 568, 'small']]) {
-    await screen(w, h, w < 1000); await plant({ more: `gm.touchy=${w < 1000};S.bag={gpipe:2};S.pad=20;gm.RK={s:'away',t:0};Object.assign(M.P,{x:${PX + 12},y:${PY + 46}});` });
+    await screen(w, h, w < 1000); await plant({ more: `gm.touchy=${w < 1000};S.bag={gpipe:2};S.pad=20;S.flying=5;S.flight={at:S.t+13,for:17.2,service:'sponsored'};Object.assign(M.P,{x:${PX + 12},y:${PY + 46}});` });
     tight.push(...await pad(`charge(70);go(30);con();const m=document.querySelector('#rocket'),r=m.getBoundingClientRect(),l=[];if(m.scrollWidth>m.clientWidth+1)l.push('${name} scrolls sideways');for(const b of m.querySelectorAll('button,.meter')){const q=b.getBoundingClientRect();if(q.width&&(q.right>r.right+1||q.left<r.left-1))l.push('${name} '+b.textContent);if(/^pad/.test(b.dataset.x)&&(q.height<43.9||q.width<43.9))l.push('${name} small '+b.textContent+' '+q.height);}return l;`)); await shot(`g7-console-${name}`);
   }
   ok('the launch console fits on every screen, with buttons of 44', tight, []);

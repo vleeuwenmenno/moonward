@@ -6,7 +6,7 @@ import { gm } from './state.js';
 import { $, D, W, clamp, cv, hit, over, rnd } from './core.js';
 import { BELTS, podOff, wired, ALL, MCOL, PAL, SPR, asObj, busyWith, cache, capOf, daylight, hopCap, hopN, isRoom, live, o2Can, spr, up, jobP } from './data.js';
 import { BIKE, BTN, BX, BY, CABLE, CENT, COT, CRATE, DIRS, DX, DY, FURNACE, GRINDER, ITEMS, LAB, MELT, NIGHT, O2GEN, PAD0, PADZ, PLOT, PRESS, padX, padY, PRINT, RUG, SHELF, T, TANK, TERM, WRECK, ahead, anchor, baseC, darkC, earthC, gxOf, gyOf, hill, inRoom, indoors, item, nightC, nodeUnder, rigNode, rigPatch, onFloor, owned, slab, tileKey, tileRect, wallAhead, wallPoint, wallRect, landerHere, rocketDown, cableLen, mid, nodeAt, obj, plugs, reach, topOf } from './world.js';
-import { CAT, FLY, GRACE, P, beacons, burning, lift, leftOf, lowAir, nodeLeft, rectOf, riding, rocketBack, trouble, wilt } from './sim.js';
+import { CAT, GRACE, P, beacons, burning, flown, lift, leftOf, lowAir, nodeLeft, rectOf, riding, rocketBack, trouble, wilt } from './sim.js';
 import { CH, area, chunkAt, node, nodesIn, obsIn, stone } from './terrain.js';
 import { fruitStage, growSpots, grownUp, isFarmer, isLight, isCart, isPc, isPicker, isSower, LIGHT_R, lightCovers, within, lampOn, plantAtRest, isPlanter, paintPlanter, paintSupport, spots, treeStage } from './plots.js';
 import { paintTreeBed } from './orchard-art.js';
@@ -382,7 +382,7 @@ export function deck(){for(let j=-12;j<=12;j++){const w=Math.round(Math.min(28,3
 R(304,174,56,3,'#55516b');for(let j=-7;j<=7;j++){const w=Math.round(17*Math.sqrt(1-j*j/56));R(332-w,161+j,w*2,1,'#45415a');}
 for(let i=0;i<8;i++){R(312+i*5,150,3,2,i%2?'#2d2a3d':'#ffc46b');R(312+i*5,171,3,2,i%2?'#2d2a3d':'#ffc46b');}
 [[307,155],[356,155],[356,167],[307,167]].forEach(([x,y],i)=>{const on=gm.RK.s==='idle'?1:(gm.clock*8|0)%4===i;R(x,y,2,2,on?'#ff6a55':'#6d3a48');});
-if(gm.RK.s!=='idle'){const b=rocketBack(),n=''+Math.ceil(b);R(317,156,31,13,'#17132a');tiny(n,333-Math.ceil(tw(n)/2),158,'#ffe08a');R(319,165,27,2,'#3a3154');R(319,165,Math.round(27*clamp(1-b/FLY,0,1)),2,'#ffb347');}
+if(gm.RK.s!=='idle'){const b=rocketBack(),n=''+Math.ceil(b);R(317,156,31,13,'#17132a');tiny(n,333-Math.ceil(tw(n)/2),158,'#ffe08a');R(319,165,27,2,'#3a3154');R(319,165,Math.round(27*flown()),2,'#ffb347');}
 if(gm.S.pad){R(341,164,8,6,'#b77b4f');R(341,164,8,1,'#e0aa72');}}
 
 export function tower(){R(355,112,2,54,'#a9553f');R(361,112,2,54,'#8a4334');for(let y=116;y<164;y+=6){R(357,y,4,1,'#c96a4d');R(357+(y%12?0:2),y+1,2,4,'#7a3b30');}R(354,110,10,2,'#d98364');R(358,104,1,6,'#d5d8e5');R(358,103,1,1,Math.sin(gm.clock*3)>0?'#ff6a55':'#6d3a48');

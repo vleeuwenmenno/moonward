@@ -7,6 +7,7 @@ import { gm } from './state.js';
 import { $, cv, over, setHTML } from './core.js';
 import { ALL, BOX, FROM, GEAR, ITEMN, SELLS, RGRP, TECH, FURNI, airMax, bagCap, bagCells, canPlace, capOf, fitN, ic, powerCap, stores } from './data.js';
 import { CYCLE, DAY, countText } from './time.js';
+import { setClock } from './flights.js';
 import { search } from './handbook.js';
 import { energyText, storedText } from './units.js';
 import { sfx } from './audio.js';
@@ -134,7 +135,7 @@ function cheat(cmd) {
   if (cmd === 'water') { addWater(tanks(), 1e9); tell(`Water filled (${waterText(tanks())}).`); return true; }
   if (cmd === 'air') { gm.oxy = airMax(); gm.warned = 0; tell('Suit air refilled.'); return true; }
   if (cmd === 'unlock') { let n = 0; for (const t in TECH) if (!gm.S.tech[t]) { gm.S.tech[t] = 1; n++; } tell(n ? `Unlocked ${n} research projects.` : 'All research is already unlocked.'); return true; }
-  if (cmd === 'day' || cmd === 'night') { const c = Math.floor((gm.S.t || 0) / CYCLE); gm.S.t = c * CYCLE + (cmd === 'day' ? 10 : DAY + 10); tell(cmd === 'day' ? 'Moved to daytime.' : 'Moved to night.'); return true; }
+  if (cmd === 'day' || cmd === 'night') { const c = Math.floor((gm.S.t || 0) / CYCLE); setClock(c * CYCLE + (cmd === 'day' ? 10 : DAY + 10)); tell(cmd === 'day' ? 'Moved to daytime.' : 'Moved to night.'); return true; }
   return false;
 }
 

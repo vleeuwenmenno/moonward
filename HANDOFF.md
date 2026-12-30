@@ -465,6 +465,17 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **Saves** stay v:7 and older farms load unchanged; `cleanCryo()` and `cleanReserve()` repair odd values. An older copy of the game does not know the machines or the liquids, so do not go back with such a farm.
 - Tests: `node tests/cryo.mjs [screenshot folder]` and `node tests/pad-reserve.mjs [screenshot folder]`. **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, a screen reader, and the prices and numbers in a full playthrough.
 
+## Flights of the rocket (30 December 2026)
+- **What it is:** the first part of G8 of [docs/GAS-PLAN.md](docs/GAS-PLAN.md#g8-rocket-services), version 296. A flight is saved: `gm.S.flight = {at, for, service}` in `js/flights.js`, missing while the rocket stands still. `at` is the arrival on the clock `gm.S.t`, `for` the whole time in seconds. Only `at` decides when it is over.
+- **`gm.RK` is only a picture of it.** `stage()` works it out again in every step and after loading. Never set `gm.RK` to start or end a flight, also not in a test: set `gm.S.flight`, with `gm.S.flying` for the coins.
+- **One step for live and away:** `flyRocket(dt)` in `js/sim.js` runs in `update()` and in `catchUp()`. It launches (`launch()`), and pays and delivers (`landed()`), so both happen once. Sounds and floats are left out while `gm.away`. A landing now also blows its dust on panels while you are away.
+- **`catchUp()` ends on the exact moment:** its last step is what is left of a second. Whole steps gave up to a second extra each time the tab was hidden.
+- **Changing the clock:** use `setClock()` instead of writing `gm.S.t`, so that a flight moves along. `newDays()` in `js/save.js` is handled in `cleanFlight()`.
+- **Older farms** (still v:7) have no `flight`. Goods in `flying`, or a `buy` that already left (`go` is 0), get a flight of the old length from the moment of the save. It does not count as sponsored.
+- **`gm.S.sponsored`** counts the flights that Earth paid for, at most 3. `gm.S.ship` counts loads of lettuce and has nothing to do with it.
+- An older copy of the game does not know `flight` and pays at once, as before.
+- Test: `node tests/flights.mjs`.
+
 ## Signs for power and gas (29 December 2026)
 
 - **What players see:** since version 278 every flow has the same sign. An arrow into the bolt or cloud is taken in, an arrow out of it is given out, and an arrow on both sides passes through (pumps and filters). The cloud has the colour and letter of its gas. A flow of nothing is grey.

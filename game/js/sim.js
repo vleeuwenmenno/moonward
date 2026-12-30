@@ -25,6 +25,7 @@ import { restorePlace, save } from './save.js';
 import {burnFuel} from './gas-furnace.js';
 import {chill,coldLoad,coldNext,coolUse,goneOf,liquefy,liquefyLoad,liquefyUse,liquefying} from './cryo.js';
 import {fillPad,reserveFull} from './pad-reserve.js';
+import {LOAD,flightLeft,stage,takeOff,timeOf} from './flights.js';
 import {currentXM,needsPower,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,procs,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
 import { camT, camTY, leash, rocketSmoke, size, skyH, wiltC } from './render.js';
 import { float, give, hideCtx, hud, isOn, modal, near, no, panel, settle, shopItem, sideOf, spotRect, use } from './ui.js';
@@ -204,10 +205,10 @@ export function plantAt(i,k){const q=spot(i),{t}=q,b=seedBill(k,manyOf(t));if(gm
 // a harvest gives yieldOf(t, k) of crop k: check the room for all of them first
 export function reap(i){const {p,t}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0)+1;p.g=0;delete p.f;}else emptyPlot(p);gm.S.st.harvest+=yieldOf(t,k);return k;}
 
-export function catchUp(sec){sec=Math.min(sec,28800);gm.introRocket=null;gm.away=true;const c0=gm.S.cr,g0=goneOf(),full0=reserveFull();let dark=0;for(let s=0;s<sec;s++){const on=sim(1);logPower(1);if(!on)dark++;}
-gm.away=false;let got='';if((gm.S.go&&gm.S.pad)||gm.S.flying||gm.S.buy){gm.S.cr+=gm.S.flying;if(gm.S.go){gm.S.cr+=gm.S.pad;gm.S.pad=0;if(gm.S.hold.lettuce)gm.S.ship++;gm.S.hold={};}gm.S.go=0;gm.S.flying=0;gm.RK={s:'idle',t:0};if(gm.S.buy)got=deliver();}
+export function catchUp(sec){sec=Math.min(sec,28800);gm.introRocket=null;gm.away=true;const c0=gm.S.cr,g0=goneOf(),full0=reserveFull();let dark=0,got='';for(let s=0;s<sec;s++){const dt=Math.min(1,sec-s),on=sim(dt);logPower(dt);if(!on)dark+=dt;got=flyRocket(dt)||got;}
+gm.away=false;if(got){if(gm.started)orderHere(got);save();}
 const pl=spots(),ripe=pl.filter(({p})=>p.c&&p.g>=1),dry=pl.filter(({p})=>p.c&&p.g<1&&p.m<=0),empty=pl.filter(({p})=>!p.c&&!p.x),l=[];const dcr=Math.round(gm.S.cr-c0);
-if(got)l.push(`Your order arrived: ${got}.`);if(dcr)l.push(`Your balance changed by ${dcr>0?'+':''}${dcr} credits.`);if(ripe.length)l.push(count(ripe)+' ready to harvest.');if(dry.length)l.push(count(dry)+' waiting for water.');if(empty.length)l.push(count(empty)+' empty.');if(dark>60)l.push(`The lamps rested for ${timeText(dark)} without power.`);{const n=goneOf()-g0;if(n>.05)l.push(`${unitText(n)} of liquid fuel boiled off, because the cold tanks had no cooling.`);if(!full0&&reserveFull())l.push('The landing pad has the liquid fuel for a flight.');}return l;}
+if(got)l.push(`Your order arrived: ${shopItem(got)[1]}.`);if(dcr)l.push(`Your balance changed by ${dcr>0?'+':''}${dcr} credits.`);if(ripe.length)l.push(count(ripe)+' ready to harvest.');if(dry.length)l.push(count(dry)+' waiting for water.');if(empty.length)l.push(count(empty)+' empty.');if(dark>60)l.push(`The lamps rested for ${timeText(dark)} without power.`);{const n=goneOf()-g0;if(n>.05)l.push(`${unitText(n)} of liquid fuel boiled off, because the cold tanks had no cooling.`);if(!full0&&reserveFull())l.push('The landing pad has the liquid fuel for a flight.');}return l;}
 
 // A press on an empty bed or planter means planting, with the seed that is chosen at that moment (t.seed). Any other press there never plants, whatever happens before its turn.
 // Pressing a bed that still waits for its seed again, with another seed chosen, changes that seed. And when a picker took the fruit of a harvest that still waits, a new press on the empty bed turns it into planting
@@ -335,8 +336,7 @@ if(P.act>=P.need){const t=P.cur;P.cur=null;finish(t);}}}}
 // cat
 if(up('cat')&&gm.S.rooms.length){CAT.love=Math.max(0,CAT.love-dt);if(CAT.path.length)walk(CAT,dt,17);else if((CAT.wait-=dt)<0){CAT.wait=rnd(9,26);const rm=gm.S.rooms[Math.random()*gm.S.rooms.length|0],spot=spotIn(rm);CAT.path=path(CAT.x,CAT.y,{x:spot[0],y:spot[1],w:1,h:1});}}
 // rocket
-gm.RK.t+=dt;if(gm.RK.s==='idle'&&(gm.S.pad>0||gm.S.buy)&&gm.S.go&&gm.RK.t>1.6){gm.RK={s:'up',t:0};const v=gm.S.pad;if(P.in==='ship'&&gm.S.rocket==='pad'){P.in=null;sfx('door');}float('Liftoff!',padX(),padY(100),'#fff3c0');gm.S.pad=0;gm.S.flying+=v;gm.S.go=0;if(gm.S.hold.lettuce){gm.S.ship++;if(gm.S.ship===2&&!up('printer'))float('Earth can send a 3D printer now: check the terminal',padX(),padY(120),'#ffe08a');}gm.S.hold={};sfx('rocket');save();}
-else if(gm.RK.s==='up'){if(gm.RK.t>UP)gm.RK={s:'away',t:0};}else if(gm.RK.s==='away'&&gm.RK.t>AWAY){gm.RK={s:'down',t:0};sfx('rocket');}else if(gm.RK.s==='down'&&gm.RK.t>LAND){gm.RK={s:'idle',t:0};puff(padX(),padY(163),'#cfc8dc',12);if(gm.S.flying){const v=gm.S.flying;gm.S.flying=0;gm.S.cr+=v;payout(v);save();}if(gm.S.buy)deliver();gm.S.objs.forEach(o=>{if(o.k==='solar'&&!up('brush'))o.dust=Math.min(1,o.dust+.04);});}
+flyRocket(dt);
 if(owned('melt')&&gm.S.ice>0&&!gm.lampsOff&&live('melt')&&Math.random()<dt*4)gm.parts.push({x:MELT.x+11+rnd(-3,3),y:MELT.y-2,vx:rnd(-2,2),vy:-9,l:1.2,c:'#e8f5fa88'});
 // a rocket called by a landing pad comes down after a short countdown
 if(gm.S.rocket==='order'){if(!up('pad')){gm.S.rocket=landerHere()?'lander':'gone';gm.S.rkt=0;}else{gm.S.rkt=(gm.S.rkt||0)-dt;if(gm.S.rkt<=0){gm.S.rocket='pad';gm.S.rkt=0;sfx('rocket');puff(padX(),padY(163),'#cfc8dc',16);float('Your rocket has landed',padX(),padY(140),'#ffe08a');save();}}}
@@ -352,13 +352,25 @@ export function beacons(){const l=[];if(gm.S.power<=0)return l;if(gm.S.wall.some
 for(const o of gm.S.objs)if(o.k==='beacon'&&!indoorB(o)&&gm.LINK.has('g'+o.id))l.push({x:o.x+4,y:o.y,icon:'beacon'});return l;}
 
 export const riding=()=>P.cur&&P.cur.k==='bike'&&P.need>0&&!P.path.length;
-export const UP=4.2,AWAY=9,LAND=4,FLY=UP+AWAY+LAND;
-
 // seconds until the rocket is back on the pad, or null when it is free
-export const rocketBack=()=>gm.RK.s==='up'?FLY-gm.RK.t:gm.RK.s==='away'?AWAY+LAND-gm.RK.t:gm.RK.s==='down'?Math.max(0,LAND-gm.RK.t):gm.S.go&&(gm.S.pad||gm.S.buy)?FLY+Math.max(0,1.6-gm.RK.t):null;
+export const rocketBack=()=>gm.S.flight?flightLeft():gm.S.go&&(gm.S.pad||gm.S.buy)?timeOf()+Math.max(0,LOAD-gm.RK.t):null;
+// how much of the flight is done, from 0 to 1
+export const flown=()=>clamp(1-(rocketBack()||0)/(gm.S.flight?.for||timeOf()),0,1);
 
 export function deliver(){const id=gm.S.buy,i=shopItem(id);gm.S.buy=null;if(!i)return'';const boxed=k=>{gm.S.crate=[gm.S.crate,k].filter(Boolean).join(',');};if(id==='printer')boxed(id);else{gm.S.up[id]=Math.min(i[3].length,up(id)+1);if(id==='boots')boxed(id);if(id==='pack')boxed(up('pack')>1?'pack2':'pack');delete gm.S.off[id];}
-relayout();if(gm.started){sfx('buy');float(id==='printer'?'Your 3D printer has landed!':i[1]+(GEAR[id]?' has landed!':' delivered!'),P.x,P.y-30,'#ffe08a');}save();return i[1];}
+relayout();if(!gm.away){if(gm.started)orderHere(id);save();}return id;}
+function orderHere(id){sfx('buy');float(id==='printer'?'Your 3D printer has landed!':shopItem(id)[1]+(GEAR[id]?' has landed!':' delivered!'),P.x,P.y-30,'#ffe08a');}
+
+// One step of the rocket, live and in catchUp(). The saved arrival time decides (flights.js), so a flight takes as long in a hidden tab or a closed game, and pays once. Returns the order that landed
+function flyRocket(dt){if(!gm.S.flight){gm.RK={s:'idle',t:gm.RK.s==='idle'?gm.RK.t+dt:0};if(gm.S.go&&(gm.S.pad>0||gm.S.buy)&&gm.RK.t>LOAD)launch();return'';}
+if(flightLeft()<=0)return landed();
+const was=gm.RK.s;gm.RK=stage();if(gm.RK.s==='down'&&was!=='down'&&!gm.away)sfx('rocket');return'';}
+function launch(){const show=!gm.away;if(P.in==='ship'&&gm.S.rocket==='pad'){P.in=null;if(show)sfx('door');}
+takeOff();gm.RK=stage();gm.S.flying+=gm.S.pad;gm.S.pad=0;gm.S.go=0;if(gm.S.hold.lettuce){gm.S.ship++;if(show&&gm.S.ship===2&&!up('printer'))float('Earth can send a 3D printer now: check the terminal',padX(),padY(120),'#ffe08a');}gm.S.hold={};
+if(show){float('Liftoff!',padX(),padY(100),'#fff3c0');sfx('rocket');save();}}
+function landed(){const v=gm.S.flying,show=!gm.away;let got='';delete gm.S.flight;gm.RK=stage();gm.S.flying=0;gm.S.cr+=v;
+gm.S.objs.forEach(o=>{if(o.k==='solar'&&!up('brush'))o.dust=Math.min(1,o.dust+.04);});
+if(gm.S.buy)got=deliver();if(show){puff(padX(),padY(163),'#cfc8dc',12);if(v)payout(v);save();}return got;}
 
 export const lift=()=>gm.RK.s==='up'?Math.pow(Math.max(0,gm.RK.t-1.1),2)*27:gm.RK.s==='down'?Math.pow(Math.max(0,3.3-gm.RK.t),2)*23:0;
 
@@ -433,7 +445,7 @@ gm.S.cr-=i[3][l];gm.S.buy=id;gm.S.go=1;gm.RK.t=0;spend(i[3][l],padX(),padY(140))
 export function resetActors(){if(!pod()&&!gm.S.rooms.length&&landerHere()&&!made('shelter'))gm.S.cargo.shelter=1; // it could be lost for good by running out of air: a farm without one gets it back in the lander
 gm.DG={of:new Map(),comps:[]};genWorld();remap();gm.LK=geo(gm.S.lock);gm.HELD=null;gm.B={pace:1,cut:false,off:false,use:0,gen:0};relink();gm.NEW=null;gm.wire=null;gm.warned=0;gm.cut=false;P.x=108;P.y=198;P.in=null;gm.intro=0;
 gm.introRocket=gm.S.landed||document.hidden||gm.S.ma||!gm.S.sv?null:gm.S;gm.genOn=false;gm.o2part=0;
-gm.stepT=0;P.path=[];P.queue=[];P.cur=null;CAT.x=148;CAT.y=180;CAT.path=[];gm.RK={s:'idle',t:0};gm.xmId=null;gm.st='base';gm.hand=null;gm.parts=[];gm.smoke=[];gm.rocks=[];gm.shake=0;gm.panned=false;gm.camX=camT();gm.zT=gm.S.zm||1;size();gm.camX=camT();gm.camY=camTY();gm.oxy=airMax();gm.fade=0;gm.arr=false;relinkData();hideCtx();cv.style.cursor='pointer';P.suit=0;P.lock=null;gm.air=1;gm.arrD=null;applyPos();placeNew();[P,CAT].forEach(unstick);restorePlace();growBench();gm.crateId=null;gm.chestId=null;gm.devId=null;gm.bayPick=null;gm.bayD=null;gm.blankAsk=null;settle();}
+gm.stepT=0;P.path=[];P.queue=[];P.cur=null;CAT.x=148;CAT.y=180;CAT.path=[];gm.RK=stage();gm.xmId=null;gm.st='base';gm.hand=null;gm.parts=[];gm.smoke=[];gm.rocks=[];gm.shake=0;gm.panned=false;gm.camX=camT();gm.zT=gm.S.zm||1;size();gm.camX=camT();gm.camY=camTY();gm.oxy=airMax();gm.fade=0;gm.arr=false;relinkData();hideCtx();cv.style.cursor='pointer';P.suit=0;P.lock=null;gm.air=1;gm.arrD=null;applyPos();placeNew();[P,CAT].forEach(unstick);restorePlace();growBench();gm.crateId=null;gm.chestId=null;gm.devId=null;gm.bayPick=null;gm.bayD=null;gm.blankAsk=null;settle();}
 
 // ---------- ice rigs and belts ----------
 // the belt piece a rig drops its ice on: any piece touching it that does not point back into it
