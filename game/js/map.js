@@ -9,6 +9,7 @@ import { FINE, ROUGH, chunkSeen, fineTile, landRest, landStats, landStep, roughT
 import { size, zlim } from './render.js';
 import { isOn } from './ui.js';
 import { driving, secondsLeft } from './buggy.js';
+import { driven, infoOf, vehicles } from './vehicles.js';
 import { timeText } from './time.js';
 
 // ---------- explored land ----------
@@ -103,7 +104,7 @@ if(z>.12){x.fillStyle='#b98d55';const q=Math.max(1,Math.round(8*z*d));for(const 
 const I=(k,o,c,s)=>{const u=X(o.x+(o.w||0)/2),v=Y(o.y+(o.h||0)/2);if(z>.2){const q=Math.round(clamp(z*22,9,22)*d);x.drawImage(spr(k),u-(q>>1),v-(q>>1),q,q);}else B(u,v,s,c);};
 for(const o of gm.S.objs)if(SPR[kindOf(o)]&&(z>.35||!indoors(o.x+o.w/2,o.y+o.h/2)))I(kindOf(o),o,o.k==='shelter'?'#e6a068':o.k==='beacon'?'#ff8a80':'#ffe08a',o.k==='shelter'?7:o.k==='beacon'?6:4);
 for(const o of gm.S.salv)B(X(o.x+7),Y(o.y+5),5,'#d9a968');
-if(gm.S.buggy&&P.in!=='buggy')I('buggy',gm.S.buggy,'#ff9a5a',7);
+for(const v of vehicles())if(v!==driven())I(v.k,v,'#ff9a5a',7);
 if(rocketDown()||up('pad'))I(rocketDown()?'rocket':'pad',rocketDown()?rocketRect():PADR,'#d8434e',7);}
 const px=X(P.x),py=Y(P.y),on=Math.sin(gm.clock*6)>0;if(!gm.mapLive){B(px,py,10,'#17132a');B(px,py,6,on?'#ffffff':'#ff8f5b',0);}
 // off the map: a small pointer at the edge
@@ -114,7 +115,7 @@ M.key??=!document.body.classList.contains('phone');$('map').classList.toggle('ke
 // the legend and the buttons come below the gauges, which take two lines on a narrow screen
 const hud=$('hud');$('map').style.setProperty('--top',Math.max(56,hud.offsetTop+hud.offsetHeight+4)+'px');
 
-setHTML($('mapinfo'),`<p>You are on: ${TERRAIN[terrainAt(P.x,P.y)].toLowerCase()}. ${driving()?`The buggy can drive for about ${timeText(secondsLeft())} more.`:`Suit air ${timeText(air)}, walking home takes about ${timeText(Math.ceil(homeTime()))}.`}</p><div class="key">${['ice',...ORES].map(k=>key(MCOL[k][0],ITEMN[k])).join('')}${key('#e6a068','Base')}${key('#d8434e','Rocket')}${gm.S.objs.some(o=>o.k==='beacon')?key('#ff8a80','Beacon'):''}${gm.S.buggy?key('#ff9a5a','Buggy'):''}${key('#ffe08a','Placed things')}${key('#fff','You')}${key('#383349','Not visited')}</div><p><small>${gm.touchy?'Drag to look around, pinch to zoom, tap to go there.':'Drag to look around, scroll to zoom, click to go there.'}</small></p>`);}
+setHTML($('mapinfo'),`<p>You are on: ${TERRAIN[terrainAt(P.x,P.y)].toLowerCase()}. ${driving()?`The ${infoOf(driven()).n} can drive for about ${timeText(secondsLeft())} more.`:`Suit air ${timeText(air)}, walking home takes about ${timeText(Math.ceil(homeTime()))}.`}</p><div class="key">${['ice',...ORES].map(k=>key(MCOL[k][0],ITEMN[k])).join('')}${key('#e6a068','Base')}${key('#d8434e','Rocket')}${gm.S.objs.some(o=>o.k==='beacon')?key('#ff8a80','Beacon'):''}${vehicles().length?key('#ff9a5a',vehicles().length>1?'Vehicles':'Buggy'):''}${key('#ffe08a','Placed things')}${key('#fff','You')}${key('#383349','Not visited')}</div><p><small>${gm.touchy?'Drag to look around, pinch to zoom, tap to go there.':'Drag to look around, scroll to zoom, click to go there.'}</small></p>`);}
 
 // drag, wheel, pinch and buttons. A press that moved is never a walk
 export function wireMap(go){const c=$('mapc'),pts=fingers;let moved=false,gap=0;

@@ -39,7 +39,8 @@ import { runAsks } from './requests.js';
 import { runKeeps } from './keep.js';
 import { growBench, labKW, labRate, labSecs } from './bench.js';
 import { lookAt, turnTo } from './astro.js';
-import { buggyRect, buggyStep, cabinAir, charge, chargeNeed, climbIn, drive, driveSpeed, driving, garage, rolling, sunCharge } from './buggy.js';
+import { buggyStep, cabinAir, charge, chargeNeed, climbIn, drive, driveSpeed, driving, garage, rolling, sunCharge } from './buggy.js';
+import { byId, carRect, driven, trunkCar } from './vehicles.js';
 import { checkGot, machineDone, printDone, readyOrders, runLinks, wanted } from './mach-link.js';
 
 
@@ -225,7 +226,7 @@ import {clearCrates,currentCrate,dropCrate} from './salvage.js';
 import {BAYS,drivesIn,isRack} from './digital.js';
 import {dataDemand,dataPower,linkWhy,netOf,offWhy,pair,relinkData} from './datanet.js';
 import {deviceNear,openDevice} from './digital-ui.js';
-export function rectOf(t){return t.k==='bug'?gm.S.buggy?buggyRect():COT:t.k==='garage'?t.o:t.k==='sorter'?tileRect(t.i):t.k==='chest'||t.k==='data'||t.k==='salv'||t.k==='tank'&&t.o?t.o:t.k==='xmach'?t.o: t.k==='ent'?(t.i==='ship'?rocketRect():pod()||HULL):t.m?ITEMS[t.m]||obj(t.m)||COT:t.k==='lab'?LAB:t.k==='btn'?BTN:t.k==='hop'?hopSpot():t.k==='use'?ctxRect(t.id):t.k==='plot'?spot(t.i)?.r||COT:t.k==='melt'?MELT:t.k==='pad'?PADR:t.k==='bike'?BIKE:t.k==='term'?spotRect(t):t.k==='ore'?node(t.i)||COT:t.k==='print'?PRINT:t.k==='crate'?CRATE:t.k==='build'?t:t.k==='wreck'?WRECK[t.i]:t.k==='gpipe'?portObj(t.b)||COT:t.k==='wire'||t.k==='dwire'?obj(t.b==='base'?t.a:t.b)||COT:t.k==='solar'?obj('g'+t.i)||COT:t.k==='cat'?{x:CAT.x-5,y:CAT.y-6,w:10,h:8}:{x:t.x,y:t.y,w:1,h:1};}
+export function rectOf(t){return t.k==='bug'?byId(t.i)?carRect(byId(t.i)):COT:t.k==='garage'?t.o:t.k==='sorter'?tileRect(t.i):t.k==='chest'||t.k==='data'||t.k==='salv'||t.k==='tank'&&t.o?t.o:t.k==='xmach'?t.o: t.k==='ent'?(t.i==='ship'?rocketRect():pod()||HULL):t.m?ITEMS[t.m]||obj(t.m)||COT:t.k==='lab'?LAB:t.k==='btn'?BTN:t.k==='hop'?hopSpot():t.k==='use'?ctxRect(t.id):t.k==='plot'?spot(t.i)?.r||COT:t.k==='melt'?MELT:t.k==='pad'?PADR:t.k==='bike'?BIKE:t.k==='term'?spotRect(t):t.k==='ore'?node(t.i)||COT:t.k==='print'?PRINT:t.k==='crate'?CRATE:t.k==='build'?t:t.k==='wreck'?WRECK[t.i]:t.k==='gpipe'?portObj(t.b)||COT:t.k==='wire'||t.k==='dwire'?obj(t.b==='base'?t.a:t.b)||COT:t.k==='solar'?obj('g'+t.i)||COT:t.k==='cat'?{x:CAT.x-5,y:CAT.y-6,w:10,h:8}:{x:t.x,y:t.y,w:1,h:1};}
 
 const isRipe=i=>{const p=spot(i)?.p;return!!p?.c&&p.g>=1;},gone=t=>t.ripe&&!t.seed&&!isRipe(t.i);
 const noRoom=n=>n>1?`Make room in your backpack for ${n}`:'Backpack full: visit the rocket';
@@ -252,7 +253,7 @@ function loadPad(x,y){let n=0;for(const c of SELLS){const m=gm.S.bag[c]||0;if(!m
 
 export function finish(t){gm.saveT=Math.max(gm.saveT,9);const r=rectOf(t),x=r.x+r.w/2,y=r.y;
 if(t.k==='xmach'){if(!gm.S.objs.includes(t.o)||rectDist(t.o,P.x,P.y)>20){no('Cannot reach machine');return;}setStation('base');gm.xmId=t.o.id;gm.breedAsk=null;if(!isOn('machine'))panel('machine');else hud();return;}
-if(t.k==='bug'){if(!gm.S.buggy)return;if(driving())panel('trunk');else{panel(null);climbIn();save();}hud();return;}
+if(t.k==='bug'){const v=byId(t.i);if(!v)return;if(driven()===v)panel('trunk');else{panel(null);climbIn(v);save();}hud();return;}
 if(t.k==='garage'){if(!gm.S.objs.includes(t.o))return;gm.garageId=t.o.id;sfx('switch');if(!isOn('garage'))panel('garage');else hud();return;}
 if(t.k==='sorter'){if(smartAt(t.i)){sfx('switch');openSorter(t.i);}return;}
 if(t.k==='data'){if(!gm.S.objs.includes(t.o)||rectDist(t.o,P.x,P.y)>18){no('Cannot reach that device');return;}sfx('switch');openDevice(t.o);return;}
@@ -324,7 +325,7 @@ if(a!==gm.tIn||b!==gm.tOut)sfx('door');gm.tIn=a;gm.tOut=b;gm.dIn+=clamp(a-gm.dIn
 if(gm.AC){const m=P.suit===4,far=1-.8*Math.min(1,gm.fade/GRACE);gm.lpM.frequency.setTargetAtTime((m?1900:2300)*far,gm.AC.currentTime,.25);gm.lpS.frequency.setTargetAtTime((m?1900:12000)*far,gm.AC.currentTime,.2);}}
 
 
-export function update(dt){gm.clock+=dt;if(!gm.S.stepped){land0(dt);return;}if(gm.lay&&gm.lay.drag){const q=gm.lay.drag,d=q.sx<.08?-1:q.sx>.92?1:0,e=q.sy<(skyH()+8)/gm.VH?-1:q.sy>.92?1:0;if(d||e){gm.camX+=d*90*dt;gm.camY+=e*90*dt;layMove(gm.camX+q.sx*gm.VW,gm.camY+q.sy*gm.VH);}}if(gm.arr&&gm.arrD.drag){const d=gm.arrD.sx<.1?-1:gm.arrD.sx>.9?1:0,e=gm.arrD.sy<(skyH()+8)/gm.VH?-1:gm.arrD.sy>.9?1:0;if(d||e){gm.camX+=d*80*dt;gm.camY+=e*80*dt;dragItem(gm.camX+gm.arrD.sx*gm.VW,gm.camY+gm.arrD.sy*gm.VH);}}sim(dt);doors(dt);if(clearCrates()&&isOn('store')&&gm.st==='salv')panel(null);if(isOn('chest')&&(!currentChest()||rectDist(currentChest(),P.x,P.y)>22))panel(null);if(isOn('digital')&&!deviceNear())panel(null);if(isOn('sorter')&&(!smartAt(gm.sortK)||rectDist(tileRect(gm.sortK),P.x,P.y)>30))panel(null);if($('shop').classList.contains('on')&&shops().every(o=>rectDist(o.r,P.x,P.y)>30))$('shop').classList.remove('on');for(const [i,r] of [['tech',[LAB]],['store',gm.st==='pod'?podR():gm.st==='ship'?[rocketRect()]:[currentCrate()].filter(Boolean)],['pod',podR()],['garage',[garage()].filter(Boolean)],['trunk',gm.S.buggy?[buggyRect()]:[]],['melter',[MELT]],['machine',currentXM()||currentHelper()?[currentXM()||currentHelper()]:gm.st==='pod'?podR():[ITEMS[gm.curM]]],['craft',gm.st==='pod'?podR():[PRINT]],['rocket',[PADR,BTN,rocketRect()]],['hopper',[hopSpot()]]])if($(i).classList.contains('on')&&r.every(b=>rectDist(b,P.x,P.y)>26))$(i).classList.remove('on');
+export function update(dt){gm.clock+=dt;if(!gm.S.stepped){land0(dt);return;}if(gm.lay&&gm.lay.drag){const q=gm.lay.drag,d=q.sx<.08?-1:q.sx>.92?1:0,e=q.sy<(skyH()+8)/gm.VH?-1:q.sy>.92?1:0;if(d||e){gm.camX+=d*90*dt;gm.camY+=e*90*dt;layMove(gm.camX+q.sx*gm.VW,gm.camY+q.sy*gm.VH);}}if(gm.arr&&gm.arrD.drag){const d=gm.arrD.sx<.1?-1:gm.arrD.sx>.9?1:0,e=gm.arrD.sy<(skyH()+8)/gm.VH?-1:gm.arrD.sy>.9?1:0;if(d||e){gm.camX+=d*80*dt;gm.camY+=e*80*dt;dragItem(gm.camX+gm.arrD.sx*gm.VW,gm.camY+gm.arrD.sy*gm.VH);}}sim(dt);doors(dt);if(clearCrates()&&isOn('store')&&gm.st==='salv')panel(null);if(isOn('chest')&&(!currentChest()||rectDist(currentChest(),P.x,P.y)>22))panel(null);if(isOn('digital')&&!deviceNear())panel(null);if(isOn('sorter')&&(!smartAt(gm.sortK)||rectDist(tileRect(gm.sortK),P.x,P.y)>30))panel(null);if($('shop').classList.contains('on')&&shops().every(o=>rectDist(o.r,P.x,P.y)>30))$('shop').classList.remove('on');for(const [i,r] of [['tech',[LAB]],['store',gm.st==='pod'?podR():gm.st==='ship'?[rocketRect()]:[currentCrate()].filter(Boolean)],['pod',podR()],['garage',[garage()].filter(Boolean)],['trunk',trunkCar()?[carRect(trunkCar())]:[]],['melter',[MELT]],['machine',currentXM()||currentHelper()?[currentXM()||currentHelper()]:gm.st==='pod'?podR():[ITEMS[gm.curM]]],['craft',gm.st==='pod'?podR():[PRINT]],['rocket',[PADR,BTN,rocketRect()]],['hopper',[hopSpot()]]])if($(i).classList.contains('on')&&r.every(b=>rectDist(b,P.x,P.y)>26))$(i).classList.remove('on');
 breathe(dt);if(!gm.started)return;meteors(dt);logPower(dt);
 if(gm.mapOn);else if(gm.arr||gm.menuId||gm.panned||gm.lay)leash();else{const k=1-Math.exp(-dt*7);gm.camX+=(camT()-gm.camX)*k;gm.camY+=(camTY()-gm.camY)*k;}
 

@@ -116,7 +116,7 @@ try {
       for(let i=0;i<6;i++){const [x,y]=near(),d=int(4);let k=W.tileKey(x,y);for(let j=0;j<4+int(9);j++){if(B.pieceOK('wpass',k)&&B.pieceDirs('wpass',k).includes(d)){s.belts[k]=d;s.hat[k]={t:'wpass',c:0};}else if(s.belts[k]===undefined&&I.beltOK(k)&&!s.salv.length)s.belts[k]=d;else break;k=W.ahead(k,d);}}
       W.rebuild();
       if(rnd()<.6){const {dropCrate}=await import('/js/salvage.js');dropCrate({iron:1+int(9)},...near());}
-      if(rnd()<.5)for(let i=0;i<30;i++){const [x,y]=near(),r={x:x-16,y:y-10,w:32,h:20};if([...cells(r)].every(c=>!W.indoors(...c)&&!W.solidAt(...c))&&!s.salv.some(c=>c.x<r.x+r.w&&r.x<c.x+c.w&&c.y<r.y+r.h&&r.y<c.y+c.h)){s.buggy={x,y,dir:1,e:5,flat:0,items:{iron:1+int(5)}};break;}}
+      if(rnd()<.5)for(let i=0;i<30;i++){const [x,y]=near(),r={x:x-16,y:y-10,w:32,h:20};if([...cells(r)].every(c=>!W.indoors(...c)&&!W.solidAt(...c))&&!s.salv.some(c=>c.x<r.x+r.w&&r.x<c.x+c.w&&c.y<r.y+r.h&&r.y<c.y+c.h)){s.vehicles=[{id:1,k:"buggy",x,y,dir:1,e:5,flat:0,items:{iron:1+int(5)}}];break;}}
       for(let i=0;i<40;i++){const [x,y]=near();if(!W.solidAt(x,y)&&!W.inLock(x,y)){P.x=x;P.y=y;if(W.indoors(x,y)?W.meOK():W.atLarge(x,y)){P.suit=W.indoors(x,y)?0:4;break;}}P.x=BX+T*6+28;P.y=BY+T*4+28;P.suit=0;}
       W.rebuild();V.markPlace();const good=copy(s),SH=gm.SH,fail=t=>bad.length<8&&bad.push([n,t,JSON.stringify(broken?.rooms||good.rooms)]);let broken=null;
       { const g=V.merge(copy(good));if(JSON.stringify(g.rooms)!==JSON.stringify(good.rooms)||g.fixes.length)fail('a good farm changed');else count.whole++; }
@@ -127,7 +127,7 @@ try {
         else if(how===4){const keep=any(q);broken.rooms=broken.rooms.filter(b=>b[2]!=='bigdome'||b===keep||Math.abs(b[0]-keep[0])>1||Math.abs(b[1]-keep[1])>1);if(rnd()<.5)keep.splice(3,2,9);}}
       const a=V.merge(copy(broken)),b=V.merge(copy(a)),was=new Map(broken.rooms.map(r=>[r[0]+','+r[1],r])),now=R.makeShapes(a.rooms,new Set([a.lock.join()]));
       if(JSON.stringify(a)!==JSON.stringify(b)||b.fixes.length)fail('the second load changed something');
-      for(const k of ['objs','salv','belts','hat','bits','wall','lock','buggy','bag','me','pos'])if(JSON.stringify(a[k],(q,v)=>q==='astray'?undefined:v)!==JSON.stringify(good[k]))fail(k+' changed');
+      for(const k of ['objs','salv','belts','hat','bits','wall','lock','vehicles','bag','me','pos'])if(JSON.stringify(a[k],(q,v)=>q==='astray'?undefined:v)!==JSON.stringify(good[k]))fail(k+' changed');
       // a tree outside a dome is marked, and one inside is not
       for(const o of a.objs)if(o.k==='treebed'){count.trees++;if(!!o.astray===!!R.wholeInDome(o,a.rooms))fail('tree '+JSON.stringify(o));if(o.astray)count.astray++;}
       // every square that was there is still there, ordinary rooms as they were
@@ -140,7 +140,7 @@ try {
       if(a.rooms.length>broken.rooms.length)count.healed++;else if(a.fixes.length)count.left++;
       // what stood on open ground still does, also a belt; and a wall pass is still in a wall when its room is there
       const cover=r=>[...cells(r)].some(([x,y])=>cell(SH,x,y)===0&&cell(now,x,y)>0);
-      for(const o of [...good.objs.filter(o=>['pole','solar','bat','beacon'].includes(o.k)),...good.salv,...(good.buggy?[{x:good.buggy.x-16,y:good.buggy.y-10,w:32,h:20}]:[])]){if([...cells(o)].every(c=>cell(SH,...c)===0))count.outside++;else count.inside++;if(cover(o))fail('covered '+JSON.stringify(o));}
+      for(const o of [...good.objs.filter(o=>['pole','solar','bat','beacon'].includes(o.k)),...good.salv,...good.vehicles.map(v=>({x:v.x-16,y:v.y-10,w:32,h:20}))]){if([...cells(o)].every(c=>cell(SH,...c)===0))count.outside++;else count.inside++;if(cover(o))fail('covered '+JSON.stringify(o));}
       for(const k in good.belts){const [x,y]=k.split(',').map(v=>v*8+4);count.belts++;if(cell(SH,x,y)===0&&cell(now,x,y)>0)fail('covered belt '+k);if(good.hat[k]&&now.has(Math.floor((x-BX)/T)+','+Math.floor((y-BY)/T))&&cell(now,x,y)!==1)fail('wall pass '+k+' in '+cell(now,x,y));}
       // open the repaired farm: nobody outside is closed in, and nobody inside stands in a wall
       open(a);if(W.solidAt(P.x,P.y))fail('stuck in a wall');const inn=W.indoors(good.me.x,good.me.y);if(good.me.suit===4&&(W.indoors(P.x,P.y)||!W.atLarge(P.x,P.y)||Math.hypot(P.x-good.me.x,P.y-good.me.y)>1))fail('the astronaut outside is shut in or moved');

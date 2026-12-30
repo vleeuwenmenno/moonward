@@ -8,7 +8,7 @@ import { isXKey } from './machines.js';
 import { isRecycler } from './recycler.js';
 import { gasInside } from './gas.js';
 import { gardenSize, isGarden } from './plots.js';
-import { buggyRect } from './buggy.js';
+import { carRect } from './vehicles.js';
 import { BX, BY, DIRS, DX, DY, HULL, ITEMS, PAD0, PADZ, T, WRECK, isBed, slab } from './world.js';
 import { LETTERS, QX, QY, makeShapes, packRoom, turnOf } from './rooms.js';
 
@@ -34,7 +34,7 @@ export function evidence(s) {
   }
   // rooms can be walls around these, but nothing solid may be forgotten either: a yard can be closed off by both together
   for (const r of [...out, ...home, ...either.filter(o => o.k)]) if (r.w < 200 && r.h < 200) for (let y = Math.ceil((r.y - 4) / 8); y * 8 + 4 < r.y + r.h; y++) for (let x = Math.ceil((r.x - 4) / 8); x * 8 + 4 < r.x + r.w; x++) solid.add(key(x, y));
-  if (s.buggy) { out.push(buggyRect(s.buggy)); points.push([s.buggy.x, s.buggy.y]); }
+  for (const v of list(s.vehicles)) { out.push(carRect(v)); points.push([v.x, v.y]); }
   // whoever wears no suit was inside. A suit is worn outside, and also in a base without air
   const me = s.me;
   if (me && !me.in && Number.isFinite(me.x) && Number.isFinite(me.y) && me.suit !== 0) {

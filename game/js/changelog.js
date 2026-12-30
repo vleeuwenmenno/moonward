@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 305, notes: [
+    ['better', 'Got the code ready for more than one vehicle; your buggy keeps its place, charge and cargo, and nothing plays differently.'],
+  ] },
   { v: 304, notes: [
     ['new', 'A Gas computer switches your gas machines by up to 8 rules in plain sentences, such as: keep hydrogen at 200.'],
     ['new', 'The highest rule wins, life support always comes first, and each rule says what it does and why.'],

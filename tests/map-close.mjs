@@ -82,9 +82,9 @@ try {
   // ---------- an astronaut on the move ----------
   await open(); from = await wander(); await key('n'); l = await film(`M.P.x+=1.5;M.P.y+=.5`); smooth('walking', from, l); ok('walking: it ends where they are by then', l.at(-1).px - from.px > 20);
   const lag = await ev(`const a=gm.camX;M.P.x+=40;tick(16);const b=gm.camX-a;for(let i=0;i<120;i++)tick(16);return [b>1&&b<20,Math.abs(gm.camX-R.camT())<.5,gm.panned]`); ok('after that the view follows as always', lag, [true, true, false]);
-  await ev(`S.buggy={x:900,y:560,dir:1,e:10,flat:0,items:{},a:0};M.P.in='buggy';M.P.x=900;M.P.y=560;for(let i=0;i<90;i++)tick(16)`);
-  await open(); from = await wander(); await key('n'); l = await film(`S.buggy.x+=4;M.P.x+=4`); smooth('driving', from, l);
-  await ev(`M.P.in=null;S.buggy=null;M.P.x=700;M.P.y=420;W.unstick(M.P);for(let i=0;i<120;i++)tick(16)`);
+  await ev(`S.vehicles=[{id:1,k:'buggy',x:900,y:560,dir:1,e:10,flat:0,items:{},a:0}];M.P.in='buggy';M.P.x=900;M.P.y=560;for(let i=0;i<90;i++)tick(16)`);
+  await open(); from = await wander(); await key('n'); l = await film(`S.vehicles[0].x+=4;M.P.x+=4`); smooth('driving', from, l);
+  await ev(`M.P.in=null;S.vehicles=[];M.P.x=700;M.P.y=420;W.unstick(M.P);for(let i=0;i<120;i++)tick(16)`);
 
   // ---------- changing your mind ----------
   await open(); from = await wander(); await key('n'); await tick(0); const mid = await ev(`for(let i=0;i<14;i++)tick(16);return ${LOOK}`);

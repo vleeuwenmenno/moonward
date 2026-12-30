@@ -24,20 +24,20 @@ import { cleanBreed } from './breeding.js';
 import { cleanCarts } from './farmcart.js';
 import { cleanPcs } from './farmpc.js';
 import { cleanGasPc } from './gas-pc.js';
-import { cleanBuggy } from './buggy.js';
+import { byId, cleanVehicles, ofKind } from './vehicles.js';
 import { cleanBench } from './bench.js';
 import { cleanCo2 } from './co2.js';
 import { packHistory } from './history.js';
 
 
 export function fresh(){return{v:VERSION,rocket:'lander',rkt:0,blasted:0,cyc:CYCLE,mi:0,gh:0,les:{},did:{},landed:0,stepped:0,rng:2,pipes:[],gasPipes:[],gasKept:[],belts:{},tier:{},bits:{},hat:{},bar:0,setbar:1,off:{p0:1,p1:1,p2:1,p3:1,term:1,print:1,melt:1,wtank:1,o2gen:1,bike:1,shelf:1,rug:1,cot:1},lockOff:1,rooms:[],lock:[1,1,'E'],objs:[],wires:[],nid:1,inv:[],hopInv:[],gift:1,tech:{},sci:0,res:null,hold:{},go:0,hop:{},zm:1,mm:0,ma:0,wreck:[0,0,0],wall:[],core:20,air:0,t:15,cr:0,water:10,tankw:{},ice:0,melt:0,power:20,seed:'lettuce',up:{},breed:{},aiSide:'right',labWide:1,plots:Array.from({length:12},()=>({c:null,g:0,m:0})),
-bag:{},pad:0,st:{plant:0,water:0,harvest:0,mine:0,melt:0,sold:0},sw:{lamps:1,melt:1,drip:1},heat:0,pos:{},ship:0,flying:0,buy:null,crate:0,fin:{},fout:{},gin:{},gout:{},pin:{},pout:{},cin:{},cout:{},prog:{},worn:{},out:{},mat:{},cargo:{shelter:1,printer:1},sh:{mat:{},out:{},job:null,fin:{},fout:{},prog:{}},salv:[],buggy:null,nextDrive:1,drives:{},dataLinks:[],mlinks:[],asks:[],keep:[],mined:{},fallen:{},wait:{},seen:{},map:1+Math.random()*2e9|0,job:null,mv:.6,sv:.7,last:Date.now()};}
+bag:{},pad:0,st:{plant:0,water:0,harvest:0,mine:0,melt:0,sold:0},sw:{lamps:1,melt:1,drip:1},heat:0,pos:{},ship:0,flying:0,buy:null,crate:0,fin:{},fout:{},gin:{},gout:{},pin:{},pout:{},cin:{},cout:{},prog:{},worn:{},out:{},mat:{},cargo:{shelter:1,printer:1},sh:{mat:{},out:{},job:null,fin:{},fout:{},prog:{}},salv:[],vehicles:[],nextDrive:1,drives:{},dataLinks:[],mlinks:[],asks:[],keep:[],mined:{},fallen:{},wait:{},seen:{},map:1+Math.random()*2e9|0,job:null,mv:.6,sv:.7,last:Date.now()};}
 
 // older farms are not converted: v6 had a fixed map with other ore numbers
 export const VERSION=7;
 // the rover, its seed arm and its bay were taken out of the game; farming will be reworked. What it carried is sold
 const ROVER=['rover','seeder','hangar'];
-function noRover(s,things){for(const o of [s.up,s.bag,s.mat,s.hop,s.out,s.cargo,s.tech,s.sw,s.sh.mat,s.sh.out,s.buggy?.items,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...Object.values(s.drives||{}).map(d=>d?.items),...things.flatMap(o=>[o.items,o.inv,o.out])])if(o&&typeof o==='object')for(const k of ROVER)delete o[k];
+function noRover(s,things){for(const o of [s.up,s.bag,s.mat,s.hop,s.out,s.cargo,s.tech,s.sw,s.sh.mat,s.sh.out,...(s.vehicles||[]).map(v=>v?.items),...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...Object.values(s.drives||{}).map(d=>d?.items),...things.flatMap(o=>[o.items,o.inv,o.out])])if(o&&typeof o==='object')for(const k of ROVER)delete o[k];
 s.rooms=s.rooms.map(r=>r[2]==='hangar'?r.slice(0,2):r);if(ROVER.includes(s.res?.id))s.res=null;for(const o of [s,s.sh])if(ROVER.includes(o.job?.id))o.job=null;if(s.rv){s.pad+=Number.isFinite(s.rv.cargo)?s.rv.cargo:0;delete s.rv;}delete s.auto;}
 // a farm from when a day was shorter keeps its day number and its time of day: noon of day 5 stays noon of day 5
 function newDays(s,d){const was=d.cyc>0?d.cyc:720;s.t=Number.isFinite(s.t)&&s.t>0?s.t*CYCLE/was:0;s.cyc=CYCLE;}
@@ -48,7 +48,7 @@ if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,
 // the old ice drill did nothing and was only in the dev window; it becomes an ice mining rig
 if(s.up?.drill){s.bag.drill=(s.bag.drill||0)+1;delete s.up.drill;}
 for(const o of [s.bag,s.mat,s.hop,s.sh.mat,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...things.map(o=>o.items)])if(o?.drill!==undefined){if(o.drill>0)o.miner=(o.miner||0)+o.drill;delete o.drill;}
-s.buggy=cleanBuggy(s.buggy);cleanPos(s.pos);const mended=[];const had=s.rooms.filter(r=>r?.[2]==='bigdome').map(r=>r[0]+','+r[1]);s.rooms=cleanRooms(s.rooms,s,t=>mended.push(t));cleanPlanters(things,s.rooms,t=>mended.push(t));cleanPicks(things);cleanRecyclers(s,things);cleanGas(s,things);cleanSplitters(things);cleanMixers(things);cleanCells(things);cleanCo2(s,things);cleanCryo(things);cleanReserve(s);cleanFlight(s,d);cleanPickers(things);cleanSowers(s,things);cleanBreed(s,things);cleanCarts(things);cleanPcs(things);cleanGasPc(s,things);s.plots=s.plots.map(plotOf);s.plots.forEach(p=>{cleanCount(p);cleanTree(p,'bed');});noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
+cleanVehicles(s);cleanPos(s.pos);const mended=[];const had=s.rooms.filter(r=>r?.[2]==='bigdome').map(r=>r[0]+','+r[1]);s.rooms=cleanRooms(s.rooms,s,t=>mended.push(t));cleanPlanters(things,s.rooms,t=>mended.push(t));cleanPicks(things);cleanRecyclers(s,things);cleanGas(s,things);cleanSplitters(things);cleanMixers(things);cleanCells(things);cleanCo2(s,things);cleanCryo(things);cleanReserve(s);cleanFlight(s,d);cleanPickers(things);cleanSowers(s,things);cleanBreed(s,things);cleanCarts(things);cleanPcs(things);cleanGasPc(s,things);s.plots=s.plots.map(plotOf);s.plots.forEach(p=>{cleanCount(p);cleanTree(p,'bed');});noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
 // what had to be repaired, and whether a large glass dome was lost in it; neither is part of the save
 Object.defineProperty(s,'lostDome',{value:s.rooms.some(r=>r[2]!=='bigdome'&&had.includes(r[0]+','+r[1]))});
 Object.defineProperty(s,'fixes',{value:[...mended,...repairDigital(s)]});return s;}
@@ -83,10 +83,10 @@ export function copySave(){gm.S.last=Date.now();markPlace();const c=$('code');c.
 
 
 // where everyone is, so a reload picks up on the same spot
-export function markPlace(){delete gm.S.hist;packHistory();const r=v=>Math.round(v*10)/10;gm.S.me={x:r(P.x),y:r(P.y),dir:P.dir,suit:P.suit,oxy:r(gm.oxy),fade:r(gm.fade),in:P.in||0};}
+export function markPlace(){delete gm.S.hist;packHistory();const r=v=>Math.round(v*10)/10;gm.S.me={x:r(P.x),y:r(P.y),dir:P.dir,suit:P.suit,oxy:r(gm.oxy),fade:r(gm.fade),in:P.in||0,...(P.in==='buggy'&&{car:P.car})};}
 
 export function restorePlace(){const m=gm.S.me,ok=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.y)&&Math.abs(o.x)<LIM&&Math.abs(o.y)<LIM;
-if(ok(m)){P.x=m.x;P.y=m.y;P.in=m.in==='ship'&&rocketDown()||(m.in==='pod'&&pod())||(m.in==='buggy'&&gm.S.buggy)?m.in:null;P.dir=m.dir<0?-1:1;unstick(P);gm.oxy=clamp(Number.isFinite(m.oxy)?m.oxy:airMax(),0,airMax());gm.fade=clamp(+m.fade||0,0,GRACE);}
+if(ok(m)){P.x=m.x;P.y=m.y;P.in=m.in==='ship'&&rocketDown()||(m.in==='pod'&&pod())||(m.in==='buggy'&&gm.S.vehicles.length)?m.in:null;P.car=(byId(m.car)||ofKind('buggy')||gm.S.vehicles[0])?.id;P.dir=m.dir<0?-1:1;unstick(P);gm.oxy=clamp(Number.isFinite(m.oxy)?m.oxy:airMax(),0,airMax());gm.fade=clamp(+m.fade||0,0,GRACE);}
 gm.cameHome=comeHome();
 if(ok(m)||gm.cameHome){P.suit=inLock(P.x,P.y)?(m?.suit>=2?4:0):!inRoom(P.x,P.y)||gm.S.air<.5?4:0;gm.air=P.suit===4?0:1;}
 gm.camX=camT();gm.camY=camTY();}

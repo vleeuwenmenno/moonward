@@ -6,6 +6,7 @@ import { BELTS, BUILD_CATS, FURNI, GATE, INFO, INST, ITEMN, RECIPES, RGRP, STK, 
 import { addTask, P, pod } from './sim.js';
 import { mountOf } from './world.js';
 import { isData } from './digital.js';
+import { infoOf } from './vehicles.js';
 import { gasDevs } from './gas.js';
 import { printRecipe } from './machines.js';
 import { netOf, offWhy, online } from './datanet.js';
@@ -94,7 +95,7 @@ function lies(k) {
   const S = gm.S, at = (n, small, where) => n > 0 ? { n, small, where } : null;
   return at(gm.DG.comps.reduce((a, c) => a + (c.n[k] || 0), 0), 'in storage', 'in your storage. Take it out at a terminal') || at(S.cargo[k], 'in the lander', 'in the lander cargo')
     || at((S.sh.mat[k] || 0) + (S.sh.out[k] || 0), 'in the shelter', 'in the shelter') || at((S.mat[k] || 0) + (S.out[k] || 0) + S.objs.reduce((a, o) => a + (o.k === 'xprinter' ? (o.out?.[k] || 0) + (o.inv?.[k] || 0) : 0), 0), 'in a printer', 'in a 3D printer')
-    || at(S.objs.reduce((a, o) => a + (o.items?.[k] || 0), 0), 'in a chest', 'in a chest') || at(S.salv.reduce((a, c) => a + (c.items[k] || 0), 0), 'in a crate', 'in a salvage crate') || at(S.buggy?.items?.[k], 'in the buggy', 'in the trunk of the buggy') || at(S.hop?.[k], 'in the hopper', 'in the airlock hopper');
+    || at(S.objs.reduce((a, o) => a + (o.items?.[k] || 0), 0), 'in a chest', 'in a chest') || at(S.salv.reduce((a, c) => a + (c.items[k] || 0), 0), 'in a crate', 'in a salvage crate') || S.vehicles.map(v => at(v.items[k], `in the ${infoOf(v).n}`, `in the trunk of the ${infoOf(v).n}`)).find(Boolean) || at(S.hop?.[k], 'in the hopper', 'in the airlock hopper');
 }
 // what the printers are doing about it: {small, text}, or null
 function making(k) {

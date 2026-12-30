@@ -17,6 +17,7 @@ import { T, gxOf, gyOf, owned } from './world.js';
 import { isGreen } from './rooms.js';
 import { orchardSprites } from './orchard-art.js';
 import { piped, pod } from './sim.js';
+import { infoOf, trunkCar } from './vehicles.js';
 import { extra, linkState, printLink, wanted } from './mach-link.js';
 
 
@@ -86,7 +87,7 @@ export const dim=k=>DIM[k]||[1,1],cellsOf=k=>dim(k)[0]*dim(k)[1],maxN=(k,b)=>ONE
 export const ICEBOX={get ice(){return gm.S.ice;},set ice(v){gm.S.ice=v;}};
 
 const outN=o=>Math.max(8,Math.ceil(usedCells(o,'x')/4)*4);
-export const anyItem=k=>!isDrive(k),BOX={chest:chestBox,trunk:{o:()=>gm.S.buggy?.items||{},l:'trunkInv',w:()=>4,n:()=>12,ok:k=>!!gm.S.buggy&&anyItem(k)},bag:{o:()=>gm.S.bag,l:'inv',w:()=>packLvl()?4:2,n:()=>bagCap(),ok:()=>true},hop:{o:()=>gm.S.hop,l:'hopInv',w:()=>8,n:()=>hopCap(),ok:anyItem},
+export const anyItem=k=>!isDrive(k),BOX={chest:chestBox,trunk:{o:()=>trunkCar()?.items||{},get l(){const k=trunkCar()?.k||'buggy';return k==='buggy'?'trunkInv':'trunkInv_'+k;},w:()=>4,n:()=>infoOf(trunkCar()||{k:'buggy'}).trunk,ok:k=>!!trunkCar()&&anyItem(k)},bag:{o:()=>gm.S.bag,l:'inv',w:()=>packLvl()?4:2,n:()=>bagCap(),ok:()=>true},hop:{o:()=>gm.S.hop,l:'hopInv',w:()=>8,n:()=>hopCap(),ok:anyItem},
 hold:{o:()=>gm.S.hold,l:'holdInv',w:()=>8,n:()=>Math.max(8,Math.ceil(usedCells(gm.S.hold)/8)*8),ok:k=>SELLS.includes(k)},// what the base printer has to work with
 stock:{o:()=>gm.S.mat,l:'matInv',w:()=>4,n:()=>8,ok:anyItem},salv:{o:()=>currentCrate()?.items||{},get l(){return 'salvGrid'+gm.crateId;},w:()=>4,n:()=>outN(currentCrate()?.items||{}),ok:()=>false},
 // the lander's cargo (only the starter kit can go back in, since the backpack holds one of the two) and the shelter's own storage, printer tray and furnace
@@ -316,7 +317,7 @@ export const canPay=c=>Object.keys(c).every(k=>(station().mat[k]||0)+extra(stati
 
 // parts that only work together with another one: [that one, how to call it]. They are printed and installed after it
 export const AFTER={hop2:['cargo','the cargo airlock'],drip2:['drip','drip irrigation']},fitsNow=k=>!AFTER[k]||!!up(AFTER[k][0]);
-export const INST=['pad','drip','drip2','brush','cargo','hop2','aicomp'],made=k=>[gm.S.out,gm.S.bag,gm.S.mat,gm.S.hop,gm.S.cargo,gm.S.sh.mat,gm.S.sh.out,...gm.S.objs.flatMap(o=>[o.items,o.inv,o.out]),...gm.S.salv.map(c=>c.items),gm.S.buggy?.items,...Object.values(gm.S.drives).map(r=>r.items),...Object.values(gm.S.bits).map(b=>({[b.k]:1})),{support:supports()}].reduce((a,b)=>a+(b&&b[k]||0),0);
+export const INST=['pad','drip','drip2','brush','cargo','hop2','aicomp'],made=k=>[gm.S.out,gm.S.bag,gm.S.mat,gm.S.hop,gm.S.cargo,gm.S.sh.mat,gm.S.sh.out,...gm.S.objs.flatMap(o=>[o.items,o.inv,o.out]),...gm.S.salv.map(c=>c.items),...gm.S.vehicles.map(v=>v.items),...Object.values(gm.S.drives).map(r=>r.items),...Object.values(gm.S.bits).map(b=>({[b.k]:1})),{support:supports()}].reduce((a,b)=>a+(b&&b[k]||0),0);
 
 export const STK={garage:1,gtank:1,gtankl:1,gtanks:1,lining:1,panes:1,gvalve:1,gpump:1,electrolyser:1,fuelcell:1,liquefier:1,scrubber:1,injector:1,injectora:1,cryotank:1,cryotankl:1,gvent:1,gfilter:1,gmixer:1,xgasfurnace:1,gpipe:4,wrecycle:1,glight:1,slim:1,pot:1,deepbed:1,treebed:1,gshelf:1,watertray:1,support:1,dlink:1,dctrl:1,dcable:4,drack:1,dterm:1,din:1,dout:1,disk1:1,disk4:1,disk16:1,disk64:1,wtank:1,"xfurnace":1,"xgrinder":1,"xpress":1,"xcentrifuge":1,"xprinter":1,xcompost:1,xseed:1,breeder:1,picker:1,sower:1,xkitchen:1,farmcart:1,farmpc:1,gaspc:1,"chest": 1, "locker": 1, "vault": 1, "silo": 1,shelter:1,sci1:1,sci2:1,sci3:1,sci4:1,miner:1,orerig:1,belt:8,belt2:8,belt3:8,belt4:8,hin:1,hout:1,wpass:1,split:1,merge:1,sort:1,under:2,fout:1,pmerge:1,pipe:4,press:1,centrifuge:1,furnace:1,grinder:1,beacon:1,wbeacon:1,window:1,wterm:1,cable:4,solar:1,solar2:1,bat:1,bat2:1,rtg:1,rtg2:1,pole:2,room:1,tube:2,gtube:2,green:1,bigdome:1},lvl=id=>STK[id]?0:id==='door'?+(!gm.S.lockOff||made('door')>0):['term','bike','o2gen','melt','cot'].includes(id)?+(owned(id)||made(id)>0):id==='beds'?up('beds')+Math.max(0,made('bed')-Object.keys(gm.S.off).filter(k=>/^p\d/.test(k)).length):up(id)||(made(id)?1:0),airMax=()=>worn('airtank')?180:90;
 

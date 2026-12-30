@@ -14,7 +14,7 @@ import { GL, hideCtx, placeCtx } from './ui.js';
 import { guideArrow } from './guide.js';
 import { beltOK, canUpgrade, layPlan, pipeNodes } from './input.js';
 import { astroPicture } from './astro.js';
-import { buggyLights, paintBuggy, paintGarage } from './buggy.js';
+import { buggyLights, paintGarage, paintVehicle } from './buggy.js';
 import { doorLamps, ghostRoom } from './base-art.js';
 import { rangeBoxes } from './rooms.js';
 import { paintRelief } from './heightmap.js';
@@ -545,7 +545,7 @@ if(!gm.S.lockOff)airlock();
 if(up('lights'))for(let i=0;i<13;i++){const x=70+i*11,y=86+Math.round(Math.sin(i*Math.PI/3)**2*4);R(x,y-2,1,2,'#4d3b4e');const c=['#ffd36e','#ff9b7a','#9fe2c0','#c5a7f0'][i%4];R(x-1,y,3,3,c);if(Math.sin(gm.clock*1.4+i)>-.2)glow(x,y+1,10,c,.12+.23*ni);}
 drawBelts();drawPipes();drawGasPipes(R);drawWires();
 for(const o of gm.S.objs)if(isLight(o)&&lightServing(o,active))litLights.add(o);
-const list=[];for(let i=0;i<12;i++)list.push([PLOT(i).y+PLOT(i).h-2,()=>drawPlot(i)]);for(const o of gm.S.objs){list.push([o.y+o.h,()=>drawObj(o,litLights.has(o))]);if(isCart(o)&&o.cart&&!cartHome(o))list.push(rover(o));}for(const b of rocks)list.push([b.y+b.h,()=>{const s=stone(b);g.drawImage(s.c,b.x-1,b.y-s.up);}]);for(const c of gm.S.salv)list.push([c.y+c.h,()=>paintCrate(c,R)]);list.push([riding()?BIKE.y+13:P.y,P.in||!gm.S.stepped?()=>{}:riding()?astro:smooth(P,astro)],...(up('pad')&&rocketDown()?[[padY(166),shifted(tower)],[padY(162),shifted(ship)]]:[]),[190,shipHere],...[['melt',26,melter],['furnace',14,furnaceDraw],['grinder',14,grinderDraw],['wtank',16,()=>tankDraw()],['o2gen',14,o2Draw],['press',14,pressDraw],['centrifuge',14,centDraw],['cot',14,cot],['shelf',12,shelf],['bike',12,bike],['print',14,printer],['term',14,terminal]].filter(a=>owned(a[0])).map(a=>[ITEMS[a[0]].y+a[1],a[2]]),[LAB.y+14,labDraw],...(up('pad')?[[BTN.y+9,()=>button()]]:[]));if(up('cat'))list.push([CAT.y,smooth(CAT,cat)]);if(gm.S.buggy)list.push([gm.S.buggy.y,smooth(gm.S.buggy,()=>paintBuggy(g))]);list.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());
+const list=[];for(let i=0;i<12;i++)list.push([PLOT(i).y+PLOT(i).h-2,()=>drawPlot(i)]);for(const o of gm.S.objs){list.push([o.y+o.h,()=>drawObj(o,litLights.has(o))]);if(isCart(o)&&o.cart&&!cartHome(o))list.push(rover(o));}for(const b of rocks)list.push([b.y+b.h,()=>{const s=stone(b);g.drawImage(s.c,b.x-1,b.y-s.up);}]);for(const c of gm.S.salv)list.push([c.y+c.h,()=>paintCrate(c,R)]);list.push([riding()?BIKE.y+13:P.y,P.in||!gm.S.stepped?()=>{}:riding()?astro:smooth(P,astro)],...(up('pad')&&rocketDown()?[[padY(166),shifted(tower)],[padY(162),shifted(ship)]]:[]),[190,shipHere],...[['melt',26,melter],['furnace',14,furnaceDraw],['grinder',14,grinderDraw],['wtank',16,()=>tankDraw()],['o2gen',14,o2Draw],['press',14,pressDraw],['centrifuge',14,centDraw],['cot',14,cot],['shelf',12,shelf],['bike',12,bike],['print',14,printer],['term',14,terminal]].filter(a=>owned(a[0])).map(a=>[ITEMS[a[0]].y+a[1],a[2]]),[LAB.y+14,labDraw],...(up('pad')?[[BTN.y+9,()=>button()]]:[]));if(up('cat'))list.push([CAT.y,smooth(CAT,cat)]);for(const v of gm.S.vehicles)list.push([v.y,smooth(v,()=>paintVehicle(v,g))]);list.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());
 }
 arrange();
 shifted(drawSmoke)();

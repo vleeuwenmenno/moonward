@@ -174,7 +174,7 @@ export function fitsIn(r,skip){if(beltsIn(r)||!boxOnFloor(r))return false;
 if(over(r,slab(gm.LK,-28,0,12))||Object.keys(ITEMS).some(i=>i!=='rug'&&owned(i)&&over(ITEMS[i],r))||gm.S.wall.some(m=>m.k!=='window'&&over(r,wallRect(m.k,m.at)))||gm.S.objs.some(o=>'g'+o.id!==skip&&over(r,o)))return false;rebuild(skip?null:r);const ok=leavesOut(r,skip)&&reachOK(r);rebuild();return ok;}
 
 import { isChest } from './chests.js';
-import { buggyRect } from './buggy.js';
+import { carRect } from './vehicles.js';
 import { isData, passive, riseOf } from './digital.js';
 import { relinkData } from './datanet.js';
 import { netName } from './history.js';
@@ -192,7 +192,7 @@ const was=big?yards(r):[];gm.S.rooms.push(...l);remap();rebuild();let ok=reachOK
 // can you get away from here, or do walls close this piece of ground off? Call after rebuild()
 export function atLarge(x,y){const si=Math.floor(x/8),sj=Math.floor(y/8),cap=2500+gm.S.rooms.length*49,q=[si,sj],seen=new Set([0]);for(let h=0;h<q.length;h+=2){if(seen.size>cap)return true;for(let d=0;d<4;d++){const i=q[h]+DX[d],j=q[h+1]+DY[d],k=(j-sj)*524288+i-si;if(!seen.has(k)&&!blk(i,j)){seen.add(k);q.push(i,j);}}}return false;}
 // what stands loose outside: it is not solid, but walls must not come over it
-const looseOut=()=>[...(gm.S.buggy?[buggyRect()]:[]),...gm.S.salv];
+const looseOut=()=>[...gm.S.vehicles.map(carRect),...gm.S.salv];
 // the places outside r that must not end up on closed off ground: the astronaut, the buggy, crates and the way out of the airlock. One that is closed off already does not count
 const yards=r=>[...(P.in||indoors(P.x,P.y)?[]:[[P.x,P.y]]),...looseOut().map(mid),...(gm.S.lockOff?[]:[[gm.LK.ex+gm.LK.dx*36,gm.LK.ey+gm.LK.dy*36]])].filter(([x,y])=>!hit(r,x,y)&&!inRoom(x,y)&&atLarge(x,y));
 

@@ -75,7 +75,7 @@ try {
   await block('also in the corner outside the glass', `S.objs.push({id:950,k:'solar',x:${24 + 56 * 9 + 34},y:${80 + 56 * 5 + 42},w:26,h:16,e:0,dust:0});`);
   await block('a belt', `S.belts['${Math.floor((24 + 56 * 9 + 20) / 8)},${Math.floor((80 + 56 * 5 + 20) / 8)}']=0;`);
   await block('a salvage crate', `S.salv=[{id:951,x:${24 + 56 * 9 + 20},y:${80 + 56 * 5 + 20},w:14,h:10,items:{ironbar:3}}];`);
-  await block('a parked buggy', `S.buggy={x:${24 + 56 * 9 + 20},y:${80 + 56 * 5 + 30},dir:0,a:0,e:5,flat:0,items:{}};`); await ev(`S.buggy=null`);
+  await block('a parked buggy', `S.vehicles=[{id:1,k:'buggy',x:${24 + 56 * 9 + 20},y:${80 + 56 * 5 + 30},dir:0,a:0,e:5,flat:0,items:{}}];`); await ev(`S.vehicles=[]`);
   await block('the landing pad', `S.up.pad=1;S.pos.pad=[${24 + 56 * 9},${80 + 56 * 5}];W.applyPos();`); await ev(`S.up.pad=0;delete S.pos.pad;W.applyPos()`);
   await block('a room on one of the four squares', `S.rooms.push([8,3],[8,4]);`);
   await farm([[6, 4], [7, 4, 'tube', 1]], ready); ok('a tube that is closed on that side gives no way in', await ev(`return ${fitsAt(8, 4)}`), [false]);
