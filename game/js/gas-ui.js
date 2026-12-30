@@ -20,6 +20,7 @@ import { LINED, busyX, fuelOf, mixOf, secsOf } from './machines.js';
 import { burnFull, burnState, burnWorks, fuelIn, fuelWhy, isBurner } from './gas-furnace.js';
 import { AIRKEEP, FILTER, GAS, GASDEV, GASES, agreed, emptyGas, emptying, gasLetter, gasWord, isCell, isCryo, isLiquefier, isLiquid, isFilter, isMixer, isMover, isShut, reserve, setMix, shutBy, takeOf, tankFill, airKeep, canFlip, currentGas, cutPipes, fillText, gasDevs, gasFill, gasIn, gasInfo, gasMix, gasNet, isGasTank, isLoose, isPump, isSplitter, isValve, isVent, keptGas, mixRows, mixText, otherPort, pctText, pipeLen, portAt, portFlow, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, reserveWhy, sameNet, setGas, turnMix, unitText } from './gas.js';
 import { timeText } from './time.js';
+import { SERVICES, flightText, nextService, serviceWhy } from './flights.js';
 
 // the parts of the window of a gas furnace that are about its fuel. The rest is the window of every loose machine, see xMachPanel in ui.js
 const itemsLeft = o => Math.floor(fuelIn(o) / fuelOf(o) + 1e-6);
@@ -127,18 +128,21 @@ export const coldWarning = () => { const t = boilText(gm.FC); return t ? `<p cla
 const padBar = k => { const n = inReserve(k); return `<div class="item padfuel"><div>${gasInfo(k).n}<small>${etaText(progress(k))}</small></div><div class="padlevel"><span>${amountText(n, FLIGHT[k])}</span>${mini(n / FLIGHT[k], gasInfo(k).c)}</div></div>`; };
 // one line for the top of the launch console, beside when the rocket is back
 export const padLine = () => padTank() ? `<p role="status">Fuel for the next flight: ${reserveState().toLowerCase()}.</p>` : '';
+// which service the rocket flies with, now and next, and why. For the launch console
+export const servicePart = () => `${gm.S.flight ? `<div class="item"><div>This flight<small>${SERVICES[gm.S.flight.service].n}</small></div><span>${timeText(Math.round(gm.S.flight.for))}</span></div>` : ''}<div class="item" role="status"><div>Next flight: ${SERVICES[nextService()].n.toLowerCase()}<small>${serviceWhy()}</small></div><span>${flightText()}</span></div>`;
 // the part of the launch console about the fuel for the next flight. It is not there before liquid fuel is
 export function padPart() {
   if (!padTank()) return '';
   const any = LIQUIDS.some(k => inReserve(k) > 0);
   return `<div class="cap"><span>Fuel for the next flight</span></div>${LIQUIDS.map(padBar).join('')}${meters(...gasSigns('gpad'))}
-<div class="gaslet">${any ? '<button data-x="padBack">Take it back</button>' : ''}${holding() ? '<button data-x="padFill">Fill it again</button>' : ''}</div>${portRows(PADTANK, 'pad')}<p class="note">The pad fills this reserve from your cryogenic tanks, also while the rocket is away. It needs no power. Rockets do not burn it yet, so nothing is used up.</p>${coldWarning()}`;
+<div class="gaslet">${any ? '<button data-x="padBack">Take it back</button>' : ''}${holding() ? '<button data-x="padFill">Fill it again</button>' : ''}<button data-x="padUse">${gm.S.saveFuel ? 'Use the fuel' : 'Save the fuel'}</button></div>${portRows(PADTANK, 'pad')}<p class="note">The pad fills this reserve from your cryogenic tanks, also while the rocket is away. It needs no power. ${gm.S.saveFuel ? 'You are saving it, so flights leave it alone.' : `A flight burns all of it when it is full, and then takes ${flightText('fuelled')} instead of ${flightText('standard')}. Sponsored flights leave it alone.`}</p>${coldWarning()}`;
 }
 export const padFacts = () => !padTank() ? [] : [['Fuel', reserveState()], ...LIQUIDS.map(k => [gasInfo(k).n, amountText(inReserve(k), FLIGHT[k])])];
 function padCmd(a, p, other) {
   if (!padTank() || !isOn('rocket')) return;
   if (a === 'padBack') { const { back, left } = takeBack(); say(left > .05 ? `${unitText(back)} went back. There is no room for the other ${unitText(left)}` : `${unitText(back)} went back to your tanks`); sfx(back > 0 ? 'switch' : 'no'); }
   else if (a === 'padFill') { fillAgain(); sfx('switch'); }
+  else if (a === 'padUse') { if (gm.S.saveFuel) delete gm.S.saveFuel; else gm.S.saveFuel = 1; sfx('switch'); }
   else if (!LIQUIDS.includes(p)) return;
   else if (a === 'padAdd') { if (!(gm.S.bag.gpipe > 0)) { say('No gas pipe in your backpack'); return; } panel(null); gm.wire = { a: portOfPad(p), gas: 1 }; sfx('tap'); }
   else cutPipe(portOfPad(p), other);
@@ -209,7 +213,7 @@ function setChoice(o, k, t) {
 }
 export function gasCmd(v) {
   const [a, p, ...rest] = v.split(':');
-  if (['padBack', 'padFill', 'padAdd', 'padCut'].includes(a)) { padCmd(a, p, rest.join(':')); return true; }
+  if (['padBack', 'padFill', 'padUse', 'padAdd', 'padCut'].includes(a)) { padCmd(a, p, rest.join(':')); return true; }
   if (!['gasFlip', 'gasAdd', 'gasCut', 'gasSet', 'gasWater', 'gasEmpty', 'gasLine'].includes(a)) return false;
   const o = currentGas();
   if (!o || !isOn('machine')) return true;

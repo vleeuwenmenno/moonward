@@ -460,7 +460,7 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **Forecast:** `coldLoad()` and `coldNext()` follow the tanks after a blackout, and `forecast().boil` holds how much boils off in the coming day (`n`) and from when (`at`). The Power window, the main menu and a float in the farm warn about it; `catchUp()` says what was lost.
 - **The pad** is a gas device without an object: `PADTANK` in `js/world.js`, id `gpad`, only there when `padTank()` says so. Code that looks up a `g` id gets it through `obj()`. What it holds is `gm.S.reserve = {lh2, lo2, hold}`, apart from the pad, so it survives picking the pad up.
 - **Filling** (`js/pad-reserve.js`, `FLIGHT`): `fillPad()` runs in `sim()`, also while the rocket is away. The estimate comes from what really flowed in the last 120 s at most. `takeBack()` puts back what fits and sets `hold`, and `fillAgain()` clears it.
-- **Flights do not use the reserve yet.** Nothing in `launch` or the orders reads it; that is for G8. Rockets that are away in older farms come back as before.
+- **Flights use it since version 297,** see [Rocket services](#rocket-services-30-december-2026).
 - **Picture:** `paintGas()` kinds `liquefier`, `cryoTank`, `largeCryoTank` and `padTank`, with a frosty state, a warm one and boil-off. No sounds were added.
 - **Saves** stay v:7 and older farms load unchanged; `cleanCryo()` and `cleanReserve()` repair odd values. An older copy of the game does not know the machines or the liquids, so do not go back with such a farm.
 - Tests: `node tests/cryo.mjs [screenshot folder]` and `node tests/pad-reserve.mjs [screenshot folder]`. **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, a screen reader, and the prices and numbers in a full playthrough.
@@ -475,6 +475,15 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **`gm.S.sponsored`** counts the flights that Earth paid for, at most 3. `gm.S.ship` counts loads of lettuce and has nothing to do with it.
 - An older copy of the game does not know `flight` and pays at once, as before.
 - Test: `node tests/flights.mjs`.
+
+## Rocket services (30 December 2026)
+- **What it is:** G8 of [docs/GAS-PLAN.md](docs/GAS-PLAN.md#g8-rocket-services), version 297. `SERVICES` in `js/flights.js`: `sponsored` (the first `SPONSORED`, 3), `standard` (three times `FLY`, no fuel) and `fuelled` (as long as before, burns the reserve of the pad). All numbers follow from there and from `FLIGHT` in `js/pad-reserve.js`.
+- **`nextService()` is the only place that chooses,** and `launch()` in `js/sim.js` takes what it says at that moment through `takeOff()`: sponsored first, then own fuel when there is a pad with a full reserve and `gm.S.saveFuel` is not set, otherwise standard. The windows ask the same function, so they never promise something else. A flight keeps its own `for` and `service`, whatever changes later.
+- **Fuel:** `burnReserve()` takes 100 and 50 at once at launch. The pad then fills again, also while the rocket is away. Without a pad (picked up) or the project the reserve is left alone.
+- **One flight at a time:** nothing launches by itself, so at most one flight starts while the game is closed: the one that was pressed just before.
+- **What players read:** `servicePart()` in `js/gas-ui.js` (launch console, also without the fuel project), `serviceWhy()` for the reason, the shop, the menu of the pad, floats at the second and third launch, and the Field Guide page Rocket flights. Use `flightText(service)` for a time and never write it by hand.
+- **Saves** stay v:7. `sponsored` and `saveFuel` are missing until they are needed, so every older farm has three sponsored flights.
+- Test: `node tests/rocket-services.mjs [screenshot folder]`. **Not verified:** how 52 min feels in hours of play, a real phone, browsers other than Chromium, saving inside MvL OS, a screen reader.
 
 ## Signs for power and gas (29 December 2026)
 

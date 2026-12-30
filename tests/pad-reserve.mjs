@@ -70,7 +70,7 @@ const near = (a, b, e = 1e-6) => typeof a === 'number' ? Math.abs(a - b) <= e : 
 const press = async (p, finger) => { if (finger) { await touch('touchStart', p); await touch('touchEnd'); } else { await mouse('mousePressed', p); await mouse('mouseReleased', p); } await sleep(120); };
 // The landing pad stands under the base with cryogenic tanks 3 (hydrogen) and 4 (oxygen) between it and the base, piped to its two inlets
 const PX = X0 + 104, PY = Y0 + 96, PIPES = [['g3:io', 'gpad:lh2'], ['g4:io', 'gpad:lo2']];
-const plant = ({ h = 400, o = 400, more = '', gasPipes = PIPES, wires = [['base', 'g30'], ['g30', 'g3'], ['g3', 'g4']], up = 1 } = {}) => farm(ROOMS, WALL, `S.tech.gas=S.tech.electro=S.tech.cryo=1;gm.paused=true;gm.RK={s:'idle',t:0};delete S.reserve;S.pad=0;S.go=0;S.buy=null;S.flying=0;delete S.flight;S.hold={};S.up.brush=1;S.up.pad=${up};S.pos.pad=[${PX},${PY}];S.rocket='pad';S.les={};W.applyPos();${dev(3, 'cryotank', 48, 72, { only: 'lh2', ...(h ? { gas: { lh2: h } } : {}) })}${dev(4, 'cryotank', 78, 72, { only: 'lo2', ...(o ? { gas: { lo2: o } } : {}) })}${dev(30, 'bat', 20, 76)}${more}S.wires=${JSON.stringify(wires)};S.gasPipes=${JSON.stringify(gasPipes)};W.relayout();`);
+const plant = ({ h = 400, o = 400, more = '', gasPipes = PIPES, wires = [['base', 'g30'], ['g30', 'g3'], ['g3', 'g4']], up = 1 } = {}) => farm(ROOMS, WALL, `S.tech.gas=S.tech.electro=S.tech.cryo=1;gm.paused=true;gm.RK={s:'idle',t:0};delete S.reserve;delete S.sponsored;delete S.saveFuel;S.pad=0;S.go=0;S.buy=null;S.flying=0;delete S.flight;S.hold={};S.up.brush=1;S.up.pad=${up};S.pos.pad=[${PX},${PY}];S.rocket='pad';S.les={};W.applyPos();${dev(3, 'cryotank', 48, 72, { only: 'lh2', ...(h ? { gas: { lh2: h } } : {}) })}${dev(4, 'cryotank', 78, 72, { only: 'lo2', ...(o ? { gas: { lo2: o } } : {}) })}${dev(30, 'bat', 20, 76)}${more}S.wires=${JSON.stringify(wires)};S.gasPipes=${JSON.stringify(gasPipes)};W.relayout();`);
 // liquefiers inside that feed the two tanks, from large gas tanks
 const works = (h = 1, o = 1) => dev(1, 'liquefier', 20, 12, { on: h }) + dev(2, 'liquefier', 70, 12, { on: o }) + dev(5, 'gtank', 4, 14, { gas: { h2: 100 } }) + dev(6, 'gtank', 104, 14, { gas: { o2: 100 } });
 const FEED = [...PIPES, ['g5:io', 'g1:in'], ['g6:io', 'g2:in'], ['g1:out', 'g3:io'], ['g2:out', 'g4:io']];
@@ -89,7 +89,7 @@ try {
   for (const dt of [1 / 144, 1 / 60, 1]) { await plant(); ok(`one flight in ${dt.toFixed(3)} steps: 100 hydrogen and 50 oxygen, nothing lost`, await pad(`charge(70);let bad=0;const a=all();go(101,${dt},()=>{if(Math.abs(all()-a)>2e-6)bad++;});return [r6(K.inReserve('lh2')),r6(K.inReserve('lo2')),held(3),held(4),bad,K.reserveState()]`), [100, 50, 300, 350, 0, 'Ready for a flight']); }
   await plant(); ok('it needs no power', await pad(`charge(0);go(50,1);return [r6(K.inReserve('lh2')),r6(K.inReserve('lo2'))]`), [50, 25]);
   await plant(); ok('and fills while the rocket and the player are away', await pad(`charge(70);S.pad=30;S.go=1;const l=M.catchUp(600);return [K.reserveFull(),l.some(t=>/liquid fuel for a flight/.test(t)),S.go,all()]`), [true, true, 0, 800]);
-  await plant(); ok('a flight goes on as before and burns nothing yet', await pad(`charge(70);go(120,1);S.pad=30;S.go=1;gm.RK={s:'idle',t:5};run(3,()=>gm.RK.s==='up');const a=gm.RK.s;run(120,()=>gm.RK.s==='idle');return [a,gm.RK.s,fuel()]`), ['up', 'idle', 150]);
+  await plant(); ok('a sponsored flight burns nothing', await pad(`charge(70);go(120,1);S.pad=30;S.go=1;gm.RK={s:'idle',t:5};run(3,()=>gm.RK.s==='up');const a=gm.RK.s;run(120,()=>gm.RK.s==='idle');return [a,gm.RK.s,fuel()]`), ['up', 'idle', 150]);
   await plant(); ok('without the project there is nothing', await pad(`delete S.tech.cryo;W.relayout();go(20,1);return [fuel(),W.obj('gpad')??null,/Fuel for the next/.test(con())]`), [0, null, false]);
 
   // ---- how long it takes, and what it waits for ----
@@ -138,7 +138,7 @@ try {
     ok(`${who}: the console tells how far it is`, await pad(`const t=con();return [/Fuel for the next flight: ready in/i.test(t),/Liquid oxygen/.test(t),/undefined|NaN/.test(t)]`), [true, true, false]); await shot(`g7-console-${who}`);
     await gas(`gm.paused=true;go(100)`); await hit('[data-x="padBack"]'); ok(`${who}: the button takes it back`, await pad(`return [fuel(),K.holding()]`), [0, true]);
     await hit('[data-x="padFill"]'); ok(`${who}: and fills it again`, await pad(`go(20);return [fuel()>20,K.holding()]`), [true, false]);
-    ok(`${who}: its menu has the same`, await ev(`return U.statsOf('pad').rows.map(r=>r[0])`), ['Rocket', 'Goods aboard', 'Fuel', 'Liquid hydrogen', 'Liquid oxygen']);
+    ok(`${who}: its menu has the same`, await ev(`return U.statsOf('pad').rows.map(r=>r[0])`), ['Rocket', 'Next flight', 'Goods aboard', 'Fuel', 'Liquid hydrogen', 'Liquid oxygen']);
   }
   const tight = [];
   for (const [w, h, name] of [[1440, 900, 'wide'], [390, 844, 'tall'], [740, 360, 'low'], [320, 568, 'small']]) {

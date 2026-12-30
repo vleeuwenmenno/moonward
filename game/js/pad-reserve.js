@@ -1,7 +1,7 @@
 // js/pad-reserve.js - Moonward: the reserve of the landing pad, liquid hydrogen and liquid oxygen for the next flight.
 // gm.S.reserve = { lh2, lo2, hold }, in units. It is missing until the pad gets its first liquid. hold: the player took the fuel back, so it stays empty until they choose to fill it again.
 // The pad has a cold port for each liquid (PADTANK in world.js, a row in GASDEV) and takes from the cryogenic tanks behind it, without power, also while the rocket is away and while the game is closed.
-// The reserve belongs to the pad and not to a flight or an order: it stays when the pad moves or is picked up. It keeps itself cold, and flights do not burn it yet (G8 in docs/GAS-PLAN.md)
+// The reserve belongs to the pad and not to a flight or an order: it stays when the pad moves or is picked up. It keeps itself cold. A flight on own fuel burns all of it at launch (takeOff in flights.js)
 import { gm } from './state.js';
 import { addGas, gasFlow, gasMix, gasNet, gasWord, noteFlow, piped, portId, takeOnly } from './gas.js';
 import { GASOF, liquefiers, look } from './cryo.js';
@@ -45,6 +45,9 @@ export function fillPad(dt) {
   }
 }
 function store(k, n) { const r = gm.S.reserve ??= {}; r[k] = inReserve(k) + n; }
+
+// what one flight takes, all at once. Only call this when reserveFull()
+export function burnReserve() { for (const k of LIQUIDS) { const n = inReserve(k) - FLIGHT[k]; if (n > TINY) gm.S.reserve[k] = n; else delete gm.S.reserve[k]; } }
 
 // Gives the fuel back to the tanks on its ports, as far as it fits, and stops filling. Returns { back, left } in units
 export function takeBack() {

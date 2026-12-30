@@ -4,6 +4,12 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 297, notes: [
+    ['new', 'Earth pays for your first three rocket flights from now on, on every farm. They take 17 min, as before.'],
+    ['new', 'After that a flight without fuel takes 52 min. It always arrives, so you never need fuel to trade.'],
+    ['new', 'With a full fuel reserve at the landing pad a flight takes 17 min again, and burns that fuel. You can also save the fuel.'],
+    ['new', 'The launch console and the shop tell how long the next flight takes and why, and how many sponsored flights are left.'],
+  ] },
   { v: 296, notes: [
     ['fix', 'A rocket on its way keeps its arrival time when you hide the tab or close the game, and no longer lands early.'],
   ] },

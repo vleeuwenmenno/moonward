@@ -5,20 +5,37 @@
 // gm.S.sponsored is how many flights Earth already paid for. gm.S.ship is something else: it counts loads of lettuce.
 import { gm } from './state.js';
 import { clamp } from './core.js';
+import { timeText } from './time.js';
+import { padTank } from './world.js';
+import { burnReserve, holding, reserveFull } from './pad-reserve.js';
 
 export const UP = 4.2, AWAY = 9, LAND = 4, FLY = UP + AWAY + LAND; // going up, out of sight, coming down
 export const LOAD = 1.6; // from the button until it goes up
 export const SPONSORED = 3;
-export const SERVICES = { sponsored: {}, standard: {} };
+// times: how many times FLY a flight takes. fuel: it burns the reserve of the landing pad
+export const SERVICES = { sponsored: { n: 'Sponsored', times: 1 }, standard: { n: 'Standard', times: 3 }, fuelled: { n: 'Own fuel', times: 1, fuel: 1 } };
 
 export const sponsoredLeft = () => Math.max(0, SPONSORED - (gm.S.sponsored || 0));
-export const nextService = () => sponsoredLeft() ? 'sponsored' : 'standard';
-export const timeOf = () => FLY;
+// Earth pays first. After that the pad burns its reserve when it is full, unless the player saves it (gm.S.saveFuel), and otherwise the slow flight needs nothing at all
+export const nextService = () => sponsoredLeft() ? 'sponsored' : padTank() && reserveFull() && !gm.S.saveFuel ? 'fuelled' : 'standard';
+export const timeOf = (k = nextService()) => FLY * SERVICES[k].times;
+export const flightText = k => timeText(Math.round(timeOf(k)));
+// the name and time of a service in a few words
+export const serviceText = (k = nextService()) => `${SERVICES[k].n}, ${flightText(k)}`;
+// why the next flight uses that service. This is also where the player reads that the sponsored flights end: with the second and the third
+export function serviceWhy() {
+  const k = nextService(), n = sponsoredLeft(), then = `After that a flight takes ${flightText('standard')}, or ${flightText('fuelled')} with your own fuel.`;
+  if (k === 'sponsored') return n === 1 ? `Earth pays for this one, and it is the last. ${then}` : `Earth pays. ${n} sponsored flights left.${n < SPONSORED ? ' ' + then : ''}`;
+  if (k === 'fuelled') return 'The reserve of the pad is full, so it flies on your own fuel.';
+  const over = gm.S.flight?.service === 'sponsored' ? 'Your sponsored flights are used up. ' : '', fast = `With your own fuel it takes ${flightText('fuelled')}`;
+  return over + 'It needs no fuel. ' + (!padTank() ? `${fast}: research Liquid fuel.` : gm.S.saveFuel ? `You are saving your fuel. ${fast}.` : holding() ? `Filling the reserve is off. ${fast}.` : `The fuel reserve is not full yet. ${fast}.`);
+}
 
 // starts a flight at this moment, with the service that is next
 export function takeOff() {
   const service = nextService(), s = timeOf(service);
   if (service === 'sponsored') gm.S.sponsored = (gm.S.sponsored || 0) + 1;
+  if (SERVICES[service].fuel) burnReserve();
   gm.S.flight = { at: gm.S.t + s, for: s, service };
 }
 
@@ -40,6 +57,7 @@ export function setClock(t) { if (gm.S.flight) gm.S.flight.at += t - gm.S.t; gm.
 export function cleanFlight(s, d) {
   const f = s.flight, n = s.sponsored;
   delete s.flight;
+  if (s.saveFuel) s.saveFuel = 1; else delete s.saveFuel;
   if (Number.isInteger(n) && n > 0) s.sponsored = Math.min(SPONSORED, n); else delete s.sponsored;
   if (!(s.flying > 0) && !(s.buy && !s.go)) return;
   const known = f && typeof f === 'object' && Number.isFinite(f.at) && f.for >= FLY && f.for <= FLY * 10;
