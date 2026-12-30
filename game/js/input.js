@@ -10,6 +10,7 @@ import { splitters } from './electro.js';
 import { cells } from './fuel-cell.js';
 import { isBreeder } from './breeding.js';
 import { agreed, cutPipes, gasDevs, gasInside, gasWhy, isGasDev, joinMix, longPipes, nearPort, pipesOn } from './gas.js';
+import { isGasPc, onePc } from './gas-pc.js';
 import { SOIL, bedLike, domeWhy, isFarmer, isGarden, isLight, isCart, isPc, isPicker, isSower, spot, spots } from './plots.js';
 import { cartHome, carts, holdFloor } from './farmcart.js';
 import { domeCorner, roomItem, roomOf, turnOf } from './rooms.js';
@@ -88,7 +89,8 @@ if(k==='orerig'){const f=findOre(P.x,P.y,n=>n.a&&RIGORE.includes(n.k),3);if(f){x
 if(isXKey(k)||more===true){if(!inBase()){no(`Go inside your base to place a ${more?'water tank':'machine'}`);return;}x=Math.round((P.x+16)/4)*4;y=Math.round((P.y-4)/4)*4;}
 if(isChest({k})){if(!inBase()){no('Go inside your base to place a chest');return;}x=Math.round((P.x+8)/4)*4;y=Math.round((P.y-8)/4)*4;}
 if(isData({k})){if(!inBase()){no('Go inside your base to place this');return;}const s=gridOf(k),on=v=>Math.round(v/s)*s;x=on(P.x+8);y=on(P.y-8);for(let i=0;i<160;i++){const a=i*.8,d=16+i*.6,u=on(P.x+Math.cos(a)*d-w/2),v=on(P.y+Math.sin(a)*d-h/2);if(fitsOut({k,x:u,y:v,w,h})){x=u;y=v;break;}}}
-if(isGarden({k})){if(!inBase()){no(`Go inside your base to place a ${isLight({k})?'grow light':isPicker({k})?'picker':isSower({k})?'sower':isBreeder({k})?'breeding table':isCart({k})?'rover dock':isPc({k})?'farm computer':bedLike(SOIL[k])?SOIL[k].name:'planter'}`);return;}if(SOIL[k]?.tree&&!domes().length){no('A tree bed needs a large glass dome. Build one first');return;}const f=nearSpot(k);x=f?f.x:Math.round((P.x+8)/4)*4;y=f?f.y:Math.round((P.y-8)/4)*4;if(f){w=f.w;h=f.h;}}
+if(onePc({k})){no(onePc({k}));return;}
+if(isGarden({k})){if(!inBase()){no(`Go inside your base to place a ${isLight({k})?'grow light':isPicker({k})?'picker':isSower({k})?'sower':isBreeder({k})?'breeding table':isCart({k})?'rover dock':isPc({k})?'farm computer':isGasPc({k})?'gas computer':bedLike(SOIL[k])?SOIL[k].name:'planter'}`);return;}if(SOIL[k]?.tree&&!domes().length){no('A tree bed needs a large glass dome. Build one first');return;}const f=nearSpot(k);x=f?f.x:Math.round((P.x+8)/4)*4;y=f?f.y:Math.round((P.y-8)/4)*4;if(f){w=f.w;h=f.h;}}
 if(isRecycler({k})||gasInside({k})){if(!inBase()){no(`Go inside your base to place a ${PART[k].toLowerCase()}`);return;}const f=nearSpot(k);x=f?f.x:Math.round((P.x+8)/4)*4;y=f?f.y:Math.round((P.y-8)/4)*4;}
 if(k==='beacon'&&inRoom(P.x,P.y)){x=Math.round((P.x+10)/4)*4;y=Math.round((P.y-4)/4)*4;}
 gm.NEW={...(isRoom(k)?more:{}),k,x,y,w,h,e:0,dust:0};startMove('new');gm.arrD.ok=valid('new');gm.camX=x+w/2-gm.VW/2;gm.camY=y+h/2-gm.VH/2;placeCtx('new');}

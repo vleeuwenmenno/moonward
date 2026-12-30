@@ -23,6 +23,7 @@ export const gasSprites = {
   liquefier:['.w.jj.w.','..jwwj..','jjjccjjj','ttjCcjww','oojcCjcc','jjjCcjjj','jttttttj','.jj..jj.'],
   cryoTank:['...jj...','.jwwwwj.','jwwccwtj','jwcCCctj','jwcCCctj','jwwccttj','.jttttj.','.jj..jj.'],
   largeCryoTank:['..jjjj..','.jwwwwj.','jwwwwwtj','jocccCoj','jwCCCCtj','jocCCCoj','jwttttTj','jj.jj.jj'],
+  computer:['.tttttt.','tjjjjjjt','tjGjwwjt','tjyjwwjt','tjcjwwjt','.tttttt.','CCojjoOO','.tttttt.'],
   electrolyser:['.cc..ww.','.Cj..tj.','jwwwwwwj','jcCjlljj','jCcjlTjj','jcCjlljj','jtttooyj','.jj..jj.'],
 };
 
@@ -36,7 +37,7 @@ export const gasGlyph=key=>letters[key]||letters.X;
 
 export function paintGas(R,kind,{x,y,w,h},{
   rot=0,mask=10,gas='-',fill=0,flow=0,phase=0,closed=false,powered=true,
-  off=false,running=false,blocked='',reserved='',shut=false,share=null,good=false,lined=false,boil=false,color=gases[gas]||gold
+  off=false,running=false,blocked='',reserved='',rules=[],shut=false,share=null,good=false,lined=false,boil=false,color=gases[gas]||gold
 }={}) {
   const turn=rot&3, W=turn&1?h:w, H=turn&1?w:h;
   // Round shared edges once so adjacent plates meet on odd-sized footprints.
@@ -124,6 +125,17 @@ export function paintGas(R,kind,{x,y,w,h},{
     box(1,H-6,W-5,4,ink); if(fill>0) box(2,H-5,Math.max(1,Math.round((W-7)*Math.min(1,fill))),2,good?live:gold); if(blocked) box(2,H-5,W-7,2,red);
     box(W-3,8,1,1,blocked?red:off?ink:on?live:gold);
     if(blocked) badge(mx,7,blocked,red);
+    return;
+  }
+  if(kind==='computer'){
+    // a screen on a foot, with a line for each of the first four rules: its light is green while it works, grey at rest and red when it needs a look. Two gas pipes come out below, blue for hydrogen and white for oxygen
+    box(5,10,6,4,ink); box(6,10,4,3,steel); box(2,12,12,4,ink); box(3,13,10,2,steel); box(3,13,10,1,rim);
+    box(0,13,3,2,ink); box(0,13,2,1,gases.H); box(13,13,3,2,ink); box(14,13,2,1,light);
+    box(1,0,14,11,ink); box(0,1,16,9,ink); box(1,1,14,8,steel); box(1,1,14,1,light); box(2,2,12,7,ink);
+    if(!powered) return;
+    box(2,2,12,7,'#224557');
+    if(off){ box(6,3,1,5,gold); box(9,3,1,5,gold); return; }
+    rules.slice(0,4).forEach((r,i)=>{ const c={on:live,bad:red}[r]||steel; box(3,2+i*2,1,1,c); box(5,2+i*2,[8,6,7,5][i],1,r==='on'?(tick+i)%6?live:light:r==='bad'?red:steel); });
     return;
   }
   if(kind==='padTank'){

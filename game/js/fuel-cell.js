@@ -6,6 +6,7 @@ import { gm } from './state.js';
 import { daylight } from './data.js';
 import { RESERVE, energyText } from './units.js';
 import { addWater, capIn, supplyOf, waterIn } from './water.js';
+import { nightly, offWord, orderOf, runs } from './gas-pc.js';
 import { gasDevs, gasIn, gasMix, gasNet, gasWord, isCell, kept, noteFlow, piped, portId, stray, takeOnly, tankWhy } from './gas.js';
 
 // h2 and o2: the gas of 1 water, as an electrolyser makes it for 4 kWh. kwh, water: what comes back of that, 65% of the power and 90% of the water. The rest is heat and steam. kw: at full speed.
@@ -13,7 +14,8 @@ import { gasDevs, gasIn, gasMix, gasNet, gasWord, isCell, kept, noteFlow, piped,
 export const CELL = { kw: 12, h2: 8, o2: 4, kwh: 2.6, water: .9, low: RESERVE.slow + 1 };
 export const CELLMODES = { always: 'Always', night: 'At night', emergency: 'Emergency', keep: 'Keep level' };
 export const LEVELS = [25, 50, 75];
-export const cellMode = o => o.mode || 'emergency', levelOf = o => o.level ?? 50;
+// cellMode is what it does now: a gas computer can set it to At night. ownMode is what the player chose
+export const ownMode = o => o.mode || 'emergency', cellMode = o => orderOf(o)?.mode || ownMode(o), levelOf = o => o.level ?? 50;
 export const cells = () => gasDevs().filter(isCell);
 // the stored power that Keep level holds. Never lower than an emergency
 export const goalOf = (o, cap) => Math.min(cap, Math.max(CELL.low, cap * levelOf(o) / 100));
@@ -44,8 +46,9 @@ function lacks(o) {
 // How much this mode wants, in kWh a second. need: what is short without it (less than nothing when there is spare power), e: stored, cap: how much fits, keep: the part of the power that a store keeps, dl: daylight.
 // It covers the load, and the batteries give what they hold above the level of the mode. That is worked out for each step and has no on and off level, so it cannot flicker.
 // The last RESERVE.keep are for the air and the airlock, so below that every mode fills them up first
-function wants({ mode, goal }, dt, { need, e, keep, dl }) {
+function wants({ mode, goal, dark }, dt, { need, e, keep, dl }) {
   const fill = to => need + (to - e) / keep / dt; // charging loses a little, so filling up takes more than what is missing
+  if (dark && dl <= .5) mode = 'night'; // only in a forecast, see cellLoad()
   if (mode === 'night' && dl > .5) return 0;
   const p = mode === 'emergency' ? need - Math.max(0, e - CELL.low) / dt : mode === 'keep' ? e < goal ? fill(goal) : need + (goal - e) / dt : need;
   return Math.max(0, p, e < RESERVE.keep ? fill(RESERVE.keep) : 0);
@@ -53,7 +56,7 @@ function wants({ mode, goal }, dt, { need, e, keep, dl }) {
 // the others first: an emergency is what is left when they cannot
 const inTurn = l => [...l.filter(u => u.mode !== 'emergency'), ...l.filter(u => u.mode === 'emergency')];
 const unit = (o, cap) => ({ o, mode: cellMode(o), goal: goalOf(o, cap) });
-const working = () => cells().filter(o => o.on && gm.LINK.has('g' + o.id));
+const working = () => cells().filter(o => runs(o) && gm.LINK.has('g' + o.id));
 
 // In the last step: what each one made, in kWh a second, and what it was short of while power was asked for. ran: when it last worked. Not in a save, the first step makes them again
 const last = new WeakMap(), short = new WeakMap(), ran = new WeakMap();
@@ -78,10 +81,11 @@ export const cellFloor = cap => working().reduce((a, o) => cellMode(o) === 'keep
 // spl: the electrolysers of splitLoad(), which can share its tanks. Water that plants drink or ice brings is not counted
 export function cellLoad(cap) {
   const gas = new Map(), room = new Map();
-  return inTurn(working().filter(o => !pipeWhy(o)).map(o => {
+  // dark: a gas computer will use it tonight as backup power, also when it is off by day
+  return inTurn(cells().filter(o => (runs(o) || nightly(o)) && gm.LINK.has('g' + o.id) && !pipeWhy(o)).map(o => {
     const s = supplyOf('g' + o.id), key = [...s].sort()[0], H = gasNet(portId(o, 'h2')), O = gasNet(portId(o, 'o2'));
     gas.set(H, stock(o, 'h2')); gas.set(O, stock(o, 'o2')); room.set(key, roomFor(s));
-    return { ...unit(o, cap), key, H, O, gas, room };
+    return { ...unit(o, cap), ...(nightly(o) && { dark: 1, ...(!runs(o) && { mode: 'night' }) }), key, H, O, gas, room };
   }));
 }
 export function cellNext(l, step, state, spl) {
@@ -114,13 +118,13 @@ export const cellWorks = o => cellKW(o) > 1e-6 || gap(o);
 const LACK = { h2: 'The hydrogen inlet is empty', o2: 'The oxygen inlet is empty', water: 'The water tank is full. It needs room for the water it makes' };
 export function cellState(o) {
   const bad = pipeWhy(o), k = !bad && (short.get(o) || lacks(o));
-  return bad || (!o.on ? 'Switched off' : cellWorks(o) ? 'Making power' : k ? k === 'o2' && gasIn(portId(o, 'o2')) > TINY && kept(gasNet(portId(o, 'o2'))) ? 'The rest of the oxygen is kept for the air in your base' : LACK[k]
+  return bad || (!runs(o) ? offWord(o) : cellWorks(o) ? 'Making power' : k ? k === 'o2' && gasIn(portId(o, 'o2')) > TINY && kept(gasNet(portId(o, 'o2'))) ? 'The rest of the oxygen is kept for the air in your base' : LACK[k]
     : { night: 'Ready, waits for the night', emergency: `Ready, waits until ${energyText(CELL.low)} is stored`, keep: `Ready, the batteries hold ${levelOf(o)}% or more` }[idle(o)] || 'Ready, enough power comes in');
 }
 // why it rests while it has all it needs
 const idle = o => { const m = cellMode(o); return m === 'night' ? daylight() > .5 ? m : '' : m === 'emergency' ? gm.S.power > CELL.low ? m : '' : m; };
 // what keeps it from working, for its picture: 'H', 'O', 'W' or ''
-export const cellBlocked = o => !o.on || cellWorks(o) || pipeWhy(o) ? '' : { h2: 'H', o2: 'O', water: 'W' }[short.get(o) || lacks(o)] || '';
+export const cellBlocked = o => !runs(o) || cellWorks(o) || pipeWhy(o) ? '' : { h2: 'H', o2: 'O', water: 'W' }[short.get(o) || lacks(o)] || '';
 // the power that its gas is good for, in kWh
 export const cellHolds = o => pipeWhy(o) ? 0 : most(stock(o, 'h2'), stock(o, 'o2'), Infinity) * CELL.kwh;
 

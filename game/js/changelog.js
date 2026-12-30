@@ -4,6 +4,11 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 304, notes: [
+    ['new', 'A Gas computer switches your gas machines by up to 8 rules in plain sentences, such as: keep hydrogen at 200.'],
+    ['new', 'The highest rule wins, life support always comes first, and each rule says what it does and why.'],
+    ['new', 'Rules go on while you are away. Without power every machine follows its own switch again.'],
+  ] },
   { v: 303, notes: [
     ['new', 'Greenhouse gas: a CO2 scrubber and an injector make the plants in a greenhouse or large glass dome grow 10% faster.'],
     ['new', 'The scrubber takes the CO2 that people and compost bins give off, and the injector stops by itself.'],

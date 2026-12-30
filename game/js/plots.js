@@ -3,6 +3,7 @@ import { gm } from './state.js';
 import { paintWaterTray } from './farm-art.js';
 import { CROPS, SIZE, beds, daylight, mode, known, owns, seedBill, sunOf, up } from './data.js';
 import { CO2, upAt } from './co2.js';
+import { isGasPc, onePc } from './gas-pc.js';
 import { fastPart, isBreeder } from './breeding.js';
 import { isGasDev } from './gas.js';
 import { wholeInDome } from './rooms.js';
@@ -102,8 +103,8 @@ export function spots() {
 }
 
 // ---------- trees ----------
-// Why something of kind r.k cannot stand here whatever else is free, or ''. A tree bed needs the open floor of one large glass dome; the rest is up to fitsOut()
-export const domeWhy = r => SOIL[r?.k]?.tree && !wholeInDome(r) ? 'A tree bed has to stand inside one large glass dome' : '';
+// Why something of kind r.k cannot stand here whatever else is free, or ''. A tree bed needs the open floor of one large glass dome; a second Gas computer never can. The rest is up to fitsOut()
+export const domeWhy = r => onePc(r) || (SOIL[r?.k]?.tree && !wholeInDome(r) ? 'A tree bed has to stand inside one large glass dome' : '');
 // can what stands here grow at all? Only a tree asks for more than air, water and light. While its bed is being moved, the place it came from counts.
 // Only a damaged save can leave a tree outside a dome. It then waits as it is, without a lamp or a refill, until its bed is moved into one
 export const atHome = q => !q.t.tree || !!wholeInDome(plantAtRest(q));
@@ -119,8 +120,8 @@ export const isPicker = o => o?.k === 'picker';
 export const isSower = o => o?.k === 'sower'; // the Automatic sower, see sower.js
 export const isCart = o => o?.k === 'farmcart'; // the Farm rover with its dock, see farmcart.js
 export const isPc = o => o?.k === 'farmpc'; // the Farm computer, see farmpc.js
-// the machines of the garden that work by themselves
-export const isFarmer = o => isPicker(o) || isSower(o) || isCart(o) || isPc(o);
+// the machines of the garden that work by themselves. The Gas computer stands, moves and is picked up like them, see gas-pc.js
+export const isFarmer = o => isPicker(o) || isSower(o) || isCart(o) || isPc(o) || isGasPc(o);
 // the picker, sower or Breeding table whose window is open
 export const currentHelper = () => gm.S.objs.find(o => o.id === gm.xmId && (isFarmer(o) || isBreeder(o) || isGasDev(o)));
 // the switch for automatic work on beds and planters only shows up once there is a machine for it

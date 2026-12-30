@@ -5,6 +5,7 @@ import { gm } from './state.js';
 import { RESERVE, energyText } from './units.js';
 import { LEAK } from './data.js';
 import { addWater, capIn, supplyOf, waterIn } from './water.js';
+import { offWord, runs } from './gas-pc.js';
 import { addGas, airKeep, AIRKEEP, breathable, gasIn, gasInfo, gasMix, gasNet, gasDevs, gasRoom, isSplitter, isVent, kept, noteFlow, portId, refuses, SLACK, takeOnly, unitText } from './gas.js';
 
 // water: how much it splits in a second at full speed, for kw. h2 and o2: units out of 1 water. So 1 water costs 4 kWh and gives 8 hydrogen and 4 oxygen.
@@ -66,7 +67,7 @@ function share(units, dt, { spare, e, cap, keep, dl, floor = 0 }) {
 function ready(ice = 0) {
   const l = [], room = new Map(), water = new Map();
   for (const o of splitters()) {
-    if (!o.on || !gm.LINK.has('g' + o.id)) { last.delete(o); quiet(o); continue; }
+    if (!runs(o) || !gm.LINK.has('g' + o.id)) { last.delete(o); quiet(o); continue; }
     const bad = pipeWhy(o);
     if (bad) { last.set(o, { part: 0, why: 'pipes' }); quiet(o); continue; }
     const s = supplyOf('g' + o.id), key = [...s].sort()[0], H = gasNet(portId(o, 'h2')), O = gasNet(portId(o, 'o2'));
@@ -121,11 +122,11 @@ export function splitDone(l, f) {
 
 const WAITS = { water: 'Leaves the last water for plants and air', o2: 'The oxygen tank is full', h2: 'The hydrogen tank is full', both: 'Both gas tanks are full', battery: 'Waits: the batteries fill first', spare: 'Waits for spare power', day: 'Waits for daylight', low: `Waits until ${energyText(SPLIT.start)} is stored` };
 // what it does at this moment: how hard it runs, 0 to 1
-export const splitPart = o => o.on && powered() ? (last.get(o)?.part || 0) * gm.pace : 0;
+export const splitPart = o => runs(o) && powered() ? (last.get(o)?.part || 0) * gm.pace : 0;
 export const splitWorks = o => splitPart(o) > .005;
-export const splitState = o => pipeWhy(o) || (!o.on ? 'Switched off' : !powered() ? 'No power' : splitWorks(o) ? 'Splitting water' : WAITS[last.get(o)?.why] || 'Starting');
+export const splitState = o => pipeWhy(o) || (!runs(o) ? offWord(o) : !powered() ? 'No power' : splitWorks(o) ? 'Splitting water' : WAITS[last.get(o)?.why] || 'Starting');
 // which side is stopped, for its picture: 'H', 'O' or ''
-export const splitBlocked = o => o.on && !splitWorks(o) ? { h2: 'H', o2: 'O', both: 'O' }[last.get(o)?.why] || '' : '';
+export const splitBlocked = o => runs(o) && !splitWorks(o) ? { h2: 'H', o2: 'O', both: 'O' }[last.get(o)?.why] || '' : '';
 
 // ---------- the oxygen vent ----------
 const airNets = () => [...new Set(vents().map(o => gasNet(portId(o, 'in'))))].filter(n => n?.cap && breathable(n));

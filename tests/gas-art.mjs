@@ -16,8 +16,8 @@ try {
       function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
       R(0,0,170,184,'#29263d');
       const sizes={pipe:[12,12],port:[8,8],valve:[12,12],pump:[12,12],gauge:[14,14],
-        tank:[14,18],largeTank:[22,26],steelTank:[34,30],electrolyser:[24,18],filter:[16,12],mixer:[24,19],vent:[12,15],furnace:[24,22],fuelCell:[24,19],liquefier:[24,21],scrubber:[16,16],injector:[12,15],injectorPlus:[12,15],cryoTank:[26,30],largeCryoTank:[40,40],padTank:[18,10]};
-      for(const [id,key] of Object.entries({gtank:'tank',gtankl:'largeTank',gtanks:'steelTank',lining:'lining',gvalve:'valve',gpump:'pump',gpipe:'pipe',gfilter:'filter',gmixer:'mixer',electrolyser:'electrolyser',fuelcell:'fuelcell',gvent:'gvent',xgasfurnace:'furnace',liquefier:'liquefier',scrubber:'scrubber',injector:'injector',injectora:'injectorPlus',cryotank:'cryoTank',cryotankl:'largeCryoTank'}))
+        tank:[14,18],largeTank:[22,26],steelTank:[34,30],electrolyser:[24,18],filter:[16,12],mixer:[24,19],vent:[12,15],furnace:[24,22],fuelCell:[24,19],liquefier:[24,21],scrubber:[16,16],computer:[16,16],injector:[12,15],injectorPlus:[12,15],cryoTank:[26,30],largeCryoTank:[40,40],padTank:[18,10]};
+      for(const [id,key] of Object.entries({gtank:'tank',gtankl:'largeTank',gtanks:'steelTank',lining:'lining',gvalve:'valve',gpump:'pump',gpipe:'pipe',gfilter:'filter',gmixer:'mixer',electrolyser:'electrolyser',fuelcell:'fuelcell',gvent:'gvent',xgasfurnace:'furnace',liquefier:'liquefier',scrubber:'scrubber',gaspc:'computer',injector:'injector',injectora:'injectorPlus',cryotank:'cryoTank',cryotankl:'largeCryoTank'}))
         if(D.SPR[id]!==gasSprites[key])throw Error(id+' icon');
       if(D.SPR.pipe===gasSprites.pipe)throw Error('water pipe icon replaced');
       for(const [i,key] of [...Object.keys(sizes).filter(k=>k!=='padTank'),'lining'].entries()){
@@ -50,6 +50,7 @@ try {
       if(new Set([{},{off:true},{running:true},{running:true,phase:.5},{blocked:'H'},{blocked:'O'},{blocked:'W'}].map(s=>draw('fuelCell',0,20,s))).size<7)return 'fuel cell states';
       if(new Set([{},{off:true},{running:true},{running:true,phase:.5},{blocked:'X'},{powered:false},{gas:'H'}].map(s=>draw('liquefier',0,20,s))).size<7)return 'liquefier states';
       if(new Set([{},{off:true},{running:true},{running:true,phase:.25},{blocked:'C'},{blocked:'X'},{powered:false}].map(s=>draw('scrubber',0,20,s))).size<6)return 'scrubber states';
+      if(new Set([{},{off:true},{powered:false},{rules:['on']},{rules:['rest','on']},{rules:['bad']}].map(s=>draw('computer',0,20,s))).size<6)return 'computer states';
       for(const k of ['injector','injectorPlus'])if(new Set([{},{off:true},{running:true},{running:true,phase:.5},{fill:.5},{fill:.5,good:true},{blocked:'C'},{blocked:'X'}].map(s=>draw(k,0,20,s))).size<8)return k+' states';
       for(const k of ['cryoTank','largeCryoTank'])if(new Set([{},{off:true},{running:true},{fill:.5},{fill:1},{blocked:'X'},{blocked:'X',boil:true},{gas:'O'}].map(s=>draw(k,0,20,s))).size<8)return k+' states';
       R(0,16,112,168,'#29263d');

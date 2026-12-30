@@ -4,6 +4,7 @@
 // That is worked out by the second, so a long step and many short ones give the same, also while the game is closed.
 // The reserve of the landing pad has its own file, pad-reserve.js
 import { gm } from './state.js';
+import { offWord, runs } from './gas-pc.js';
 import { CYCLE, timeText } from './time.js';
 import { addGas, gasDevs, gasIn, gasMix, gasNet, gasRoom, gasWord, isCryo, isLiquefier, kept, loseGas, noteFlow, piped, portId, stray, takeOnly, tankWhy, unitText, GASDEV } from './gas.js';
 
@@ -89,7 +90,7 @@ export function look(o) {
   if (!gas) return no('Needs a cryogenic tank on the cold outlet');
   const bad = (tankWhy(A, 'gas inlet') || tankWhy(B, 'cold outlet')).replace(/ side$/, '');
   if (bad) return no(bad);
-  if (!o.on) return no('Switched off');
+  if (!runs(o)) return no(offWord(o));
   const m = gasMix(A), other = stray(m, [gas]), room = gasRoom(b, [only]), have = Math.min(m[gas] || 0, Math.max(0, gasIn(a) - kept(A)));
   if (room < TINY) return no(`The tank for ${gasWord(only)} is full`);
   if (other) return no(`There is ${gasWord(other)} at the gas inlet, and the cold tank is for ${gasWord(only)}`);
@@ -98,13 +99,13 @@ export function look(o) {
   if (!powered()) return no('Waiting for power', 'power');
   return { why: '', code: '', most: Math.min(have, room), gas, liquid: only };
 }
-const able = () => liquefiers().filter(o => o.on && linked(o)).map(o => ({ o, ...look(o) }));
+const able = () => liquefiers().filter(o => runs(o) && linked(o)).map(o => ({ o, ...look(o) }));
 // what they can make in a step of dt at full speed. One that only waits for power asks for it, otherwise it would never come
 export function liquefying(dt) {
   const l = [];
   for (const o of liquefiers()) {
     noteFlow(portId(o, 'in'), 0); noteFlow(portId(o, 'out'), 0);
-    if (!o.on || !linked(o)) continue;
+    if (!runs(o) || !linked(o)) continue;
     const q = look(o), most = q.code === 'power' ? Math.min(gasMix(gasNet(portId(o, 'in')))[q.gas] || 0, gasRoom(portId(o, 'out'), [q.liquid])) : q.most;
     if (most > TINY) l.push({ o, gas: q.gas, liquid: q.liquid, n: Math.min(LIQUEFY.rate * dt, most) });
   }

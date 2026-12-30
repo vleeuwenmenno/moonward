@@ -4,6 +4,7 @@
 // The scrubber needs power and the injector none, and both go on while the game is closed. How a level makes plants faster is slowOf() in plots.js, with the cap on all growth together
 import { gm } from './state.js';
 import { gxOf, gyOf } from './world.js';
+import { offWord, runs } from './gas-pc.js';
 import { domeCorner, isGreen, isTube, kindAt } from './rooms.js';
 import { busyX } from './machines.js';
 import { useOf } from './plots.js';
@@ -69,7 +70,7 @@ export function scrubbing(dt) {
   let left = given() * dt;
   const room = new Map(), l = [];
   for (const o of scrubbers()) {
-    if (!o.on || !gm.LINK.has('g' + o.id) || outWhy(o)) continue;
+    if (!runs(o) || !gm.LINK.has('g' + o.id) || outWhy(o)) continue;
     const net = gasNet(portId(o, 'out')), fits = room.get(net) ?? gasRoom(portId(o, 'out'), ['co2']), n = Math.min(SCRUB.rate * dt, left, fits);
     room.set(net, fits - Math.max(0, n));
     if (n > TINY) { l.push({ o, n }); left -= n; }
@@ -86,7 +87,7 @@ export function scrub(l, dt, wt) {
 export const scrubLoad = () => scrubbers().filter(o => scrubKW(o) > 0).map(o => ({ s: gasRoom(portId(o, 'out'), ['co2']) / portFlow(portId(o, 'out')), kw: scrubKW(o) / (gm.pace || 1) }));
 export const scrubKW = o => portFlow(portId(o, 'out')) / SCRUB.rate * SCRUB.kw;
 export const scrubWorks = o => scrubKW(o) > 1e-6;
-export const scrubState = o => outWhy(o) || (!o.on ? 'Switched off' : !powered() ? 'No power' : gasRoom(portId(o, 'out'), ['co2']) < TINY ? 'The CO2 tank is full' : !given() ? 'Waits for air to breathe in your base' : scrubWorks(o) ? 'Capturing CO2' : scrubbers().some(q => q !== o && scrubWorks(q)) ? 'Another scrubber takes all there is' : 'Ready');
+export const scrubState = o => outWhy(o) || (!runs(o) ? offWord(o) : !powered() ? 'No power' : gasRoom(portId(o, 'out'), ['co2']) < TINY ? 'The CO2 tank is full' : !given() ? 'Waits for air to breathe in your base' : scrubWorks(o) ? 'Capturing CO2' : scrubbers().some(q => q !== o && scrubWorks(q)) ? 'Another scrubber takes all there is' : 'Ready');
 
 // ---------- the injector ----------
 export const isPlus = o => o.k === 'injectora';

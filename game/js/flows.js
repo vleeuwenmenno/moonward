@@ -14,6 +14,7 @@ import { PICK_KW, pickerState } from './picker.js';
 import { SOW_KW, sowerState } from './sower.js';
 import { CART_KW, cartState } from './farmcart.js';
 import { PC_KW, sowersOf } from './farmpc.js';
+import { GPC, gasPc, isGasPc, planGasPc } from './gas-pc.js';
 import { chargeNeed } from './buggy.js';
 import { RECYCLE, isRecycler, recyclerWorks } from './recycler.js';
 import { FILTER, GAS, GASDEV, gasFlow, gasMix, gasNet, isCell, isFilter, isGasDev, isCryo, isGasTank, isLiquefier, isMixer, isMover, isPadFuel, isPump, isInjector, isScrubber, isSplitter, isVent, portFlow, portId, pumping, takeOf } from './gas.js';
@@ -86,6 +87,7 @@ export function useNow(id, c = lookOnce(), o = obj(id)) {
   if (isSower(o)) return sowerState(o).active ? SOW_KW * all : 0;
   if (isCart(o)) return cartState(o).active ? CART_KW * all : 0;
   if (isPc(o)) return !o.off && o.rows.length && sowersOf(o).length ? PC_KW * all : 0;
+  if (isGasPc(o)) return planGasPc() && o === gasPc() ? GPC.kw * all : 0;
   if (isRecycler(o)) return recyclerWorks(o) ? RECYCLE.kw * all : 0;
   if (isBurner(o)) return 0;
   if (isXMach(o)) return !gm.LINK.has(id) ? 0 : o.k === 'xprinter' ? printing(o) * all : busyX(o) && pending(o.prog) ? XDEF[o.k].kw * all : 0;

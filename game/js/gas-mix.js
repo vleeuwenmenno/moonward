@@ -3,6 +3,7 @@
 // One unit of hydrogen or oxygen becomes one unit of fuel mixture in the same moment, so nothing is ever on its way. The settings are on the object: on, dial.
 // The gas filter is in gas.js, because it works like a pump
 import { gm } from './state.js';
+import { offWord, runs } from './gas-pc.js';
 import { addGas, gasDevs, gasIn, gasMix, gasNet, gasRoom, gasWord, isMixer, kept, noteFlow, piped, portId, refuses, stray, takeOnly, tankWhy } from './gas.js';
 
 // rate: units of fuel mixture a second at full power, for kw. min, max: the part of the blend that has to be hydrogen. parts: the steps of the dial, def: 8 of 12 from the hydrogen inlet, two to one
@@ -39,7 +40,7 @@ function look(o) {
   for (const s of use) if (!piped(s.port)) return no(`Needs a gas pipe on the ${inlet[s.k]}`);
   if (!piped(out)) return no('Needs a gas pipe on the fuel outlet');
   if (use.some(s => s.n === C)) return no('The fuel outlet and an inlet are one network');
-  if (!o.on) return no('Switched off');
+  if (!runs(o)) return no(offWord(o));
   if (!powered()) return no('No power');
   for (const s of use) {
     const bad = tankWhy(s.n, inlet[s.k]).replace(/ side$/, ''), other = stray(s.m, ['h2', 'o2']);
@@ -62,7 +63,7 @@ function look(o) {
 const quiet = o => { for (const p of ['h2', 'o2', 'fuel']) noteFlow(portId(o, p), 0); };
 
 // the mixers that can work, with the most each can make
-const able = () => mixers().filter(o => o.on && gm.LINK.has('g' + o.id)).map(o => ({ o, most: look(o).most })).filter(u => u.most > 0);
+const able = () => mixers().filter(o => runs(o) && gm.LINK.has('g' + o.id)).map(o => ({ o, most: look(o).most })).filter(u => u.most > 0);
 // what they make in a step of dt at full speed
 export function blending(dt) { mixers().forEach(quiet); return able().map(({ o, most }) => ({ o, n: Math.min(MIXER.rate * dt, most) })); }
 // in kWh a second, by the gas: a long step uses as much for the same gas as many short ones
@@ -87,7 +88,7 @@ export const mixLoad = () => able().map(({ most }) => ({ s: most / MIXER.rate, k
 export const mixState = o => look(o).why || 'Mixing';
 export const mixWorks = o => !look(o).why;
 // which inlet keeps it waiting, for its picture: 'H', 'O' or ''
-export const mixBlocked = o => { if (!o.on) return ''; const s = sides(o).find(s => s.part > 0 && s.h === null); return s ? s.k[0].toUpperCase() : ''; };
+export const mixBlocked = o => { if (!runs(o)) return ''; const s = sides(o).find(s => s.part > 0 && s.h === null); return s ? s.k[0].toUpperCase() : ''; };
 
 // a save from outside can hold anything
 export function cleanMixers(things) { for (const o of things) if (isMixer(o) && !(Number.isInteger(o.dial) && o.dial >= 0 && o.dial <= MIXER.parts)) delete o.dial; }

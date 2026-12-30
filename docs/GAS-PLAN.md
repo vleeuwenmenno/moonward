@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), G6 since version 294, G7 since version 295, G8 since version 301 (saved flights since 300), and G9 since version 303 (the Atmosphere Monitor since 302). The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), G6 since version 294, G7 since version 295, G8 since version 301 (saved flights since 300), G9 since version 303 (the Atmosphere Monitor since 302), and G10 since version 304. The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -511,7 +511,7 @@ Only potatoes and carrots in a deep bed with every other bonus reach the cap: th
 
 ## G10 Gas automation
 
-*Tier 4. Needs G2; more useful after G6 and G8.*
+*Tier 4. Shipped in version 304, see [HANDOFF.md](../HANDOFF.md#gas-computer-30-december-2026).*
 
 **Approved.** An optional gas computer with simple rules, such as:
 
@@ -524,11 +524,22 @@ Only potatoes and carrots in a deep bed with every other bonus reach the cap: th
 
 **How it works.** A short list of rules in plain sentences, chosen from menus. The order of the list is the order of importance, with life support always on top and not removable. Each rule shows whether it is active and why. The Farm computer is the example for the controls.
 
-**Open**
+**Approved on 30 December 2026** (the first three were decided for the open points, the rest is the recommended choice, taken for the owner; the numbers are in `GPC` and `LIFE` in `js/gas-pc.js`)
 
-- How many rules? Recommendation: at most 6 to 8, readable on a phone.
-- One computer for each network, or one for the base?
-- What happens without power? Recommendation: machines fall back on their own settings.
+- **At most 8 rules,** with life support as one of them, readable on a phone 320 points wide.
+- **One computer for the whole base,** like the Farm computer. Each rule names its tank or its kind of machine from a menu. A second computer is refused with a message.
+- **Without power** the computer stops and every machine follows its own settings. It goes on by itself when the power is back. Pausing it or picking it up does the same.
+- **Its orders lie on top of a machine's own switch** and never change it, so there is nothing to put back.
+- **It switches** electrolysers, gas mixers, liquefiers, CO₂ scrubbers and fuel cells. Pumps, filters and valves are left out because they can mix gases, and the player is asked about that first. Vents, injectors and gas furnaces already stop by themselves.
+- **Five rules to add:** keep a gas at a level, keep a minimum of a gas, one kind of machine only with enough power, electrolysis only with enough water, and backup power at night. The last two are for the whole base, so once is enough.
+- **When a rule has nothing to say** about a machine, the next one decides, and in the end the machine's own switch.
+- **No flicker:** a machine starts again 5% above the amount (at least 2 units), or 5 points for batteries and water, and at the earliest 10 seconds after it was stopped.
+- **Life support:** below 9 kWh all these machines except fuel cells wait, until there is 13 kWh, and no rule may stop a fuel cell. While the pressure is 0.1 bar below the setting, mixers and liquefiers take no oxygen. The part about pressure rests while the player is away, because the air stands still then.
+- **Backup power at night** sets fuel cells to At night while it is dark. By day their own switch and choice count.
+- **Amounts** count everything in the tanks, also the oxygen that is kept for the air. The machines still leave that part alone.
+- **It uses 0.5 kW,** only while there is a machine to switch, and needs no cable or pipes.
+- **Its rules move along** when it is picked up.
+- **Research:** Tier 4 in Industry after Gas mixing, 6 advanced and 6 deep space packs. It costs 4 iron bars, 4 copper bars, 8 wafers, 2 glass and 2 titanium alloy.
 
 **Checks:** rules that contradict each other do not flicker and the screen says which one wins. No rule can use the oxygen or water reserve. Everything the computer does can also be done by hand. Eight hours away follows the rules.
 
