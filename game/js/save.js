@@ -25,6 +25,7 @@ import { cleanCarts } from './farmcart.js';
 import { cleanPcs } from './farmpc.js';
 import { cleanBuggy } from './buggy.js';
 import { cleanBench } from './bench.js';
+import { cleanCo2 } from './co2.js';
 import { packHistory } from './history.js';
 
 
@@ -46,7 +47,7 @@ if(!d.salv){s.wall=s.wall.filter(m=>m.k!=='wstore');for(const o of [s.bag,s.mat,
 // the old ice drill did nothing and was only in the dev window; it becomes an ice mining rig
 if(s.up?.drill){s.bag.drill=(s.bag.drill||0)+1;delete s.up.drill;}
 for(const o of [s.bag,s.mat,s.hop,s.sh.mat,...(Array.isArray(s.salv)?s.salv:[]).map(c=>c?.items),...things.map(o=>o.items)])if(o?.drill!==undefined){if(o.drill>0)o.miner=(o.miner||0)+o.drill;delete o.drill;}
-s.buggy=cleanBuggy(s.buggy);cleanPos(s.pos);const mended=[];const had=s.rooms.filter(r=>r?.[2]==='bigdome').map(r=>r[0]+','+r[1]);s.rooms=cleanRooms(s.rooms,s,t=>mended.push(t));cleanPlanters(things,s.rooms,t=>mended.push(t));cleanPicks(things);cleanRecyclers(s,things);cleanGas(s,things);cleanSplitters(things);cleanMixers(things);cleanCells(things);cleanCryo(things);cleanReserve(s);cleanFlight(s,d);cleanPickers(things);cleanSowers(s,things);cleanBreed(s,things);cleanCarts(things);cleanPcs(things);s.plots=s.plots.map(plotOf);s.plots.forEach(p=>{cleanCount(p);cleanTree(p,'bed');});noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
+s.buggy=cleanBuggy(s.buggy);cleanPos(s.pos);const mended=[];const had=s.rooms.filter(r=>r?.[2]==='bigdome').map(r=>r[0]+','+r[1]);s.rooms=cleanRooms(s.rooms,s,t=>mended.push(t));cleanPlanters(things,s.rooms,t=>mended.push(t));cleanPicks(things);cleanRecyclers(s,things);cleanGas(s,things);cleanSplitters(things);cleanMixers(things);cleanCells(things);cleanCo2(s,things);cleanCryo(things);cleanReserve(s);cleanFlight(s,d);cleanPickers(things);cleanSowers(s,things);cleanBreed(s,things);cleanCarts(things);cleanPcs(things);s.plots=s.plots.map(plotOf);s.plots.forEach(p=>{cleanCount(p);cleanTree(p,'bed');});noRover(s,things);cleanBench(s,d);if(!Object.hasOwn(CROPS,s.seed))s.seed='lettuce';
 // what had to be repaired, and whether a large glass dome was lost in it; neither is part of the save
 Object.defineProperty(s,'lostDome',{value:s.rooms.some(r=>r[2]!=='bigdome'&&had.includes(r[0]+','+r[1]))});
 Object.defineProperty(s,'fixes',{value:[...mended,...repairDigital(s)]});return s;}

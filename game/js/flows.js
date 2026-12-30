@@ -16,12 +16,13 @@ import { CART_KW, cartState } from './farmcart.js';
 import { PC_KW, sowersOf } from './farmpc.js';
 import { chargeNeed } from './buggy.js';
 import { RECYCLE, isRecycler, recyclerWorks } from './recycler.js';
-import { FILTER, GAS, GASDEV, gasFlow, gasMix, gasNet, isCell, isFilter, isGasDev, isCryo, isGasTank, isLiquefier, isMixer, isMover, isPadFuel, isPump, isSplitter, isVent, portFlow, portId, pumping, takeOf } from './gas.js';
+import { FILTER, GAS, GASDEV, gasFlow, gasMix, gasNet, isCell, isFilter, isGasDev, isCryo, isGasTank, isLiquefier, isMixer, isMover, isPadFuel, isPump, isInjector, isScrubber, isSplitter, isVent, portFlow, portId, pumping, takeOf } from './gas.js';
 import { isBurner } from './gas-furnace.js';
 import { SPLIT, splitPart } from './electro.js';
 import { MIXER, mixWorks } from './gas-mix.js';
 import { cellKW } from './fuel-cell.js';
 import { LIQUEFY, coolKW, isCooling, look } from './cryo.js';
+import { scrubKW } from './co2.js';
 import { labKW } from './bench.js';
 import { isData } from './digital.js';
 import { dataDemand } from './datanet.js';
@@ -92,6 +93,7 @@ export function useNow(id, c = lookOnce(), o = obj(id)) {
   if (isMixer(o)) return mixWorks(o) ? MIXER.kw * all : 0;
   if (isCryo(o)) return isCooling(o) ? coolKW(o) * all : 0;
   if (isLiquefier(o)) return Math.min(1, look(o).most / LIQUEFY.rate) * LIQUEFY.kw * all;
+  if (isScrubber(o)) return scrubKW(o);
   if (isSplitter(o)) return SPLIT.kw * splitPart(o);
   if (isData(o)) return (c.demand().get(id) || 0) * all;
   return 0;
@@ -117,6 +119,8 @@ export function gasNow(id, c = lookOnce(), o = obj(id)) {
   if (isMixer(o)) return [...inlet('h2'), ...inlet('o2'), at('fuel', 'fuel', 'out')];
   if (isCell(o)) return [at('h2', 'h2', 'in'), at('o2', 'o2', 'in')];
   if (isVent(o)) return [at('in', 'o2', 'in')];
+  if (isScrubber(o)) return [at('out', 'co2', 'out')];
+  if (isInjector(o)) return [at('in', 'co2', 'in')];
   if (isPadFuel(o)) return ['lh2', 'lo2'].map(k => at(k, k, 'in'));
   if (isLiquefier(o)) { const q = look(o), f = at('in', q.gas, 'in'), t = at('out', q.liquid, 'out'); return [f, t]; }
   if (isBurner(o)) return [at('fuel', 'fuel', 'in')];

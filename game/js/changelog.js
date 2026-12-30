@@ -4,6 +4,13 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 303, notes: [
+    ['new', 'Greenhouse gas: a CO2 scrubber and an injector make the plants in a greenhouse or large glass dome grow 10% faster.'],
+    ['new', 'The scrubber takes the CO2 that people and compost bins give off, and the injector stops by itself.'],
+    ['new', 'An Advanced injector holds a level you choose, for plants that grow 15% or 20% faster.'],
+    ['new', 'The Atmosphere Monitor also shows the CO2 in each greenhouse and how it changes.'],
+    ['better', 'All bonuses together make a plant grow at most 4 times as fast. Nothing you can grow today gets slower.'],
+  ] },
   { v: 302, notes: [
     ['new', 'Research the Atmosphere Monitor, a cheap Tier 2 project, to see how your pressure, oxygen and stored gases change.'],
     ['new', 'Its readings are in the Atmosphere window. Press one to see its history.'],

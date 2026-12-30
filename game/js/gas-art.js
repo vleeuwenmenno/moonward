@@ -17,6 +17,9 @@ export const gasSprites = {
   gvent:['.w...w..','...w...w','.jjjjjj.','jyooooyj','jwjjjjwj','jtwwwwtj','jtjjjjtj','.jjOOjj.'],
   furnace:['.....jj.','.jjjjww.','jwwwwttj','jtOOOOtj','jOywwyOj','jOyyyyOj','jttttttj','CC.jj.jj'],
   fuelcell:['.jjjjjj.','jwwwwwwj','jtjyOjtj','CCjyyOww','CCjjyoww','jtjyjjtj','jttbbttj','.jj..jj.'],
+  scrubber:['.j.jj.j.','jjjjjjjj','jwwwwwwj','jtjjjjtj','jyKwwKyj','jtjwwjtj','jttttCCj','.jj..jj.'],
+  injector:['.w..w..w','w..w..w.','...jj...','..jyyj..','.jjjjjj.','.jwCCtj.','.jttttj.','..jjjj..'],
+  injectorPlus:['w.w..w.w','.w.ww.w.','.jj..jj.','jyyjjyyj','jjjjjjjj','jOwCCtOj','jttttttj','.jjjjjj.'],
   liquefier:['.w.jj.w.','..jwwj..','jjjccjjj','ttjCcjww','oojcCjcc','jjjCcjjj','jttttttj','.jj..jj.'],
   cryoTank:['...jj...','.jwwwwj.','jwwccwtj','jwcCCctj','jwcCCctj','jwwccttj','.jttttj.','.jj..jj.'],
   largeCryoTank:['..jjjj..','.jwwwwj.','jwwwwwtj','jocccCoj','jwCCCCtj','jocCCCoj','jwttttTj','jj.jj.jj'],
@@ -97,6 +100,30 @@ export function paintGas(R,kind,{x,y,w,h},{
     box(7,H-4,W-11,1,steel); if(fill>0) box(7,H-4,Math.max(1,Math.round((W-11)*Math.min(1,fill))),1,blocked?red:gold);
     box(3,9,2,3,ink); box(3,10,2,1,lamp); box(3,9,2,1,lamp);
     if(!powered||blocked) badge(7+((W-11)>>1),H-9,blocked&&blocked!=='F'?blocked:blocked||'X',red);
+    return;
+  }
+  if(kind==='scrubber'){
+    // two intakes on top draw in air, a round fan in front, and the CO2 leaves on the right. Four rows of headroom for the air
+    const on=running&&!blocked&&powered, turnAt=on?tick&1:0;
+    box(0,5,W,H-7,ink); box(1,4,W-2,H-5,ink); box(1,6,W-2,H-10,steel); box(1,5,W-2,2,rim); box(1,5,W-2,1,light);
+    for(const a of [2,W-7]){ box(a,2,5,4,ink); box(a+1,3,3,2,rim); if(on) for(let i=0;i<2;i++) box(a+1+i*2,(tick+i*2)%4,1,1,gases.C); }
+    box(mx-4,7,8,7,ink); box(mx-3,8,6,5,'#56657f');
+    if(turnAt){ box(mx-3,8,2,2,light); box(mx+1,8,2,2,light); box(mx-3,11,2,2,light); box(mx+1,11,2,2,light); } else { box(mx-1,8,2,5,light); box(mx-3,10,6,1,light); }
+    box(mx-1,10,2,1,on?live:ink);
+    if(!powered||blocked) badge(mx,10,blocked||'X',red); else if(off) box(mx-3,8,6,5,'#33364a99');
+    box(W-4,H-6,4,5,ink); box(W-4,H-5,3,3,gases.C); box(W-4,H-5,3,1,light);
+    box(2,H-5,2,1,!powered||blocked?red:on?live:off?steel:gold);
+    return;
+  }
+  if(kind==='injector'||kind==='injectorPlus'){
+    // a low box with one nozzle, or two with a brass band for the advanced one. The bar, left of its port, shows the level of the greenhouse, and CO2 drifts up while it fills
+    const plus=kind==='injectorPlus', tops=plus?[2,W-5]:[mx-2], on=running&&!blocked;
+    box(0,7,W,H-9,ink); box(1,6,W-2,H-6,ink); box(1,8,W-2,H-11,steel); box(1,7,W-2,2,rim); box(1,7,W-2,1,light); if(plus) box(1,9,W-2,1,gold);
+    for(const a of tops){ box(a-(plus?0:1),4,plus?3:5,4,ink); box(a,5,plus?1:3,2,blocked?red:brass); box(a,5,plus?1:3,1,blocked?red:gold); }
+    if(on) for(let i=0;i<4;i++){ const up=(tick+i*2)%5; box(tops[i%tops.length]+(up&1)+(i>>1),4-up,1,1,up<3?gases.C:light); }
+    box(1,H-6,W-5,4,ink); if(fill>0) box(2,H-5,Math.max(1,Math.round((W-7)*Math.min(1,fill))),2,good?live:gold); if(blocked) box(2,H-5,W-7,2,red);
+    box(W-3,8,1,1,blocked?red:off?ink:on?live:gold);
+    if(blocked) badge(mx,7,blocked,red);
     return;
   }
   if(kind==='padTank'){

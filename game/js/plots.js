@@ -1,7 +1,8 @@
 // js/plots.js - Little Moon Farm: every place a crop grows. Garden beds p0 to p11 keep their crops in gm.S.plots; a planter carries its own crop, in o.plot
 import { gm } from './state.js';
 import { paintWaterTray } from './farm-art.js';
-import { CROPS, SIZE, beds, daylight, mode, known, owns, seedBill, up } from './data.js';
+import { CROPS, SIZE, beds, daylight, mode, known, owns, seedBill, sunOf, up } from './data.js';
+import { CO2, upAt } from './co2.js';
 import { fastPart, isBreeder } from './breeding.js';
 import { isGasDev } from './gas.js';
 import { wholeInDome } from './rooms.js';
@@ -40,7 +41,14 @@ export const supports = () => gm.S.plots.filter(p => p.s).length + gm.S.objs.fil
 // how many times as long crop k takes in this soil, before breeding. Only for texts about the soils themselves: whatever grows asks slowOf()
 export const soilSlow = (t, k) => (k && CROPS[k].small ? Math.min(1, t.slow) : k && CROPS[k].deep && t.roots || t.slow) * (k && t.held && CROPS[k].held || 1) * (k && t.fed || 1);
 // The same with what the Breeding table reached for this crop (breeding.js). A small crop is never slower than in a garden bed, but a faster soil helps it too. Growth, water, lamp and drip irrigation all go by this one number. Without a crop: the soil itself
-export const slowOf = (t, k) => soilSlow(t, k) * (k ? fastPart(k) : 1);
+// CO2 in a greenhouse (t.air, see soilAt) is the last step, and it only helps as far as everything together, daylight too, makes no more than CO2.cap of the growth: so machines and refills keep up with the fastest plant.
+// What was faster than that already stays as it is. A plant with CO2 dries out sooner in the same measure, so a harvest still takes the same water, light and refills
+const plainSlow = (t, k) => soilSlow(t, k) * (k ? fastPart(k) : 1);
+export const slowOf = (t, k) => { const s = plainSlow(t, k); return k && t.air ? Math.max(s / (1 + t.air.up), Math.min(s, t.air.sun / CO2.cap)) : s; };
+// how much faster crop k really grows here because of the CO2: .15 is 15%
+export const airGain = (t, k) => plainSlow(t, k) / slowOf(t, k) - 1;
+// the soil of a plant that stands at r, with the air around it
+const soilAt = (k, p, r) => { const t = soilOf(k, p), up = upAt(r); return up > 0 ? { ...t, air: { up, sun: sunOf({ r, t }) } } : t; };
 // how many plants stand in this soil. A planting, a watering and a harvest count this many times, and never for only some of them
 export const manyOf = t => t.many || 1;
 // how many items one harvest of crop k gives in this soil. A tree is one plant, with one seed, one water and one lamp (manyOf), and still gives more than one apple.
@@ -82,14 +90,14 @@ export const cropTime = k => { const s = n => timeText(+(n * fastPart(k)).toFixe
 export function spot(i) {
   if (i && typeof i === 'object') return i;
   if (isBed(i)) i = +i.slice(1);
-  if (typeof i === 'number') return gm.S.plots[i] ? { i, r: PLOT(i), p: gm.S.plots[i], t: soilOf('bed', gm.S.plots[i]) } : null;
+  if (typeof i === 'number') return gm.S.plots[i] ? { i, r: PLOT(i), p: gm.S.plots[i], t: soilAt('bed', gm.S.plots[i], PLOT(i)) } : null;
   const o = obj(i);
-  return isPlanter(o) ? { i, r: o, p: o.plot, t: soilOf(o.k, o.plot) } : null;
+  return isPlanter(o) ? { i, r: o, p: o.plot, t: soilAt(o.k, o.plot, o) } : null;
 }
 export function spots() {
   const l = [];
   for (let i = 0; i < beds(); i++) if (owned('p' + i)) l.push(spot(i));
-  for (const o of gm.S.objs) if (isPlanter(o)) l.push({ i: 'g' + o.id, r: o, p: o.plot, t: soilOf(o.k, o.plot) });
+  for (const o of gm.S.objs) if (isPlanter(o)) l.push({ i: 'g' + o.id, r: o, p: o.plot, t: soilAt(o.k, o.plot, o) });
   return l;
 }
 

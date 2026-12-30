@@ -24,6 +24,7 @@ import { CART_KW, bindCart, planCarts, tickCarts } from './farmcart.js';
 import { restorePlace, save } from './save.js';
 import {burnFuel} from './gas-furnace.js';
 import {chill,coldLoad,coldNext,coolUse,goneOf,liquefy,liquefyLoad,liquefyUse,liquefying} from './cryo.js';
+import { airStep, scrub, scrubLoad, scrubUse, scrubbing } from './co2.js';
 import {fillPad,reserveFull} from './pad-reserve.js';
 import {LOAD,flightLeft,sponsoredLeft,stage,takeOff,timeOf} from './flights.js';
 import {currentXM,needsPower,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,procs,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
@@ -164,7 +165,7 @@ if(shLoop&&!gm.podNet)pending.push([gm.S.sh,shLoop]);
 for(const o of gm.S.objs)if(o.k==='xprinter'&&o.loop&&!wanted(o)&&gm.LINK.has('g'+o.id)){ensureX(o);const q=readyLoop(o);if(q)pending.push([o,q]);}
 const rigs=rigsDigging(),mining=rigs.filter(o=>gm.LINK.has('g'+o.id));const rigKW=l=>l.reduce((a,o)=>a+RIG[o.k].kw,0)/60;if(mining.length)d.miner=rigKW(mining);if(!gm.away)d.room=lightUse();const works=q=>!(q>=1);d.print=1.2*(printJobs().length+pending.length); // finished work that waits for room uses no power
 for(const id in MACH)if(busyWith(id)&&works(gm.S.prog[id]))d[id]=MACH[id].kw/60;if(!gm.podNet&&busyWith('furnace',gm.S.sh)&&works(gm.S.sh.prog.furnace))d.furnace=(d.furnace||0)+MACH.furnace.kw/60;for(const o of gm.S.objs)if(isXMach(o)&&gm.LINK.has('g'+o.id)&&o.k!=='xprinter'&&needsPower(o)&&busyX(o)&&works(o.prog)){const b=xBase(o.k);d[b]=(d[b]||0)+XDEFS[o.k].kw/60;}{const n=planPicks(grow);if(n)d.picker=n*PICK_KW/60;const m=planSowing(grow);if(m)d.sower=m*SOW_KW/60;const c=planCarts();if(c)d.farmcart=c*CART_KW/60;const f=planPcs();if(f)d.farmpc=f*PC_KW/60;}if(gm.S.res)d.lab=labKW()/60;{let n=0;for(const k in gm.S.hat)if(smartAt(k))n++;if(n)d.sort=n*SORT_KW/60;}{const n=dataDemand().kw;if(n)d.data=n/60;}
-const melting=piped('melt','wtank')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt');if(melting)d.melt=.1;const rec=recycling(dt);if(rec.length)d.recycle=recycleUse(rec,dt);const gas=pumping(dt);{const p=pumpUse(gas.filter(p=>isPump(p.o)),dt),f=pumpUse(gas,dt)-p;if(p>0)d.gpump=p;if(f>0)d.gfilter=f;}const mixed=blending(dt);if(mixed.length)d.gmixer=blendUse(mixed,dt);const cold=liquefying(dt),cool=coolUse();if(cold.length)d.liquefier=liquefyUse(cold,dt);if(cool)d.cryo=cool;sunCharge(dt);const bug=chargeNeed(),bugKW=bug?bug.kw/60:0,bugBase=bug&&gm.LINK.has(bug.id),bugPod=bug&&!!gm.podNet&&gm.podNet.includes(bug.id);if(bugBase)d.buggy=bugKW;
+const melting=piped('melt','wtank')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt');if(melting)d.melt=.1;const rec=recycling(dt);if(rec.length)d.recycle=recycleUse(rec,dt);const gas=pumping(dt);{const p=pumpUse(gas.filter(p=>isPump(p.o)),dt),f=pumpUse(gas,dt)-p;if(p>0)d.gpump=p;if(f>0)d.gfilter=f;}const mixed=blending(dt);if(mixed.length)d.gmixer=blendUse(mixed,dt);const cold=liquefying(dt),cool=coolUse();if(cold.length)d.liquefier=liquefyUse(cold,dt);const airy=scrubbing(dt);if(airy.length)d.scrubber=scrubUse(airy,dt);if(cool)d.cryo=cool;sunCharge(dt);const bug=chargeNeed(),bugKW=bug?bug.kw/60:0,bugBase=bug&&gm.LINK.has(bug.id),bugPod=bug&&!!gm.podNet&&gm.podNet.includes(bug.id);if(bugBase)d.buggy=bugKW;
 let use=Object.values(d).reduce((a,b)=>a+b,0);gm.litBeds=lit;
 let gen=0;for(const o of gm.S.objs)if(o.k==='solar'){o.dust=up('brush')?0:Math.min(1,o.dust+dt/1500);if(gm.LINK.has('g'+o.id))gen+=genOf(o,dl);}
 gen+=rtgNow();const ls=gm.away?0:airUse(gen,dt);
@@ -183,14 +184,15 @@ if(st>0&&gm.podNet&&shLoop)startPrint(gm.S.sh,shLoop,1,true);
 burnFuel(dt); // needs no power, so it gets the whole step
 if(on){for(const p of pending)startPrint(p[0],p[1],1,!orders.includes(p));machines(wt);tickPickers(wt);tickSowers(wt);tickCarts(wt);runLinks(wt);} // wt and st: working time of the base and of the shelter
 if(st>0)runMachine('furnace',gm.S.sh,st);
-if(on){pump(gas,dt,wt);blend(mixed,dt,wt);split(spl,dt,wt);liquefy(cold,dt,wt);}
+if(on){pump(gas,dt,wt);blend(mixed,dt,wt);split(spl,dt,wt);liquefy(cold,dt,wt);scrub(airy,dt,wt);}
 chill(dt,on?wt:0);fillPad(dt); // the pad takes its fuel without power, and tanks without cooling warm up
 if(on)recycle(rec,dt,wt); // before the melter, which waits when this took its room
 if(melting&&on){gm.S.melt=Math.min(1,gm.S.melt+wt/4);if(gm.S.melt>=1&&hasRoom(supplyOf('melt'),2)){gm.S.melt=0;gm.S.ice--;addWater(supplyOf('melt'),2);}}
 beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.id)?wt:st)/dt);
 // 1e-9: many small steps can add up to a hair under 1, and a plant that is ripe must not take another refill for that.
 // The same goes for a plant that dries out within DRYRIPE of ripe while the base is close to 1 bar; see dryRipe above
-for(const q of grow){const {p,t}=q;if(p.c&&p.g<1&&atHome(q)){if(p.m<=0&&on&&!dryRipe(p)&&pumpOn(q))refill(q);if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){p.g=p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5?sunOf(q):1)/growTime(p)/slowOf(t,p.c);p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/slowOf(t,p.c));}if(p.g>1-1e-9||dryRipe(p))p.g=1;}}
+const grown=[];for(const q of grow){const {p,t}=q;if(p.c&&p.g<1&&atHome(q)){if(p.m<=0&&on&&!dryRipe(p)&&pumpOn(q))refill(q);if(p.m>0&&gm.S.air>=.5&&(dl>.5||(on&&mode(p.l??1)))){grown.push([q,dl>.5?1:wt/dt]);p.g=p.g+(dl>.5?dt:wt)*(.8+.2*gm.S.bar)*(dl>.5?sunOf(q):1)/growTime(p)/slowOf(t,p.c);p.m=Math.max(0,p.m-(dl>.5?dt:wt)/60/slowOf(t,p.c));}if(p.g>1-1e-9||dryRipe(p))p.g=1;}}
+airStep(dt,grown);
 if(!gm.away)for(const q of grow)tend(q,dt);
 regrow(dt);if(gm.away)meteorsAway(dt);
 if(gm.S.res&&on){gm.S.res.t-=wt*labRate(gm.S.res.id);if(gm.S.res.t<=0){const id=gm.S.res.id;gm.S.tech[id]=1;gm.S.res=null;if(CROPS[id])gm.S.up[id]=1;if(gm.started){float('Discovered: '+recipeName(id),LAB.x+LAB.w/2,LAB.y-10,'#ffe08a');}}}
@@ -398,7 +400,7 @@ if(gm.intro>=6){gm.S.landed=1;gm.S.blasted=1;P.x=108;P.y=155;relayout();float('T
 export const PEDAL=.2,pedalling=()=>riding()?PEDAL:0;
 
 // job: a research project {t, kw} that has not started, to see how it would go. lab in the answer is the seconds until the running project or this one is done; null when the power does not allow it within a day
-export function forecast(job){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,shared=lights(),lamps=spots().filter(q=>q.p.c&&q.p.g<1&&q.p.m>0&&(q.p.l??1)===1&&atHome(q)).reduce((a,q)=>a+lampUse(q,shared),0),fixed=procs().reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.drip||0)+(d.data||0)+(d.picker||0)+(d.sower||0)+(d.farmcart||0)+(d.farmpc||0),step=2;const wet=recycleLoad(),pumps=[...pumpLoad(),...mixLoad(),...liquefyLoad()],cool=coolUse(),ice=coldLoad(),spl=splitLoad(),cell=cellLoad(powerCap()),floor=cellFloor(powerCap()),aired=airStored()>1e-6?airLasts():0;let melt=gm.S.ice*4,left=gm.S.res?labSecs():job?job.t:0,lab=null;const labUse=(gm.S.res?labKW():job?job.kw:0)/60,prints=printJobs().map(j=>jobLeft(j));
+export function forecast(job){const suns=gm.S.objs.filter(o=>o.k==='solar'&&gm.LINK.has('g'+o.id)).reduce((a,o)=>a+genOf(o,1),0),rt=rtgNow(),d=gm.wants,shared=lights(),lamps=spots().filter(q=>q.p.c&&q.p.g<1&&q.p.m>0&&(q.p.l??1)===1&&atHome(q)).reduce((a,q)=>a+lampUse(q,shared),0),fixed=procs().reduce((a,id)=>a+(d[id]||0),0)+lightUse()+(d.drip||0)+(d.data||0)+(d.picker||0)+(d.sower||0)+(d.farmcart||0)+(d.farmpc||0),step=2;const wet=recycleLoad(),pumps=[...pumpLoad(),...mixLoad(),...liquefyLoad(),...scrubLoad()],cool=coolUse(),ice=coldLoad(),spl=splitLoad(),cell=cellLoad(powerCap()),floor=cellFloor(powerCap()),aired=airStored()>1e-6?airLasts():0;let melt=gm.S.ice*4,left=gm.S.res?labSecs():job?job.t:0,lab=null;const labUse=(gm.S.res?labKW():job?job.kw:0)/60,prints=printJobs().map(j=>jobLeft(j));
 const cap=powerCap(),keep=baseKeep();let e=gm.S.power,off=null,stopped=gm.cut,bar=gm.S.bar;const life=lifeUse(),can=o2Can();
 for(let t=0;t<CYCLE;t+=step){const dl=daylight(gm.S.t+t),sun=suns*sunOn(dl)+rt,busy=fixed+cool+lamps*(1-dl)+(melt>0?d.melt||0:0)+1.2*prints.filter(s=>s>0).length+(left>0?labUse*Math.min(1,left/step):0)+RECYCLE.kw/60*wet.reduce((a,l)=>a+busyIn(l,step),0)+pumps.reduce((a,p)=>a+clamp(p.s/step,0,1)*p.kw,0)/60;
 // while there is stored oxygen it holds the setting and the generator rests

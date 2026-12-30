@@ -74,7 +74,7 @@ try {
 
   // ---------- definition and project ----------
   ok('only a loose machine, 16 by 16, indoors, 4 iron plates and 2 copper ingots', await ev(comp + `return [!!D.MACH.compost,X.procOf('compost')===X.XDEF.xcompost,D.SIZE.xcompost,D.RECIPES.find(r=>r[0]==='xcompost')[3],W.fitsOut({k:'xcompost',x:0,y:320,w:16,h:16}),W.indoorB(bin),W.plugs(bin),gm.LINK.has('g7')]`), [false, true, [16, 16], [{ ironbar: 4, copperbar: 2 }], false, true, false, true]);
-  ok('Composting: Tier 2, after Potatoes, 4 field and 4 tech packs, and only the optional Breeding comes after it', await ev(`const t=D.TECH.compost;return [t[0],t[1],t[3],D.costOf('compost'),t[5],D.gatesOf('xcompost'),Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('compost')),D.RECIPES.filter(r=>r[3].some(c=>c.plantfood||c.xcompost)).length]`), ['Farming', 2, ['potato'], { sci1: 4, sci2: 4 }, 'Composting', ['compost'], ['breeding'], 0]);
+  ok('Composting: Tier 2, after Potatoes, 4 field and 4 tech packs, and only the optional Breeding and Greenhouse gas come after it', await ev(`const t=D.TECH.compost;return [t[0],t[1],t[3],D.costOf('compost'),t[5],D.gatesOf('xcompost'),Object.keys(D.TECH).filter(k=>D.TECH[k][3].includes('compost')),D.RECIPES.filter(r=>r[3].some(c=>c.plantfood||c.xcompost)).length]`), ['Farming', 2, ['potato'], { sci1: 4, sci2: 4 }, 'Composting', ['compost'], ['breeding', 'co2'], 0]);
   ok('every crop can go in', await ev(`const X=await import('/js/machines.js');return D.KEYS.every(k=>X.XDEF.xcompost.make[k]==='plantfood')&&!X.XDEF.xcompost.inOK('plantfood')`));
 
   // ---------- on its own ----------

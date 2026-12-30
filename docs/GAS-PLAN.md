@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), G6 since version 294, G7 since version 295, and G8 since version 301 (saved flights since 300). The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), G6 since version 294, G7 since version 295, G8 since version 301 (saved flights since 300), and G9 since version 303 (the Atmosphere Monitor since 302). The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -36,12 +36,12 @@ Water and power become gases, gases become faster furnaces, new materials, store
 | [G6](#g6-fuel-cells) | Fuel cells | 3 | G2 |
 | [G7](#g7-liquid-fuel-and-the-pad-reserve) | Liquefier, cryogenic tanks, pad reserve | 3 | G2, G5 |
 | [G8](#g8-rocket-services) | Rocket services | 3 to 4 | G7 |
-| [G9](#g9-atmosphere-and-greenhouse-gas) | Atmosphere Monitor, CO₂, greenhouse gas | 4 | G3 for CO₂ |
+| [G9](#g9-atmosphere-and-greenhouse-gas) | Atmosphere Monitor, CO₂, greenhouse gas | 2, 3 and 4 | G3 for CO₂ |
 | [G10](#g10-gas-automation) | Gas computer | 4 | G2, best after G6 and G8 |
 | [G11](#g11-gas-vehicles) | Gas buggy and scout | 4 | G2, G5 |
 | [G12](#g12-helium-3) | Helium-3 harvester | 4 and up | G5, G11 |
 
-Tiers 1 and 2 use the basic bench, Tiers 3 and 4 need the AI computer. The tiers are Tuning. An earlier sketch put cryogenic storage in Tier 4, and the Atmosphere Monitor is meant to be cheap, so it may come earlier than the rest of G9.
+Tiers 1 and 2 use the basic bench, Tiers 3 and 4 need the AI computer. The tiers are Tuning. An earlier sketch put cryogenic storage and all of G9 in Tier 4; the Atmosphere Monitor became a cheap project in Tier 2 and the first CO₂ project Tier 3.
 
 **Releases, first proposal:**
 
@@ -461,7 +461,7 @@ Dedicated export flights and long-range flights are possible later. Times count 
 
 ## G9 Atmosphere and greenhouse gas
 
-*Tier 4. The monitor stands alone; CO₂ needs G3.*
+*Tiers 2 to 4. Shipped: the Atmosphere Monitor in version 302 and greenhouse gas in version 303, see [HANDOFF.md](../HANDOFF.md#greenhouse-gas-30-december-2026).*
 
 **Approved**
 
@@ -474,14 +474,38 @@ Dedicated export flights and long-range flights are possible later. Times count 
 
 **Tuning:** plants grow 10% faster with an injector, 15% with an advanced one and 20% at the best setting.
 
-**Stacking.** Growth already improves with greenhouse glass, soil, plant food and breeding. Before adding another bonus, list the fastest possible crop today and with 20% more. Recommendation: count it as one step, and cap the total so that a plant never outruns its refills, the picker or the sower.
+**Stacking.** Growth already improves with greenhouse glass, soil, plant food and breeding. CO₂ is one more step, and the total has a cap, so a plant never outruns its refills, the picker or the sower.
 
-**Open**
+How many times as fast as a garden bed by lamplight, by day under reinforced panes, with plant food and three levels of breeding, at 1 bar. The time is seconds of play for one harvest, measured by `tests/co2.mjs`:
 
-- Where does CO₂ come from before there is much industry?
-- Per room, per dome or for a group of beds? Rooms share one air today.
-- Which readings does everyone see? Today the pressure in the top bar shows only indoors or below 0.5 bar.
-- Later: controls for each dome.
+| Crop and place | Today | With 20% more | With the cap of 4 | Time today | Time now |
+|---|---|---|---|---|---|
+| Potato, deep bed | 3.43 | 4.12 | **4.00** | 35.0 s | 30.0 s |
+| Carrot, deep bed | 3.43 | 4.12 | **4.00** | 26.2 s | 22.5 s |
+| Lettuce, water tray | 3.22 | 3.86 | 3.86 | 14.0 s | 11.7 s |
+| Herbs, water tray | 3.22 | 3.86 | 3.86 | 37.3 s | 31.1 s |
+| Tomato with a support, bed | 3.22 | 3.86 | 3.86 | 74.6 s | 62.2 s |
+| Strawberry, water tray | 3.22 | 3.86 | 3.86 | 87.0 s | 72.5 s |
+| Lettuce, garden bed | 2.57 | 3.09 | 3.09 | 17.5 s | 14.6 s |
+
+Only potatoes and carrots in a deep bed with every other bonus reach the cap: they get 16.6% instead of 20%. Everything else gets the full 20%. The shortest harvest is 11.7 s; a picker and a sower each take 4 s for one place.
+
+**Approved on 30 December 2026** (the recommended choice, taken for the owner; each is one number or one row in `js/co2.js`)
+
+- **First sources of CO₂:** people breathing in the base and compost bins at work, captured by a CO₂ scrubber. What it does not take leaves with the ventilation. The people count as long as the base has air to breathe, live and away.
+- **Scope:** every Greenhouse room and every large glass dome has a level of its own. Glass corridors, other rooms and beds outside a greenhouse have none and get no bonus.
+- **Without research** everyone keeps the safety readings of before: the pressure in the top bar indoors or below 0.5 bar, warnings about low air and what to do. The Atmosphere Monitor adds details, trends and history.
+- **Stacking:** CO₂ is one step in `slowOf()`, and all bonuses by day together stop at 4 times. The cap never makes a plant slower than it was without CO₂.
+- **The bonus is a straight line:** 100% CO₂ is 20%. The Greenhouse injector holds 50% (10%), the Advanced injector 50, 75 or 100% as the player chooses, 75% (15%) at first.
+- **Water and light for one harvest stay the same,** because plants with CO₂ use both faster in the same measure.
+- **An injector needs no power, the scrubber does,** by the gas it takes. A new machine is switched off, like the other gas machines.
+- **A greenhouse that is picked up** leaves its CO₂ for the next injector, so none is lost.
+- **Research:** the Atmosphere Monitor is Tier 2 and needs nothing, Greenhouse gas is Tier 3 after Compost, Greenhouse and Gas mixing, and Advanced greenhouse gas is Tier 4 after Advanced materials.
+
+**Later**
+
+- Controls for each dome.
+- CO₂ from industry, such as furnaces: a row in `SOURCES`.
 
 **Checks:** a farm without the monitor gets every safety warning it gets today. An injector stops and starts without wasting gas. The fastest crop with every bonus still follows the refill rules in [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026), live and away. The top bar fits on the narrowest phone.
 
@@ -570,7 +594,7 @@ Dedicated export flights and long-range flights are possible later. Times count 
 | Recipes with several ingredients: decided on 30 December 2026 | G5 |
 | Boil-off while away: decided on 30 December 2026 | G7 |
 | Sponsored flights for existing farms: decided on 30 December 2026 | G8 |
-| Cap on growth bonuses | G9 |
+| Cap on growth bonuses: decided on 30 December 2026 | G9 |
 
 Battery losses are a separate choice and block nothing here, see [POWER-BALANCE.md](POWER-BALANCE.md#open-decisions).
 
