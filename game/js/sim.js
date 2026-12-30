@@ -5,7 +5,7 @@ import { RESERVE, energyText } from './units.js';
 import { logPower } from './history.js';
 export { logPower };
 import { $, clamp, cv, hit, over, rectDist, rnd } from './core.js';
-import { ALL, baseKeep, keepAll, keptIn, partIn, storeAfter, podFurnT, podOff, podQuick, stores, wired, CROPS, FURNI, GEAR, ITEMN, MACH, MATS, MCOL, O2KW, O2WATER, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, sunOf, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, barAfter, o2Can, o2Need, station, setStation, powerCap, recipeName, rtgNow, seedBill, seedOf, sellOf, spr, sunOn, up, worn, SELLS } from './data.js';
+import { ALL, baseKeep, keepAll, keptIn, partIn, storeAfter, endQuick, podFurnT, podOff, podQuick, stores, wired, CROPS, FURNI, GEAR, ITEMN, MACH, MATS, MCOL, O2KW, O2WATER, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, sunOf, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, barAfter, o2Can, o2Need, station, setStation, powerCap, recipeName, rtgNow, seedBill, seedOf, sellOf, spr, sunOn, up, worn, SELLS } from './data.js';
 import { CYCLE, timeText } from './time.js';
 import { sfx } from './audio.js';
 import {newRooms, spotIn} from './rooms.js';
@@ -156,7 +156,7 @@ B.pace=paceFor(f.e,f.gen,use,dt,B.cut);B.cut=B.pace<=0;B.use=use*B.pace;B.gen=f.
 // Lower pressure settings end further from ripe and still pay for it.
 const DRYRIPE=.002,dryRipe=p=>p.m<=0&&p.g>=1-DRYRIPE&&gm.S.bar>=.95;
 
-export function sim(dt){gm.S.t+=dt;const dl=daylight();if(!gm.away)breatheStored(dt);steer(dt); // stored oxygen goes first, so the generator after it only makes what is still missing
+export function sim(dt){gm.S.t+=dt;endQuick();const dl=daylight();if(!gm.away)breatheStored(dt);steer(dt); // stored oxygen goes first, so the generator after it only makes what is still missing
 const grow=spots(),shared=lights(),d={lamps:0,melt:0,drip:0,print:0};let lit=0;
 for(const q of grow){const {p,t}=q;if(dl<1&&lampOn(p)&&atHome(q)){d.lamps+=lampUse(q,shared)*(1-dl);lit++;}if(pumpOn(q))d.drip+=.01*useOf(t,p.c);}
 // Include ready printers in demand before deciding speed. Only pay once their network can run.

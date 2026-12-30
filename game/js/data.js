@@ -445,9 +445,12 @@ export function barAfter(bar,part,dt){const t=gm.S.setbar,b=bar+o2Rate()*part*dt
 export const lightUse=()=>airedRooms()*.1/60;
 export const MACH={furnace:{box:'furn',in:'fin',out:'fout',kw:1.5,t:16,make:{iron:'ironbar',copper:'copperbar',qsand:'glass',silicon:'wafer'},takes:'iron, copper, silicon or quartz sand'},grinder:{box:'grind',in:'gin',out:'gout',kw:1.5,t:5,make:{quartz:'qsand',titanium:'tipow',uranium:'upow'},takes:'quartz, titanium or uranium'},press:{box:'press',in:'pin',out:'pout',kw:4,t:10,make:{tipow:'talloy',uenr:'pellet'},takes:'titanium powder or enriched uranium'},centrifuge:{box:'cent',in:'cin',out:'cout',kw:6,t:15,need:2,make:{upow:'uenr'},takes:'uranium powder, 2 at a time'}};
 
-// The furnace in the shelter works at its starter speed until the base has a furnace: the fixed one, a loose one or a gas furnace. It also ends for good after the first PODFURN.first items;
-// gm.S.sh.fast counts those (missing: none yet) and no text shows it. After that it takes as long as every electric furnace
-export const podQuick=()=>(gm.S.sh.fast||0)<PODFURN.first&&!up('furnace')&&!gm.S.objs.some(o=>o.k==='xfurnace'||o.k==='xgasfurnace'),podFurnT=()=>podQuick()?PODFURN.t:MACH.furnace.t;
+// The furnace in the shelter works at its starter speed until the base has a furnace: the fixed one, a loose one or a gas furnace. It also ends after the first PODFURN.first items. Either way it ends for good:
+// gm.S.sh.fast counts those (missing: none yet), endQuick() fills it up as soon as a furnace stands in the base, and no text shows it. After that it takes as long as every electric furnace
+const baseFurnace=()=>up('furnace')||gm.S.objs.some(o=>o.k==='xfurnace'||o.k==='xgasfurnace');
+// while something is being placed it can still be cancelled, so that does not count yet
+export const endQuick=()=>{if(!gm.arr&&(gm.S.sh.fast||0)<PODFURN.first&&baseFurnace())gm.S.sh.fast=PODFURN.first;};
+export const podQuick=()=>(gm.S.sh.fast||0)<PODFURN.first&&!baseFurnace(),podFurnT=()=>podQuick()?PODFURN.t:MACH.furnace.t;
 export const busyWith=(id,s=gm.S)=>{const M=MACH[id];return(s===gm.S?owned(id):id==='furnace'&&!!pod())&&Object.keys(s[M.in]).find(k=>s[M.in][k]>=(M.need||1)&&M.make[k]);};
 // power history, saved with the farm: a point every 2s (5 min), 15s (30 min) and 2 min (5 h)
 export const PW=[{step:2,keep:150},{step:15,keep:120},{step:120,keep:150}];

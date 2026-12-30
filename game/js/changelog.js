@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 309, notes: [
+    ['fix', 'The fast start of the shelter furnace no longer comes back when you pick up the furnace of your base.'],
+  ] },
   { v: 308, notes: [
     ['better', 'At the start of the game the shelter furnace smelts four times faster, until your base has its own furnace.'],
     ['better', 'The shelter furnace holds one stack of 8 at a time.'],
