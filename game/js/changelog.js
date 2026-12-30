@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 307, notes: [
+    ['better', 'At the start of the game the shelter furnace smelts four times faster, until your base has its own furnace.'],
+    ['better', 'The shelter furnace holds one stack of 8 at a time.'],
+  ] },
   { v: 306, notes: [
     ['new', 'A gas buggy that drives on hydrogen: a little faster, almost twice as far, and with a larger trunk.'],
     ['new', 'It fills up by itself at its own Gas hangar, which takes a gas pipe and no cable.'],

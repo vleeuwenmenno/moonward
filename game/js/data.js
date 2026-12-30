@@ -11,7 +11,7 @@ import { gasSprites } from './gas-art.js';
 import { kitchenSprites } from './kitchen-art.js';
 import { seedSprites } from './seed-art.js';
 import { gm } from './state.js';
-import { BATKEEP, energyText, powerText } from './units.js';
+import { BATKEEP, PODFURN, energyText, powerText } from './units.js';
 import { CYCLE, DAY, DUSK, timeText } from './time.js';
 import { T, gxOf, gyOf, owned } from './world.js';
 import { isGreen } from './rooms.js';
@@ -91,7 +91,7 @@ export const anyItem=k=>!isDrive(k),BOX={chest:chestBox,trunk:{o:()=>trunkCar()?
 hold:{o:()=>gm.S.hold,l:'holdInv',w:()=>8,n:()=>Math.max(8,Math.ceil(usedCells(gm.S.hold)/8)*8),ok:k=>SELLS.includes(k)},// what the base printer has to work with
 stock:{o:()=>gm.S.mat,l:'matInv',w:()=>4,n:()=>8,ok:anyItem},salv:{o:()=>currentCrate()?.items||{},get l(){return 'salvGrid'+gm.crateId;},w:()=>4,n:()=>outN(currentCrate()?.items||{}),ok:()=>false},
 // the lander's cargo (only the starter kit can go back in, since the backpack holds one of the two) and the shelter's own storage, printer tray and furnace
-cargo:{o:()=>gm.S.cargo,l:'cargoInv',w:()=>4,n:()=>8,ok:k=>k==='shelter'||k==='printer'},sh:{o:()=>gm.S.sh.mat,l:'shInv',w:()=>4,n:()=>8,ok:anyItem},shout:{o:()=>gm.S.sh.out,l:'shoutInv',w:()=>4,n:()=>outN(gm.S.sh.out),ok:()=>false},shfurn:{o:()=>gm.S.sh.fin,l:'shfinInv',w:()=>1,n:()=>1,ok:k=>BOX.furn.ok(k)},shfout:{o:()=>gm.S.sh.fout,l:'shfoutInv',w:()=>4,n:()=>outN(gm.S.sh.fout),ok:()=>false},
+cargo:{o:()=>gm.S.cargo,l:'cargoInv',w:()=>4,n:()=>8,ok:k=>k==='shelter'||k==='printer'},sh:{o:()=>gm.S.sh.mat,l:'shInv',w:()=>4,n:()=>8,ok:anyItem},shout:{o:()=>gm.S.sh.out,l:'shoutInv',w:()=>4,n:()=>outN(gm.S.sh.out),ok:()=>false},shfurn:{o:()=>gm.S.sh.fin,l:'shfinInv',w:()=>1,n:()=>1,most:()=>PODFURN.most,ok:k=>BOX.furn.ok(k)},shfout:{o:()=>gm.S.sh.fout,l:'shfoutInv',w:()=>4,n:()=>outN(gm.S.sh.fout),ok:()=>false},
 out:{o:()=>gm.S.out,l:'outInv',w:()=>4,n:()=>outN(gm.S.out),ok:()=>false},gear:{o:()=>gm.S.worn,v:1,g:1,ok:k=>!!GEAR[k]},melt:{o:()=>ICEBOX,l:'meltInv',w:()=>1,n:()=>1,ok:k=>k==='ice'},furn:{o:()=>gm.S.fin,l:'finInv',w:()=>1,n:()=>1,ok:k=>['iron','copper','qsand','silicon'].includes(k)},grind:{o:()=>gm.S.gin,l:'ginInv',w:()=>1,n:()=>1,ok:k=>['quartz','titanium','uranium'].includes(k)},press:{o:()=>gm.S.pin,l:'pinInv',w:()=>1,n:()=>1,ok:k=>k==='tipow'||k==='uenr'},cent:{o:()=>gm.S.cin,l:'cinInv',w:()=>1,n:()=>1,ok:k=>k==='upow'},fout:{o:()=>gm.S.fout,l:'foutInv',w:()=>4,n:()=>outN(gm.S.fout),ok:()=>false},gout:{o:()=>gm.S.gout,l:'goutInv',w:()=>4,n:()=>outN(gm.S.gout),ok:()=>false},pout:{o:()=>gm.S.pout,l:'poutInv',w:()=>4,n:()=>outN(gm.S.pout),ok:()=>false},cout:{o:()=>gm.S.cout,l:'coutInv',w:()=>4,n:()=>outN(gm.S.cout),ok:()=>false}};
 
 // how many more of an item fit (the grid sorts itself when that is needed)
@@ -444,6 +444,9 @@ export function barAfter(bar,part,dt){const t=gm.S.setbar,b=bar+o2Rate()*part*dt
 export const lightUse=()=>airedRooms()*.1/60;
 export const MACH={furnace:{box:'furn',in:'fin',out:'fout',kw:1.5,t:16,make:{iron:'ironbar',copper:'copperbar',qsand:'glass',silicon:'wafer'},takes:'iron, copper, silicon or quartz sand'},grinder:{box:'grind',in:'gin',out:'gout',kw:1.5,t:5,make:{quartz:'qsand',titanium:'tipow',uranium:'upow'},takes:'quartz, titanium or uranium'},press:{box:'press',in:'pin',out:'pout',kw:4,t:10,make:{tipow:'talloy',uenr:'pellet'},takes:'titanium powder or enriched uranium'},centrifuge:{box:'cent',in:'cin',out:'cout',kw:6,t:15,need:2,make:{upow:'uenr'},takes:'uranium powder, 2 at a time'}};
 
+// The furnace in the shelter works at its starter speed until the base has a furnace: the fixed one, a loose one or a gas furnace. It also ends for good after the first PODFURN.first items;
+// gm.S.sh.fast counts those (missing: none yet) and no text shows it. After that it takes as long as every electric furnace
+export const podQuick=()=>(gm.S.sh.fast||0)<PODFURN.first&&!up('furnace')&&!gm.S.objs.some(o=>o.k==='xfurnace'||o.k==='xgasfurnace'),podFurnT=()=>podQuick()?PODFURN.t:MACH.furnace.t;
 export const busyWith=(id,s=gm.S)=>{const M=MACH[id];return(s===gm.S?owned(id):id==='furnace'&&!!pod())&&Object.keys(s[M.in]).find(k=>s[M.in][k]>=(M.need||1)&&M.make[k]);};
 // power history, saved with the farm: a point every 2s (5 min), 15s (30 min) and 2 min (5 h)
 export const PW=[{step:2,keep:150},{step:15,keep:120},{step:120,keep:150}];

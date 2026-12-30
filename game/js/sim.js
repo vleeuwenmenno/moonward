@@ -5,7 +5,7 @@ import { RESERVE, energyText } from './units.js';
 import { logPower } from './history.js';
 export { logPower };
 import { $, clamp, cv, hit, over, rectDist, rnd } from './core.js';
-import { ALL, baseKeep, keepAll, keptIn, partIn, storeAfter, podOff, stores, wired, CROPS, FURNI, GEAR, ITEMN, MACH, MATS, MCOL, O2KW, O2WATER, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, sunOf, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, barAfter, o2Can, o2Need, station, setStation, powerCap, recipeName, rtgNow, seedBill, seedOf, sellOf, spr, sunOn, up, worn, SELLS } from './data.js';
+import { ALL, baseKeep, keepAll, keptIn, partIn, storeAfter, podFurnT, podOff, podQuick, stores, wired, CROPS, FURNI, GEAR, ITEMN, MACH, MATS, MCOL, O2KW, O2WATER, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, sunOf, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, barAfter, o2Can, o2Need, station, setStation, powerCap, recipeName, rtgNow, seedBill, seedOf, sellOf, spr, sunOn, up, worn, SELLS } from './data.js';
 import { CYCLE, timeText } from './time.js';
 import { sfx } from './audio.js';
 import {newRooms, spotIn} from './rooms.js';
@@ -132,7 +132,7 @@ export const airState=()=>airStored()>1e-6&&gm.S.bar>=.5?gm.genOn?'Stored oxygen
 export function airWhy(){return airStored()>1e-6?'Stored oxygen is filling the base.':!owned('o2gen')?'Place an oxygen generator.':!tanks().length?'Place a water tank.':!piped('wtank','o2gen')?'Pipe the water tank to the oxygen generator.':waterIn(supplyOf('o2gen'))<=1e-6?waterIn(tanks())>=1?'Its water tank is empty. Pipe it to a tank that has water.':'The water tank is empty: bring ice to the melter.':gm.S.power<=0?baseFed()?'Wait for power, or pedal an exercise bike.':'The base has no power. Run a cable to it from the shelter.':'The oxygen generator is filling it up.';}
 
 
-function runMachine(id,s,dt){const M=MACH[id],k=busyWith(id,s);if(!k){if(!Object.values(s[M.in]).some(v=>v>0))s.prog[id]=0;return;}s.prog[id]=Math.min(1,(s.prog[id]||0)+dt/M.t);if(s.prog[id]>=1){if(outFull(s[M.out],M.make[k]))return;s.prog[id]=0;s[M.in][k]-=M.need||1;s[M.out][M.make[k]]=(s[M.out][M.make[k]]||0)+1;if(s===gm.S)machineDone(id,k,M.make[k]);}}
+function runMachine(id,s,dt){const M=MACH[id],k=busyWith(id,s);if(!k){if(!Object.values(s[M.in]).some(v=>v>0))s.prog[id]=0;return;}s.prog[id]=Math.min(1,(s.prog[id]||0)+dt/(s===gm.S.sh?podFurnT():M.t));if(s.prog[id]>=1){if(outFull(s[M.out],M.make[k]))return;if(s===gm.S.sh&&podQuick())s.fast=(s.fast||0)+1;s.prog[id]=0;s[M.in][k]-=M.need||1;s[M.out][M.make[k]]=(s[M.out][M.make[k]]||0)+1;if(s===gm.S)machineDone(id,k,M.make[k]);}}
 export function machines(dt){for(const id in MACH)runMachine(id,gm.S,dt);tickXMachines(dt);}
 function runPrint(s,at,dt){const j=s.job;if(!j||!at)return;const n=j.n||1;j.t-=dt;if(j.t>0)return;const r=RECIPES.find(a=>a[0]===j.id);if(!r){s.job=null;return;}const made=r[0]==='beds'?'bed':r[0];if(outFull(s.out,made,STK[r[0]]||1)){j.t=0;return;}s.out[made]=(s.out[made]||0)+(STK[r[0]]||1);if(GEAR[r[0]])gm.S.up[r[0]]=1;printDone(s,j);j.done=(j.done||0)+1;if(j.done>=n)s.job=null;else j.t+=8;if(gm.started&&!gm.away&&!j.auto){sfx('buy');float(r[1]+' printed!'+(n>1?` (${j.done}/${n})`:''),at.x+10,at.y-8,'#ffe08a');}}
 

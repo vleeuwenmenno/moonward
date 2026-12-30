@@ -232,7 +232,7 @@ There is no separate gauge to build: every tank, valve and pump has one in its w
 **Approved by the owner on 29 December 2026**, the points that were open:
 
 - The slower electric furnace arrives in the same release as the gas furnace.
-- It applies to every electric furnace, also the one in the shelter, so they stay the same.
+- It applies to every electric furnace, also the one in the shelter, so they stay the same. Since version 307 the shelter takes 4 s until the base has a furnace of its own, for 300 items at most.
 - It applies to existing farms at once. There is no free furnace, cheaper recipe or other compensation; the changelog says it plainly.
 - An item in the gas furnace costs about 10% more energy than one in an electric furnace, counted back to the electrolyser and the mixer. Setting up gas already takes effort. With a bigger penalty, placing more cheap electric furnaces would be the better choice.
 

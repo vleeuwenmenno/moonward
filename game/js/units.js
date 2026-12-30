@@ -5,6 +5,9 @@ export const UNIT = { power: 'kW', energy: 'kWh' }; // for texts that explain th
 
 // Stored power in kWh: below slow all machines run slower, and they leave the last keep for air and the airlock. That is what two rooms need from there to sunrise. See paceFor() in sim.js
 export const RESERVE = { keep: 6, slow: 9 };
+// The furnace in the shelter. t: seconds for an item at the starter speed, first: how many items it makes that fast at most, most: how many pieces of ore it holds, always.
+// podQuick() in data.js says whether the starter speed is on. It is here because the missions in guide.js need it before data.js is ready
+export const PODFURN = { t: 4, first: 300, most: 8 };
 
 const TINY = 1e-6;
 // digits: decimals above the smallest unit. Rounding can carry over: 999.6 W is 1 kW
