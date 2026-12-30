@@ -123,6 +123,7 @@ export function gasNow(id, c = lookOnce(), o = obj(id)) {
   if (isVent(o)) return [at('in', 'o2', 'in')];
   if (isScrubber(o)) return [at('out', 'co2', 'out')];
   if (isInjector(o)) return [at('in', 'co2', 'in')];
+  if (o.k === 'gasbay') return [at('in', 'h2', 'in')];
   if (isPadFuel(o)) return ['lh2', 'lo2'].map(k => at(k, k, 'in'));
   if (isLiquefier(o)) { const q = look(o), f = at('in', q.gas, 'in'), t = at('out', q.liquid, 'out'); return [f, t]; }
   if (isBurner(o)) return [at('fuel', 'fuel', 'in')];

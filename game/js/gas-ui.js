@@ -21,6 +21,7 @@ import { orderOf, orderText, runs } from './gas-pc.js';
 import { LINED, busyX, fuelOf, mixOf, secsOf } from './machines.js';
 import { burnFull, burnState, burnWorks, fuelIn, fuelWhy, isBurner } from './gas-furnace.js';
 import { AIRKEEP, FILTER, GAS, GASDEV, GASES, agreed, emptyGas, emptying, gasLetter, gasWord, isCell, isCryo, isLiquefier, isLiquid, isFilter, isMixer, isMover, isShut, reserve, setMix, shutBy, takeOf, tankFill, airKeep, canFlip, currentGas, cutPipes, fillText, gasDevs, gasFill, gasIn, gasInfo, gasMix, gasNet, isGasTank, isInjector, isLoose, isPump, isScrubber, isSplitter, isValve, isVent, keptGas, mixRows, mixText, otherPort, pctText, piped, pipeLen, portAt, portFlow, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, reserveWhy, sameNet, setGas, turnMix, unitText } from './gas.js';
+import { garage } from './buggy.js';
 import { timeText } from './time.js';
 import { SERVICES, flightText, nextService, serviceWhy } from './flights.js';
 
@@ -52,6 +53,14 @@ function portRows(o, cmd = 'gas') {
     return `<div class="item gasport"><div>${p.n}<small>${l.length ? `${l.length} pipe${l.length === 1 ? '' : 's'}` : 'No pipe'}</small></div><button data-x="${cmd}Add:${p.id}" aria-label="Connect a gas pipe to: ${p.n.toLowerCase()}" ${gm.S.bag.gpipe > 0 ? '' : 'disabled'}>Connect</button></div>`
       + l.map(w => { const q = otherPort(w, id); return `<div class="item gaslink"><div>${upper(portName(q))}</div><button data-x="${cmd}Cut:${p.id}:${q}" aria-label="Remove the pipe to ${portName(q)}">Remove</button></div>`; }).join('');
   }).join('') + (gm.S.bag.gpipe > 0 ? '' : '<p class="note">Bring gas pipes to connect it.</p>');
+}
+// the pipes of a gas hangar, in the window of buggy.js
+export const bayPipes = o => `<div class="cap"><span>Gas pipes</span></div>${portRows(o, 'bay')}${gm.clock - gm.sayT < 4 && gm.sayTx ? `<p class="bsay" role="status">${gm.sayTx}</p>` : ''}`;
+function bayCmd(a, other) {
+  const o = garage(); if (o?.k !== 'gasbay' || !isOn('garage')) return;
+  if (a === 'bayCut') { cutPipe(portId(o, 'in'), other); return; }
+  if (!(gm.S.bag.gpipe > 0)) { say('No gas pipe in your backpack'); return; }
+  panel(null); gm.wire = { a: portId(o, 'in'), gas: 1 }; sfx('tap'); hud();
 }
 const mixNote = (o, mix) => !mix || isValve(o) && o.on ? '' : `${isValve(o) ? 'Opening it mixes' : 'It adds to what is there: this mixes'} ${mix.text}. A gas filter can take them apart again.`;
 let shown = null; // { id, ok }: the machine in the window and the mixture its note warns for. Pressing its button agrees to that and no more
@@ -231,6 +240,7 @@ function setChoice(o, k, t) {
 export function gasCmd(v) {
   const [a, p, ...rest] = v.split(':');
   if (['padBack', 'padFill', 'padUse', 'padAdd', 'padCut'].includes(a)) { padCmd(a, p, rest.join(':')); return true; }
+  if (a === 'bayAdd' || a === 'bayCut') { bayCmd(a, rest.join(':')); return true; }
   if (!['gasFlip', 'gasAdd', 'gasCut', 'gasSet', 'gasWater', 'gasEmpty', 'gasLine'].includes(a)) return false;
   const o = currentGas();
   if (!o || !isOn('machine')) return true;

@@ -60,6 +60,7 @@ export const GASDEV = {
   scrubber: { ports: [{ id: 'out', n: 'CO2 outlet', x: 14, y: 8, gives: 'co2' }] },
   injector: { ports: [{ id: 'in', n: 'CO2 inlet', x: 10, y: 7, takes: 'co2' }] },
   injectora: { ports: [{ id: 'in', n: 'CO2 inlet', x: 10, y: 7, takes: 'co2' }] },
+  gasbay: { out: 1, ports: [{ id: 'in', n: 'Hydrogen inlet', x: 3, y: 24, takes: 'h2' }] }, // the Gas hangar, see buggy.js
   gvent: { life: 1, ports: [{ id: 'in', n: 'Oxygen inlet', x: 5, y: 7, takes: 'o2' }] },
 };
 export const isGasDev = o => !!o && Object.hasOwn(GASDEV, o.k);
@@ -81,7 +82,7 @@ export const portOf = id => { const o = portObj(id); return isGasDev(o) && GASDE
 export const portsOf = o => GASDEV[o.k].ports.map(p => portId(o, p.id));
 export const portAt = id => { const o = portObj(id), p = portOf(id); return [o.x + p.x, o.y + p.y]; };
 export const portName = id => `${portOf(id).n.toLowerCase()} of ${gasName(portObj(id))}`;
-export const gasName = o => ({ gtank: 'gas tank', gtankl: 'large gas tank', gtanks: 'steel gas tank', gvalve: 'gas valve', gpump: 'gas pump', gfilter: 'gas filter', gmixer: 'gas mixer', xgasfurnace: 'gas furnace', electrolyser: 'electrolyser', fuelcell: 'fuel cell', gvent: 'oxygen vent', liquefier: 'liquefier', cryotank: 'cryogenic tank', cryotankl: 'large cryogenic tank', padfuel: 'landing pad', scrubber: 'CO2 scrubber', injector: 'greenhouse injector', injectora: 'advanced injector' })[o.k] + (isPadFuel(o) ? '' : ' #' + o.id);
+export const gasName = o => ({ gtank: 'gas tank', gtankl: 'large gas tank', gtanks: 'steel gas tank', gvalve: 'gas valve', gpump: 'gas pump', gfilter: 'gas filter', gmixer: 'gas mixer', xgasfurnace: 'gas furnace', electrolyser: 'electrolyser', fuelcell: 'fuel cell', gvent: 'oxygen vent', liquefier: 'liquefier', cryotank: 'cryogenic tank', cryotankl: 'large cryogenic tank', padfuel: 'landing pad', scrubber: 'CO2 scrubber', injector: 'greenhouse injector', injectora: 'advanced injector', gasbay: 'gas hangar' })[o.k] + (isPadFuel(o) ? '' : ' #' + o.id);
 // the port of o that is closest to this point
 export const nearPort = (o, x, y) => GASDEV[o.k].ports.map(p => [Math.hypot(o.x + p.x - x, o.y + p.y - y), portId(o, p.id)]).sort((a, b) => a[0] - b[0])[0][1];
 

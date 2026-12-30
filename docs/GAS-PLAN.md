@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), G6 since version 294, G7 since version 295, G8 since version 301 (saved flights since 300), G9 since version 303 (the Atmosphere Monitor since 302), and G10 since version 304. The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), G6 since version 294, G7 since version 295, G8 since version 301 (saved flights since 300), G9 since version 303 (the Atmosphere Monitor since 302), G10 since version 304, and the gas buggy of G11 since version 306. The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -545,26 +545,50 @@ Only potatoes and carrots in a deep bed with every other bonus reach the cap: th
 
 ## G11 Gas vehicles
 
-*Tier 4. Needs G2 and G5.*
+*Tier 4. Needs G2 and G5. The gas buggy is in the game since version 306, see [HANDOFF.md](../HANDOFF.md#gas-vehicles-30-december-2026). The scout is in development.*
 
 **Approved**
 
 - A gas-powered buggy.
 - A scout for long distances: large range, small cargo space, scanning, map reveal and beacons.
 
-**Tuning.** Today's buggy is the measure: 165 units a second, 10 kWh, 4.2 kW while driving, 12 slots. The scout goes further with less cargo.
+**Approved on 30 December 2026** (decided for the three open points)
 
-**What must be built first.** There is one buggy (`gm.S.buggy`) and one kind of hangar. Several vehicles need a list, a description for each kind and parking for each. The old names `rover`, `seeder`, `hangar`, `auto` and `rv` cannot be reused, because `noRover()` removes them from saves.
+- **Refuelling: both ways.** A vehicle fills up by itself at its own hangar, which is joined to a gas tank. Anywhere else the player pours in a canister from the backpack or the trunk.
+- **Running dry costs the same rescue as for the ordinary buggy,** 30 coins, plus a small part for the distance: 60 coins at most. Cargo is never lost. Bringing fuel by hand is the other way out.
+- **Scanning shows what driving past does not:** ores and how much is in them, in a wide circle beyond the view, on the map and remembered. **Beacons** are markers with a name and an icon that the player puts on the map. They survive a save, and can be chosen as the place to go to.
+
+**Tuning** (one row for each kind in `VEHICLES` in `js/vehicles.js`)
+
+| | Buggy | Gas buggy |
+|---|---|---|
+| Speed | 165 units a second | 180 |
+| Holds | 10 kWh | 40 hydrogen (making it takes 20 kWh) |
+| Driving takes | 4.2 kW | 0.16 hydrogen a second |
+| Lasts | 2 min 23 s | 4 min 10 s |
+| Range | 23,600 units | 45,000 units |
+| Trunk | 12 slots | 16 slots |
+| Bringing it back | 30 coins | 30 coins, 1 more for every 2,000 units, 60 at most |
+
+The times are seconds of play. A canister holds 20 hydrogen. A Gas hangar gives 1 hydrogen a second to each vehicle.
+
+**Smaller choices made while building** (the recommended or cozy option each time, under the owner's policy)
+
+- **Hydrogen, not fuel mixture:** the table of gases above keeps hydrogen for vehicles, and G11 does not need G3.
+- **A hangar of its own,** the Gas hangar: outside, with one gas pipe and no cable. It works without power and while the player is away. The ordinary Hangar did not change.
+- **One vehicle of each kind,** side by side. They are never solid, so they cannot block each other, a hangar or a person.
+- **A canister goes in whole or not at all,** so nothing is spilled, and the empty one is kept. It also works in a vehicle that is not empty.
+- **A tow from the seat.** In an empty vehicle a button calls for help, also in the ordinary buggy. It brings the vehicle, the driver, the backpack and the trunk home. It never costs more coins than there are.
+- **Without any hangar** a tow ends at the landing pad.
+- **A new vehicle comes with half a tank,** like the ordinary buggy.
+- **Research:** Gas buggy is Tier 4 in Base after Hangar and Advanced materials, 6 advanced and 6 deep space packs. The vehicle, its hangar and the canisters are made with steel; the first two also with ceramics.
+- **No new sounds.**
+
+**What was built first.** Version 305 replaced the one buggy (`gm.S.buggy`) by a list, a description for each kind and parking for each. The old names `rover`, `seeder`, `hangar`, `auto` and `rv` cannot be reused, because `noRover()` removes them from saves.
 
 **Later ideas:** heavy hauler, autonomous mining rover.
 
-**Open**
-
-- Refuel at a station or by hand?
-- What does running dry cost? Bringing the buggy back costs 30 coins today; a scout much further away should not cost much more.
-- What does scanning show that driving past does not?
-
-**Checks:** today's buggy keeps its place, charge and cargo. Running dry anywhere can be solved without losing cargo. Two vehicles do not block each other, a hangar or the player. Map and beacons survive a save. Driving works by touch.
+**Checks** (in `tests/buggy.mjs` and `tests/vehicles.mjs`): the buggy of an older farm keeps its place, charge and cargo. Running dry anywhere can be solved without losing cargo. Two vehicles do not block each other, a hangar or the player. Map and beacons survive a save. Driving works by touch.
 
 ## G12 Helium-3
 
@@ -605,10 +629,11 @@ Only potatoes and carrots in a deep bed with every other bonus reach the cap: th
 | Recipes with several ingredients: decided on 30 December 2026 | G5 |
 | Boil-off while away: decided on 30 December 2026 | G7 |
 | Sponsored flights for existing farms: decided on 30 December 2026 | G8 |
+| Refuelling and running dry: decided on 30 December 2026 | G11 |
 | Cap on growth bonuses: decided on 30 December 2026 | G9 |
 
 Battery losses are a separate choice and block nothing here, see [POWER-BALANCE.md](POWER-BALANCE.md#open-decisions).
 
 ## Parked ideas
 
-Not approved and not planned: a heat network, refrigeration, gas canisters, mining gas from an atmosphere, rare gases, and an extra kind of science pack (held back on purpose). Orbital stations, more moons and terraforming are in [SPACE-PLAN.md](SPACE-PLAN.md#parked-ideas).
+Not approved and not planned: a heat network, refrigeration, mining gas from an atmosphere, rare gases, and an extra kind of science pack (held back on purpose). Orbital stations, more moons and terraforming are in [SPACE-PLAN.md](SPACE-PLAN.md#parked-ideas).

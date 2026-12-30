@@ -39,7 +39,7 @@ import { runAsks } from './requests.js';
 import { runKeeps } from './keep.js';
 import { growBench, labKW, labRate, labSecs } from './bench.js';
 import { lookAt, turnTo } from './astro.js';
-import { buggyStep, cabinAir, charge, chargeNeed, climbIn, drive, driveSpeed, driving, garage, rolling, sunCharge } from './buggy.js';
+import { buggyStep, cabinAir, charge, chargeNeed, climbIn, drive, driveSpeed, driving, garage, refuel, rolling, sunCharge } from './buggy.js';
 import { byId, carRect, driven, trunkCar } from './vehicles.js';
 import { checkGot, machineDone, printDone, readyOrders, runLinks, wanted } from './mach-link.js';
 
@@ -187,7 +187,7 @@ burnFuel(dt); // needs no power, so it gets the whole step
 if(on){for(const p of pending)startPrint(p[0],p[1],1,!orders.includes(p));machines(wt);tickPickers(wt);tickSowers(wt);tickCarts(wt);runLinks(wt);} // wt and st: working time of the base and of the shelter
 if(st>0)runMachine('furnace',gm.S.sh,st);
 if(on){pump(gas,dt,wt);blend(mixed,dt,wt);split(spl,dt,wt);liquefy(cold,dt,wt);scrub(airy,dt,wt);}
-chill(dt,on?wt:0);fillPad(dt); // the pad takes its fuel without power, and tanks without cooling warm up
+chill(dt,on?wt:0);fillPad(dt);refuel(dt); // the pad takes its fuel without power, and tanks without cooling warm up
 if(on)recycle(rec,dt,wt); // before the melter, which waits when this took its room
 if(melting&&on){gm.S.melt=Math.min(1,gm.S.melt+wt/4);if(gm.S.melt>=1&&hasRoom(supplyOf('melt'),2)){gm.S.melt=0;gm.S.ice--;addWater(supplyOf('melt'),2);}}
 beltStep(dt,rigs.filter(o=>gm.LINK.has('g'+o.id)?on:st>0),o=>(gm.LINK.has('g'+o.id)?wt:st)/dt);

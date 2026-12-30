@@ -9,10 +9,16 @@ import { P } from './sim.js';
 
 // name, cap: how much it holds, kw: what driving takes, cabin: the kW for the air, charge: the kW while it charges, sun: the kW it gets from the sun, fast and slow: units a second,
 // trunk: slots, cost: its parts, tow: what bringing it back costs, park: the building that makes it, fills it up and calls it back, w and h: its size on the ground
+// A kind with gas drives on that gas, and then cap and e are units of it: use and air are the units a second for driving and for the air, fill what goes in each second at its own hangar, far one coin more for every so many units of distance when it is brought back
 export const VEHICLES = {
   buggy: { n: 'buggy', cap: 10, kw: 4.2, cabin: .2, charge: 6, sun: .7, fast: 165, slow: 34, trunk: 12, cost: { ironbar: 8, copperbar: 4, wafer: 4 }, tow: 30, park: 'garage', w: 32, h: 20 },
+  gasbuggy: { n: 'gas buggy', gas: 'h2', cap: 40, use: .16, air: .004, fill: 1, fast: 180, slow: 34, trunk: 16, cost: { steel: 8, ceramic: 2, rglass: 4, wafer: 4 }, tow: 30, far: 2000, park: 'gasbay', w: 32, h: 20 },
 };
+export const TOWMOST = 60; // bringing one back never costs more coins than this
+export const CANISTER = 20; // units of hydrogen in a full canister
 export const infoOf = v => VEHICLES[v.k];
+export const storeName = v => infoOf(v).gas ? 'Hydrogen' : 'Battery';
+export const driveUse = d => d.gas ? d.use : d.kw / 60, airUse = d => d.gas ? d.air : d.cabin / 60; // a second
 export const kindsAt = k => Object.keys(VEHICLES).filter(q => VEHICLES[q].park === k); // the kinds that park at this building
 export const isPark = o => !!o && kindsAt(o.k).length > 0;
 export const vehicles = () => gm.S.vehicles;

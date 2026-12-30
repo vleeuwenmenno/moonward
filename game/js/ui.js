@@ -55,7 +55,7 @@ import { isPort } from './ports.js';
 import { benchCmd, openTree, techPanel } from './tree.js';
 import { baseFed, pct, podState, CAT, P, PEDAL, addTask, airState, atBase, lowAir, nodeLeft, pedalling, piped, pod, powerState, powerWatch, puff, patchLeft, reap, rigState, rigsDigging, flown, rocketBack, trouble } from './sim.js';
 import { devRender } from './dev.js';
-import { buggyCmd, chargeText, chargerFor, driveBar, driving, garagePanel, trunkPanel } from './buggy.js';
+import { bayRows, buggyCmd, chargeText, chargerFor, driveBar, driving, garagePanel, trunkPanel } from './buggy.js';
 import { ofKind } from './vehicles.js';
 import { escH, guide } from './guide.js';
 import { guideCmd, helpPanel, openGuide } from './field-guide.js';
@@ -571,6 +571,7 @@ if(isBurner(o))return out(...gasRows(o));
 if(isXMach(o)){const d=XMETA[o.k],k=o.k==='xprinter'?o.job:busyX(o);return out([['Status',!gm.LINK.has(id)?'Not connected':gm.lampsOff?'No power':o.k==='xprinter'?(k?'Printing':'Idle'):(k?outFull(o.out,d.make[k],givesOf(d))&&o.prog>=1?'Output is full':'Making '+ITEMN[d.make[k]].toLowerCase():d.pick?waitsFor(o):'Waiting')],d.pick&&[d.pick[0].toUpperCase()+d.pick.slice(1),o.pick?ITEMN[o.pick]:'Not chosen'],['Uses',useSign(id)],['Input',Object.values(o.inv||{}).reduce((a,v)=>a+v,0)],['Output',Object.values(o.out||{}).reduce((a,v)=>a+v,0)]],o.k==='xprinter'?(k?(o.job.done+(1-Math.max(0,Math.min(1,o.job.t/8))))/o.job.n:0):(k?(o.prog||0):0),k&&!gm.lampsOff?'#ffb347':'#6d6886');}
 if(id==='wtank'||o&&o.k==='wtank'){const s=supplyOf(id),to=pipeline(id).filter(k=>!s.includes(k)),recs=to.filter(k=>isRecycler(obj(k))).length,els=to.filter(k=>isSplitter(obj(k))).length,fcs=to.filter(k=>isCell(obj(k))).length;return out([['Water',waterText(s)],['Joined to',s.length>1?`${s.length-1} other tank${s.length>2?'s':''}`:'No other tank'],['Piped to',[...to.map(k=>({o2gen:'Oxygen generator',melt:'Ice melter'})[k]),recs>1?recs+' water recyclers':recs&&'Water recycler',els>1?els+' electrolysers':els&&'Electrolyser',fcs>1?fcs+' fuel cells':fcs&&'Fuel cell'].filter(Boolean).join(', ')||'No machine']],fillOf(s),'#8fdcf2');}
 if(isRecycler(o)){const s=supplyOf(id),fit=recyclerFit(o);return out([['Status',recyclerState(o)],['Uses',useSign(id)],['To give back',pendText(o)],fullText(o)&&['Buffer',fullText(o)],['Water tank',s.length?waterText(s):'None'],fit&&['Gives back',`Up to ${RECYCLE.share*100}%`],fit&&['Plants here',fit.plants],fit&&['Recyclers',fitText(fit)],keptText()&&['Kept for next',keptText()]]);}
+if(o&&o.k==='gasbay')return out(...bayRows(o));
 if(isGasDev(o))return out(...gasRows(o));
 if(isSower(o)){const s=sowerState(o),n=sowerInfo(o),l=leftText(o);return out([['Status',sowerText(o)],...(pcOf(o)?[['Farm computer','#'+pcOf(o).id]]:[['Crop',o.pick?ITEMN[o.pick]:'Not chosen'],['Enough for',supply(o)+(supply(o)===1?' plant':' plants')]]),['Empty places in reach',n.empty],n.off&&['Switched off',n.off+(n.off===1?' place':' places')],['Uses',useSign(id)],l&&['Left of opened crops',l]],s.progress,s.active?'#ffb347':'#6d6886');}
 if(isPicker(o)){const s=pickerState(o),n=pickerInfo(o);return out([['Status',pickerText(o)],['Plants in reach',n.plants],['Ripe now',n.ripe],n.off&&['Switched off',n.off+(n.off===1?' place':' places')],['Uses',useSign(id)],['Output',Object.values(o.out||{}).reduce((a,v)=>a+v,0)]],s.progress,s.active?'#ffb347':'#6d6886');}

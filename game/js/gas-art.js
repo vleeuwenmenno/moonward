@@ -24,6 +24,10 @@ export const gasSprites = {
   cryoTank:['...jj...','.jwwwwj.','jwwccwtj','jwcCCctj','jwcCCctj','jwwccttj','.jttttj.','.jj..jj.'],
   largeCryoTank:['..jjjj..','.jwwwwj.','jwwwwwtj','jocccCoj','jwCCCCtj','jocCCCoj','jwttttTj','jj.jj.jj'],
   computer:['.tttttt.','tjjjjjjt','tjGjwwjt','tjyjwwjt','tjcjwwjt','.tttttt.','CCojjoOO','.tttttt.'],
+  canister:['...jj...','..jOOj..','.jjjjjj.','.jwtttj.','.jwtttj.','.jwtttj.','.jttttj.','.jjjjjj.'],
+  canisterFull:['...jj...','..jOOj..','.jjjjjj.','.jlcccj.','.jwwwtj.','.jlcCCj.','.jcCCCj.','.jjjjjj.'],
+  hangar:['..KKKK..','.KwwwwK.','KCwCwCwK','KjjjjjjK','KjjccjjK','KjccccjK','KjkjjkjK','cwcwcwcw'],
+  buggy:['K.......','k..ww...','k..wcc..','ww.TT.k.','wwCTTCCy','CCCCCCCC','jkj..jkj','jjj..jjj'],
   electrolyser:['.cc..ww.','.Cj..tj.','jwwwwwwj','jcCjlljj','jCcjlTjj','jcCjlljj','jtttooyj','.jj..jj.'],
 };
 

@@ -8,6 +8,7 @@ const unit = v => { const l = Math.hypot(...v); return v.map(n => n / l); }, LIG
 const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 const RAMPS = {
   orange: ['#74312a', '#a94a2d', '#d56c33', '#f29149', '#ffc182'],
+  aqua: ['#1d3a5c', '#2a5f86', '#3f8fb4', '#6cc0d8', '#b8ecf4'],
   white: ['#66698a', '#959ab7', '#c2c8dc', '#e5e8f3', '#ffffff'],
   metal: ['#37324c', '#565070', '#7d7896', '#a8a5bd', '#d6d6e6'],
   dark: ['#17132a', '#231e36', '#332d48', '#474160', '#605a7a'],
