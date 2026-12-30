@@ -28,6 +28,7 @@ export const gasSprites = {
   canisterFull:['...jj...','..jOOj..','.jjjjjj.','.jlcccj.','.jwwwtj.','.jlcCCj.','.jcCCCj.','.jjjjjj.'],
   hangar:['..KKKK..','.KwwwwK.','KCwCwCwK','KjjjjjjK','KjjccjjK','KjccccjK','KjkjjkjK','cwcwcwcw'],
   buggy:['K.......','k..ww...','k..wcc..','ww.TT.k.','wwCTTCCy','CCCCCCCC','jkj..jkj','jjj..jjj'],
+  scout:['.www....','wccw.ww.','.www.wcc','.k.wTTk.','wwwwwwwy','CCCCCCCC','jkj..jkj','jjj..jjj'],
   electrolyser:['.cc..ww.','.Cj..tj.','jwwwwwwj','jcCjlljj','jCcjlTjj','jcCjlljj','jtttooyj','.jj..jj.'],
 };
 

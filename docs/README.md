@@ -1,6 +1,6 @@
 # Moonward | Plans and roadmap
 
-Status of 30 December 2026, game version 306. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
+Status of 30 December 2026, game version 307. This page is the index: it says what exists, what is being made, what comes later, and which document holds the details. A plan here is not permission to build, release or deploy it. The owner starts each phase.
 
 ## The name
 
@@ -47,7 +47,7 @@ What the game does today is described in [HANDOFF.md](../HANDOFF.md), never here
 | G8 rocket services | Shipped in version 301, saved flights in 300. The open points were decided on 30 December 2026; how the slow flight feels in a long game is still to be played | [G8](GAS-PLAN.md#g8-rocket-services), [how it works](../HANDOFF.md#rocket-services-30-december-2026) |
 | G9 atmosphere and greenhouse gas | Shipped: the Atmosphere Monitor in version 302, CO2 for greenhouses in 303. The open points were decided on 30 December 2026; controls for each dome and industry as a source of CO2 are for later | [G9](GAS-PLAN.md#g9-atmosphere-and-greenhouse-gas), [how it works](../HANDOFF.md#greenhouse-gas-30-december-2026) |
 | G10 gas automation | Shipped: the Gas computer in version 304. The open points were decided on 30 December 2026 | [G10](GAS-PLAN.md#g10-gas-automation) |
-| G11 gas vehicles | In development: the gas buggy shipped in version 306, the scout follows. The open points were decided on 30 December 2026 | [G11](GAS-PLAN.md#g11-gas-vehicles), [how it works](../HANDOFF.md#gas-vehicles-30-december-2026) |
+| G11 gas vehicles | Shipped: the gas buggy in version 306, the scout with its scanner and beacons in version 307. The open points were decided on 30 December 2026 | [G11](GAS-PLAN.md#g11-gas-vehicles), [how it works](../HANDOFF.md#gas-vehicles-30-december-2026) |
 | G12 helium-3 | Approved direction, not started | [G12](GAS-PLAN.md#g12-helium-3) |
 | Oxygen generator repair | Shipped in version 261 | [HANDOFF.md](../HANDOFF.md#air-pressure-and-the-last-refill-27-december-2026), [measurements](POWER-BALANCE.md#version-261-measured-again) |
 | All times as time on the Moon | Shipped in version 286 | [how it works](../HANDOFF.md#the-clock-on-the-moon-30-december-2026) |
