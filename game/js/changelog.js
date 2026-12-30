@@ -4,17 +4,22 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
-  { v: 297, notes: [
+  { v: 298, notes: [
     ['better', 'Made the check on how fast a farm catches up more reliable; nothing plays differently.'],
   ] },
-  { v: 296, notes: [
+  { v: 297, notes: [
     ['better', 'The Field Guide reacts faster while you read and search.'],
   ] },
-  { v: 295, notes: [
+  { v: 296, notes: [
     ['better', 'Made the automatic checks behind the game more reliable; nothing plays differently.'],
   ] },
-  { v: 294, notes: [
+  { v: 295, notes: [
     ['fix', 'A double click on the title puts a window back in its place, also when the game is running slowly.'],
+  ] },
+  { v: 294, notes: [
+    ['new', 'Research Fuel cells and turn stored hydrogen and oxygen back into power, up to 12 kW, and most of the water.'],
+    ['new', 'A fuel cell runs always, at night, in an emergency, or to keep your batteries at 25, 50 or 75%.'],
+    ['new', 'It needs no power itself, so it also brings a dark base back to life.'],
   ] },
   { v: 293, notes: [
     ['better', 'Batteries now lose a little power while charging: a battery keeps 95% of what goes in, and all that is stored can be used.'],

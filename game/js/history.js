@@ -126,6 +126,7 @@ function look(h, span) {
   for (const r of gm.S.rooms) one(`room:${r[0]},${r[1]}`, null);
   for (const k in gm.draws) put(h, 'kind:' + k, 'power', gm.draws[k] * 60, 0);
   for (const k of ['solar', 'rtg']) put(h, 'kind:' + k, 'power', 0, c.made(k));
+  put(h, 'kind:cell', 'power', 0, gm.cellNow * 60);
   put(h, 'kind:bike', 'power', 0, pedalling() * 60);
   const loose = new Map(gm.NETS.map(n => [h.power.get(n[0]), n]));
   for (const r of h.nets) {

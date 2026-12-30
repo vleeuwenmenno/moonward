@@ -445,6 +445,20 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
   - The lining and the panes go into something that stands, like a plant support, so `canPlace()` leaves them out and they are never in the bar. `FITTED` in `js/build-menu.js` still lists them in the Build window (Gas and Rooms), to print them and to read where they go.
 - Test: `node tests/alloys.mjs [screenshot folder]`. It also walks through all older recipes and proves that none needs a new material or a gas furnace. **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, a screen reader, and the prices and numbers in a full playthrough.
 
+## Fuel cells (30 December 2026)
+- **What it is:** G6 of [docs/GAS-PLAN.md](docs/GAS-PLAN.md#g6-fuel-cells), version 294. An optional Tier 3 project (`fuelcell`, Power, 5 tech and 5 advanced packs, after `electro`) with one machine that turns 8 hydrogen and 4 oxygen into 2.6 kWh and 0.9 water, at most 12 kW. All rules and numbers are in `js/fuel-cell.js` (`CELL`).
+- **Nothing is on its way:** gas leaves the tanks in the same moment as power and water arrive, so there is no buffer to save or lose. The settings are on the object: `on`, `mode` (`emergency` when missing, `always`, `night`, `keep`) and `level` (25, 50 or 75%, 50 when missing).
+- **Place in `sim()`:** after all demand is known and before `splitting()`. `need` is what is short without the electrolysers. A fuel cell therefore never makes power for an electrolyser, and its own power never counts as spare. `cellFloor()` lets electrolysers on spare power wait for the level that a fuel cell keeps.
+- **How much** (`wants()`): the shortage, and batteries first give what they hold above the level of the mode. This is worked out for every step, so there is no on and off level and no flicker. Below `RESERVE.keep` (6 kWh) every mode that runs fills the batteries up to there: that is how it starts after a blackout. Charging a battery loses 5%, so filling up asks for the gap divided by `keep` (`baseKeep()`). `CELL.low` (10 kWh) follows from `RESERVE.slow`.
+- **It waits and says why** (`cellState()`): pipes, gas in the wrong inlet, an empty inlet, oxygen that a vent keeps (`kept()`), no room for the water, daylight, enough stored. `short` remembers what held it back in the last step. On a full tank it works on the room that others make; `gap()` keeps the picture and the text still when a Water recycler takes that room in every other step.
+- **Water** goes through `addWater()`, never `waterPlants()`, so a Water recycler gives nothing back for it.
+- **No free power:** 1 water costs 4 kWh to split and gives 2.6 back. If `SPLIT` or `CELL` changes, keep that order.
+- **Forecast:** `cellLoad()`, `cellNext()` and `cellGain()` follow the gas, the room for water and what electrolysers make for it. Water that plants drink is not counted, so with a nearly full water tank the forecast is careful.
+- **What it makes** is `gm.cellNow` (kWh a second, all together) and `cellKW(o)`. `makeNow()`, the Power window and the history (`kind:cell`) use these. A new source of power needs the same places.
+- **Picture:** `paintGas()` kind `fuelCell`, with three rows of headroom: grey when off, orange at rest, bright while it works, a red lamp at the inlet or water line that is short. No sounds were added.
+- **Saves** stay v:7 and older farms load unchanged; `cleanCells()` repairs odd settings. An older copy of the game does not know the machine, so do not go back with such a farm.
+- Test: `node tests/fuel-cell.mjs [screenshot folder]`. **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, a screen reader, and the prices and numbers in a full playthrough.
+
 ## Signs for power and gas (29 December 2026)
 
 - **What players see:** since version 278 every flow has the same sign. An arrow into the bolt or cloud is taken in, an arrow out of it is given out, and an arrow on both sides passes through (pumps and filters). The cloud has the colour and letter of its gas. A flow of nothing is grey.

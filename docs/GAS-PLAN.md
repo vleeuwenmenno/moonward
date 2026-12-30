@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, and G5 since version 292 (its materials since 290 and 291). The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), and G6 since version 294. The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -317,7 +317,7 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 
 ## G6 Fuel cells
 
-*Tier 3. Needs G2.*
+*Tier 3. Needs G2.* **In the game since version 294.** How it works: [HANDOFF.md](../HANDOFF.md#fuel-cells-30-december-2026).
 
 **Approved**
 
@@ -326,20 +326,37 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 - An idle fuel cell uses nothing.
 - **The full cycle always loses energy.** Water to gas and back must never give power for free.
 - It respects the oxygen reserve for life support.
+- **It only covers the load** and does not charge batteries, except in the mode that keeps a chosen level (30 December 2026).
+- **An emergency is just above the point where machines start to slow down**, worked out from `RESERVE` in `js/units.js`: 1 kWh above it, so 10 kWh now (30 December 2026).
+- **The water comes back as water, into a water pipe.** Without room for it the fuel cell waits and says why. It is not plant water, so a Water recycler gives nothing back for it (30 December 2026).
 
-**Tuning:** 60 to 70% of the energy and 85 to 95% of the water come back. Output in kW is open.
+**Tuning**
+
+| | Value |
+|---|---|
+| From 8 hydrogen and 4 oxygen (the gas of 1 water, made with 4 kWh) | 2.6 kWh (65%) and 0.9 water (90%) |
+| At full speed | 12 kW, from about 37 hydrogen and 18.5 oxygen a minute of play |
+| A full large tank of hydrogen, with half as much oxygen | 162 kWh, about 13.5 minutes of play at full speed |
+| Levels to keep | 25, 50 or 75% of the batteries, and never less than an emergency |
+| Project | Tier 3, after Electrolysis, 5 tech and 5 advanced packs |
+| Recipe | 6 iron plates, 4 copper ingots, 2 titanium alloy, 3 wafers |
+
+**Smaller choices made while building**, for the owner to look at:
+
+- **It always fills the last 6 kWh**, in every mode, while it runs. That part is for the air and the airlock. Without it a base that went dark would stay dark, because life support uses what comes in first.
+- It makes nothing for an electrolyser, and electrolysers on spare power wait until the batteries reach the level that a fuel cell keeps. So the two never work against each other.
+- Pure hydrogen and oxygen through two inlets, not fuel mixture. It needs no power and no cable, and stands inside.
+- A new one is off and set to Emergency.
+- It is in the Power group of the Build window, because it makes power.
+- It goes on while the game is closed.
+- No sound, like the other gas machines.
+- No advanced materials in the recipe, because this phase only needs G2.
 
 **Why build one.** A battery is more efficient, also with the [proposed losses](POWER-BALANCE.md#fuel-cells-next-to-batteries). A fuel cell with a large tank stores far more, for as long as you like, from power that would be thrown away.
 
 **Later idea:** waste heat for a heat network.
 
-**Open**
-
-- Does a fuel cell charge batteries, or only cover the load? Recommendation: only the load, except when keeping a chosen level.
-- What counts as an emergency? Recommendation: just above the 9 kWh where machines start to slow down.
-- Is the water returned as water to a pipe? Then it needs room, and it must not count as plant water for the Water recycler.
-
-**Checks:** a closed loop of electrolyser and fuel cell with no other source always runs down, for every setting and frame rate. All four modes over a whole day and night, live and away. A blackout starts it without power from outside. No flicker around the chosen level. The forecast and the power window count it.
+**Checks:** a closed loop of electrolyser and fuel cell with no other source always runs down, for every setting and frame rate. All four modes over a whole day and night, live and away. A blackout starts it without power from outside. No flicker around the chosen level. The forecast and the power window count it. All of these are in `tests/fuel-cell.mjs`.
 
 ## G7 Liquid fuel and the pad reserve
 

@@ -216,7 +216,7 @@ export function pressDraw(){const {x,y}=PRESS,k=busyWith('press'),on=k&&!gm.lamp
 
 export function centDraw(){const {x,y}=CENT,on=busyWith('centrifuge')&&!gm.lampsOff,a=on?gm.clock*16:0;R(x,y+13,17,2,'#4a354066');R(x,y+3,16,11,'#cbd3df');R(x,y+13,16,1,'#8993aa');R(x+1,y-3,14,6,'#46507a');R(x+2,y-5,12,2,'#a9b5d8');R(x+3,y-2,10,4,'#12172a');for(let i=0;i<3;i++){const t=a+i*2.094;R(x+7+Math.round(Math.cos(t)*4),y-1+Math.round(Math.sin(t)),2,2,on?'#aaff66':'#6d8a55');}R(x+2,y+6,7,4,'#12172a');R(x+3,y+7,on?1+Math.round((gm.S.prog.centrifuge||0)*4):2,2,on?'#aaff66':'#4a6a3a');R(x+11,y+7,3,3,'#ffe08a');R(x+12,y+8,1,1,'#2d2a3d');}
 
-export function drawPipes(){for(const [a,b] of gm.S.pipes){if([a,b].some(k=>ITEMS[k]?!owned(k):!item(k)))continue;const A=item(a),B=item(b),x0=Math.round(A.x+A.w/2),y0=A.y+A.h-3,x1=Math.round(B.x+B.w/2),y1=B.y+B.h-3,el=[a,b].find(k=>isSplitter(obj(k))),rec=[a,b].find(k=>isRecycler(obj(k))),flow=el?splitWorks(obj(el)):rec?recyclerWorks(obj(rec)):a==='o2gen'||b==='o2gen'?gm.genOn:(a==='melt'||b==='melt')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt')&&!gm.lampsOff;
+export function drawPipes(){for(const [a,b] of gm.S.pipes){if([a,b].some(k=>ITEMS[k]?!owned(k):!item(k)))continue;const A=item(a),B=item(b),x0=Math.round(A.x+A.w/2),y0=A.y+A.h-3,x1=Math.round(B.x+B.w/2),y1=B.y+B.h-3,el=[a,b].find(k=>isSplitter(obj(k))),rec=[a,b].find(k=>isRecycler(obj(k))||isCell(obj(k))),flow=el?splitWorks(obj(el)):rec?isCell(obj(rec))?cellWorks(obj(rec)):recyclerWorks(obj(rec)):a==='o2gen'||b==='o2gen'?gm.genOn:(a==='melt'||b==='melt')&&gm.S.ice>0&&hasRoom(supplyOf('melt'),2)&&live('melt')&&!gm.lampsOff;
 const from=el?b===el:rec?a===rec:b==='o2gen'||a==='melt',pts=[];for(let x=x0;x!==x1;x+=Math.sign(x1-x0))pts.push([x,y0]);for(let y=y0;y!==y1;y+=Math.sign(y1-y0))pts.push([x1,y]);pts.push([x1,y1]);
 for(const [x,y] of pts)R(x-1,y-1,4,4,'#4d4a68');pts.forEach(([x,y],i)=>{R(x,y,2,2,'#99a4b9');if(flow&&((from?i:pts.length-i)-(gm.clock*16|0)+9999)%12<3)R(x,y,2,2,'#8fdcf2');});}}
 
@@ -253,8 +253,9 @@ import {drawFlow} from './flow.js';
 import {isPort} from './ports.js';
 import {paintRecycler} from './farm-art.js';
 import {isRecycler,recyclerWorks} from './recycler.js';
-import {gasDevs,isGasDev,isSplitter,portObj} from './gas.js';
+import {gasDevs,isCell,isGasDev,isSplitter,portObj} from './gas.js';
 import {splitWorks} from './electro.js';
+import {cellWorks} from './fuel-cell.js';
 import {drawGas,drawGasPipes,drawPorts} from './gas-ui.js';
 import {hasLink,linksOf,moving,netOf,online} from './datanet.js';
 import {paintCrate} from './salvage.js';

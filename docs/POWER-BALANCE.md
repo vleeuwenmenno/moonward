@@ -278,7 +278,7 @@ How losses were added, following these rules:
 
 ### Fuel cells next to batteries
 
-A fuel cell that returns 60 to 70% loses more than any battery considered here. It pays off for what batteries do badly: saving a large surplus for a long time, and emergency power. The measured surplus shows where that power is: 153.6 kWh per cycle for Mid A with a throttled generator, but none for Early B. That supports placing fuel cells after the electrolyser in Tier 3, and filling them from [surplus only](GAS-PLAN.md#g2-electrolyser). An RTG-powered farm can use them too, but gains the least.
+The fuel cell of version 294 returns 65%, so it loses more than any battery considered here. It pays off for what batteries do badly: saving a large surplus for a long time, and emergency power. The measured surplus shows where that power is: 153.6 kWh per cycle for Mid A with a throttled generator, but none for Early B. That supports placing fuel cells after the electrolyser in Tier 3, and filling them from [surplus only](GAS-PLAN.md#g2-electrolyser). An RTG-powered farm can use them too, but gains the least.
 
 ## Open decisions
 

@@ -7,6 +7,7 @@ import { BIKE, BTN, BX, BY, CABLE, COT, CRATE, DIRS, HULL, ITEMS, LAB, MELT, PAD
 import { save } from './save.js';
 import { isRecycler, recyclers } from './recycler.js';
 import { splitters } from './electro.js';
+import { cells } from './fuel-cell.js';
 import { isBreeder } from './breeding.js';
 import { agreed, cutPipes, gasDevs, gasInside, gasWhy, isGasDev, joinMix, longPipes, nearPort, pipesOn } from './gas.js';
 import { SOIL, bedLike, domeWhy, isFarmer, isGarden, isLight, isCart, isPc, isPicker, isSower, spot, spots } from './plots.js';
@@ -64,7 +65,7 @@ const gridOf=k=>k==='pad'||isPort({k})?8:4; // a side of a port is exactly two h
 // set up at once, with no ghost to position
 export const noGhost=k=>INST.includes(k)&&k!=='pad'||['cat','lights'].includes(k);
 // what a pipe can be fixed to
-export const pipeNodes=()=>[...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks(),...[...recyclers(),...splitters()].map(o=>'g'+o.id)];
+export const pipeNodes=()=>[...PNODE.filter(k=>k!=='wtank'&&owned(k)),...tanks(),...[...recyclers(),...splitters(),...cells()].map(o=>'g'+o.id)];
 
 // the free place for a planter, grow light, water recycler or gas machine that is closest to the astronaut, lying flat if it can
 // A tree bed looks in every large glass dome, however far away; without a free place its ghost stands in the middle of the nearest one, so you see where it belongs
