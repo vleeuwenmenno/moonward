@@ -373,7 +373,7 @@ A working furnace burns 0.3125 units a second. One mixer feeds six. One electrol
 **Decided on 30 December 2026**
 
 - **Grace and boil-off.** Without cooling a tank loses nothing for 6 hours on the Moon, which is 6 minutes of play. After that 1% of what is left boils off every hour. A whole night without any power costs 6% of what is in the tank.
-- **Away:** the same rules as live. The forecast warns in the farm, in the Power window and in the main menu when a tank will start to boil off. A tank never becomes empty this way.
+- **Away:** the same rules as live, but one absence costs a tank at most what one night without power costs (6%, nothing with Better insulation). The owner approved this on 31 December 2026, version 310; before, 8 hours away without cooling took 99%. The forecast warns in the farm, in the Power window and in the main menu when a tank will start to boil off. A tank never becomes empty this way.
 - **Cooling counts as a machine.** It slows down and stops together with the others when 6 kWh is left. The air goes first, and the grace period protects the tank.
 - **The propellant processor and the refuelling station are deferred.** Today they would only be more buildings, because fuel has one use and one destination. Look at them again with G8 or G11.
 - **Boiled-off gas that returns to a gas tank** is a research project for later.
@@ -415,7 +415,7 @@ The small tank takes 70% of what a small solar panel makes, so it is not a tank 
 
 **Later:** liquid back to gas, a liquefier that only runs on spare power, boiled-off gas back to a tank, the propellant processor and the refuelling station.
 
-**Checks** (in `tests/cryo.mjs` and `tests/pad-reserve.mjs`): grace and boil-off are equal live and away. A blackout shorter than the grace period costs nothing. The estimate is within 10% in steady conditions. A reserve survives saving, moving the pad and cancelling an order. No fuel appears or disappears, apart from what boils off.
+**Checks** (in `tests/cryo.mjs` and `tests/pad-reserve.mjs`): grace and boil-off are equal live and away, up to the most that one absence can cost. A blackout shorter than the grace period costs nothing. The estimate is within 10% in steady conditions. A reserve survives saving, moving the pad and cancelling an order. No fuel appears or disappears, apart from what boils off.
 
 ## G8 Rocket services
 

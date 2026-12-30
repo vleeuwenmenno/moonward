@@ -1,7 +1,7 @@
 // js/cryo.js - Moonward: the cold side of gas engineering: the liquefier, which turns hydrogen or oxygen into a liquid, and the cryogenic tanks that keep it.
 // A liquid is a gas of its own in GASES (lh2, lo2), so gas.js moves, shares and saves it like any other. It only fits on cold ports: see coldWhy() in gas.js.
 // A cryogenic tank is a tank that is always reserved for one liquid. It uses power as long as there is something in it. Without power it warms up (o.heat, in seconds of play), and once COLD.grace is over a little boils off.
-// That is worked out by the second, so a long step and many short ones give the same, also while the game is closed.
+// That is worked out by the second, so a long step and many short ones give the same. While the game is closed the same rules hold, but one absence never costs a tank more than one night without power would: see awayBoil().
 // The reserve of the landing pad has its own file, pad-reserve.js
 import { gm } from './state.js';
 import { offWord, runs } from './gas-pc.js';
@@ -37,13 +37,24 @@ function warmUp(heat, dt, f, grace) {
   const r = 1 - f - COLD.back * f, to = heat + r * dt;
   return r > 0 && to > grace ? { heat: grace, boils: (to - Math.max(heat, grace)) / r * (1 - f) } : { heat: Math.max(0, Math.min(grace, to)), boils: 0 };
 }
+// The seconds that each tank boiled during this absence. catchUp() in sim.js starts a new one
+let gone = new WeakMap();
+export const leaveCold = () => { gone = new WeakMap(); };
+// of s seconds of boiling, how many count: all of them live, and in one absence no more than in a night without any power
+const nightBoil = () => Math.max(0, CYCLE / 2 - graceOf());
+function awayBoil(o, s) {
+  if (!gm.away || !(s > 0)) return s;
+  const was = gone.get(o) || 0, n = Math.min(s, Math.max(0, nightBoil() - was));
+  gone.set(o, was + n);
+  return n;
+}
 // wt: the working time of this step, 0 when machines stand still
 export function chill(dt, wt) {
   const grace = graceOf(), rate = boilOf();
   for (const o of cryoTanks()) {
     const have = holds(o);
     if (!(have > TINY)) { delete o.heat; continue; }
-    const q = warmUp(o.heat || 0, dt, linked(o) ? wt / dt : 0, grace), lost = have * boiled(q.boils, rate);
+    const q = warmUp(o.heat || 0, dt, linked(o) ? wt / dt : 0, grace), lost = have * boiled(awayBoil(o, q.boils), rate);
     if (q.heat > 0) o.heat = q.heat; else delete o.heat;
     if (lost > 0) { loseGas(o, lost); o.gone = (o.gone || 0) + lost; }
   }
@@ -63,7 +74,7 @@ export function coldNext(c, t, step, f) {
 // the warning that this will happen in the next day, or ''. fc: what forecast() in sim.js said
 export function boilText(fc) {
   const b = fc?.boil;
-  return !b || b.n < .1 ? '' : `The cold tanks get too little power: ${unitText(b.n)} of liquid fuel ${b.at > 1 ? `will boil off in the coming day, starting in ${timeText(Math.round(b.at))}` : 'will boil off in the coming day'}. The same happens while you are away.`;
+  return !b || b.n < .1 ? '' : `The cold tanks get too little power: ${unitText(b.n)} of liquid fuel ${b.at > 1 ? `will boil off in the coming day, starting in ${timeText(Math.round(b.at))}` : 'will boil off in the coming day'}. ${nightLoss() > 0 ? `While you are away a tank loses at most ${Math.ceil(nightLoss() * 100 - 1e-6)}%` : 'While you are away nothing is lost'}.`;
 }
 
 // ---------- in words and for the picture ----------
@@ -79,7 +90,7 @@ export const graceLeft = o => Math.max(0, graceOf() - (o.heat || 0));
 export const warmth = o => Math.min(1, (o.heat || 0) / graceOf());
 export const tempText = o => `${Math.round(DEGREES[o.only || 'lh2'] + warmth(o) * COLD.warm)} °C`.replace('-', '−');
 // What a whole night without any power costs, as a part of what is in a tank
-export const nightLoss = () => boiled(CYCLE / 2 - graceOf(), boilOf());
+export const nightLoss = () => boiled(nightBoil(), boilOf());
 
 // ---------- the liquefier ----------
 // It makes what the tank on its cold side is for, so there is nothing to choose. { why, code, most, gas, liquid }: why is '' when it can work. code is for the landing pad: 'power', 'gas' or ''

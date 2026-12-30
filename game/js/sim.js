@@ -24,7 +24,7 @@ import { GPC, isGasPc, planGasPc, steer, takeRules } from './gas-pc.js';
 import { CART_KW, bindCart, planCarts, tickCarts } from './farmcart.js';
 import { restorePlace, save } from './save.js';
 import {burnFuel} from './gas-furnace.js';
-import {chill,coldLoad,coldNext,coolUse,goneOf,liquefy,liquefyLoad,liquefyUse,liquefying} from './cryo.js';
+import {chill, leaveCold,coldLoad,coldNext,coolUse,goneOf,liquefy,liquefyLoad,liquefyUse,liquefying} from './cryo.js';
 import { airStep, scrub, scrubLoad, scrubUse, scrubbing } from './co2.js';
 import {fillPad,reserveFull} from './pad-reserve.js';
 import {LOAD,flightLeft,sponsoredLeft,stage,takeOff,timeOf} from './flights.js';
@@ -209,7 +209,7 @@ export function plantAt(i,k){const q=spot(i),{t}=q,b=seedBill(k,manyOf(t));if(gm
 // a harvest gives yieldOf(t, k) of crop k: check the room for all of them first
 export function reap(i){const {p,t}=spot(i),k=p.c;if(CROPS[k].again){p.n=(p.n||0)+1;p.g=0;delete p.f;}else emptyPlot(p);gm.S.st.harvest+=yieldOf(t,k);return k;}
 
-export function catchUp(sec){sec=Math.min(sec,28800);gm.introRocket=null;gm.away=true;const c0=gm.S.cr,g0=goneOf(),full0=reserveFull();let dark=0,got='';for(let s=0;s<sec;s++){const dt=Math.min(1,sec-s),on=sim(dt);logPower(dt);if(!on)dark+=dt;got=flyRocket(dt)||got;}
+export function catchUp(sec){sec=Math.min(sec,28800);leaveCold();gm.introRocket=null;gm.away=true;const c0=gm.S.cr,g0=goneOf(),full0=reserveFull();let dark=0,got='';for(let s=0;s<sec;s++){const dt=Math.min(1,sec-s),on=sim(dt);logPower(dt);if(!on)dark+=dt;got=flyRocket(dt)||got;}
 gm.away=false;if(got){if(gm.started)orderHere(got);save();}
 const pl=spots(),ripe=pl.filter(({p})=>p.c&&p.g>=1),dry=pl.filter(({p})=>p.c&&p.g<1&&p.m<=0),empty=pl.filter(({p})=>!p.c&&!p.x),l=[];const dcr=Math.round(gm.S.cr-c0);
 if(got)l.push(`Your order arrived: ${shopItem(got)[1]}.`);if(dcr)l.push(`Your balance changed by ${dcr>0?'+':''}${dcr} credits.`);if(ripe.length)l.push(count(ripe)+' ready to harvest.');if(dry.length)l.push(count(dry)+' waiting for water.');if(empty.length)l.push(count(empty)+' empty.');if(dark>60)l.push(`The lamps rested for ${timeText(dark)} without power.`);{const n=goneOf()-g0;if(n>.05)l.push(`${unitText(n)} of liquid fuel boiled off, because the cold tanks had no cooling.`);if(!full0&&reserveFull())l.push('The landing pad has the liquid fuel for a flight.');}return l;}
