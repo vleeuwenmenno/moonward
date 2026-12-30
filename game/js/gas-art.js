@@ -17,6 +17,9 @@ export const gasSprites = {
   gvent:['.w...w..','...w...w','.jjjjjj.','jyooooyj','jwjjjjwj','jtwwwwtj','jtjjjjtj','.jjOOjj.'],
   furnace:['.....jj.','.jjjjww.','jwwwwttj','jtOOOOtj','jOywwyOj','jOyyyyOj','jttttttj','CC.jj.jj'],
   fuelcell:['.jjjjjj.','jwwwwwwj','jtjyOjtj','CCjyyOww','CCjjyoww','jtjyjjtj','jttbbttj','.jj..jj.'],
+  liquefier:['.w.jj.w.','..jwwj..','jjjccjjj','ttjCcjww','oojcCjcc','jjjCcjjj','jttttttj','.jj..jj.'],
+  cryoTank:['...jj...','.jwwwwj.','jwwccwtj','jwcCCctj','jwcCCctj','jwwccttj','.jttttj.','.jj..jj.'],
+  largeCryoTank:['..jjjj..','.jwwwwj.','jwwwwwtj','jocccCoj','jwCCCCtj','jocCCCoj','jwttttTj','jj.jj.jj'],
   electrolyser:['.cc..ww.','.Cj..tj.','jwwwwwwj','jcCjlljj','jCcjlTjj','jcCjlljj','jtttooyj','.jj..jj.'],
 };
 
@@ -30,7 +33,7 @@ export const gasGlyph=key=>letters[key]||letters.X;
 
 export function paintGas(R,kind,{x,y,w,h},{
   rot=0,mask=10,gas='-',fill=0,flow=0,phase=0,closed=false,powered=true,
-  off=false,running=false,blocked='',reserved='',shut=false,share=null,good=false,lined=false,color=gases[gas]||gold
+  off=false,running=false,blocked='',reserved='',shut=false,share=null,good=false,lined=false,boil=false,color=gases[gas]||gold
 }={}) {
   const turn=rot&3, W=turn&1?h:w, H=turn&1?w:h;
   // Round shared edges once so adjacent plates meet on odd-sized footprints.
@@ -94,6 +97,45 @@ export function paintGas(R,kind,{x,y,w,h},{
     box(7,H-4,W-11,1,steel); if(fill>0) box(7,H-4,Math.max(1,Math.round((W-11)*Math.min(1,fill))),1,blocked?red:gold);
     box(3,9,2,3,ink); box(3,10,2,1,lamp); box(3,9,2,1,lamp);
     if(!powered||blocked) badge(7+((W-11)>>1),H-9,blocked&&blocked!=='F'?blocked:blocked||'X',red);
+    return;
+  }
+  if(kind==='padTank'){
+    // a small tank on its side at the edge of the landing pad: a letter in front and how full it is behind that
+    box(1,0,W-2,H,ink); box(0,1,W,H-2,ink); box(1,1,W-2,H-2,rim); box(1,1,W-2,1,light); box(1,H-2,W-2,1,steel);
+    box(8,3,W-10,H-6,ink); if(fill>0) box(8,3,Math.max(1,Math.round((W-10)*Math.min(1,fill))),H-6,color);
+    if(flow) box(8+tick%(W-10),3,1,H-6,light);
+    badge(4,H>>1,gas,color);
+    return;
+  }
+  if(kind==='cryoTank'||kind==='largeCryoTank'){
+    // a white flask in two shells on short legs. The window shows the liquid, the cooler on the right hums while it works. boil: vapour leaves at the top, in rows of open air
+    const big=kind==='largeCryoTank', top=big?6:5, n=H-top-9, f=fill>0?Math.max(1,Math.round(n*Math.min(1,fill))):0;
+    for(const a of [3,W-6]){ box(a,H-4,3,4,ink); box(a+1,H-4,1,3,steel); }
+    box(2,top,W-4,H-top-2,ink); box(0,top+3,W,H-top-8,ink); box(1,top+1,W-2,H-top-4,ink);
+    box(3,top+1,W-6,H-top-4,rim); box(1,top+4,W-2,H-top-10,rim); box(2,top+2,W-4,H-top-6,rim);
+    box(3,top+1,W-7,2,light); box(2,top+3,3,H-top-8,light); box(W-4,top+3,2,H-top-8,steel); box(3,H-5,W-6,1,steel);
+    for(const b of big?[top+5,H-9]:[H-8]) { box(1,b,W-2,1,ink); box(2,b,W-4,1,'#94a3bd'); }
+    const u=big?12:8, a=(W-u)>>1;
+    box(a-1,top+2,u+2,n+3,ink); box(a,top+3,u,n+1,'#22304d'); box(a,top+4+n-f,u,f,color); if(f) box(a,top+4+n-f,u,1,light);
+    box(a,top+3,1,n+1,'#ffffff66');
+    badge(W>>1,top+3+(n>>1),gas,off?steel:light);
+    box((W>>1)-2,top-2,4,3,ink); box((W>>1)-1,top-2,2,2,brass);
+    box(W-6,top+4,4,4,ink); box(W-5,top+5,2,2,blocked?red:running?tick&1?live:'#5fc7a0':steel);
+    if(running) for(let i=0;i<3;i++) if((tick+i*2)%6<4) box(2+i*(big?5:3),H-3-(i&1),1,1,gases.O);
+    if(boil) for(let i=0;i<4;i++){ const up=(tick+i*3)%8; if(up<top+1) box((W>>1)-3+i*2+(up>>1&1),Math.max(0,top-2-up),1,1,i&1?color:gases.O); }
+    return;
+  }
+  if(kind==='liquefier'){
+    // warm gas in on the left, a coil around a cold core, and liquid out on the right. Five rows of headroom for the fan
+    box(0,6,W,H-8,ink); box(1,5,W-2,H-6,ink); box(1,7,W-2,H-11,steel); box(2,6,W-4,2,rim); box(2,6,W-4,1,light);
+    const cx=W>>1, on=running&&!blocked&&powered;
+    box(cx-6,0,12,6,ink); box(cx-5,1,10,4,'#56657f'); for(let i=0;i<5;i++) box(cx-5+i*2+(on?tick&1:0),1,1,4,i%2?rim:steel);
+    box(0,H-7,6,5,ink); box(0,H-6,5,3,blocked?red:gold); box(0,H-6,5,1,light);
+    box(W-6,H-7,6,5,ink); box(W-5,H-6,5,3,color===gold?steel:color); box(W-5,H-6,5,1,light);
+    box(7,8,W-14,H-11,ink); for(let b=0;b<H-12;b+=2) box(8,8+b,W-16,1,on&&(b/2+tick)%3===0?light:b/2%2?brass:color===gold?steel:color);
+    badge(cx,H-7,!powered?'X':gas,!powered?red:off?steel:light);
+    box(2,9,2,2,ink); box(2,9,2,1,!powered||blocked?red:on?live:off?steel:gold);
+    if(on) for(let i=0;i<2;i++) box(W-4+(tick+i*3)%3,8-i,1,1,gases.O);
     return;
   }
   box(0,1,W,H-2,ink); box(2,0,W-4,H,ink);

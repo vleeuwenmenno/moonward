@@ -16,11 +16,12 @@ import { CART_KW, cartState } from './farmcart.js';
 import { PC_KW, sowersOf } from './farmpc.js';
 import { chargeNeed } from './buggy.js';
 import { RECYCLE, isRecycler, recyclerWorks } from './recycler.js';
-import { FILTER, GAS, GASDEV, gasFlow, gasMix, gasNet, isCell, isFilter, isGasDev, isGasTank, isMixer, isMover, isPump, isSplitter, isVent, portFlow, portId, pumping, takeOf } from './gas.js';
+import { FILTER, GAS, GASDEV, gasFlow, gasMix, gasNet, isCell, isFilter, isGasDev, isCryo, isGasTank, isLiquefier, isMixer, isMover, isPadFuel, isPump, isSplitter, isVent, portFlow, portId, pumping, takeOf } from './gas.js';
 import { isBurner } from './gas-furnace.js';
 import { SPLIT, splitPart } from './electro.js';
 import { MIXER, mixWorks } from './gas-mix.js';
 import { cellKW } from './fuel-cell.js';
+import { LIQUEFY, coolKW, isCooling, look } from './cryo.js';
 import { labKW } from './bench.js';
 import { isData } from './digital.js';
 import { dataDemand } from './datanet.js';
@@ -89,6 +90,8 @@ export function useNow(id, c = lookOnce(), o = obj(id)) {
   if (isXMach(o)) return !gm.LINK.has(id) ? 0 : o.k === 'xprinter' ? printing(o) * all : busyX(o) && pending(o.prog) ? XDEF[o.k].kw * all : 0;
   if (isMover(o)) { const p = moving(o, c); return p ? p.n / p.rate * p.kw * all : 0; }
   if (isMixer(o)) return mixWorks(o) ? MIXER.kw * all : 0;
+  if (isCryo(o)) return isCooling(o) ? coolKW(o) * all : 0;
+  if (isLiquefier(o)) return Math.min(1, look(o).most / LIQUEFY.rate) * LIQUEFY.kw * all;
   if (isSplitter(o)) return SPLIT.kw * splitPart(o);
   if (isData(o)) return (c.demand().get(id) || 0) * all;
   return 0;
@@ -114,9 +117,11 @@ export function gasNow(id, c = lookOnce(), o = obj(id)) {
   if (isMixer(o)) return [...inlet('h2'), ...inlet('o2'), at('fuel', 'fuel', 'out')];
   if (isCell(o)) return [at('h2', 'h2', 'in'), at('o2', 'o2', 'in')];
   if (isVent(o)) return [at('in', 'o2', 'in')];
+  if (isPadFuel(o)) return ['lh2', 'lo2'].map(k => at(k, k, 'in'));
+  if (isLiquefier(o)) { const q = look(o), f = at('in', q.gas, 'in'), t = at('out', q.liquid, 'out'); return [f, t]; }
   if (isBurner(o)) return [at('fuel', 'fuel', 'in')];
   if (isMover(o)) { const p = moving(o, c), port = portId(o, 'in'); return [{ k: isFilter(o) ? takeOf(o) : main(gasMix(gasNet(port))), rate: p ? p.n * basePace() : 0, dir: 'by', port }]; }
-  if (isGasTank(o)) { const port = portId(o, 'io'), f = c.flow(port), k = main(gasMix(gasNet(port))), l = ['in', 'out'].map(dir => ({ k, rate: f[dir], dir, port, tank: true })); return f.in > 0 && f.out > 0 ? l : [l[f.out > 0 ? 1 : 0]]; }
+  if (isGasTank(o)) { const port = portId(o, 'io'), f = c.flow(port), k = isCryo(o) ? o.only : main(gasMix(gasNet(port))), l = ['in', 'out'].map(dir => ({ k, rate: f[dir], dir, port, tank: true })); return f.in > 0 && f.out > 0 ? l : [l[f.out > 0 ? 1 : 0]]; }
   return [];
 }
 

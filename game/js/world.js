@@ -42,6 +42,8 @@ export function findOre(x,y,ok,rings=5){const rx=Math.floor(x/RG),ry=Math.floor(
 export const PAD0=[328,144],PADZ={x:PAD0[0],y:PAD0[1],w:88,h:48};
 const onPad=(a,b,w,h)=>({get x(){return PADZ.x+a;},get y(){return PADZ.y+b;},w,h});
 export const PADR=onPad(36,6,36,20),BTN=onPad(22,34,8,8),CRATE=onPad(2,12,14,12),PADW=onPad(40,8,28,14),padX=()=>PADZ.x+52,padY=y=>PADZ.y-PAD0[1]+y;
+// the landing pad as a gas machine: its two inlets for liquid fuel. It is no object of its own and stands where the pad stands. See pad-reserve.js
+export const PADTANK={id:'pad',k:'padfuel',get x(){return PADZ.x;},get y(){return PADZ.y;},w:PADZ.w,h:PADZ.h},padTank=()=>gm.S.up.pad&&gm.S.tech.cryo?PADTANK:null;
 const padBox=skip=>up('pad')&&skip!=='pad'?[PADZ]:[];
 // the lander's hull
 export const HULL={x:92,y:176,w:32,h:14};
@@ -99,7 +101,7 @@ export function setBench(wide){gm.S.labWide=wide?1:0;LAB.w=wide?30:20;}
 export function applyPos(){LAB.w=gm.S.labWide===1?30:20;for(const k in ITEMS){const p=gm.S.pos&&gm.S.pos[k]||HOME[k];ITEMS[k].x=+p[0];ITEMS[k].y=+p[1];if(isBed(k))setTurn(ITEMS[k],p[2]===1);}[PADZ.x,PADZ.y]=gm.S.pos&&gm.S.pos.pad||PAD0;}
 
 
-export const obj=id=>gm.S.objs.find(o=>'g'+o.id===id)||gm.S.mlinks.find(o=>'g'+o.id===id),item=id=>id==='lock'?slab(gm.LK,-8,29,18):id==='new'?gm.NEW:id==='pad'?up('pad')?PADZ:undefined:ITEMS[id]||obj(id)||mountRect(id);
+export const obj=id=>gm.S.objs.find(o=>'g'+o.id===id)||gm.S.mlinks.find(o=>'g'+o.id===id)||(id==='gpad'&&padTank()||undefined),item=id=>id==='lock'?slab(gm.LK,-8,29,18):id==='new'?gm.NEW:id==='pad'?up('pad')?PADZ:undefined:ITEMS[id]||obj(id)||mountRect(id);
 
 export const owned=k=>!gm.S.off[k]&&(['furnace','grinder','press','centrifuge'].includes(k)?up(k)>0:k==='lab'?up('lab')>0:k==='print'?up('printer')>0:k==='rug'?up('rug')>0:k[0]==='p'?+k.slice(1)<beds():true);
 
@@ -177,7 +179,7 @@ import { isData, passive, riseOf } from './digital.js';
 import { relinkData } from './datanet.js';
 import { netName } from './history.js';
 import { isRecycler } from './recycler.js';
-import { gasInside, isGasDev, settleGas, stretchGas } from './gas.js';
+import { gasInside, isCryo, isGasDev, settleGas, stretchGas } from './gas.js';
 import { isXKey, isXMach } from './machines.js';
 export function fitsOut(r,skip){if(isXKey(r.k)||r.k==='wtank'||isRecycler(r)||gasInside(r)||isData(r)||isGarden(r))return !domeWhy(r)&&inRoom(r.x+r.w/2,r.y+r.h/2)&&fitsIn(r,skip);if(isChest(r))return !beltsIn(r)&&fitsIn(r,skip);if(r.k==='orerig'&&!rigPatch(r))return false;if(r.k==='miner'){const i=nodeUnder(r);if(i===null||gm.S.objs.some(o=>'g'+o.id!==skip&&over(r,o)))return false;return!beltsIn(r);}
 if(beltsIn(r))return false;if(r.k==='beacon'&&inRoom(r.x+r.w/2,r.y+r.h/2))return fitsIn(r,skip);if(!inWorld(r))return false;for(const x of [r.x-3,r.x+r.w/2,r.x+r.w+3])for(const y of [r.y-3,r.y+r.h/2,r.y+r.h+3])if(inRoom(x,y))return false;
@@ -241,10 +243,10 @@ export function tooLong(){return new Set(gm.S.wires.filter(w=>w.every(i=>i==='ba
 export function stretch(){const l=tooLong(),old=gm.loose;if(l.size!==old.size||[...l].some(w=>!old.has(w)))regrid(()=>{});else stretchGas();}
 
 // what takes a cable, and what a cable from this spot could reach: [id, distance], nearest first
-export const plugs=o=>!isChest(o)&&!isGarden(o)&&!passive(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!isRecycler(o)&&!isGasDev(o)&&!['pad','room','green','tube','gtube','bigdome','hin','hout','wpass','split','merge','sort','fout','pmerge','under'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
+export const plugs=o=>!isChest(o)&&!isGarden(o)&&!passive(o)&&!isXKey(o.k)&&o.k!=='wtank'&&!isRecycler(o)&&(!isGasDev(o)||isCryo(o))&&!['pad','room','green','tube','gtube','bigdome','hin','hout','wpass','split','merge','sort','fout','pmerge','under'].includes(o.k)&&!(o.k==='beacon'&&inRoom(o.x+o.w/2,o.y+o.h/2));
 export function reach(r,skip){const [x,y]=mid(r),l=gm.S.objs.filter(o=>'g'+o.id!==skip&&plugs(o)).map(o=>['g'+o.id,Math.hypot(mid(o)[0]-x,mid(o)[1]-y)]);if(gm.S.rooms.length){const q=wallPoint(x,y);l.push(['base',Math.hypot(q[0]-x,q[1]-y)]);}return l.filter(a=>a[1]<=CABLE).sort((a,b)=>a[1]-b[1]);}
 
-export function relink(){gm.loose=tooLong();gm.linkOf=gm.S;gm.LINK=flood('base');for(const o of gm.S.objs)if(indoorB(o))gm.LINK.add('g'+o.id);gm.NETS=[];const seen=new Set(gm.LINK);for(const o of gm.S.objs){const i='g'+o.id;if(isChest(o)||isGarden(o)||passive(o)||isGasDev(o)||seen.has(i))continue;const f=flood(i);f.forEach(x=>seen.add(x));gm.NETS.push([...f]);}const p=pod();gm.podNet=p&&gm.NETS.find(n=>n.includes('g'+p.id))||null;const h=held();if(gm.HELD!==h){gm.HELD=h;count();}settleWater();settleGas();relinkData();}
+export function relink(){gm.loose=tooLong();gm.linkOf=gm.S;gm.LINK=flood('base');for(const o of gm.S.objs)if(indoorB(o))gm.LINK.add('g'+o.id);gm.NETS=[];const seen=new Set(gm.LINK);for(const o of gm.S.objs){const i='g'+o.id;if(isChest(o)||isGarden(o)||passive(o)||isGasDev(o)&&!isCryo(o)||seen.has(i))continue;const f=flood(i);f.forEach(x=>seen.add(x));gm.NETS.push([...f]);}const p=pod();gm.podNet=p&&gm.NETS.find(n=>n.includes('g'+p.id))||null;const h=held();if(gm.HELD!==h){gm.HELD=h;count();}settleWater();settleGas();relinkData();}
 
 export function netInfo(n){const o=n.map(obj).filter(Boolean),bats=o.filter(b=>b.k==='bat'),box=o.filter(stores),home=n===gm.podNet,suns=o.filter(b=>b.k==='solar');return{home,name:home?'Shelter':netName('net:'+n[0]),e:box.reduce((a,b)=>a+(b.e||0),0),cap:box.reduce((a,b)=>a+capOf(b),0),keep:keepAll(box),gen:o.reduce((a,b)=>a+genOf(b,daylight()),0),bats:bats.length,suns:suns.length};}
 
@@ -254,7 +256,7 @@ export function hereNet(){if(P.in==='pod')return gm.podNet;if(indoors(P.x,P.y))r
 export function regrid(change){sync();change();gm.S.wires=gm.S.wires.filter(w=>w.every(i=>i==='base'||obj(i)));relink();count();}
 
 
-export const topOf=o=>isChest(o)?3:isPlanter(o)?SOIL[o.k].rise:isLight(o)?10:isRecycler(o)?0:isGasDev(o)?({gtank:8,gtankl:8,gtanks:10,gvalve:4,electrolyser:3,fuelcell:3,gmixer:3,xgasfurnace:6})[o.k]??2:o.k==='breeder'?3:isData(o)?riseOf(o):o.k==='shelter'?14:o.k==='garage'?20:o.k==='solar'?0:o.k==='bat'||o.k==='wtank'?6:o.k==='rtg'?8:13,objAt=(x,y,p=2)=>gm.S.objs.find(o=>hit(o,x,y))||gm.S.objs.find(o=>hit({x:o.x,y:o.y-topOf(o),w:o.w,h:o.h+topOf(o)},x,y,p));
+export const topOf=o=>isChest(o)?3:isPlanter(o)?SOIL[o.k].rise:isLight(o)?10:isRecycler(o)?0:isGasDev(o)?({gtank:8,gtankl:8,gtanks:10,gvalve:4,electrolyser:3,fuelcell:3,liquefier:5,cryotank:12,cryotankl:16,gmixer:3,xgasfurnace:6})[o.k]??2:o.k==='breeder'?3:isData(o)?riseOf(o):o.k==='shelter'?14:o.k==='garage'?20:o.k==='solar'?0:o.k==='bat'||o.k==='wtank'?6:o.k==='rtg'?8:13,objAt=(x,y,p=2)=>gm.S.objs.find(o=>hit(o,x,y))||gm.S.objs.find(o=>hit({x:o.x,y:o.y-topOf(o),w:o.w,h:o.h+topOf(o)},x,y,p));
 
 export const nodeAt=(x,y)=>{const o=objAt(x,y,4);return passive(o)?null:o&&!isChest(o)&&!isGarden(o)&&!indoorB(o)?'g'+o.id:inRoom(x,y)?'base':null;};
 

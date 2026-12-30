@@ -420,7 +420,7 @@ button.slot:hover:enabled{background:#4a3f69}.slot img.i{width:24px;height:24px}
 /* the window of a gas tank or gas machine */
 .gasbar{display:flex;align-items:center;gap:8px;margin:4px 0}.gasbar b{font-weight:400;font-size:18px;min-width:64px}.gasbar .mini{flex:1;width:auto;min-width:40px}.gasbar small{color:#b8abc9;white-space:nowrap}
 .gasrow i{width:14px;height:14px;flex:none;border:2px solid #17132a}.gasrow span{white-space:nowrap}
-.gasport button,.gaslink button{min-width:84px;min-height:44px}.gaslink{padding-left:14px}.gasnote{color:#ffe08a}
+.gasport button,.gaslink button{min-width:84px;min-height:44px}.gaslink{padding-left:14px}.gasnote{color:#ffe08a}.padlevel{flex:0 1 150px;min-width:110px;text-align:right}.padlevel .mini{width:100%}.coldnote{color:#ffe08a}
 #machine #mstat button.gasgo{min-height:44px}#machine #mstat button.gasgo[aria-pressed=true]{background:#3f7a4a;border-color:#9df08a}
 .gassides{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 16px}.gassides>div{min-width:0}.gassides p{margin:4px 0}
 .gasseg button{min-height:44px;min-width:0}.gaspick{flex-wrap:wrap}.gaspick button{flex:1 1 40%}.gaslet{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.gaslet button{min-height:44px;flex:1 1 120px}

@@ -4,9 +4,9 @@ import { $, mini, setHTML } from './core.js';
 import { ITEMN, ic, powerCap } from './data.js';
 import { bothRow, gasSigns, makeRow, makeSign, portSign, powerRow, useSign } from './flows.js';
 import { meters } from './meter.js';
-import { RESERVE, energyText } from './units.js';
+import { RESERVE, energyText, powerText } from './units.js';
 import { sfx } from './audio.js';
-import { CABLE } from './world.js';
+import { CABLE, PADTANK, padTank, topOf } from './world.js';
 import { save } from './save.js';
 import { bagFits, give, hud, isOn, panel, say, windowTitle } from './ui.js';
 import { paintGas, paintGasPipe, paintPort } from './gas-art.js';
@@ -14,9 +14,11 @@ import { capIn, supplyOf, waterIn, waterText } from './water.js';
 import { FILLS, KEEPS, MODES, SPLIT, airLasts, fillOf, keepOf, keptText, modeOf, splitBlocked, splitPart, splitState, splitWorks, ventBlocked, ventState, ventWorks, waterKept } from './electro.js';
 import { MIXER, TARGET, blendOf, dialOf, inRange, mixBlocked, mixState, mixWorks } from './gas-mix.js';
 import { CELL, CELLMODES, LEVELS, cellBlocked, cellHolds, cellMode, cellState, cellWorks, goalOf, levelOf } from './fuel-cell.js';
+import { COLD, LIQUEFY, boilOf, boilText, boiling, coldState, coolKW, graceLeft, graceOf, holds, isCooling, liqState, liqWorks, look as lookLiq, nightLoss, tempText, warmth } from './cryo.js';
+import { FLIGHT, LIQUIDS, etaText, fillAgain, holding, inReserve, portOfPad, progress, reserveState, takeBack } from './pad-reserve.js';
 import { LINED, busyX, fuelOf, mixOf, secsOf } from './machines.js';
 import { burnFull, burnState, burnWorks, fuelIn, fuelWhy, isBurner } from './gas-furnace.js';
-import { AIRKEEP, FILTER, GAS, GASDEV, GASES, agreed, emptyGas, emptying, gasLetter, gasWord, isCell, isFilter, isMixer, isMover, isShut, reserve, setMix, shutBy, takeOf, tankFill, airKeep, canFlip, currentGas, cutPipes, fillText, gasDevs, gasFill, gasIn, gasInfo, gasMix, gasNet, isGasTank, isLoose, isPump, isSplitter, isValve, isVent, keptGas, mixRows, mixText, otherPort, pctText, pipeLen, portAt, portFlow, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, reserveWhy, sameNet, setGas, turnMix, unitText } from './gas.js';
+import { AIRKEEP, FILTER, GAS, GASDEV, GASES, agreed, emptyGas, emptying, gasLetter, gasWord, isCell, isCryo, isLiquefier, isLiquid, isFilter, isMixer, isMover, isShut, reserve, setMix, shutBy, takeOf, tankFill, airKeep, canFlip, currentGas, cutPipes, fillText, gasDevs, gasFill, gasIn, gasInfo, gasMix, gasNet, isGasTank, isLoose, isPump, isSplitter, isValve, isVent, keptGas, mixRows, mixText, otherPort, pctText, pipeLen, portAt, portFlow, portId, portName, portObj, portOf, portSpot, portsOf, pumpState, pumpWorks, reserveWhy, sameNet, setGas, turnMix, unitText } from './gas.js';
 import { timeText } from './time.js';
 
 // the parts of the window of a gas furnace that are about its fuel. The rest is the window of every loose machine, see xMachPanel in ui.js
@@ -40,11 +42,12 @@ const amountText = (n, cap) => `${unitText(n).replace(/ units?$/, '')} of ${cap}
 const meter = port => { const n = gasNet(port), p = gasFill(port); return n.cap ? `<div class="gasbar"><b>${fillText(p)}</b>${mini(p, barColor(p))}</div><p>${amountText(gasIn(port), n.cap)}${n.tanks.length > 1 ? ` in ${n.tanks.length} joined tanks` : ''}.</p>` : '<p class="note">No gas tank on this side yet.</p>'; };
 const contents = m => { const l = mixRows(m); return l.length ? l.map(r => `<div class="item gasrow"><i style="background:${r.c}"></i><div>${r.n}<small>${r.f}</small></div><span>${unitText(r.amount)} · ${pctText(r.part)}</span></div>`).join('') : '<p class="note">Empty.</p>'; };
 // a port with everything it is connected to
-function portRows(o) {
+// cmd: which commands its buttons send, those of the window of a machine or of the launch console
+function portRows(o, cmd = 'gas') {
   return GASDEV[o.k].ports.map(p => {
     const id = portId(o, p.id), l = gm.S.gasPipes.filter(w => w.includes(id));
-    return `<div class="item gasport"><div>${p.n}<small>${l.length ? `${l.length} pipe${l.length === 1 ? '' : 's'}` : 'No pipe'}</small></div><button data-x="gasAdd:${p.id}" aria-label="Connect a gas pipe to: ${p.n.toLowerCase()}" ${gm.S.bag.gpipe > 0 ? '' : 'disabled'}>Connect</button></div>`
-      + l.map(w => { const q = otherPort(w, id); return `<div class="item gaslink"><div>${upper(portName(q))}</div><button data-x="gasCut:${p.id}:${q}" aria-label="Remove the pipe to ${portName(q)}">Remove</button></div>`; }).join('');
+    return `<div class="item gasport"><div>${p.n}<small>${l.length ? `${l.length} pipe${l.length === 1 ? '' : 's'}` : 'No pipe'}</small></div><button data-x="${cmd}Add:${p.id}" aria-label="Connect a gas pipe to: ${p.n.toLowerCase()}" ${gm.S.bag.gpipe > 0 ? '' : 'disabled'}>Connect</button></div>`
+      + l.map(w => { const q = otherPort(w, id); return `<div class="item gaslink"><div>${upper(portName(q))}</div><button data-x="${cmd}Cut:${p.id}:${q}" aria-label="Remove the pipe to ${portName(q)}">Remove</button></div>`; }).join('');
   }).join('') + (gm.S.bag.gpipe > 0 ? '' : '<p class="note">Bring gas pipes to connect it.</p>');
 }
 const mixNote = (o, mix) => !mix || isValve(o) && o.on ? '' : `${isValve(o) ? 'Opening it mixes' : 'It adds to what is there: this mixes'} ${mix.text}. A gas filter can take them apart again.`;
@@ -98,7 +101,54 @@ function tankPanel(o) {
   setHTML($('mstat'), shut ? `<p role="status" class="gasnote">Reserved for ${gasWord(o.only)}: its port is closed, because there is ${shutBy(o)} in the pipe. It opens by itself once that is gone.</p><div class="gasbar"><b>${fillText(tankFill(o))}</b>${mini(tankFill(o), barColor(tankFill(o)))}</div><p>${amountText(own, cap)}.</p>` : meters(...gasSigns('g' + o.id)) + meter(a) + (n > 1 ? `<p>This tank: ${amountText(own, cap)}.</p>` : ''));
   setHTML($('minv'), `<div class="cap"><span>Gas in this tank</span></div>${contents(o.gas || {})}
 ${choose('Reserved for', 'only', o.only || 'any', [['any', 'Any gas'], ...pickGas([...Object.keys(o.gas || {}), ...(o.only ? [o.only] : [])])], 'gaspick')}<p class="note">${o.only ? 'It refuses everything else.' : 'A reserved tank refuses every other gas.'}</p>
-${all > 0 ? asking(o) ? `<p class="gasnote">Let out ${unitText(all)} of ${kinds}${l.length > 1 ? ` from ${l.length} joined tanks` : ''}? It is gone for good.${air ? ' This is also the stored oxygen for your base.' : ''}</p><div class="gaslet"><button data-x="gasEmpty:yes">Let it out</button><button data-x="gasEmpty:no">Keep it</button></div>` : `<div class="gaslet"><button data-x="gasEmpty:ask">Empty ${l.length > 1 ? `these ${l.length} tanks` : 'this tank'}…</button></div>` : ''}`);
+${letPart(o, l, all, kinds, air)}`);
+}
+// the button that lets everything out, for every tank
+function letPart(o, l, all, kinds, air) {
+  return `${all > 0 ? asking(o) ? `<p class="gasnote">Let out ${unitText(all)} of ${kinds}${l.length > 1 ? ` from ${l.length} joined tanks` : ''}? It is gone for good.${air ? ' This is also the stored oxygen for your base.' : ''}</p><div class="gaslet"><button data-x="gasEmpty:yes">Let it out</button><button data-x="gasEmpty:no">Keep it</button></div>` : `<div class="gaslet"><button data-x="gasEmpty:ask">Empty ${l.length > 1 ? `these ${l.length} tanks` : 'this tank'}…</button></div>` : ''}`;
+}
+function cryoPanel(o) {
+  const port = portId(o, 'io'), l = emptying(o), all = l.reduce((s, q) => s + holds(q), 0), n = joinedTanks(port), cap = GASDEV[o.k].cap, id = 'g' + o.id, cold = isCooling(o), left = graceLeft(o);
+  setHTML($('mstat'), `<p role="status" class="${boiling(o) ? 'gasnote' : ''}">${coldState(o)}</p>${bothRow(id)}${isShut(o) ? `<p class="gasnote">Its port is closed: there is ${shutBy(o)} in the pipe.</p>` : meter(port)}${n > 1 ? `<p>This tank: ${amountText(holds(o), cap)}.</p>` : ''}
+<div class="item coldrow"><div>Temperature<small>${warmth(o) > .005 ? `${pctText(warmth(o))} of the way to boiling` : holds(o) > 0 ? 'As cold as it should be' : 'Nothing in it yet'}</small></div><span>${tempText(o)}</span></div>${warmth(o) > 0 ? `<div class="wide">${mini(warmth(o), '#ff9a90')}</div>` : ''}`);
+  setHTML($('minv'), `${choose('This tank is for', 'only', o.only, LIQUIDS.map(k => [k, gasInfo(k).n]), 'gaspick')}<p class="note">${holds(o) > 0 ? 'You can change that while it is empty.' : 'It holds one liquid, and a Liquefier makes what the tank is for.'}</p>
+<div class="cap"><span>Keeping it cold</span></div><p class="note">${holds(o) > 0 && !cold ? left > 0 ? `Without cooling nothing is lost for another ${timeText(Math.ceil(left))}.` : `It loses ${unitText(boilOf() * holds(o))} in ${timeText(60)} until it is cooled again.` : `Cooling takes ${powerText(coolKW(o))} while there is something in it. Without power it stays cold for ${timeText(graceOf())}.`}</p><p class="note">After that ${+(boilOf() * 100).toFixed(1)}% of what is in it boils off in ${timeText(60)}. A whole night without any power costs ${pctText(nightLoss())}.${o.gone > 0 ? ` Lost from this tank so far: ${unitText(o.gone)}.` : ''}</p>${coldWarning()}
+${letPart(o, l, all, gasWord(o.only), false)}`);
+}
+function liqPanel(o) {
+  const q = lookLiq(o), side = (p, t) => { const id = portId(o, p); return `<div><div class="cap"><span>${t}</span></div>${meters(portSign('g' + o.id, id))}${meter(id)}${gasNet(id).cap ? `<p class="note">${mixText(gasMix(gasNet(id)))}</p>` : ''}</div>`; };
+  setHTML($('mstat'), `<p role="status">${liqState(o)}${liqWorks(o) ? slow() : ''}</p>${powerRow('g' + o.id)}<button class="go gasgo" data-x="gasFlip" aria-pressed="${!!o.on}">${o.on ? 'Switch it off' : 'Switch it on'}</button>`);
+  setHTML($('minv'), `<div class="gassides">${side('in', 'Gas inlet')}${side('out', 'Cold outlet')}</div><p class="note">${q.liquid ? `It makes ${gasWord(q.liquid)}, because the tank on its cold outlet is for that.` : 'The tank on its cold outlet decides what it makes.'} One unit of gas becomes one unit of liquid, and that takes ${energyText(LIQUEFY.kw / 60 / LIQUEFY.rate, 2)}.</p>`);
+}
+// what the forecast says about the cold tanks, for the windows
+export const coldWarning = () => { const t = boilText(gm.FC); return t ? `<p class="gasnote" role="status">${t}</p>` : ''; };
+
+// ---------- the landing pad ----------
+const padBar = k => { const n = inReserve(k); return `<div class="item padfuel"><div>${gasInfo(k).n}<small>${etaText(progress(k))}</small></div><div class="padlevel"><span>${amountText(n, FLIGHT[k])}</span>${mini(n / FLIGHT[k], gasInfo(k).c)}</div></div>`; };
+// one line for the top of the launch console, beside when the rocket is back
+export const padLine = () => padTank() ? `<p role="status">Fuel for the next flight: ${reserveState().toLowerCase()}.</p>` : '';
+// the part of the launch console about the fuel for the next flight. It is not there before liquid fuel is
+export function padPart() {
+  if (!padTank()) return '';
+  const any = LIQUIDS.some(k => inReserve(k) > 0);
+  return `<div class="cap"><span>Fuel for the next flight</span></div>${LIQUIDS.map(padBar).join('')}${meters(...gasSigns('gpad'))}
+<div class="gaslet">${any ? '<button data-x="padBack">Take it back</button>' : ''}${holding() ? '<button data-x="padFill">Fill it again</button>' : ''}</div>${portRows(PADTANK, 'pad')}<p class="note">The pad fills this reserve from your cryogenic tanks, also while the rocket is away. It needs no power. Rockets do not burn it yet, so nothing is used up.</p>${coldWarning()}`;
+}
+export const padFacts = () => !padTank() ? [] : [['Fuel', reserveState()], ...LIQUIDS.map(k => [gasInfo(k).n, amountText(inReserve(k), FLIGHT[k])])];
+function padCmd(a, p, other) {
+  if (!padTank() || !isOn('rocket')) return;
+  if (a === 'padBack') { const { back, left } = takeBack(); say(left > .05 ? `${unitText(back)} went back. There is no room for the other ${unitText(left)}` : `${unitText(back)} went back to your tanks`); sfx(back > 0 ? 'switch' : 'no'); }
+  else if (a === 'padFill') { fillAgain(); sfx('switch'); }
+  else if (!LIQUIDS.includes(p)) return;
+  else if (a === 'padAdd') { if (!(gm.S.bag.gpipe > 0)) { say('No gas pipe in your backpack'); return; } panel(null); gm.wire = { a: portOfPad(p), gas: 1 }; sfx('tap'); }
+  else cutPipe(portOfPad(p), other);
+  save(); hud();
+}
+function cutPipe(id, other) {
+  const w = gm.S.gasPipes.filter(l => l.includes(id) && l.includes(other));
+  if (!w.length) return;
+  if (!bagFits({ gpipe: w.length })) { say('No room in your backpack for the pipe'); return; }
+  give('gpipe', cutPipes(w)); sfx('switch'); save(); hud();
 }
 const share = h => h === null ? 'none' : pctText(h);
 function mixPanel(o) {
@@ -115,7 +165,7 @@ function mixPanel(o) {
 export function gasPanel(o) {
   const [a, b] = portsOf(o), said = gm.clock - gm.sayT < 4 && gm.sayTx ? `<p class="bsay" role="status">${gm.sayTx}</p>` : '';
   windowTitle('mtitle', o.k, `${ITEMN[o.k]} #${o.id}`);
-  if (isGasTank(o)) tankPanel(o); else if (isMixer(o)) mixPanel(o); else if (isSplitter(o)) splitPanel(o); else if (isCell(o)) cellPanel(o); else if (isVent(o)) ventPanel(o); else {
+  if (isCryo(o)) cryoPanel(o); else if (isLiquefier(o)) liqPanel(o); else if (isGasTank(o)) tankPanel(o); else if (isMixer(o)) mixPanel(o); else if (isSplitter(o)) splitPanel(o); else if (isCell(o)) cellPanel(o); else if (isVent(o)) ventPanel(o); else {
     const on = !!o.on, mix = turnMix(o), note = mixNote(o, mix), side = (p, n) => `<div class="cap"><span>${n}</span></div>${meter(p)}${gasNet(p).cap ? `<p class="note">${mixText(gasMix(gasNet(p)))}</p>` : ''}`;
     shown = { id: o.id, ok: mix?.ok || new Map() };
     setHTML($('mstat'), `<p>${isValve(o) ? on ? 'Open: both sides are one network' : 'Closed: the two sides are apart' : pumpState(o) + (pumpWorks(o) ? slow() : '')}</p>${isValve(o) ? '' : bothRow('g' + o.id)}<button class="go gasgo" data-x="gasFlip" aria-pressed="${on}">${isValve(o) ? on ? 'Close the valve' : 'Open the valve' : `Switch the ${isFilter(o) ? 'filter' : 'pump'} ${on ? 'off' : 'on'}`}</button>${note ? `<p class="gasnote">${note}</p>` : ''}`);
@@ -130,7 +180,7 @@ export function flipGas(o, ok) {
   if (!canFlip(o)) return;
   const no = isValve(o) && !o.on ? reserveWhy([], o) : '';
   if (no) { say(no); sfx('no'); if (!isOn('machine')) { gm.xmId = o.id; panel(null); panel('machine'); } hud(); return; }
-  const mix = o.on || isSplitter(o) || isMixer(o) ? null : turnMix(o);
+  const mix = o.on || isSplitter(o) || isMixer(o) || isLiquefier(o) ? null : turnMix(o);
   if (!agreed(ok, mix)) { if (ok) say(`This now mixes ${mix.text}. Press again to agree`); else { gm.xmId = o.id; panel(null); panel('machine'); } return; }
   setGas(o, !o.on); sfx('switch'); save(); hud();
 }
@@ -144,7 +194,7 @@ function setChoice(o, k, t) {
     hud(); return;
   }
   if (isFilter(o)) {
-    if (k !== 'take' || t === takeOf(o) || !Object.hasOwn(GASES, t) && !(gasMix(gasNet(portId(o, 'in')))[t] > 0)) return;
+    if (k !== 'take' || t === takeOf(o) || isLiquid(t) || !Object.hasOwn(GASES, t) && !(gasMix(gasNet(portId(o, 'in')))[t] > 0)) return;
     // another gas could end up in the tank for the last one: then it stops, and switching it on asks as always
     const mix = setMix(() => { o.take = t; });
     if (mix && o.on) say(`Switched off: this would mix ${mix.text}`);
@@ -159,6 +209,7 @@ function setChoice(o, k, t) {
 }
 export function gasCmd(v) {
   const [a, p, ...rest] = v.split(':');
+  if (['padBack', 'padFill', 'padAdd', 'padCut'].includes(a)) { padCmd(a, p, rest.join(':')); return true; }
   if (!['gasFlip', 'gasAdd', 'gasCut', 'gasSet', 'gasWater', 'gasEmpty', 'gasLine'].includes(a)) return false;
   const o = currentGas();
   if (!o || !isOn('machine')) return true;
@@ -175,10 +226,7 @@ export function gasCmd(v) {
   const id = portId(o, p);
   if (!portOf(id)) return true;
   if (a === 'gasAdd') { if (!(gm.S.bag.gpipe > 0)) { say('No gas pipe in your backpack'); return true; } panel(null); gm.wire = { a: id, gas: 1 }; sfx('tap'); hud(); return true; }
-  const w = gm.S.gasPipes.filter(l => l.includes(id) && l.includes(rest.join(':')));
-  if (!w.length) return true;
-  if (!bagFits({ gpipe: w.length })) { say('No room in your backpack for the pipe'); return true; }
-  give('gpipe', cutPipes(w)); sfx('switch'); save(); hud();
+  cutPipe(id, rest.join(':'));
   return true;
 }
 
@@ -189,6 +237,8 @@ export function gasRows(o) {
     const sum = l => Object.values(l || {}).reduce((s, v) => s + v, 0), n = itemsLeft(o), k = busyX(o);
     return [[['Status', burnState(o)], mixOf(o) && ['Set to', ITEMN[o.pick]], ['Fuel', side(a)], !fuelWhy(o) && ['Enough for', `${n} item${n === 1 ? '' : 's'}`], ['Uses', gasSigns('g' + o.id).join('')], o.lined && ['Lining', `${Math.round((1 - LINED) * 100)}% less fuel`], ['Input', sum(o.inv)], ['Output', sum(o.out)]], k ? o.prog || 0 : 0, burnWorks(o) ? '#ffb347' : '#6d6886'];
   }
+  if (isCryo(o)) return [[['Status', coldState(o)], ['For', gasInfo(o.only).n], ['Level', `${fillText(tankFill(o))}, ${unitText(holds(o))}`], ['Temperature', tempText(o)], holds(o) > 0 && !isCooling(o) && ['Stays cold', graceLeft(o) > 0 ? timeText(Math.ceil(graceLeft(o))) : 'No longer'], ['Uses', useSign('g' + o.id)], ['Flow', gasSigns('g' + o.id).join('')], keptGas(o.k) && ['Kept for next', keptGas(o.k)]], tankFill(o), gasInfo(o.only).c];
+  if (isLiquefier(o)) return [[['Status', liqState(o)], ['Gas inlet', side(a)], ['Cold outlet', side(b)], ['Uses', useSign('g' + o.id)], ['Takes in', gasSigns('g' + o.id)[0]], ['Makes', gasSigns('g' + o.id)[1]]]];
   if (isGasTank(o)) {
     const n = joinedTanks(a), l = mixRows(o.gas || {});
     return [[['Level', fillText(tankFill(o))], o.only && ['Reserved', `${gasInfo(o.only).n}${isShut(o) ? ', port closed' : ''}`], ['Flow', gasSigns('g' + o.id).join('')], ...(l.length ? l.map(r => [r.n, `${unitText(r.amount)}, ${pctText(r.part)}`]) : [['Gas', 'Empty']]), ['Joined to', n > 1 ? `${n - 1} other tank${n > 2 ? 's' : ''}` : 'No other tank'], keptGas(o.k) && ['Kept for next', keptGas(o.k)]], tankFill(o), barColor(tankFill(o))];
@@ -211,7 +261,14 @@ export const flipLabel = o => isValve(o) ? o.on ? 'Close' : 'Open' : o.on ? 'Swi
 // Use the same art for a placement ghost, without taking gas from storage or querying a missing network.
 export function drawGas(o, R) {
   const { x, y, w, h } = o, dev = GASDEV[o.k];
-  if (isGasTank(o)) {
+  if (isCryo(o)) {
+    // frost: it is cooled, boil: it loses liquid, which leaves at the top. A ghost shows it at rest
+    const kept = o.id ? o : gm.S.gasKept?.find(q => q.k === o.k) || {}, up = topOf(o), n = holds(kept);
+    paintGas(R, o.k === 'cryotankl' ? 'largeCryoTank' : 'cryoTank', { x, y: y - up, w, h: h + up }, { gas: kept.only ? gasLetter(kept.only) : '-', color: kept.only ? gasInfo(kept.only).c : undefined, fill: n / dev.cap, running: !!o.id && isCooling(o), off: !(n > 0), blocked: !!o.id && n > 0 && !isCooling(o) ? 'X' : '', boil: !!o.id && boiling(o), phase: gm.clock });
+  } else if (isLiquefier(o)) {
+    const q = o.id ? lookLiq(o) : {};
+    paintGas(R, 'liquefier', { x, y: y - 5, w, h: h + 5 }, { powered: !o.id || !gm.lampsOff && gm.pace > 0, off: !!o.id && !o.on, running: !!o.id && liqWorks(o), blocked: o.id && o.on && q.why && q.code !== 'power' ? 'X' : '', gas: q.liquid ? gasLetter(q.liquid) : '-', color: q.liquid ? gasInfo(q.liquid).c : undefined, phase: gm.clock });
+  } else if (isGasTank(o)) {
     const kept = o.id ? o : gm.S.gasKept?.find(q => q.k === o.k), contents = kept?.gas, only = kept?.only;
     const rows = mixRows(contents || {}), fill = rows.reduce((a, r) => a + r.amount, 0) / dev.cap;
     const gas = rows.length > 1 ? 'M' : rows[0] ? gasLetter(rows[0].k) : '-';
@@ -243,6 +300,12 @@ export function drawGas(o, R) {
     paintGas(R, 'vent', { x, y: y - 5, w, h: h + 5 }, { running: !!o.id && portFlow(portId(o, 'in')) < 0, blocked: o.id && ventBlocked(o) ? 'O' : '', phase: gm.clock });
   }
   for (const p of dev.ports) paintPort([x + p.x, y + p.y], R);
+}
+// the two small tanks beside the landing pad, with how full the reserve is
+export function drawPadTank(R) {
+  if (!padTank()) return;
+  for (const p of GASDEV.padfuel.ports) paintGas(R, 'padTank', { x: PADTANK.x + 2, y: PADTANK.y + p.y - 5, w: 18, h: 10 }, { gas: gasLetter(p.id), color: gasInfo(p.id).c, fill: inReserve(p.id) / FLIGHT[p.id], flow: portFlow(portOfPad(p.id)) < 0 ? 1 : 0, phase: gm.clock });
+  for (const p of GASDEV.padfuel.ports) paintPort([PADTANK.x + p.x, PADTANK.y + p.y], R);
 }
 export function drawGasPipes(R) {
   for (const l of gm.S.gasPipes) {

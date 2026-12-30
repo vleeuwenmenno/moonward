@@ -6,10 +6,10 @@
 import { gm } from './state.js';
 import { $, setHTML } from './core.js';
 import { ic, ITEMN, PW, RANGES, capOf, powerCap } from './data.js';
-import { isBelt, isRm, netInfo, obj, owned, rmAt } from './world.js';
+import { isBelt, PADTANK, isRm, netInfo, obj, owned, padTank, rmAt } from './world.js';
 import { roomOf } from './rooms.js';
 import { baseLoss, chargeNow, fixedIds, gasNow, lookOnce, lossOf, makeNow, useNow } from './flows.js';
-import { gasFill, gasMix, gasNet, gasPorts, isFilter, isGasDev, isGasTank, isMover, portId, portOf, portsOf } from './gas.js';
+import { gasDevs, gasFill, gasMix, gasNet, gasPorts, isFilter, isGasDev, isGasTank, isMover, portId, portOf, portsOf } from './gas.js';
 import { pedalling } from './sim.js';
 import { sfx } from './audio.js';
 import { hud, isOn, nameOf, panel, windowTitle } from './ui.js';
@@ -104,7 +104,7 @@ function eachFlow(h, o, f, add) {
 }
 function gasTotals(h) {
   const sum = new Map(), c = lookOnce();
-  for (const o of gm.S.objs) if (isGasDev(o)) for (const f of gasNow('g' + o.id, c, o)) eachFlow(h, o, f, (r, k, i, u) => { if (!sum.has(r)) sum.set(r, {}); const q = sum.get(r)[k] ||= [0, 0]; q[0] += i; q[1] += u; });
+  for (const o of gasDevs()) for (const f of gasNow('g' + o.id, c, o)) eachFlow(h, o, f, (r, k, i, u) => { if (!sum.has(r)) sum.set(r, {}); const q = sum.get(r)[k] ||= [0, 0]; q[0] += i; q[1] += u; });
   return sum;
 }
 
@@ -121,6 +121,7 @@ function look(h, span) {
   };
   for (const id of fixedIds()) one(id, null);
   for (const o of gm.S.objs) one('g' + o.id, o);
+  if (padTank()) one('gpad', PADTANK);
   for (const q of c.spots()) if (typeof q.i === 'number') one('p' + q.i, null);
   for (const k in gm.S.hat) one('belt:' + k, null);
   for (const r of gm.S.rooms) one(`room:${r[0]},${r[1]}`, null);
@@ -166,6 +167,7 @@ export function logPower(dt) {
   });
   if (!closed) return;
   const have = new Set(gm.S.objs.map(o => 'g' + o.id));
+  if (padTank()) have.add('gpad');
   for (const key of h.of.keys()) if (gone(key, have)) h.of.delete(key);
 }
 export const seriesCount = () => store().of.size, networkCount = () => networks().nets.length;
@@ -293,7 +295,7 @@ function jumps(id, l) {
   if (isGasDev(o)) for (const p of portsOf(o)) if (netOf('gas:' + p)) out.push([gasNow(id).find(f => f.port === p)?.k || 'any', 'gas:' + p, portOf(p).n]);
   return out.length ? `<div class="cap"><span>On these networks</span></div><div class="hnets">${out.map(([k, to, t]) => `<button data-x="hist:${k}|${to}">${icon(k)}<span class="nname"><small>${t}</small>${netName(to)}</span><span class="nflow">${flowing(k, to)}</span>${CHEVRON}</button>`).join('')}</div>` : '';
 }
-const PANELS = ['power', 'machine', 'digital', 'melter', 'atmo', 'pod', 'craft', 'garage'];
+const PANELS = ['power', 'machine', 'digital', 'melter', 'atmo', 'pod', 'craft', 'garage', 'rocket'];
 // v: 'power|g12'. Opened from the menu of a thing there is no window to go back to
 export function openHistory(v) {
   const at = v.indexOf('|'), id = v.slice(at + 1), back = PANELS.find(isOn) || null, keep = { xmId: gm.xmId, devId: gm.devId, curM: gm.curM };
