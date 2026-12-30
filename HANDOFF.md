@@ -134,7 +134,7 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 
 - **Keys:** an ore is `"rx,ry,number"`, never an array index. Use `node(id)`, `nodeLeft(id)` and `findOre()`. `gm.S.mined` holds only ores that were touched, `gm.S.wait` and `gm.S.fallen` only patches that were emptied.
 - **Walking:** there is no fixed grid. `blk(i,j)` and `solidAt(x,y)` combine the generated land with `gm.OV`, a small overlay for what the player built. `path()` in sim.js searches a limited window and splits long walks into legs, so its cost is bounded.
-- **Exploration:** `js/map.js` stores visited squares of 50 by 50 units in `gm.S.seen`, 16 hex digits per region or `1` when all of it is seen. Unvisited land is covered in static, without ores or names.
+- **Exploration:** `js/map.js` stores visited squares of 50 by 50 units in `gm.S.seen`, 16 hex digits per region `1` when all of it is seen, or `2` when the scout has scanned it as well. Unvisited land is covered in static, without ores or names.
 - **Fixed on the way:** after a reload, the ice under an ice rig was marked as removed and the rig stopped digging.
 - **Limits:** coordinates stop at one million units from home (`LIM` in core.js), far beyond what suit air allows.
 - **Not verified:** a real phone, browsers other than Chromium, saving inside MvL OS, a full playthrough, and long belts or cables laid by hand far from home.
@@ -522,15 +522,17 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 
 ## Gas vehicles (30 December 2026)
 
-Phase G11, tests `tests/vehicles.mjs`. The list of vehicles is described under [Buggy, hangar, map view and people](#buggy-hangar-map-view-and-people-26-december-2026).
+Phase G11, tests `tests/vehicles.mjs` and `tests/scout.mjs`. The list of vehicles is described under [Buggy, hangar, map view and people](#buggy-hangar-map-view-and-people-26-december-2026).
 
 - **A kind with `gas` in `VEHICLES`** (`js/vehicles.js`) drives on that gas: `cap` and `e` are then units of gas, `use` and `air` units a second, `fill` what its hangar gives. Use `driveUse()` and `airUse()`, which know both sorts, and `storeName()` for the word on the screen.
 - **The Gas hangar is `gasbay`,** a gas machine outside with one inlet for hydrogen (`GASDEV` in `js/gas.js`). It opens the same window as the hangar (`#garage`, `garagePanel()` in `js/buggy.js`), with its gas pipes from `bayPipes()` in `js/gas-ui.js`. `refuel(dt)` runs in every step of `sim()`, needs no power and also works while the player is away. `gasWhyNot()` says why it gives nothing.
 - **Canisters** are two items: `canister` (empty) and `canisterh` (full, `CANISTER` units). They cannot be placed. `fillCan()` takes the gas from the tanks of the hangar, `pourIn()` puts it in a vehicle, and both move all of it or nothing.
 - **Running dry:** `flat` is set and the vehicle crawls without air. `tow()` brings it to the nearest hangar of its own kind, else any hangar, else the landing pad, with the trunk and whoever sits in it. `towFee()` gives the price. The button in the bar (`bug:help`) is there for every empty vehicle that is not at its hangar.
 - **Pictures:** `buggyShapes({ gas: 1 })` and `hangarShapes({ gas: 1 })` in `js/buggy-art.js`, the icons in `gasSprites`.
-- An older copy of the game does not know the new vehicle, hangar and canisters, so do not go back with a farm that has them.
-- **Not verified:** a real phone, and how the prices and ranges feel in a long game.
+- **The scanner** (`js/scout.js`, `SCAN`) belongs to a kind with `scan`. `startScan()` takes the gas and lists the regions within reach, and `scanStep()` hands them to `scanRegion()` in `js/map.js`, nearest first. That sets `gm.S.seen[region]` to `2`: known and scanned. Any number in `seen` means that all of the region is known (`whole()`), and nothing turns a 2 back into a 1. A scan takes about 50 regions of some 10 characters each. How much ore is left is never saved: `fieldsOf()` adds up `leftOf()` for the nodes with the same field (`a`), for the numbers on the map and for the window `#scan`. A running scan is `gm.scan` and not in a save.
+- **Beacons on the map** (`js/marks.js`) are `gm.S.marks`, a list of `{ x, y, i, n }` that is missing while there is none. `cleanMarks()` checks it when a save is loaded, and the name goes through `escH()` in the card and is drawn on the canvas everywhere else. The card (`#markbox`) is written when it opens, not on every refresh, so typing is not interrupted. `tapMarks()` gets a tap on the map before `wireMap()` sends the player there, and `mapTo(x, y, i)` opens the map at a place.
+- An older copy of the game does not know the new vehicles, hangar, canisters and scanned land, and cannot read the map of a farm with scanned land. So do not go back with a farm that has them.
+- **Not verified:** a real phone, also typing the name of a beacon with its keyboard on the screen, and how the prices and ranges feel in a long game.
 
 ## Signs for power and gas (29 December 2026)
 

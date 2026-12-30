@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), G6 since version 294, G7 since version 295, G8 since version 301 (saved flights since 300), G9 since version 303 (the Atmosphere Monitor since 302), G10 since version 304, and the gas buggy of G11 since version 306. The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), G6 since version 294, G7 since version 295, G8 since version 301 (saved flights since 300), G9 since version 303 (the Atmosphere Monitor since 302), G10 since version 304, and G11 since version 307 (its gas buggy since 306). The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -545,7 +545,7 @@ Only potatoes and carrots in a deep bed with every other bonus reach the cap: th
 
 ## G11 Gas vehicles
 
-*Tier 4. Needs G2 and G5. The gas buggy is in the game since version 306, see [HANDOFF.md](../HANDOFF.md#gas-vehicles-30-december-2026). The scout is in development.*
+*Tier 4. Needs G2 and G5. The gas buggy is in the game since version 306, the scout with its scanner and beacons since version 307, see [HANDOFF.md](../HANDOFF.md#gas-vehicles-30-december-2026).*
 
 **Approved**
 
@@ -560,17 +560,24 @@ Only potatoes and carrots in a deep bed with every other bonus reach the cap: th
 
 **Tuning** (one row for each kind in `VEHICLES` in `js/vehicles.js`)
 
-| | Buggy | Gas buggy |
-|---|---|---|
-| Speed | 165 units a second | 180 |
-| Holds | 10 kWh | 40 hydrogen (making it takes 20 kWh) |
-| Driving takes | 4.2 kW | 0.16 hydrogen a second |
-| Lasts | 2 min 23 s | 4 min 10 s |
-| Range | 23,600 units | 45,000 units |
-| Trunk | 12 slots | 16 slots |
-| Bringing it back | 30 coins | 30 coins, 1 more for every 2,000 units, 60 at most |
+| | Buggy | Gas buggy | Scout |
+|---|---|---|---|
+| Speed | 165 units a second | 180 | 190 |
+| Holds | 10 kWh | 40 hydrogen (making it takes 20 kWh) | 60 hydrogen |
+| Driving takes | 4.2 kW | 0.16 hydrogen a second | 0.1 hydrogen a second |
+| Lasts | 2 min 23 s | 4 min 10 s | 10 min |
+| Range | 23,600 units | 45,000 units | 114,000 units |
+| Trunk | 12 slots | 16 slots | 8 slots |
+| Bringing it back | 30 coins | 30 coins, 1 more for every 2,000 units, 60 at most | the same as the gas buggy |
 
 The times are seconds of play. A canister holds 20 hydrogen. A Gas hangar gives 1 hydrogen a second to each vehicle.
+
+| Scanner (`SCAN` in `js/scout.js`) and beacons (`js/marks.js`) | |
+|---|---|
+| Reach | 1,600 units around the scout, about 50 regions; the eye reaches about 215 |
+| Hydrogen | 2 for a scan |
+| Time | 2.5 s, then 10 s of rest |
+| Beacons | at most 30, names of 20 characters, 11 pictures |
 
 **Smaller choices made while building** (the recommended or cozy option each time, under the owner's policy)
 
@@ -582,13 +589,18 @@ The times are seconds of play. A canister holds 20 hydrogen. A Gas hangar gives 
 - **Without any hangar** a tow ends at the landing pad.
 - **A new vehicle comes with half a tank,** like the ordinary buggy.
 - **Research:** Gas buggy is Tier 4 in Base after Hangar and Advanced materials, 6 advanced and 6 deep space packs. The vehicle, its hangar and the canisters are made with steel; the first two also with ceramics.
+- **The scout** is Tier 4 in Base after the Gas buggy, for 8 advanced and 8 deep space packs, and is built in the same Gas hangar. It uses less hydrogen a second than the gas buggy, so that it is the best at distance and the worst at cargo.
+- **A scan makes the land itself known too,** not only its ore, so there is one kind of explored land on the map.
+- **The amount in a field is always what is left now,** also after mining there without a new scan. Land that was only driven past shows its ore without numbers, as before.
+- **A scan goes on when the driver steps out,** and is refused, without taking gas, when everything in reach was scanned.
+- **Beacons come with the Scout project,** can be put anywhere on the map, and are free. They are marks on the map only; the lamp that is called Beacon did not change.
 - **No new sounds.**
 
 **What was built first.** Version 305 replaced the one buggy (`gm.S.buggy`) by a list, a description for each kind and parking for each. The old names `rover`, `seeder`, `hangar`, `auto` and `rv` cannot be reused, because `noRover()` removes them from saves.
 
 **Later ideas:** heavy hauler, autonomous mining rover.
 
-**Checks** (in `tests/buggy.mjs` and `tests/vehicles.mjs`): the buggy of an older farm keeps its place, charge and cargo. Running dry anywhere can be solved without losing cargo. Two vehicles do not block each other, a hangar or the player. Map and beacons survive a save. Driving works by touch.
+**Checks** (in `tests/buggy.mjs`, `tests/vehicles.mjs` and `tests/scout.mjs`): the buggy of an older farm keeps its place, charge and cargo. Running dry anywhere can be solved without losing cargo. Two vehicles do not block each other, a hangar or the player. Map and beacons survive a save. Driving works by touch.
 
 ## G12 Helium-3
 

@@ -18,6 +18,7 @@ import { P, path, puff, rectOf, spend } from './sim.js';
 import { save } from './save.js';
 import { HINT, bagFits, boxGrid, cap, float, give, handBar, hud, panel, windowTitle } from './ui.js';
 import { timeText } from './time.js';
+import { scanStep, scoutCmd } from './scout.js';
 import { CANISTER, TOWMOST, VEHICLES, addVehicle, airUse, carRect, driveUse, driven, infoOf, isPark, kindsAt, ofKind, storeName, trunkCar, vehicles } from './vehicles.js';
 
 export const driving = () => !!driven();
@@ -99,11 +100,13 @@ export function rolling(dt) {
   steer(b, dt);
   if (gm.roll > .11) { gm.roll = 0; puff(P.x - Math.cos(heading(b)) * 17, P.y - Math.sin(heading(b)) * 12 + 2, '#c8c1d5', gm.buggyV > 90 ? 3 : 1, -9); sfx('motor'); }
 }
+export const useGas = n => use(n);
 function use(n) {
   const b = driven(); b.e = Math.max(0, b.e - n);
   if (!b.e && !b.flat) { b.flat = 1; float(`${infoOf(b).gas ? 'Tank' : 'Battery'} empty: no air, and only very slow`, P.x, P.y - 28, '#ff9a90'); sfx('no'); }
 }
 export function buggyStep(dt) {
+  scanStep(dt);
   if (P.in === 'buggy' && !driving()) P.in = null;
   const b = driven(); if (!b) return;
   P.car = b.id; park(); if (!b.flat) use(airUse(infoOf(b)) * dt);
@@ -129,6 +132,7 @@ function tow(v, o) {
 const lacks = cost => Object.keys(cost).some(k => (gm.S.bag[k] || 0) < cost[k]);
 export function buggyCmd(cmd) {
   const [k, kind] = cmd.split('-'), o = garage();
+  if (scoutCmd(k, kind)) return;
   if (k === 'out') { P.queue = []; P.cur = null; P.path = []; climbOut(); panel(null); save(); return; }
   if (k === 'trunk') { panel('trunk'); sfx('switch'); return; }
   if (k === 'pour') { const v = trunkCar(); if (v) pourIn(v); return; }
@@ -161,10 +165,15 @@ function gasPart(o) {
   return `${cap('Hydrogen')}${meters(...gasSigns('g' + o.id))}<p>${gasWhyNot(o) || `${unitText(drawn(o))} in ${n.tanks.length > 1 ? 'its tanks' : 'its tank'}.`}</p>
 <div class="item"><div>${ic('canisterh')} Canister<small>${unitText(CANISTER)}, for on the way${full ? `. You carry ${full} full` : ''}</small></div><button class="carbtn" data-x="bug:can" ${why ? 'disabled' : ''}>Fill one</button></div>${why ? `<p class="note">${why}.</p>` : ''}${bayPipes(o)}`;
 }
+const ABOUT = {
+  buggy: 'It drives more than twice as fast as you can run, carries its own air and has a trunk.',
+  gasbuggy: 'It drives on hydrogen, a little faster than the ordinary buggy and almost twice as far.',
+  scout: 'It drives on hydrogen and goes further than any other. The trunk is small, but its scanner finds the ore far around you.',
+};
 // everything about one vehicle in the window of its hangar
 function partOf(k, o) {
   const d = VEHICLES[k], v = ofKind(k);
-  if (!v) return `<p>Put the parts in your backpack and build your ${d.n} here. ${d.gas ? 'It drives on hydrogen, a little faster than the ordinary buggy and almost twice as far.' : 'It drives more than twice as fast as you can run, carries its own air and has a trunk.'}</p>${Object.keys(d.cost).map(i => need(d.cost, i)).join('')}<button class="go" data-x="bug:build-${k}" ${lacks(d.cost) ? 'disabled' : ''}>Build the ${d.n}</button>`;
+  if (!v) return `<p>Put the parts in your backpack and build your ${d.n} here. ${ABOUT[k]}</p>${Object.keys(d.cost).map(i => need(d.cost, i)).join('')}<button class="go" data-x="bug:build-${k}" ${lacks(d.cost) ? 'disabled' : ''}>Build the ${d.n}</button>`;
   const here = chargerFor(v), c = towFee(v, o), me = driven() === v;
   return `<div class="item"><div>${d.gas ? ic(k) + ' ' + d.n[0].toUpperCase() + d.n.slice(1) : 'Battery'}<small>${chargeText(v)}</small></div>${Math.round(v.e / d.cap * 100)}%</div><div class="wide">${mini(v.e / d.cap, '#9df08a')}</div><p>${v.flat ? 'Empty.' : `Enough for about ${timeText(secondsLeft(v))} of driving.`} ${d.gas ? 'Driving takes:' : `Charging uses ${powerText(d.charge)}.`}</p>${meters(d.gas ? gasMeter(d.gas, d.use, 'in') : useSign('g' + o.id))}` +
     (here ? `<p>The ${d.n} is parked here. ` + (me ? 'Tap where you want to go.' : 'Tap it to climb in.') + '</p>' : me ? '' : `<p>The ${d.n} is somewhere else. The map shows where.</p><button class="go" data-x="bug:tow-${k}">Bring it back${c ? ' ' + ic('coin') + ' ' + c : ''}</button>`);
@@ -186,7 +195,7 @@ function tankPart(v) {
 }
 export function driveBar() {
   const v = driven(), p = v.e / infoOf(v).cap, c = v.flat ? towFee(v) : 0;
-  return `<span>${ic(v.k)} <b style="color:${v.flat || p < .2 ? '#ff9a90' : '#9df08a'}">${Math.round(p * 100)}%</b> ${v.flat ? infoOf(v).gas ? 'No gas, no air' : 'No power, no air' : chargerFor(v) && p < .999 ? chargeText(v) : storeName(v).toLowerCase()}</span>${v.flat && canisterIn(v) && infoOf(v).gas ? '<button data-x="bug:pour">Use a canister</button>' : ''}${v.flat && !chargerFor(v) ? `<button data-x="bug:help" title="Someone brings you and the ${infoOf(v).n} back, with everything in it">Get towed home${c ? ` ${ic('coin')} ${c}` : ''}</button>` : ''}<button data-x="bug:trunk">Trunk</button><button data-x="bug:out">Get out</button>`;
+  return `<span>${ic(v.k)} <b style="color:${v.flat || p < .2 ? '#ff9a90' : '#9df08a'}">${Math.round(p * 100)}%</b> ${v.flat ? infoOf(v).gas ? 'No gas, no air' : 'No power, no air' : chargerFor(v) && p < .999 ? chargeText(v) : storeName(v).toLowerCase()}</span>${v.flat && canisterIn(v) && infoOf(v).gas ? '<button data-x="bug:pour">Use a canister</button>' : ''}${v.flat && !chargerFor(v) ? `<button data-x="bug:help" title="Someone brings you and the ${infoOf(v).n} back, with everything in it">Get towed home${c ? ` ${ic('coin')} ${c}` : ''}</button>` : ''}${infoOf(v).scan && !v.flat ? '<button data-x="bug:scanner">Scan</button>' : ''}<button data-x="bug:trunk">Trunk</button><button data-x="bug:out">Get out</button>`;
 }
 export const carTip = v => `${driven() === v ? 'Open the trunk' : 'Climb into the ' + infoOf(v).n}, ${storeName(v).toLowerCase()} ${Math.round(v.e / infoOf(v).cap * 100)}%`;
 // the vehicle at this point. When two stand together, the one that is closest to it
@@ -200,13 +209,13 @@ function steer(b, dt) {
   const want = Math.atan2(P.hy || 0, P.hx || 0), d = Math.atan2(Math.sin(want - heading(b)), Math.cos(want - heading(b)));
   b.a = Math.atan2(Math.sin(heading(b) + clamp(d, -7 * dt, 7 * dt)), Math.cos(heading(b) + clamp(d, -7 * dt, 7 * dt)));
 }
-const LOOK = { buggy: buggyShapes, gasbuggy: o => buggyShapes({ ...o, gas: 1 }) };
+const LOOK = { buggy: buggyShapes, gasbuggy: o => buggyShapes({ ...o, gas: 1 }), scout: o => buggyShapes({ ...o, gas: 1, scout: 1 }) };
 export function paintVehicle(b, g) {
   const me = driven() === b, n = side(heading(b)), go = me && gm.buggyV > 20, o = { phase: me || trunkCar() === b ? Math.floor((gm.wheel || 0) / 1.1) & 3 : 0, driver: me ? 1 : 0, load: usedCells(b.items, 'trunk') ? 1 : 0, on: me && !b.flat ? 1 : 0, flat: b.flat ? 1 : 0 };
   // a new picture takes a moment on a phone: never two shortly after each other, the wheels stand still for that long
   const key = p => b.k + n + p + o.driver + o.load + o.on + o.flat; if (!have(key(o.phase)) && gm.clock - (gm.baked ?? -9) < .12) o.phase = [0, 1, 2, 3].find(p => have(key(p))) ?? o.phase;
   if (!have(key(o.phase))) gm.baked = gm.clock;
-  const c = picture(key(o.phase), () => LOOK[b.k](o), n * Math.PI * 2 / SIDES, 34); g.drawImage(c, Math.round(b.x) - c.ox, Math.round(b.y) - c.oy - (go && Math.sin(gm.wheel / 7) > .55 ? 1 : 0));
+  const c = picture(key(o.phase), () => LOOK[b.k](o), n * Math.PI * 2 / SIDES, b.k === 'scout' ? 42 : 34); g.drawImage(c, Math.round(b.x) - c.ox, Math.round(b.y) - c.oy - (go && Math.sin(gm.wheel / 7) > .55 ? 1 : 0));
 }
 export function buggyLights(glow, ni) {
   for (const o of gm.S.objs) if (isPark(o) && powerOf(o)) { glow(o.x + o.w / 2, o.y + o.h + 6, 40, '#ffd98a', .1 + .4 * ni); glow(o.x + 18, o.y - 19, 9, '#ff6a55', Math.sin(gm.clock * 3) > 0 ? .5 * ni : 0); }

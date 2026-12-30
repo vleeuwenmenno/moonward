@@ -1,9 +1,9 @@
 // js/buggy-art.js - Little Moon Farm: what the buggy looks like, as a small solid model that model.js draws from every side
 import { ball, box, tube } from './model.js';
 
-// o: {phase: 0..3 how far the wheels have turned, driver, load, on: lamps, flat, gas: the gas buggy, blue and with a tank of hydrogen on each side}
-export function buggyShapes({ phase = 0, driver = 0, load = 0, on = 0, flat = 0, gas = 0 } = {}) {
-  const C = gas ? 'aqua' : 'orange'; // the colour of its body
+// o: {phase: 0..3 how far the wheels have turned, driver, load, on: lamps, flat, gas: the gas buggy, blue and with a tank of hydrogen on each side, scout: white, with the large dish of its scanner}
+export function buggyShapes({ phase = 0, driver = 0, load = 0, on = 0, flat = 0, gas = 0, scout = 0 } = {}) {
+  const C = scout ? 'white' : gas ? 'aqua' : 'orange'; // the colour of its body
   const l = [], B = (u, v, y, hu, hv, hz, m, o) => l.push(box(u, v, y, hu, hv, hz, m, o)), T = (x, u, v, y, r, h, m, o) => l.push(tube(x, u, v, y, r, h, m, o)), O = (u, v, y, a, b, c, m, o) => l.push(ball(u, v, y, a, b, c, m, o));
   // wheels: a tyre with lugs, a pale rim with holes, an orange cap
   for (const u of [-13, 13]) for (const s of [-1, 1]) {
@@ -17,7 +17,7 @@ export function buggyShapes({ phase = 0, driver = 0, load = 0, on = 0, flat = 0,
   // frame, sills, belly
   B(0, 0, 7, 17, 6.6, 1.6, 'dark'); B(0, 7.6, 8, 7, 1.2, 1.3, 'metal'); B(0, -7.6, 8, 7, 1.2, 1.3, 'metal');
   // nose: a white band, a solar panel on the hood, bumper and lamps
-  B(13, 0, 10.6, 6, 7.4, 2.4, (u, v, y, n) => n[2] > .5 ? C : Math.abs(y) < .9 ? ['white', -.2] : C);
+  B(13, 0, 10.6, 6, 7.4, 2.4, (u, v, y, n) => n[2] > .5 ? C : Math.abs(y) < .9 ? scout ? 'aqua' : ['white', -.2] : C);
   B(13.2, 0, 13.6, 5.2, 5.8, .7, (u, v, y, n) => n[2] < .5 ? 'metal' : Math.abs(((u + 20.2) % 3.4) - .2) < .5 || Math.abs(((v + 20.3) % 3.9) - .3) < .5 ? 'grid' : 'panel', { tilt: -.16 });
   B(19.9, 0, 7.6, .9, 7.8, 1.1, 'metal'); for (const v of [-5.2, 5.2]) { T(0, 19.4, v, 11, 2.1, .9, 'metal'); T(0, 20.2, v, 11, 1.5, .8, on ? 'lamp' : 'lampOff'); }
   // cockpit tub with a seat, a dashboard and a steering stick
@@ -37,6 +37,7 @@ export function buggyShapes({ phase = 0, driver = 0, load = 0, on = 0, flat = 0,
   if (gas) for (const s of [-1, 1]) { T(0, -13.6, s * 8.6, 15.4, 2.7, 6, u => Math.abs(Math.abs(u) - 3.6) < .7 ? 'metal' : ['white', -.1]); O(-7.6, s * 8.6, 15.4, 1.6, 2.6, 2.6, 'aqua'); O(-19.6, s * 8.6, 15.4, 1.6, 2.6, 2.6, 'aqua'); }
   for (const v of [-5.4, 5.4]) B(-19.6, v, 9.6, .5, 1.3, .8, flat ? 'dark' : 'red');
   // aerial with a light, and a small dish
+  if (scout) { T(2, -13.4, 0, 21, 1, 8, 'metal'); O(-12.6, 0, 31, 2.6, 8, 7, u => u > .4 ? 'aqua' : 'white', { tilt: .35 }); T(0, -8.6, 0, 32.4, .6, 2.4, 'metal'); O(-5.8, 0, 33, 1.2, 1.2, 1.2, on ? 'green' : 'dark'); return l; }
   T(2, -17.6, -6, 18, .5, 7, 'metal'); O(-17.6, -6, 25.6, 1.2, 1.2, 1.2, flat ? 'dark' : 'red'); T(2, -17.6, 5.4, 14, .6, 3, 'metal'); O(-17.4, 5.4, 18, 1.5, 3, 3, (u) => u > .2 ? 'lampOff' : 'white', { tilt: .5 });
   return l;
 }

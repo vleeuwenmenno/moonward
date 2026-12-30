@@ -1,27 +1,32 @@
 // js/map.js - Little Moon Farm: what has been explored, and the map view: the game seen from further away, with static over unvisited land
 import { gm } from './state.js';
 import { $, LIM, clamp, setHTML } from './core.js';
-import { ITEMN, MCOL, ORES, SPR, kindOf, spr, up } from './data.js';
+import { ITEMN, MCOL, ORES, SPR, ic, kindOf, spr, up } from './data.js';
 import { BX, BY, PADR, T, baseC, indoors, rocketRect, rocketDown } from './world.js';
 import { P, homeTime, leftOf } from './sim.js';
 import { CH, RG, TERRAIN, oresOf, terrainAt } from './terrain.js';
 import { FINE, ROUGH, chunkSeen, fineTile, landRest, landStats, landStep, roughTile, seenMore, wanted } from './land.js';
 import { size, zlim } from './render.js';
-import { isOn } from './ui.js';
+import { isOn, panel } from './ui.js';
 import { driving, secondsLeft } from './buggy.js';
 import { driven, infoOf, vehicles } from './vehicles.js';
 import { timeText } from './time.js';
+import { fieldsOf } from './scout.js';
+import { hasMarks, marks, openMark, placingMark, showMark, tapMarks } from './marks.js';
 
 // ---------- explored land ----------
-// gm.S.seen holds one entry per region: 1 when all of it is known, else 16 hex digits, one bit per 50 x 50 units
-const CELL=50,SIGHT=[215,165],sheets=new Map(),spot=new Map();let owner=null;
-function sheet(k){if(owner!==gm.S){sheets.clear();spot.clear();owner=gm.S;gm.seenV++;}let b=sheets.get(k);if(!b){const s=gm.S.seen[k];b=new Uint8Array(8);if(s)for(let i=0;i<8;i++)b[i]=s===1?255:parseInt(s.slice(i*2,i*2+2),16);if(sheets.size>600)sheets.clear();sheets.set(k,b);}return b;}
-export function seenAt(x,y){const rx=Math.floor(x/RG),ry=Math.floor(y/RG),k=rx+','+ry,s=gm.S.seen[k];return s===1||!!s&&!!(sheet(k)[Math.floor((y-ry*RG)/CELL)]>>Math.floor((x-rx*RG)/CELL)&1);}
+// gm.S.seen holds one entry per region: 1 when all of it is known, 2 when the scout has scanned it as well, else 16 hex digits, one bit per 50 x 50 units
+const CELL=50,SCANNED=2,whole=s=>s===1||s===SCANNED,SIGHT=[215,165],sheets=new Map(),spot=new Map();let owner=null;
+function sheet(k){if(owner!==gm.S){sheets.clear();spot.clear();owner=gm.S;gm.seenV++;}let b=sheets.get(k);if(!b){const s=gm.S.seen[k];b=new Uint8Array(8);if(s)for(let i=0;i<8;i++)b[i]=whole(s)?255:parseInt(s.slice(i*2,i*2+2),16);if(sheets.size>600)sheets.clear();sheets.set(k,b);}return b;}
+export function seenAt(x,y){const rx=Math.floor(x/RG),ry=Math.floor(y/RG),k=rx+','+ry,s=gm.S.seen[k];return whole(s)||!!s&&!!(sheet(k)[Math.floor((y-ry*RG)/CELL)]>>Math.floor((x-rx*RG)/CELL)&1);}
 
 // land around someone becomes known; does nothing until they have moved a bit
 export function reveal(e){const at=Math.floor(e.x/20)+','+Math.floor(e.y/20);if(owner===gm.S&&spot.get(e)===at)return;const dirty=new Set();for(let y=Math.floor((e.y-SIGHT[1])/CELL);y*CELL<e.y+SIGHT[1];y++)for(let x=Math.floor((e.x-SIGHT[0])/CELL);x*CELL<e.x+SIGHT[0];x++){if(Math.hypot((x*CELL+25-e.x)/SIGHT[0],(y*CELL+25-e.y)/SIGHT[1])>1)continue;
-const rx=Math.floor(x/8),ry=Math.floor(y/8),k=rx+','+ry;if(gm.S.seen[k]===1)continue;const b=sheet(k),m=1<<x-rx*8,j=y-ry*8;if(!(b[j]&m)){b[j]|=m;dirty.add(k);}}
+const rx=Math.floor(x/8),ry=Math.floor(y/8),k=rx+','+ry;if(whole(gm.S.seen[k]))continue;const b=sheet(k),m=1<<x-rx*8,j=y-ry*8;if(!(b[j]&m)){b[j]|=m;dirty.add(k);}}
 sheet('0,0');spot.set(e,at);for(const k of dirty){const b=sheet(k);gm.S.seen[k]=b.every(v=>v===255)?1:[...b].map(v=>v.toString(16).padStart(2,'0')).join('');seenMore(k);}if(dirty.size)gm.seenV++;}
+// what the scanner of the scout does with one region, see scout.js
+export const scanned=(rx,ry)=>gm.S.seen[rx+','+ry]===SCANNED;
+export function scanRegion(rx,ry){const k=rx+','+ry;gm.S.seen[k]=SCANNED;sheets.delete(k);seenMore(k);gm.seenV++;}
 export function look(){if(!gm.S.landed)return;reveal(P);}
 
 // ---------- the map view ----------
@@ -32,9 +37,11 @@ const M={x:0,y:0,z:.4,open:false,follow:true,key:null,from:0,t:0,last:.4,shut:fa
 const centre=()=>{M.x=P.x;M.y=P.y;M.follow=true;},keep=()=>{M.x=clamp(M.x,-LIM,LIM);M.y=clamp(M.y,-LIM,LIM);};
 const gameScale=()=>{const r=$('stage').getBoundingClientRect();return r.width?zlim(r)[0]:3;};
 export const mapView=()=>M;
+// opens the map at this place instead of around the astronaut, with the card of beacon i when there is one
+export function mapTo(x,y,i=-1){panel('map');M.goal={x,y};if(i>=0)showMark(i);}
 // missing: how many tiles and regions of the last picture were not there yet
 export const mapStats=()=>({missing,...landStats()});
-export function mapZoom(f,sx=0,sy=0){if(M.shut)return;M.t=0;const z=clamp(M.z*f,ZMIN,gameScale()*2);if(!M.follow||sx||sy){M.x+=sx/M.z-sx/z;M.y+=sy/M.z-sy/z;}if(sx||sy)M.follow=false;M.z=z;keep();}
+export function mapZoom(f,sx=0,sy=0){if(M.shut)return;M.t=0;M.goal=null;const z=clamp(M.z*f,ZMIN,gameScale()*2);if(!M.follow||sx||sy){M.x+=sx/M.z-sx/z;M.y+=sy/M.z-sy/z;}if(sx||sy)M.follow=false;M.z=z;keep();}
 
 // How far every spot of a region is from unvisited land, up to 24 units, in 64 x 64 steps; 0 is unvisited. null when nothing there is known
 const DS=RG/64,REACH=24,edges=new Map();
@@ -64,16 +71,16 @@ function leave(keep){if(!gm.mapOn)return;gm.mapOn=gm.mapLive=false;gm.mapZ=gm.ma
 // Closing is the way back: from what the map shows to the astronaut, wherever they are by then, at the zoom of the game.
 // The way still to go shrinks evenly on the screen, so a far view does not race past at the end. false: done
 function closing(dt){if(M.S!==gm.S||!gm.started||gm.arr){leave(gm.arr);return false;}const c=$('mapc'),to=gameScale()*(gm.S.zm||1);
-if(!M.shut){M.shut=true;$('map').classList.add('shut');fingers.clear();M.last=M.t>0?M.to:M.z;const [x,y]=aim(c.clientHeight/to);M.from=M.z;M.dx=(M.x-x)*M.z;M.dy=(M.y-y)*M.z;M.lit=null;M.glow=gm.mapOut;
+if(!M.shut){M.shut=true;M.goal=null;$('map').classList.add('shut');fingers.clear();M.last=M.t>0?M.to:M.z;const [x,y]=aim(c.clientHeight/to);M.from=M.z;M.dx=(M.x-x)*M.z;M.dy=(M.y-y)*M.z;M.lit=null;M.glow=gm.mapOut;
 M.t=M.len=still()?0:OPEN+Math.min(.32,.08*Math.log2(Math.max(1,Math.hypot(M.dx/c.clientWidth,M.dy/c.clientHeight))));}
 M.t=Math.max(0,M.t-dt);if(!M.t){leave();return false;}
 const e=ease(1-M.t/M.len),[x,y]=aim(c.clientHeight/to);M.z=M.from*Math.pow(to/M.from,e);M.x=x+M.dx*(1-e)/M.z;M.y=y+M.dy*(1-e)/M.z;return true;}
 // called every frame before the game itself is drawn, because the camera follows the map while it is open
 export function drawMap(dt=0){const open=isOn('map');landStep(open||gm.mapOn);if(!gm.mapOn&&!open)return;if(open&&M.shut&&M.S!==gm.S)leave();if(!open&&!closing(dt))return;const c=$('mapc'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
-if(open&&(!M.open||M.shut)){if(M.S!==gm.S){M.S=gm.S;M.last=.4;}M.to=Math.min(M.last,gameScale()*.5);
+if(open&&(!M.open||M.shut)){if(M.S!==gm.S){M.S=gm.S;M.last=.4;}M.to=Math.min(M.goal?Math.max(M.last,.5):M.last,gameScale()*.5);
 if(!M.shut){M.x=gm.camX+gm.VW/2;M.y=gm.camY+gm.VH/2;M.z=gameScale()*(gm.S.zm||1);}M.open=gm.mapOn=true;M.shut=false;$('map').classList.remove('shut');M.from=M.z;M.t=OPEN;M.follow=true;M.glow=gm.mapOut;if(still()){M.t=0;M.z=M.to;}}
 // it opens by zooming out from what was on the screen, also when it was still closing
-if(open)gm.mapOut=0;if(!open);else if(M.t>0){M.t=Math.max(0,M.t-dt);const e=ease(1-M.t/OPEN);gm.mapOut=M.glow*(1-e);M.z=M.from*Math.pow(M.to/M.from,e);M.x+=(P.x-M.x)*e;M.y+=(P.y-M.y)*e;}else if(M.follow){M.x=P.x;M.y=P.y;}
+if(open)gm.mapOut=0;if(!open);else if(M.t>0){M.t=Math.max(0,M.t-dt);const e=ease(1-M.t/OPEN);gm.mapOut=M.glow*(1-e);M.z=M.from*Math.pow(M.to/M.from,e);const to=M.goal||P;M.x+=(to.x-M.x)*e;M.y+=(to.y-M.y)*e;}else if(M.goal){M.x=M.goal.x;M.y=M.goal.y;M.goal=null;M.follow=false;}else if(M.follow){M.x=P.x;M.y=P.y;}
 if(base!==gm.HS){base=gm.HS;edges.clear();}
 const z=M.z,d=Math.min(2,window.devicePixelRatio||1),W=Math.round(w*d),Hh=Math.round(h*d);if(c.width!==W||c.height!==Hh){c.width=W;c.height=Hh;}
 const x=c.getContext('2d'),X=v=>Math.round(((v-M.x)*z+w/2)*d),Y=v=>Math.round(((v-M.y)*z+h/2)*d),x0=M.x-w/2/z,x1=M.x+w/2/z,y0=M.y-h/2/z,y1=M.y+h/2/z,until=performance.now()+6;missing=0;
@@ -106,24 +113,31 @@ for(const o of gm.S.objs)if(SPR[kindOf(o)]&&(z>.35||!indoors(o.x+o.w/2,o.y+o.h/2
 for(const o of gm.S.salv)B(X(o.x+7),Y(o.y+5),5,'#d9a968');
 for(const v of vehicles())if(v!==driven())I(v.k,v,'#ff9a5a',7);
 if(rocketDown()||up('pad'))I(rocketDown()?'rocket':'pad',rocketDown()?rocketRect():PADR,'#d8434e',7);}
+// how much is left in the fields that were scanned: a number from close by, the richest first where they would overlap
+if(z>.16){const l=[];for(let b=Math.floor(y0/RG);b*RG<y1;b++)for(let a=Math.floor(x0/RG);a*RG<x1;a++)if(scanned(a,b)){const q=oresOf(a,b,until);if(q)l.push(q);}
+const free=[],size=Math.round(16*d);x.font=`${size}px Tiny5,monospace`;x.textAlign='center';x.textBaseline='middle';x.lineWidth=3*d;x.lineJoin='round';x.strokeStyle='#17132a';
+for(const f of fieldsOf(l).filter(f=>f.n).sort((p,q)=>q.n-p.n)){const u=X(f.x),v=Y(f.y),r=x.measureText(f.n).width/2+3*d;if(free.some(q=>Math.abs(q[0]-u)<q[2]+r&&Math.abs(q[1]-v)<size))continue;free.push([u,v,r]);x.strokeText(f.n,u,v);x.fillStyle='#fff6e0';x.fillText(f.n,u,v);}}
+// the beacons of the player, with their names from close by
+marks().forEach((m,i)=>{const u=X(m.x),v=Y(m.y),q=Math.round(20*d);if(u<-q*4||v<-q||u>W+q*4||v>Hh+q)return;B(u,v,28,i===openMark()?'#ffc46b':'#7d6ba8');B(u,v,24,'#2b2443',0);x.drawImage(spr(m.i),u-(q>>1),v-(q>>1),q,q);
+if(z>.12||i===openMark()){x.font=`${Math.round(16*d)}px Tiny5,monospace`;x.textAlign='center';x.textBaseline='middle';x.lineWidth=3*d;x.lineJoin='round';x.strokeStyle='#17132a';x.strokeText(m.n,u,v+22*d);x.fillStyle='#fff6e0';x.fillText(m.n,u,v+22*d);}});
 const px=X(P.x),py=Y(P.y),on=Math.sin(gm.clock*6)>0;if(!gm.mapLive){B(px,py,10,'#17132a');B(px,py,6,on?'#ffffff':'#ff8f5b',0);}
 // off the map: a small pointer at the edge
 if(px<0||py<0||px>W||py>Hh){const u=clamp(px,12*d,W-12*d),v=clamp(py,70*d,Hh-90*d);B(u,v,8,on?'#ffffff':'#ff8f5b');}}
 
 export function mapPanel(){const key=(c,t)=>`<span><i style="background:${c}"></i>${t}</span>`,air=Math.max(0,Math.ceil(gm.oxy));
-M.key??=!document.body.classList.contains('phone');$('map').classList.toggle('keys',M.key);
+M.key??=!document.body.classList.contains('phone');$('map').classList.toggle('keys',M.key);$('map').classList.toggle('marks',hasMarks());
 // the legend and the buttons come below the gauges, which take two lines on a narrow screen
 const hud=$('hud');$('map').style.setProperty('--top',Math.max(56,hud.offsetTop+hud.offsetHeight+4)+'px');
 
-setHTML($('mapinfo'),`<p>You are on: ${TERRAIN[terrainAt(P.x,P.y)].toLowerCase()}. ${driving()?`The ${infoOf(driven()).n} can drive for about ${timeText(secondsLeft())} more.`:`Suit air ${timeText(air)}, walking home takes about ${timeText(Math.ceil(homeTime()))}.`}</p><div class="key">${['ice',...ORES].map(k=>key(MCOL[k][0],ITEMN[k])).join('')}${key('#e6a068','Base')}${key('#d8434e','Rocket')}${gm.S.objs.some(o=>o.k==='beacon')?key('#ff8a80','Beacon'):''}${vehicles().length?key('#ff9a5a',vehicles().length>1?'Vehicles':'Buggy'):''}${key('#ffe08a','Placed things')}${key('#fff','You')}${key('#383349','Not visited')}</div><p><small>${gm.touchy?'Drag to look around, pinch to zoom, tap to go there.':'Drag to look around, scroll to zoom, click to go there.'}</small></p>`);}
+setHTML($('mapinfo'),`<p>You are on: ${TERRAIN[terrainAt(P.x,P.y)].toLowerCase()}. ${driving()?`The ${infoOf(driven()).n} can drive for about ${timeText(secondsLeft())} more.`:`Suit air ${timeText(air)}, walking home takes about ${timeText(Math.ceil(homeTime()))}.`}</p><div class="key">${['ice',...ORES].map(k=>key(MCOL[k][0],ITEMN[k])).join('')}${key('#e6a068','Base')}${key('#d8434e','Rocket')}${gm.S.objs.some(o=>o.k==='beacon')?key('#ff8a80','Beacon'):''}${vehicles().length?key('#ff9a5a',vehicles().length>1?'Vehicles':infoOf(vehicles()[0]).n.replace(/^./,c=>c.toUpperCase())):''}${key('#ffe08a','Placed things')}${marks().length?`<span>${ic('flag')}Your beacons</span>`:''}${key('#fff','You')}${key('#383349','Not visited')}</div><p><small>${placingMark()?(gm.touchy?'Tap':'Click')+' where the beacon should stand.':Object.values(gm.S.seen).includes(SCANNED)?'Numbers show the ore left in a field that was scanned. ':''}${placingMark()?'':gm.touchy?'Drag to look around, pinch to zoom, tap to go there.':'Drag to look around, scroll to zoom, click to go there.'}</small></p>`);}
 
 // drag, wheel, pinch and buttons. A press that moved is never a walk
 export function wireMap(go){const c=$('mapc'),pts=fingers;let moved=false,gap=0;
 const at=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2];},two=()=>{const [a,b]=[...pts.values()];return[Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),(a.x+b.x)/2,(a.y+b.y)/2];};
 c.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();if(M.shut)return;if(!pts.size)moved=false;const [x,y]=at(e);pts.set(e.pointerId,{x,y,x0:x,y0:y});try{c.setPointerCapture(e.pointerId);}catch(z){}if(pts.size>1){moved=true;gap=two();}});
-c.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const [x,y]=at(e),dx=x-p.x,dy=y-p.y;if(pts.size===1){if(!moved&&Math.hypot(x-p.x0,y-p.y0)<(e.pointerType==='mouse'?5:9))return;moved=true;p.x=x;p.y=y;M.t=0;M.follow=false;M.x-=dx/M.z;M.y-=dy/M.z;keep();return;}
-p.x=x;p.y=y;const q=two();M.t=0;M.follow=false;M.x-=(q[1]-gap[1])/M.z;M.y-=(q[2]-gap[2])/M.z;mapZoom(q[0]/gap[0],q[1],q[2]);gap=q;});
-const end=(e,tap)=>{const p=pts.get(e.pointerId);if(!p)return;pts.delete(e.pointerId);if(pts.size>1)gap=two();if(tap&&!moved&&!pts.size&&!M.t&&isOn('map'))go(M.x+p.x0/M.z,M.y+p.y0/M.z);};
+c.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const [x,y]=at(e),dx=x-p.x,dy=y-p.y;if(pts.size===1){if(!moved&&Math.hypot(x-p.x0,y-p.y0)<(e.pointerType==='mouse'?5:9))return;moved=true;p.x=x;p.y=y;M.t=0;M.goal=null;M.follow=false;M.x-=dx/M.z;M.y-=dy/M.z;keep();return;}
+p.x=x;p.y=y;const q=two();M.t=0;M.goal=null;M.follow=false;M.x-=(q[1]-gap[1])/M.z;M.y-=(q[2]-gap[2])/M.z;mapZoom(q[0]/gap[0],q[1],q[2]);gap=q;});
+const end=(e,tap)=>{const p=pts.get(e.pointerId);if(!p)return;pts.delete(e.pointerId);if(pts.size>1)gap=two();if(tap&&!moved&&!pts.size&&!M.t&&isOn('map')){const x=M.x+p.x0/M.z,y=M.y+p.y0/M.z;if(!tapMarks(x,y,22/M.z))go(x,y);}};
 c.addEventListener('pointerup',e=>end(e,true));c.addEventListener('pointercancel',e=>end(e,false));
 c.addEventListener('wheel',e=>{e.preventDefault();mapZoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-120,120)*.002),...at(e));},{passive:false});
-$('mapin').onclick=()=>mapZoom(1.6);$('mapout').onclick=()=>mapZoom(1/1.6);$('mapme').onclick=()=>{if(M.shut)return;M.t=0;centre();};$('mapkey').onclick=()=>{M.key=!M.key;mapPanel();};}
+$('mapin').onclick=()=>mapZoom(1.6);$('mapout').onclick=()=>mapZoom(1/1.6);$('mapme').onclick=()=>{if(M.shut)return;M.t=0;M.goal=null;centre();};$('mapkey').onclick=()=>{M.key=!M.key;mapPanel();};}

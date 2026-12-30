@@ -130,6 +130,7 @@ wireRack();
 wireTerm();
 wirePort();
 $('helpq').onkeydown=e=>{if(e.key==='Escape'){if(e.target.value){e.target.value='';hud();}else{e.target.blur();goBack();}}};
+$('mapflag').innerHTML=ic('flag');
 $('bmap').innerHTML=ic('map')+'<span>Map</span>';
 $('bmap').onclick=()=>panel('map');
 $('binv').innerHTML=ic('bag')+'<span>Backpack</span>';
