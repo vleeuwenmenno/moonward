@@ -1,50 +1,11 @@
 // The compost bin and plant food, in headless Chromium: the project, the choice of a crop, by hand, hatch, belt, data link and Keep in stock, power and full output,
 // plant food in every soil with the same water and power for a harvest, what is saved, the menu, the window, the Field Guide and the pictures.
 // node tests/compost.mjs [screenshot folder]
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { isDeepStrictEqual } from 'node:util';
-import { extname, join, normalize } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { start } from './lib/browser.mjs';
 
-const root = join(import.meta.dirname, '..', 'game'), shots = process.argv[2];
-const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-const server = http.createServer((q, r) => {
-  try {
-    const p = normalize(new URL(q.url, 'http://x').pathname), f = join(root, p === '/' ? 'index.html' : p);
-    const body = readFileSync(f);
-    r.writeHead(200, { 'content-type': TYPE[extname(f)] || 'text/plain', 'cache-control': 'no-store' }).end(body);
-  } catch { r.writeHead(404).end(); }
-});
-await new Promise(r => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/`, profile = mkdtempSync(join(tmpdir(), 'moonfarm-'));
-const browser = spawn('chromium', ['--headless=new', '--mute-audio', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
-// silent, and never left running: also not after Ctrl+C, a timeout or a crash
-process.on('exit', () => browser.kill('SIGKILL'));
-for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
-const port = await new Promise((r, x) => { let s = ''; browser.on('error', x); browser.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) r(m[1]); }); });
-const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let n = 0, failed = 0; const wait = new Map(), errors = [];
-ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
-const cdp = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
-const ev = async code => {
-  const m = await cdp('Runtime.evaluate', { expression: `(async()=>{const {gm}=await import('/js/state.js'),D=await import('/js/data.js'),U=await import('/js/ui.js'),I=await import('/js/input.js'),M=await import('/js/sim.js'),V=await import('/js/save.js')${/\bW=await import/.test(code)?'':",W=await import('/js/world.js')"};const S=gm.S,run=(s,stop)=>{for(let i=0;i<s*20&&!(stop&&stop());i++)M.update(.05);U.hud();};${code}})()`, awaitPromise: true, returnByValue: true });
-  if (m.result.exceptionDetails) throw Error(m.result.exceptionDetails.exception.description);
-  return m.result.result.value;
-};
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const ok = (name, got, want = true) => { const good = isDeepStrictEqual(got, want); if (!good) failed++; console.log(good ? 'ok  ' : 'FAIL', name, good ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
-const at = async sel => { const p = await ev(`U.hud();const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(q=>!q.closest('.panel')||q.closest('.panel.on'));if(!e)return null;e.scrollIntoView({block:'center'});for(let q=document.querySelector('#stage');q;q=q.parentElement)q.scrollTop=q.scrollLeft=0;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:!!h&&(e.contains(h)||h.contains(e)||(!!e.dataset.cell&&h.closest('[data-cell]')?.dataset.cell===e.dataset.cell)),top:h&&h.outerHTML.slice(0,120)}`); if (!p) throw Error('missing ' + sel); if (!p.hit) throw Error(`covered ${sel} by ${p.top}`); return p; };
-const mouse = (type, p, o = {}) => cdp('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...o });
-// a yes to clearing a plant only counts when the question has been there for a moment (ASKED in ui.js)
-const PAUSE = 450, read = sel => /crop(Yes|Ripe)/.test(sel) && sleep(PAUSE);
-const click = async (sel, o) => { await read(sel); const p = await at(sel); await mouse('mousePressed', p, o); await mouse('mouseReleased', p, o); await sleep(60); };
-const tap = async sel => { await read(sel); const p = await at(sel); await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] }); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(120); };
-const shot = async name => { if (!shots) return; const m = await cdp('Page.captureScreenshot'); writeFileSync(join(shots, name + '.png'), Buffer.from(m.result.data, 'base64')); };
-const load = async () => { await cdp('Page.navigate', { url }); for (let i = 0; i < 50; i++) { await sleep(100); if (await ev(`return !!gm.menuShown`).catch(() => 0)) return; } throw Error('menu never opened'); };
+const { at, cdp, click, crash, errors, ev, finish, load, mouse, ok, quick, settle, shot, sleep, tap, touch, press: presses } = await start();
 const X0 = 24 + 56 * 6, Y0 = 80 + 56 * 4; // the top left of room 6,4
 // a base of these rooms with an airlock and nothing in it; the lander, the ores and the boulders around it are gone. The astronaut stands inside
 const farm = (rooms, lock, more = '') => ev(`S.landed=S.stepped=S.blasted=1;S.map=7;S.mi=99;S.gh=1;S.off={};for(const k in W.ITEMS)if(!/^p\\d/.test(k)||k<'p4'&&k.length<3)S.off[k]=1;Object.assign(S.up,{printer:0,furnace:0,lab:0,grinder:0,rug:0,beds:0,pad:0,drip:0});
@@ -55,9 +16,6 @@ const farm = (rooms, lock, more = '') => ev(`S.landed=S.stepped=S.blasted=1;S.ma
 const zoom = z => ev(`gm.S.zm=gm.zT=${z};(await import('/js/render.js')).size()`);
 const spot = (x, y) => ev(`const r=document.querySelector('#c').getBoundingClientRect();return {x:r.left+(${x}-gm.camX)/gm.VW*r.width,y:r.top+(${y}-gm.camY)/gm.VH*r.height}`);
 const key = async k => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, text: k.length > 1 ? undefined : k }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k }); await sleep(30); };
-const touch = (type, p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
-// the ground ignores presses for a moment after an answer about clearing
-const settle = () => ev(`while(U.justAnswered(performance.now()))await new Promise(f=>setTimeout(f,20))`);
 // press the middle of a thing on the ground, as a player does, and wait until the astronaut is done
 const press = async (id, finger) => {
   await settle();
@@ -103,7 +61,6 @@ S.mlinks=[K.newLink(10,'print'),K.newLink(11,'g5')];S.wires=[['g1','base']];S.da
 const sim=(s,h=.05,p=20)=>{for(let i=0;i<Math.round(s/h);i++){S.power=p;M.sim(h);}},items=S.drives[1].items,have=o=>{Object.assign(items,o);N.relinkData();},l=S.mlinks[0],f=S.mlinks[1],fur=S.objs[2],full=o=>Object.fromEntries(Object.entries(o).filter(e=>e[1]));
 const cost=D.RECIPES.find(r=>r[0]==='solar')[3][0],all=k=>(items[k]||0)+(S.mat[k]||0)+(S.out[k]||0)+(S.bag[k]||0)+(S.job?cost[k]*((S.job.n||1)-(S.job.done||0)):0),need=n=>Object.fromEntries(Object.keys(cost).map(k=>[k,cost[k]*n])),parts=Object.values(cost).reduce((a,b)=>a+b,0);sim(.1);`;
 
-
 // the network above with a compost bin (7, link 13) and a terminal (4). bin, b: the bin and its link
 const comp = net + `S.objs.push({id:4,k:'dterm',x:500,y:344,w:16,h:12},{id:7,k:'xcompost',x:440,y:304,w:16,h:16});S.mlinks.push(K.newLink(13,'g7'));S.dataLinks.push(['g11','g13'],['g4','g13']);S.asks=[];S.keep=[];S.tech.stock=S.tech.asks=S.tech.compost=1;W.relayout();sim(.1);const t=S.objs[3],bin=S.objs[4],b=S.mlinks[2],Z=await import('/js/keep.js'),Bt=await import('/js/belts.js'),set=(k,n)=>Z.setKeep(t,k,n),say=()=>S.keep.map(q=>gm.keepSay.get(q.id).t);`;
 // two more bins (8 and 9, links 14 and 15): the first two use lettuce, the last one potatoes. worth(): every crop there is, 2 for each plant food
@@ -112,7 +69,7 @@ const three = comp + count + `S.objs.push({id:8,k:'xcompost',x:416,y:304,w:16,h:
 const alone = comp + `S.mlinks=[];S.dataLinks=[];W.relayout();`;
 
 try {
-  await cdp('Runtime.enable'); await cdp('Page.enable'); await screen(1440, 900, false);
+   await screen(1440, 900, false);
   await load(); await click('[data-m="view:new"]'); await click('[data-m="new:1"]');
 
   // ---------- definition and project ----------
@@ -172,9 +129,8 @@ try {
   ok('and leaves exactly what it does not need', await ev(packs + `have({lettuce:30,potato:14,...pack});set('plantfood',20);set('sci2',22);sim(500);return [items.plantfood,items.sci2,items.potato||0,items.lettuce||0]`), [20, 4, 0, 0]);
   ok('the same with the potato bin first, half batches in the bins and Auto-store off', await ev(packs + `bin.pick='potato';bin3.pick='lettuce';for(const o of [b,b2,b3])o.send=0;bin.inv={potato:1};bin2.inv={lettuce:1};have({lettuce:29,potato:9,...pack});set('plantfood',20);set('sci2',22);sim(500);return [items.plantfood,items.sci2||0,worth()]`), [20, 0, 40]);
   ok('and while you are away', await ev(packs + `have({lettuce:30,potato:14,...pack});set('plantfood',20);set('sci2',22);gm.away=true;sim(1200,1);gm.away=false;return [items.plantfood,items.sci2]`), [20, 4]);
-  const plans = await ev(three + `for(const k in D.TECH)S.tech[k]=1;have({lettuce:200,potato:190,strawberry:90,carrot:90,iron:100,copper:100,silicon:100,quartz:100});S.drives[1].tier='disk4';for(let i=20;i<40;i++){S.objs.push({id:i,k:'xcompost',x:376+(i%8)*16,y:280,w:16,h:16,pick:D.KEYS[i%4],inv:{[D.KEYS[i%4]]:i%2}});S.mlinks.push(K.newLink(i+40,'g'+i));S.dataLinks.push(['g15','g'+(i+40)]);}W.relayout();sim(.1);set('plantfood',9999);for(const k of Z.keepable().filter(k=>k!=='plantfood').slice(0,23))set(k,9999);const L=[];for(let i=0;i<200;i++){const t0=performance.now();Z.planKeeps();L.push(performance.now()-t0);}L.sort((a,b)=>a-b);return [L[190],S.keep.length]`);
-  console.log(`     one plan with 24 targets and 23 bins: ${plans[0].toFixed(2)} ms`);
-  ok('planning that is quick', [plans[0] < 6, plans[1]], [true, 24]);
+  let targets; await quick('planning 24 targets with 23 bins is quick', 6, async () => { const plans = await ev(three + `for(const k in D.TECH)S.tech[k]=1;have({lettuce:200,potato:190,strawberry:90,carrot:90,iron:100,copper:100,silicon:100,quartz:100});S.drives[1].tier='disk4';for(let i=20;i<40;i++){S.objs.push({id:i,k:'xcompost',x:376+(i%8)*16,y:280,w:16,h:16,pick:D.KEYS[i%4],inv:{[D.KEYS[i%4]]:i%2}});S.mlinks.push(K.newLink(i+40,'g'+i));S.dataLinks.push(['g15','g'+(i+40)]);}W.relayout();sim(.1);set('plantfood',9999);for(const k of Z.keepable().filter(k=>k!=='plantfood').slice(0,23))set(k,9999);const L=[];for(let i=0;i<200;i++){const t0=performance.now();Z.planKeeps();L.push(performance.now()-t0);}L.sort((a,b)=>a-b);return [L[100],S.keep.length]`); targets = plans[1]; return plans[0]; });
+  ok('and all 24 are planned', targets, 24);
   // random amounts, crops put in and taken out, pauses, blackouts, switches and long steps. Every crop has to be somewhere all the time
   ok('ten random farms: nothing is lost or made twice, and all come to rest', await ev(three + `const bad=[],bins=[bin,bin2,bin3],ls=[b,b2,b3];for(let seed=1;seed<=10;seed++){let z=seed*7919;const rnd=n=>(z=(z*1103515245+12345)%2147483648)%n;S.keep=[];S.bag={};for(const k in items)delete items[k];for(const o of bins){o.inv={};o.out={};o.prog=0;}for(const o of ls){o.got={};delete o.due;delete o.auto;o.send=1;}have({lettuce:60+rnd(9),potato:60+rnd(9)});const n0=worth();
     for(let i=0;i<120&&!bad.length;i++){const o=bins[rnd(3)],w=ls[rnd(3)],k=o.pick,c=N.netOf(t);switch(rnd(8)){case 0:set('plantfood',rnd(30));break;case 1:case 2:{const n=N.take(c,k,1+rnd(3));o.inv[k]=(o.inv[k]||0)+n;break;}case 3:{const n=Math.min(o.inv[k]||0,1+rnd(2));if(n){if(!(o.inv[k]-=n))delete o.inv[k];S.bag[k]=(S.bag[k]||0)+n;}break;}case 4:if(S.keep[0])Z.pauseKeep(S.keep[0].id);break;case 5:sim(4,.05,0);break;case 6:w.send=w.send?0:1;break;case 7:{const n=N.take(c,'plantfood',1+rnd(4));S.bag.plantfood=(S.bag.plantfood||0)+n;}}
@@ -256,7 +212,8 @@ try {
     await garden({ c: 'lettuce', g: .3, m: 1 }, `gm.touchy=${finger};${give}Object.assign(S.plots[0],{c:null,g:0,m:0});S.objs=S.objs.filter(o=>o.id!==4);Object.assign(W.obj('g3').plot,{c:null,g:0,m:0});W.relayout();`);
     await menu('g5', finger); const p = await at('#ctx [data-cmd="cropFeed"]');
     await ev(`const r=document.querySelector('#c').getBoundingClientRect(),o=W.obj('g3');o.x=Math.round((${p.x}-r.left)/r.width*gm.VW+gm.camX-12);o.y=Math.round((${p.y}-r.top)/r.height*gm.VH+gm.camY-4);W.relayout()`);
-    for (let i = 0; i < 4; i++) { if (finger) { await touch('touchStart', p); await touch('touchEnd'); } else { await mouse('mousePressed', p); await mouse('mouseReleased', p); } await sleep(150); }
+    for (let i = 0; i < 4; i++) await presses(p, { finger, after: i ? 150 : undefined });
+    await sleep(40);
     await done(); ok(`${finger ? 'finger' : 'mouse'}: four quick presses give one plant food and plant nothing`, [await ev(`return [S.bag.plantfood,S.cr]`), (await plot('g5')).f, (await plot('g3')).c], [[4, 200], 1, null]);
   }
   await screen(1440, 900, false); await zoom(2);
@@ -287,9 +244,6 @@ try {
     await ev(`U.panel(null)`);
   }
   ok('it has a sprite, a name and a place in the recipes', await ev(`return ['xcompost','plantfood'].map(k=>[!!D.SPR[k],D.ITEMN[k]])`), [[true, 'Compost bin'], [true, 'Plant food']]);
-} catch (e) { failed++; console.log('FAIL', e.stack); }
+} catch (e) { await crash(e); }
 ok('no errors on the page', errors, []);
-console.log(failed ? `${failed} failed` : 'all passed');
-ws.close(); browser.kill('SIGKILL'); server.close(); await sleep(200);
-try { rmSync(profile, { recursive: true, force: true }); } catch { /* still closing */ }
-process.exit(failed ? 1 : 0);
+await finish();

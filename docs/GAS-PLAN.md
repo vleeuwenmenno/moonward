@@ -2,7 +2,7 @@
 
 Back to the [index](README.md). Power measurements are in [POWER-BALANCE.md](POWER-BALANCE.md), travel beyond the Moon is in [SPACE-PLAN.md](SPACE-PLAN.md).
 
-**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), G6 since version 294, G7 since version 295, and G8 since version 297 (saved flights since 296). The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
+**Status:** direction approved by the owner. G1 is in the game since version 268, G2 since version 271, G3 since version 273, G4 since version 277, G5 since version 292 (its materials since 290 and 291), G6 since version 294, G7 since version 295, and G8 since version 301 (saved flights since 300). The rest has not started. Each phase says what is **Approved**, what is only **Tuning** and what is still **Open**. All numbers are tentative.
 
 ## What it adds
 
@@ -419,7 +419,7 @@ The small tank takes 70% of what a small solar panel makes, so it is not a tank 
 
 ## G8 Rocket services
 
-*Tiers 3 to 4. Needs G7. In the game since version 297, see [HANDOFF.md](../HANDOFF.md#rocket-services-30-december-2026).*
+*Tiers 3 to 4. Needs G7. In the game since version 301, see [HANDOFF.md](../HANDOFF.md#rocket-services-30-december-2026).*
 
 **Approved**
 
@@ -451,7 +451,7 @@ The small tank takes 70% of what a small solar panel makes, so it is not a tank 
 
 Dedicated export flights and long-range flights are possible later. Times count the flight itself; loading adds a second or two.
 
-**What was built first** (version 296). Before that `gm.RK`, the rocket in flight, was never saved. When a game was loaded, or when the tab was hidden for more than 2 seconds, `catchUp()` completed every flight and paid at once. A standard flight of 52 s could then be skipped by switching tabs. Now a flight has a saved arrival time and service, and catch-up respects it. The number of sponsored flights is saved too. `S.ship` counts shipments of lettuce, not flights.
+**What was built first** (version 300). Before that `gm.RK`, the rocket in flight, was never saved. When a game was loaded, or when the tab was hidden for more than 2 seconds, `catchUp()` completed every flight and paid at once. A standard flight of 52 s could then be skipped by switching tabs. Now a flight has a saved arrival time and service, and catch-up respects it. The number of sponsored flights is saved too. `S.ship` counts shipments of lettuce, not flights.
 
 **Open**
 

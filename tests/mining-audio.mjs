@@ -1,33 +1,8 @@
 // Run with node tests/mining-audio.mjs. Muted live intro, then offline rendering.
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
-import { extname, join, normalize } from 'node:path';
+import { start } from './lib/browser.mjs';
 
-const root = join(import.meta.dirname, '..', 'game');
-const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-const server = http.createServer((q, r) => {
-  try {
-    const p = normalize(new URL(q.url, 'http://x').pathname), f = join(root, p === '/' ? 'index.html' : p);
-    const body = readFileSync(f);
-    r.writeHead(200, { 'content-type': TYPE[extname(f)] || 'text/plain', 'cache-control': 'no-store' }).end(body);
-  } catch { r.writeHead(404).end(); }
-});
-await new Promise(r => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/`, profile = mkdtempSync(join(tmpdir(), 'moonfarm-'));
-const browser = spawn('chromium', ['--headless=new', '--mute-audio', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank']);
-// silent, and never left running: also not after Ctrl+C, a timeout or a crash
-process.on('exit', () => browser.kill('SIGKILL'));
-for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));
-const port = await new Promise((r, x) => { let s = ''; browser.on('error', x); browser.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) r(m[1]); }); });
-const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let n = 0; const wait = new Map(), errors = [];
-ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) wait.get(m.id)(m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
-const cdp = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+const { cdp, crash, errors, finish, load, raw } = await start({ shots: '', clock: false });
 
 async function checkIntro() {
   const { gm } = await import('/js/state.js');
@@ -447,20 +422,8 @@ async function checkWorld(){
   return {ended,disconnected,levels,peak:peak(data)};
 }
 
-async function loadGame() {
-  await cdp('Page.navigate', { url });
-  for (let i = 0; i < 100; i++) {
-    await new Promise(resolve => setTimeout(resolve, 50));
-    const ready = await cdp('Runtime.evaluate', { expression: "location.href === '" + url + "' && document.readyState !== 'loading'" });
-    if (ready.result?.result.value) break;
-    if (i === 99) throw Error('Game did not load');
-  }
-}
-
 try {
-  await cdp('Runtime.enable');
-  await cdp('Page.enable');
-  await loadGame();
+  await load();
   const intro = await cdp('Runtime.evaluate', {
     expression: '(' + checkIntro + ')()', userGesture:true, awaitPromise:true, returnByValue:true
   });
@@ -469,13 +432,13 @@ try {
   await cdp('Page.navigate', { url:'about:blank' });
   // Keep the game loop from starting unrelated machine sounds.
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'window.requestAnimationFrame = () => 0' });
-  await loadGame();
+  await load();
   const score = await cdp('Runtime.evaluate', {
     expression: '(' + checkScore + ')()', awaitPromise:true, returnByValue:true
   });
   if (score.result.exceptionDetails) throw Error(score.result.exceptionDetails.exception.description);
   console.log('Music', score.result.result.value);
-  await loadGame();
+  await load();
   const { result } = await cdp('Runtime.evaluate', {
     expression: '(' + checkAudio + ')()', awaitPromise: true, returnByValue: true
   });
@@ -508,10 +471,5 @@ try {
   if (world.result.exceptionDetails) throw Error(world.result.exceptionDetails.exception.description);
   console.log('World', world.result.result.value);
   assert.deepEqual(errors, []);
-} finally {
-  ws.close();
-  browser.kill();
-  server.close();
-  await new Promise(resolve => setTimeout(resolve, 300));
-  rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
-}
+} catch (e) { await crash(e); }
+await finish();
