@@ -27,7 +27,7 @@ import {burnFuel} from './gas-furnace.js';
 import {chill, leaveCold,coldLoad,coldNext,coolUse,goneOf,liquefy,liquefyLoad,liquefyUse,liquefying} from './cryo.js';
 import { airStep, scrub, scrubLoad, scrubUse, scrubbing } from './co2.js';
 import {fillPad,reserveFull} from './pad-reserve.js';
-import {LOAD,flightLeft,sponsoredLeft,stage,takeOff,timeOf} from './flights.js';
+import {LOAD,flightLeft,fuelCost,sponsoredLeft,stage,takeOff,timeOf} from './flights.js';
 import {currentXM,needsPower,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,procs,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
 import { camT, camTY, leash, rocketSmoke, size, skyH, wiltC } from './render.js';
 import { float, give, hideCtx, hud, isOn, modal, near, no, panel, settle, shopItem, sideOf, spotRect, use } from './ui.js';
@@ -369,8 +369,8 @@ function orderHere(id){sfx('buy');float(id==='printer'?'Your 3D printer has land
 function flyRocket(dt){if(!gm.S.flight){gm.RK={s:'idle',t:gm.RK.s==='idle'?gm.RK.t+dt:0};if(gm.S.go&&(gm.S.pad>0||gm.S.buy)&&gm.RK.t>LOAD)launch();return'';}
 if(flightLeft()<=0)return landed();
 const was=gm.RK.s;gm.RK=stage();if(gm.RK.s==='down'&&was!=='down'&&!gm.away)sfx('rocket');return'';}
-function launch(){const show=!gm.away;if(P.in==='ship'&&gm.S.rocket==='pad'){P.in=null;if(show)sfx('door');}
-takeOff();gm.RK=stage();gm.S.flying+=gm.S.pad;gm.S.pad=0;gm.S.go=0;if(gm.S.hold.lettuce){gm.S.ship++;if(show&&gm.S.ship===2&&!up('printer'))float('Earth can send a 3D printer now: check the terminal',padX(),padY(120),'#ffe08a');}gm.S.hold={};
+function launch(){const show=!gm.away,pay=gm.S.pad-fuelCost();if(P.in==='ship'&&gm.S.rocket==='pad'){P.in=null;if(show)sfx('door');}
+takeOff();gm.RK=stage();gm.S.flying+=pay;gm.S.pad=0;gm.S.go=0;if(gm.S.hold.lettuce){gm.S.ship++;if(show&&gm.S.ship===2&&!up('printer'))float('Earth can send a 3D printer now: check the terminal',padX(),padY(120),'#ffe08a');}gm.S.hold={};
 if(show){float('Liftoff!',padX(),padY(100),'#fff3c0');const n=gm.S.flight.service==='sponsored'?sponsoredLeft():9;if(n<2)float(n?'One more sponsored flight after this':'This was your last sponsored flight',padX(),padY(136),'#ffe08a');sfx('rocket');save();}}
 function landed(){const v=gm.S.flying,show=!gm.away;let got='';delete gm.S.flight;gm.RK=stage();gm.S.flying=0;gm.S.cr+=v;
 gm.S.objs.forEach(o=>{if(o.k==='solar'&&!up('brush'))o.dust=Math.min(1,o.dust+.04);});

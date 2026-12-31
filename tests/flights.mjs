@@ -80,7 +80,7 @@ try {
   ok('and so is an odd number of sponsored flights', await fl(`return [9,-1,'2',1.5,2].map(n=>V.merge({...JSON.parse(JSON.stringify(S)),sponsored:n}).sponsored??0)`), [3, 0, 0, 0, 2]);
   ok('a new length of the day does not touch the flight', await fl(`const s=V.merge({...JSON.parse(JSON.stringify(S)),cyc:720});return [Math.round(s.t/S.t),+(s.flight.at-s.t).toFixed(2)===left()]`), [2, true]);
   ok('nor does another time of day from the Dev window', await fl(`const a=left();F.setClock(S.t+5000);const b=left();F.setClock(10);return [a===b,left()===a]`), [true, true]);
-  ok('three flights are counted as sponsored, and no more', await fl(`delete S.flight;S.flying=0;delete S.sponsored;const l=[];for(let i=0;i<5;i++){S.pad=5;S.go=1;M.catchUp(5);l.push(S.sponsored);M.catchUp(100);}return [l,S.cr]`), [[1, 2, 3, 3, 3], 125]);
+  ok('three flights are counted as sponsored, and no more', await fl(`delete S.flight;S.flying=0;delete S.sponsored;const l=[];for(let i=0;i<5;i++){S.pad=5;S.go=1;M.catchUp(5);l.push(S.sponsored);M.catchUp(100);}return [l,S.cr]`), [[1, 2, 3, 3, 3], 123]);
   ok('no script errors', errors, []);
 } catch (e) { await crash(e); }
 await finish();

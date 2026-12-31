@@ -1,4 +1,4 @@
-// The services of the rocket, in headless Chromium: three sponsored flights, then standard, or the pad's own fuel; what they take and how long; several in a row while away; orders without fuel; the switch that saves fuel; what the console, the shop, the menus and the Field Guide say.
+// The services of the rocket, in headless Chromium: three sponsored flights, then fuel from Earth for a share of the goods, or the pad's own fuel; what they take and how long; several in a row while away; orders without fuel; the switch that saves fuel; what the console, the shop, the menus and the Field Guide say.
 // node tests/rocket-services.mjs [screenshot folder]
 import { start } from './lib/browser.mjs';
 
@@ -37,9 +37,9 @@ try {
   await load(); await click('[data-m="view:new"]'); await click('[data-m="new:1"]'); await zoom(2);
 
   // ---- which service, and how long ----
-  await plant({ gasPipes: [], more: FULL }); ok('three sponsored flights that leave the fuel alone, then own fuel, then standard', await svc(`const l=[];for(let i=0;i<5;i++){l.push([...fly(),land(),fuel()]);}return l`),
+  await plant({ gasPipes: [], more: FULL }); ok('three sponsored flights that leave the fuel alone, then own fuel, then fuel from Earth', await svc(`const l=[];for(let i=0;i<5;i++){l.push([...fly(),land(),fuel()]);}return l`),
     [['sponsored', 17, 17, 150], ['sponsored', 17, 17, 150], ['sponsored', 17, 17, 150], ['fuelled', 17, 17, 0], ['standard', 52, 52, 0]]);
-  ok('each paid once', await ev(`return S.cr`), 250);
+  ok('each paid once, and only the last one paid for fuel', await ev(`return S.cr`), 248);
   await plant({ up: 0, more: `S.rocket='gone';delete S.sponsored;` }); ok('the rocket that a new pad calls does not count', await svc(`S.up.pad=1;S.rocket='order';S.rkt=12;W.relayout();run(15);return [S.rocket,F.sponsoredLeft(),!!S.flight]`), ['pad', 3, false]);
   await plant({ gasPipes: [], more: `S.cr=1000;S.up.tank=0;` }); ok('goods and orders count alike, and together they are one flight', await svc(`fly();land();const a=F.sponsoredLeft();M.buy('tank');run(2);land();const b=F.sponsoredLeft();S.pad=10;M.buy('boots');run(2);land();return [a,b,F.sponsoredLeft(),S.up.tank,S.up.boots]`), [2, 1, 0, 1, 1]);
   await paid(FULL.replace('50', '49.9'), { gasPipes: [] }); ok('a reserve that is not full is left alone', await svc(`return [fly(),fuel()]`), [['standard', 52], 149.9]);
@@ -47,15 +47,24 @@ try {
   await paid(FULL, { gasPipes: [], up: 0 }); ok('and fuel of a pad that was picked up', await svc(`return [F.nextService(),fuel()]`), ['standard', 150]);
   await paid(FULL); ok('the pad fills again for the next one while the rocket is away', await svc(`charge(70);const a=fly();run(17.5);const mid=fuel();go(100);return [a,mid>20&&mid<30,fuel(),held(3)+held(4)]`), [['fuelled', 17], true, 150, 650]);
 
-  // ---- fuel is never needed ----
+  // ---- what fuel from Earth costs ----
+  await paid('', { gasPipes: [], h: 0, o: 0 }); ok('Earth keeps 20% of the goods, rounded down, and nothing of an order alone', await svc(`return [0,4,5,10,99,1000].map(v=>F.fuelCost(v,'standard')).concat(F.fuelCost(1000,'sponsored'),F.fuelCost(1000,'fuelled'))`), [0, 0, 1, 2, 19, 200, 0, 0]);
+  ok('it comes out of the sale and not out of the coins there are', await svc(`S.cr=0;S.pad=100;S.go=1;gm.RK={s:'idle',t:5};run(.1);const a=[S.cr,S.pad,S.flying];land();return [a,S.cr]`), [[0, 0, 80], 80]);
+  ok('a load on its own fuel brings in a quarter more', await svc(`S.cr=0;S.up.pad=1;S.reserve={lh2:100,lo2:50};S.pad=100;S.go=1;gm.RK={s:'idle',t:5};run(.1);land();return S.cr`), 100);
+  ok('goods that go along with an order pay for the fuel once', await svc(`S.cr=90;S.up.tank=0;S.pad=100;M.buy('tank');run(2);const a=[S.cr,S.flying];land();return [a,S.cr,S.up.tank]`), [[0, 80], 80, 1]);
+  ok('an order with the last coins still flies', await svc(`S.cr=120;S.up.boots=0;M.buy('boots');run(2);const a=S.cr;land();return [a,S.cr,S.up.boots]`), [0, 0, 1]);
+  ok('a flight from before the update is paid in full', await svc(`S.cr=0;S.flying=50;S.flight={at:S.t+20,for:51.6,service:'standard'};M.catchUp(40);return S.cr`), 50);
+  ok('the console and the menu of the pad say what is left after the fuel', await svc(`S.pad=100;S.hold={lettuce:3};const a=/80 ?when it returns, after 20 for fuel/.test(con()),b=U.statsOf('pad').rows.find(r=>r[0]==='Goods aboard')[1];S.sponsored=0;return [a,b,/100 ?when it returns(?!, after)/.test(con())]`), [true, '100 coins, 80 after fuel', true]);
+
+  // ---- fuel of your own is never needed ----
   await paid('S.go=0;', { gasPipes: [], h: 0, o: 0 }); ok('an order without fuel arrives, live', await svc(`M.buy('tank');run(40);const a=[S.up.tank,S.buy];run(14);return [a,S.up.tank,S.buy]`), [[0, 'tank'], 1, null]);
   await paid('', { gasPipes: [], h: 0, o: 0 }); ok('and away', await svc(`M.buy('tank');M.catchUp(40);const a=[S.up.tank,S.buy];M.catchUp(14);return [a,S.up.tank,S.buy,S.cr]`), [[0, 'tank'], 1, null, 910]);
 
   // ---- several in a row while away ----
   await paid(FULL, { h: 200, o: 200 }); ok('flights in a row while away: 100 and 50 each, and standard when it runs out', await svc(`const l=[];for(let i=0;i<6;i++){charge(70);S.pad=10;S.go=1;M.catchUp(5);const s=S.flight.service;M.catchUp(120);l.push([s,!!S.flight,S.cr]);}return [l,held(3),held(4),r6(K.inReserve('lh2')),r6(K.inReserve('lo2'))]`),
-    [[['fuelled', false, 1010], ['fuelled', false, 1020], ['fuelled', false, 1030], ['standard', false, 1040], ['standard', false, 1050], ['standard', false, 1060]], 0, 50, 0, 50]);
+    [[['fuelled', false, 1010], ['fuelled', false, 1020], ['fuelled', false, 1030], ['standard', false, 1038], ['standard', false, 1046], ['standard', false, 1054]], 0, 50, 0, 50]);
   await paid(FULL, { gasPipes: [] }); ok('away for 8 hours: one flight burns fuel for one flight', await svc(`S.pad=10;S.go=1;M.catchUp(28800);return [S.cr,fuel(),!!S.flight]`), [1010, 0, false]);
-  await paid(FULL, { gasPipes: [] }); ok('a standard flight is not shortened by time away, nor by fuel that comes later', await svc(`S.saveFuel=1;fly();delete S.saveFuel;M.catchUp(50);const a=[!!S.flight,S.cr];M.catchUp(2);return [a,!!S.flight,S.cr,fuel()]`), [[true, 1000], false, 1010, 150]);
+  await paid(FULL, { gasPipes: [] }); ok('a standard flight is not shortened by time away, nor by fuel that comes later', await svc(`S.saveFuel=1;fly();delete S.saveFuel;M.catchUp(50);const a=[!!S.flight,S.cr];M.catchUp(2);return [a,!!S.flight,S.cr,fuel()]`), [[true, 1000], false, 1008, 150]);
 
   // ---- saving ----
   await paid('', { gasPipes: [] }); await svc(`fly();run(10);S.saveFuel=1`); const left = await ev(`return M.rocketBack()`); await reload(); await ev(`gm.paused=true`);
@@ -64,18 +73,18 @@ try {
   ok('a flight of a farm from before is not one of the three', await svc(`const s=JSON.parse(JSON.stringify(S));delete s.flight;delete s.sponsored;s.flying=9;const m=V.merge(s);return [m.sponsored??0,Math.round(m.flight.at-m.t)]`), [0, 17]);
 
   // ---- what the player reads ----
-  await plant({ gasPipes: [], more: FULL }); ok('the console counts down, and warns with the second and the third', await svc(`const l=[];for(let i=0;i<4;i++){l.push([(con().match(/Next flight: [a-z ]+/)||[])[0].trim(),/(\\d) sponsored flights left/.exec(con())?.[1]??null,/it is the last/.test(con()),/After that a flight takes 52 min, or 17 min with your own fuel/.test(con())]);fly();land();}return l`),
+  await plant({ gasPipes: [], more: FULL }); ok('the console counts down, and warns with the second and the third', await svc(`const l=[];for(let i=0;i<4;i++){l.push([(con().match(/Next flight: [a-z ]+/)||[])[0].trim(),/(\\d) sponsored flights left/.exec(con())?.[1]??null,/it is the last/.test(con()),/After that Earth sells you the fuel for 20% of what your goods bring in, and a flight takes 52 min/.test(con())]);fly();land();}return l`),
     [['Next flight: sponsored', '3', false, false], ['Next flight: sponsored', '2', false, true], ['Next flight: sponsored', null, true, true], ['Next flight: own fuel', null, false, false]]);
   await plant({ gasPipes: [], more: 'S.sponsored=2;' }); ok('while the last sponsored one is away it says so, and never after that', await svc(`fly();const a=/used up/.test(con()),b=/This flight ?Sponsored ?17 min/.test(con());land();return [a,b,/used up/.test(con())]`), [true, true, false]);
   await plant({ gasPipes: [], more: 'S.sponsored=1;' }); ok('and no window opens by itself', await svc(`U.panel(null);fly();const f=[...document.querySelectorAll('.float')].some(e=>/One more sponsored flight/.test(e.textContent));land();return [f,document.querySelectorAll('.panel.on').length,getComputedStyle(document.querySelector('#modal')).display]`), [true, 0, 'none']);
-  const why = async (name, more, o, want) => { await paid(more, o); ok(name, await svc(`const t=con();return [/${want}/.test(t),/With your own fuel it takes 17 min/.test(t),/Next flight: standard/.test(t)]`), [true, true, true]); };
-  await why('standard: the reserve is not full', '', {}, 'The fuel reserve is not full yet');
-  await why('standard: the fuel is being saved', FULL + 'S.saveFuel=1;', {}, 'You are saving your fuel');
-  await why('standard: filling is off', 'S.reserve={hold:1};', {}, 'Filling the reserve is off');
-  await why('standard: no project yet', 'delete S.tech.cryo;', { gasPipes: [] }, 'research Liquid fuel');
-  await paid(); ok('the shop and the menu of the pad say it too', await svc(`return [/Next flight: standard, 52 min/.test(shut()),U.statsOf('pad').rows.find(r=>r[0]==='Next flight')[1]]`), [true, 'Standard, 52 min']);
+  const why = async (name, more, o, want) => { await paid(more, o); ok(name, await svc(`const t=con();return [/${want}/.test(t),/With your own fuel it takes 17 min/.test(t),/Next flight: fuel from Earth/.test(t),/for 20% of what your goods bring in/.test(t)]`), [true, true, true, true]); };
+  await why('fuel from Earth: the reserve is not full', '', {}, 'The fuel reserve is not full yet');
+  await why('fuel from Earth: the fuel is being saved', FULL + 'S.saveFuel=1;', {}, 'You are saving your fuel');
+  await why('fuel from Earth: filling is off', 'S.reserve={hold:1};', {}, 'Filling the reserve is off');
+  await why('fuel from Earth: no project yet', 'delete S.tech.cryo;', { gasPipes: [] }, 'research Liquid fuel');
+  await paid(); ok('the shop and the menu of the pad say it too', await svc(`return [/Next flight: fuel from Earth, 52 min/.test(shut()),U.statsOf('pad').rows.find(r=>r[0]==='Next flight')[1]]`), [true, 'Fuel from Earth, 52 min']);
   await paid(); ok('the bar and the time belong to this flight', await svc(`fly();run(25.7);return [Math.round(M.flown()*100),U.backIn()]`), [50, '26 min']);
-  ok('the Field Guide and the missions have the numbers', await ev(`const F=await import('/js/field-guide.js'),G=await import('/js/guide.js');U.panel('help');const t=['how:Rocket flights','how:Liquid fuel'].map(i=>{F.guideCmd('open:'+i);return document.querySelector('#helppage').textContent;});return [/Sponsored17 min, your first 3/.test(t[0]),/Standard52 min/.test(t[0]),/do not burn/.test(t[1]),/first 3 flights/.test(G.MI.find(m=>m[1]==='Ship a harvest')[2])]`), [true, true, false, true]);
+  ok('the Field Guide and the missions have the numbers', await ev(`const F=await import('/js/field-guide.js'),G=await import('/js/guide.js');U.panel('help');const t=['how:Rocket flights','how:Liquid fuel'].map(i=>{F.guideCmd('open:'+i);return document.querySelector('#helppage').textContent;});return [/Sponsored17 min, your first 3/.test(t[0]),/Fuel from Earth52 min, for 20%/.test(t[0]),/do not burn/.test(t[1]),/first 3 flights/.test(G.MI.find(m=>m[1]==='Ship a harvest')[2])]`), [true, true, false, true]);
 
   // ---- the way a player does it ----
   for (const finger of [false, true]) {
@@ -84,7 +93,7 @@ try {
     await paid(FULL + stand); await svc(`con();document.querySelector('#rocket').scrollTop=0`); await shot(`g8-own-fuel-${who}`); await hit('[data-x="padUse"]'); ok(`${who}: Save the fuel keeps the fuel`, await svc(`return [S.saveFuel,F.nextService(),/You are saving it/.test(words('#rocket'))]`), [1, 'standard', true]); await shot(`g8-saved-${who}`);
     await hit('[data-x="padUse"]'); await hit('[data-x="go"]'); ok(`${who}: and LAUNCH flies on it`, await svc(`run(2);return [S.flight?.service,fuel()<10]`), ['fuelled', true]); await svc(`run(8);con();document.querySelector('#rocket').scrollTop=0`); await shot(`g8-away-${who}`);
     await plant({ more: 'S.sponsored=2;' + stand }); await svc(`con();document.querySelector('#rocket').scrollTop=0`); await shot(`g8-last-sponsored-${who}`);
-    await paid(stand, { gasPipes: [] }); await svc(`fly();run(12);U.panel(null);gm.panned=true;gm.camX=${PX + 40}-gm.VW/2;gm.camY=${PY + 10}-gm.VH/2;U.hud()`); await sleep(150); await shot(`g8-pad-${who}`); await paid(); await svc(`shut()`); await shot(`g8-shop-${who}`);
+    await paid(stand, { gasPipes: [] }); await svc(`fly();run(12);U.panel(null);gm.panned=true;gm.camX=${PX + 40}-gm.VW/2;gm.camY=${PY + 10}-gm.VH/2;U.hud()`); await sleep(150); await shot(`g8-pad-${who}`); await paid(stand, { gasPipes: [] }); await svc(`con();document.querySelector('#rocket').scrollTop=0`); await shot(`g8-earth-fuel-${who}`); await paid(); await svc(`shut()`); await shot(`g8-shop-${who}`);
   }
   const tight = [];
   for (const [w, h, name] of [[1440, 900, 'wide'], [390, 844, 'tall'], [740, 360, 'low'], [320, 568, 'small']]) {

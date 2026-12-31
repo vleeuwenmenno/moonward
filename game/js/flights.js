@@ -12,23 +12,26 @@ import { burnReserve, holding, reserveFull } from './pad-reserve.js';
 export const UP = 4.2, AWAY = 9, LAND = 4, FLY = UP + AWAY + LAND; // going up, out of sight, coming down
 export const LOAD = 1.6; // from the button until it goes up
 export const SPONSORED = 3;
-// times: how many times FLY a flight takes. fuel: it burns the reserve of the landing pad
-export const SERVICES = { sponsored: { n: 'Sponsored', times: 1 }, standard: { n: 'Standard', times: 3 }, fuelled: { n: 'Own fuel', times: 1, fuel: 1 } };
+// times: how many times FLY a flight takes. fuel: it burns the reserve of the landing pad. share: the percentage of what the goods bring in that Earth keeps for the fuel it sells
+export const SERVICES = { sponsored: { n: 'Sponsored', times: 1 }, standard: { n: 'Fuel from Earth', times: 3, share: 20 }, fuelled: { n: 'Own fuel', times: 1, fuel: 1 } };
 
 export const sponsoredLeft = () => Math.max(0, SPONSORED - (gm.S.sponsored || 0));
-// Earth pays first. After that the pad burns its reserve when it is full, unless the player saves it (gm.S.saveFuel), and otherwise the slow flight needs nothing at all
+// Earth pays first. After that the pad burns its reserve when it is full, unless the player saves it (gm.S.saveFuel), and otherwise Earth sells the fuel for the slow flight
 export const nextService = () => sponsoredLeft() ? 'sponsored' : padTank() && reserveFull() && !gm.S.saveFuel ? 'fuelled' : 'standard';
 export const timeOf = (k = nextService()) => FLY * SERVICES[k].times;
 export const flightText = k => timeText(Math.round(timeOf(k)));
 // the name and time of a service in a few words
 export const serviceText = (k = nextService()) => `${SERVICES[k].n}, ${flightText(k)}`;
+// The coins Earth keeps for the fuel out of goods worth v, rounded down. It only ever comes out of the goods, so an order alone costs nothing extra and nobody needs coins to fly
+export const fuelCost = (v = gm.S.pad, k = nextService()) => Math.floor(v * (SERVICES[k].share || 0) / 100);
+export const SHARE = SERVICES.standard.share + '%';
 // why the next flight uses that service. This is also where the player reads that the sponsored flights end: with the second and the third
 export function serviceWhy() {
-  const k = nextService(), n = sponsoredLeft(), then = `After that a flight takes ${flightText('standard')}, or ${flightText('fuelled')} with your own fuel.`;
+  const k = nextService(), n = sponsoredLeft(), then = `After that Earth sells you the fuel for ${SHARE} of what your goods bring in, and a flight takes ${flightText('standard')}. With your own fuel it takes ${flightText('fuelled')} and costs no coins.`;
   if (k === 'sponsored') return n === 1 ? `Earth pays for this one, and it is the last. ${then}` : `Earth pays. ${n} sponsored flights left.${n < SPONSORED ? ' ' + then : ''}`;
-  if (k === 'fuelled') return 'The reserve of the pad is full, so it flies on your own fuel.';
-  const over = gm.S.flight?.service === 'sponsored' ? 'Your sponsored flights are used up. ' : '', fast = `With your own fuel it takes ${flightText('fuelled')}`;
-  return over + 'It needs no fuel. ' + (!padTank() ? `${fast}: research Liquid fuel.` : gm.S.saveFuel ? `You are saving your fuel. ${fast}.` : holding() ? `Filling the reserve is off. ${fast}.` : `The fuel reserve is not full yet. ${fast}.`);
+  if (k === 'fuelled') return 'The reserve of the pad is full, so it flies on your own fuel and costs no coins.';
+  const over = gm.S.flight?.service === 'sponsored' ? 'Your sponsored flights are used up. ' : '', fast = `With your own fuel it takes ${flightText('fuelled')} and costs no coins`;
+  return over + `Earth sells you the fuel for ${SHARE} of what your goods bring in; an order alone costs nothing extra. ` + (!padTank() ? `${fast}: research Liquid fuel.` : gm.S.saveFuel ? `You are saving your fuel. ${fast}.` : holding() ? `Filling the reserve is off. ${fast}.` : `The fuel reserve is not full yet. ${fast}.`);
 }
 
 // starts a flight at this moment, with the service that is next

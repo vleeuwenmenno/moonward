@@ -155,13 +155,13 @@ const padBar = k => { const n = inReserve(k); return `<div class="item padfuel">
 // one line for the top of the launch console, beside when the rocket is back
 export const padLine = () => padTank() ? `<p role="status">Fuel for the next flight: ${reserveState().toLowerCase()}.</p>` : '';
 // which service the rocket flies with, now and next, and why. For the launch console
-export const servicePart = () => `${gm.S.flight ? `<div class="item"><div>This flight<small>${SERVICES[gm.S.flight.service].n}</small></div><span>${timeText(Math.round(gm.S.flight.for))}</span></div>` : ''}<div class="item" role="status"><div>Next flight: ${SERVICES[nextService()].n.toLowerCase()}<small>${serviceWhy()}</small></div><span>${flightText()}</span></div>`;
+export const servicePart = () => `${gm.S.flight ? `<div class="item"><div>This flight<small>${SERVICES[gm.S.flight.service].n}</small></div><span>${timeText(Math.round(gm.S.flight.for))}</span></div>` : ''}<div class="item" role="status"><div>Next flight: ${SERVICES[nextService()].n.replace(/^./, c => c.toLowerCase())}<small>${serviceWhy()}</small></div><span>${flightText()}</span></div>`;
 // the part of the launch console about the fuel for the next flight. It is not there before liquid fuel is
 export function padPart() {
   if (!padTank()) return '';
   const any = LIQUIDS.some(k => inReserve(k) > 0);
   return `<div class="cap"><span>Fuel for the next flight</span></div>${LIQUIDS.map(padBar).join('')}${meters(...gasSigns('gpad'))}
-<div class="gaslet">${any ? '<button data-x="padBack">Take it back</button>' : ''}${holding() ? '<button data-x="padFill">Fill it again</button>' : ''}<button data-x="padUse">${gm.S.saveFuel ? 'Use the fuel' : 'Save the fuel'}</button></div>${portRows(PADTANK, 'pad')}<p class="note">The pad fills this reserve from your cryogenic tanks, also while the rocket is away. It needs no power. ${gm.S.saveFuel ? 'You are saving it, so flights leave it alone.' : `A flight burns all of it when it is full, and then takes ${flightText('fuelled')} instead of ${flightText('standard')}. Sponsored flights leave it alone.`}</p>${coldWarning()}`;
+<div class="gaslet">${any ? '<button data-x="padBack">Take it back</button>' : ''}${holding() ? '<button data-x="padFill">Fill it again</button>' : ''}<button data-x="padUse">${gm.S.saveFuel ? 'Use the fuel' : 'Save the fuel'}</button></div>${portRows(PADTANK, 'pad')}<p class="note">The pad fills this reserve from your cryogenic tanks, also while the rocket is away. It needs no power. ${gm.S.saveFuel ? 'You are saving it, so flights leave it alone.' : `A flight burns all of it when it is full, and then takes ${flightText('fuelled')} instead of ${flightText('standard')} and costs no coins. Sponsored flights leave it alone.`}</p>${coldWarning()}`;
 }
 export const padFacts = () => !padTank() ? [] : [['Fuel', reserveState()], ...LIQUIDS.map(k => [gasInfo(k).n, amountText(inReserve(k), FLIGHT[k])])];
 function padCmd(a, p, other) {

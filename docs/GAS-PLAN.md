@@ -424,10 +424,18 @@ The small tank takes 70% of what a small solar panel makes, so it is not a tank 
 **Approved**
 
 - The first **three deliveries are sponsored:** today's speed, no fuel.
-- After that the **standard service takes three times as long** and needs no fuel.
+- After that the **standard service takes three times as long** and needs no fuel. *Changed in version 312, see below.*
 - With your own fuel a flight takes **as long as today**.
 - Flights that are already on their way when the update arrives **keep their time**.
 - **Fuel is never required to trade.**
+
+**Approved on 31 December 2026** (version 312)
+
+- **Every flight burns fuel.** Without fuel of your own Earth sells it for **20% of what the goods bring in**, and the flight takes three times as long. This replaces the standard service that needed no fuel.
+- **It comes out of the sale,** never out of the coins you have, so nobody can get stuck. An order alone costs nothing extra.
+- With your own fuel you keep the full price: 25% more for the same load than with bought fuel.
+- A flight that is already on its way when the update arrives keeps its pay.
+- **No cargo limit.** The hold has none and stacks are 64, so a limit would almost never matter or only annoy.
 
 **Approved on 30 December 2026** (the recommended option each time, under the owner's policy)
 
@@ -444,7 +452,7 @@ The small tank takes 70% of what a small solar panel makes, so it is not a tank 
 | Service | Time | Fuel |
 |---|---|---|
 | Sponsored, first three | 1×, about 17 s | none |
-| Standard | 3×, about 52 s | none |
+| Fuel from Earth (`standard`) | 3×, about 52 s | bought: 20% of what the goods bring in |
 | Fuelled | 1×, about 17 s | the reserve of G7: 100 liquid hydrogen and 50 liquid oxygen |
 | Express, possible | 0.6×, about 10 s | more |
 | Heavy cargo, possible | 1.5×, about 26 s, more cargo | more |

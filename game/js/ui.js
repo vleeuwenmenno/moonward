@@ -16,7 +16,7 @@ import {PC_KW,currentPc,forgetPc,pcOf,pcText,sowersOf} from './farmpc.js';
 import {isPcCmd,pcCmd,pcPanel,pcRow} from './farmpc-ui.js';
 import {GPC,currentGasPc,gasPcText,isGasPc,keepRules} from './gas-pc.js';
 import {gasPcCmd,gasPcPanel} from './gas-pc-ui.js';
-import { serviceText, serviceWhy } from './flights.js';
+import { fuelCost, serviceText, serviceWhy } from './flights.js';
 import {CABLE, padTank, ITEMS, along, cableLen, floorOK, freeNear, freeSpot, hereNet, inLock, inRoom, indoorB, indoors, isBelt, isRm, item, mountOf, netInfo, nodeUnder, rigPatch, obj, owned, reachOK, rebuild, regrid, relayout, remap, rmAt, rmRect, tileRect, wallRect, landerHere, rocketDown, rocketRect, HULL, tanks, plugs, reach, turns} from './world.js';
 import {BREED,KINDS,breed,breedable,breedText,breedWhy,bredText,bredTo,currentBreeder,isBred,isBreeder} from './breeding.js';
 import {knowsSeeds,seedText,seedsFrom,seedsWhy} from './seeds.js';
@@ -187,7 +187,7 @@ export function recycle(){const o=pod(),w=podWhy();if(!o)return;if(w){no(w);retu
 
 export function rocketPanel(){const idle=gm.RK.s==='idle',goods=SELLS.some(k=>gm.S.bag[k]);
 setHTML($('rocketinfo'),`${cap(idle?gm.S.go?'Launching!':'Aboard the rocket':`Back in ${backIn()}, crates wait on the pad`)}${idle?'':backBar()}${servicePart()}${padLine()}${boxGrid('hold')}${slotGroup('bag',`Backpack ${bagCells()}/${bagCap()}`,goods?'loadall':'','Load all')}${handBar(HINT)}
-<div class="foot"><div>${ic('coin')} ${gm.S.pad}<small>when it returns${gm.S.buy?', with your order':''}</small></div><button class="launch" data-x="go" ${!gm.S.pad||!idle||gm.S.go?'disabled':''}>LAUNCH</button></div>${padPart()}`);}
+<div class="foot"><div>${ic('coin')} ${gm.S.pad-fuelCost()}<small>when it returns${fuelCost()?`, after ${fuelCost()} for fuel`:''}${gm.S.buy?', with your order':''}</small></div><button class="launch" data-x="go" ${!gm.S.pad||!idle||gm.S.go?'disabled':''}>LAUNCH</button></div>${padPart()}`);}
 
 import {isChest,currentChest,capacities} from './chests.js';
 import {EVERY,INS,SIDES,beltItem,feeds,isOut,isRoute,outFull,pieceDirs,pieceState,portAt,ruleText,rulesOf,setPiece,SORT_KW,smartAt,tierOf} from './belts.js';
@@ -594,7 +594,7 @@ return out(o.k==='pole'?[['Cables',gm.S.wires.filter(w=>w.includes(id)).length],
 if(MACH[id]){const i=busyWith(id);return out([['Status',run(id)],['Uses',useSign(id)]],i?gm.S.prog[id]||0:0,'#ffb347');}
 if(id==='melt'){const on=gm.S.ice>0&&live('melt')&&!gm.lampsOff&&hasRoom(supplyOf('melt'),2)&&supplyOf('melt').length>0;return out([['Ice',gm.S.ice],['Status',!piped('melt','wtank')?'No pipe':on?'Melting':gm.S.ice&&gm.lampsOff?'No power':'Idle'],['Uses',useSign(id)],['Water tank',supplyOf('melt').length?waterText(supplyOf('melt')):'None']],on?gm.S.melt:0,'#8fdcf2');}
 if(id==='o2gen')return out([['Pressure',gm.S.bar.toFixed(2)+' bar'],['Set to',gm.S.setbar.toFixed(1)+' bar'],['Status',airState().replace(/\.$/,'')],['Uses',useSign(id)]],gm.S.bar/1.2,gm.S.bar<.5?'#ff7468':'#8bd66f');
-if(id==='pad'){const b=rocketBack();return out([['Rocket',gm.S.rocket==='order'?`Lands in ${timeText(Math.ceil(gm.S.rkt||0))}`:!rocketDown()?'None':b===null?'On the pad':`Back in ${backIn()}`],['Next flight',serviceText()],['Goods aboard',`${gm.S.pad} coins`],...(gm.S.crate?[['Delivery','Crate waiting']]:[]),...padFacts()]);}
+if(id==='pad'){const b=rocketBack();return out([['Rocket',gm.S.rocket==='order'?`Lands in ${timeText(Math.ceil(gm.S.rkt||0))}`:!rocketDown()?'None':b===null?'On the pad':`Back in ${backIn()}`],['Next flight',serviceText()],['Goods aboard',`${gm.S.pad} coins${fuelCost()?`, ${gm.S.pad-fuelCost()} after fuel`:''}`],...(gm.S.crate?[['Delivery','Crate waiting']]:[]),...padFacts()]);}
 if(id==='print')return out([['Status',job()],['Uses',useSign(id)],['Prints waiting',ALL.reduce((a,k)=>a+(gm.S.out[k]||0),0)]],jobP(),'#ffb347');
 if(id==='lab'){const r=gm.S.res;return out([['Status',r?gm.lampsOff?'No power':`Studying, ${labLeft()} left`.replace('Waiting for power left','waiting for power'):'Idle'],['Bench',hasAI()?'Advanced, all tiers':'Basic, Tiers 1 and 2'],...(hasAI()?[['AI computer',benchView().side==='left'?'Left slot':'Right slot']]:[]),['Uses',useSign(id)],...(r?[['To go',energyText(labKWh())]]:[]),...(hasAI()?[['Tiers 1 and 2','25% faster']]:[]),...(gm.S.labWide===1?[]:[['Size','Compact. Set up again it grows where there is room']])]);}
 if(id==='bike')return out([['Makes',makeMeter(PEDAL*60,'bike')+' while you pedal']]);
