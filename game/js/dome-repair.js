@@ -5,6 +5,7 @@ import { LIM } from './core.js';
 import { isChest } from './chests.js';
 import { isData } from './digital.js';
 import { isXKey } from './machines.js';
+import { cozyInside } from './cozy.js';
 import { isRecycler } from './recycler.js';
 import { gasInside } from './gas.js';
 import { gardenSize, isGarden } from './plots.js';
@@ -22,7 +23,7 @@ const CORNER = [[0, 0], [6, 0], [6, 6], [0, 6]]; // the path cell of a quarter t
 export function evidence(s) {
   const out = [], home = [], either = [], points = [], solid = new Set(), hung = new Set(list(s.wall).filter(m => Array.isArray(m?.at)).map(m => m.at.join()));
   // the size of a planter is only put right after the rooms, and a wrong one must not stand in the way of a repair
-  for (const q of list(s.objs)) { const o = q && isGarden(q) ? { ...q, w: gardenSize(q)[0], h: gardenSize(q)[1] } : q; if (finite(o)) (isChest(o) || isXKey(o.k) || isData(o) || isGarden(o) || o.k === 'wtank' || isRecycler(o) || gasInside(o) ? home : o.k === 'beacon' ? either : out).push(o); }
+  for (const q of list(s.objs)) { const o = q && isGarden(q) ? { ...q, w: gardenSize(q)[0], h: gardenSize(q)[1] } : q; if (finite(o)) (isChest(o) || isXKey(o.k) || isData(o) || isGarden(o) || o.k === 'wtank' || isRecycler(o) || cozyInside(o) || gasInside(o) ? home : o.k === 'beacon' ? either : out).push(o); }
   for (const c of list(s.salv)) { const r = { x: c?.x, y: c?.y, w: c?.w ?? 14, h: c?.h ?? 10 }; if (finite(r)) { either.push(r); points.push([r.x + r.w / 2, r.y + r.h / 2]); } }
   if ((s.rocket || 'lander') === 'lander') out.push(HULL);
   if (s.up?.pad || s.crate) { const p = s.pos?.pad, [x, y] = Array.isArray(p) && p.every(Number.isFinite) ? p : PAD0; out.push({ x, y, w: PADZ.w, h: PADZ.h }); }

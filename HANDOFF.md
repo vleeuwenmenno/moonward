@@ -502,6 +502,14 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **Prices** are high on purpose: a crate saves a trip, mining stays much cheaper.
 - Test: `node tests/shop-crates.mjs [screenshot folder]`.
 
+## Cozy things you place yourself (31 December 2026)
+- **What it is:** version 315. The jukebox (600 coins), aquarium (1500), telescope (2500) and golden astronaut (10000) from the shop. They are only for looks: no power, no cable, no income, no bonus. Keep it that way, because each is sold once and a farm must never need one.
+- **`js/cozy.js`** holds everything about them in `COZY`: name, size, how far it rises above its ground, inside or outside, and what a press does. It imports only `state.js`, because `data.js` needs `COZY` while it starts.
+- **One is an ordinary object** in `gm.S.objs` without data of its own. `gm.S.up[id]` is 1 once it is bought and stays 1 after picking it up, so the shop says Owned. It comes in the box at the pad (`gm.S.crate`), like the printer, and you keep it when you pass out (`keeps()`).
+- **Where:** `fitsOut()` in `js/world.js` allows the jukebox and aquarium only in a base, the other two only outside.
+- **A press** is the task `{k:'cozy',o,i}`; `finish()` in `js/sim.js` shows the words from `touch()`. The jukebox calls `nextSong()` in `js/audio.js`, which skips to the next piece of the base music. It has no songs of its own.
+- Test: `node tests/cozy.mjs [screenshot folder]`. **Not verified:** a real phone, how the change of song sounds.
+
 ## Atmosphere Monitor (30 December 2026)
 - **What it is:** the first half of G9 in [docs/GAS-PLAN.md](docs/GAS-PLAN.md#g9-atmosphere-and-greenhouse-gas), version 302. The project `atmo` (Base, Tier 2, 2 field and 2 tech packs, needs nothing) adds details to the Atmosphere window. There is no item, nothing to build and no power.
 - **Safety never asks for it.** The pressure and suit air in the top bar, the phone gauges and their card, and the upper part of the Atmosphere window are the same with and without the project. `tests/atmo-monitor.mjs` compares them in five situations on a desktop and at 320 px. Keep it that way: a new warning belongs outside `monitorPart()`.

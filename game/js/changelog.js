@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 315, notes: [
+    ['new', 'Four new cozy things in the shop: a jukebox, an aquarium, a telescope and a golden statue of an astronaut.'],
+    ['new', 'Press the jukebox for the next song, feed the fish, or see what is in the sky with the telescope.'],
+  ] },
   { v: 314, notes: [
     ['new', 'The shop sells supply crates as often as you like: metals for 150 coins, titanium alloy for 400 and fuel pellets for 600.'],
     ['new', 'A supply crate lands on the ground at your landing pad, and you take out what you need.'],

@@ -163,6 +163,14 @@ export function playStep(d,w,night){
   }
 }
 
+// The jukebox: the next piece of the base starts now. Gives its name, or why there is nothing to hear
+export function nextSong(){
+  if(gm.S.ma||gm.S.mm||!gm.S.mv||!gm.AC)return 'The music is off';
+  const d=deck('in');
+  d.i=(d.i+1)%TRACKS.in.length;d.step=0;d.next=gm.AC.currentTime+.6;
+  return TRACKS.in[d.i].name;
+}
+
 export function schedule(){if(!gm.AC||gm.AC.state!=='running')return;const t=gm.AC.currentTime,night=daylight()<.5;
 // cross over once you are through the airlock, not while standing in it
 const out=inLock(P.x,P.y)?gm.musicOut??P.suit===4:!indoors(P.x,P.y);

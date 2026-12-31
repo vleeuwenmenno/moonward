@@ -7,7 +7,8 @@ export { logPower };
 import { $, clamp, cv, hit, over, rectDist, rnd } from './core.js';
 import { ALL, baseKeep, keepAll, keptIn, partIn, storeAfter, endQuick, podFurnT, podOff, podQuick, stores, wired, CROPS, FURNI, GEAR, ITEMN, MACH, MATS, MCOL, O2KW, O2WATER, PART, PW, RECIPES, RIG, isRig, STK, WHY, WKIND, airMax, busyWith, capOf, crateItems, daylight, fitN, genOf, hasPrinter, sunOf, isRoom, jobLeft, made, keeps, lifeUse, lightUse, live, mode, barAfter, o2Can, o2Need, station, setStation, powerCap, recipeName, rtgNow, seedBill, seedOf, sellOf, spr, sunOn, up, worn, SELLS } from './data.js';
 import { CYCLE, timeText } from './time.js';
-import { sfx } from './audio.js';
+import { nextSong, sfx } from './audio.js';
+import { COZY, touch } from './cozy.js';
 import {newRooms, spotIn} from './rooms.js';
 import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PADZ, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, atLarge, blk, cableLen, clearNode, cross, cutOff, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
 import { atHome, bedLike, domeWhy, count, cropWhy, currentHelper, emptyPlot, grownUp, growTime, isCart, isPc, isPlanter, isSower, lampOn, lampUse, lights, manyOf, newPlot, plantWhy, pumpOn, slowOf, spot, spots, useOf, yieldOf } from './plots.js';
@@ -226,7 +227,7 @@ import {clearCrates,currentCrate,dropCrate} from './salvage.js';
 import {BAYS,drivesIn,isRack} from './digital.js';
 import {dataDemand,dataPower,linkWhy,netOf,offWhy,pair,relinkData} from './datanet.js';
 import {deviceNear,openDevice} from './digital-ui.js';
-export function rectOf(t){return t.k==='bug'?byId(t.i)?carRect(byId(t.i)):COT:t.k==='garage'?t.o:t.k==='sorter'?tileRect(t.i):t.k==='chest'||t.k==='data'||t.k==='salv'||t.k==='tank'&&t.o?t.o:t.k==='xmach'?t.o: t.k==='ent'?(t.i==='ship'?rocketRect():pod()||HULL):t.m?ITEMS[t.m]||obj(t.m)||COT:t.k==='lab'?LAB:t.k==='btn'?BTN:t.k==='hop'?hopSpot():t.k==='use'?ctxRect(t.id):t.k==='plot'?spot(t.i)?.r||COT:t.k==='melt'?MELT:t.k==='pad'?PADR:t.k==='bike'?BIKE:t.k==='term'?spotRect(t):t.k==='ore'?node(t.i)||COT:t.k==='print'?PRINT:t.k==='crate'?CRATE:t.k==='build'?t:t.k==='wreck'?WRECK[t.i]:t.k==='gpipe'?portObj(t.b)||COT:t.k==='wire'||t.k==='dwire'?obj(t.b==='base'?t.a:t.b)||COT:t.k==='solar'?obj('g'+t.i)||COT:t.k==='cat'?{x:CAT.x-5,y:CAT.y-6,w:10,h:8}:{x:t.x,y:t.y,w:1,h:1};}
+export function rectOf(t){return t.k==='bug'?byId(t.i)?carRect(byId(t.i)):COT:t.k==='garage'?t.o:t.k==='sorter'?tileRect(t.i):t.k==='chest'||t.k==='data'||t.k==='salv'||t.k==='cozy'||t.k==='tank'&&t.o?t.o:t.k==='xmach'?t.o: t.k==='ent'?(t.i==='ship'?rocketRect():pod()||HULL):t.m?ITEMS[t.m]||obj(t.m)||COT:t.k==='lab'?LAB:t.k==='btn'?BTN:t.k==='hop'?hopSpot():t.k==='use'?ctxRect(t.id):t.k==='plot'?spot(t.i)?.r||COT:t.k==='melt'?MELT:t.k==='pad'?PADR:t.k==='bike'?BIKE:t.k==='term'?spotRect(t):t.k==='ore'?node(t.i)||COT:t.k==='print'?PRINT:t.k==='crate'?CRATE:t.k==='build'?t:t.k==='wreck'?WRECK[t.i]:t.k==='gpipe'?portObj(t.b)||COT:t.k==='wire'||t.k==='dwire'?obj(t.b==='base'?t.a:t.b)||COT:t.k==='solar'?obj('g'+t.i)||COT:t.k==='cat'?{x:CAT.x-5,y:CAT.y-6,w:10,h:8}:{x:t.x,y:t.y,w:1,h:1};}
 
 const isRipe=i=>{const p=spot(i)?.p;return!!p?.c&&p.g>=1;},gone=t=>t.ripe&&!t.seed&&!isRipe(t.i);
 const noRoom=n=>n>1?`Make room in your backpack for ${n}`:'Backpack full: visit the rocket';
@@ -246,7 +247,7 @@ if(t.k==='melt')return .3;
 if(t.k==='pad'){return .5;}
 if(t.k==='bike'){if(gm.S.power>=powerCap()-1){no('The batteries are full');return 0;}return 3;}
 if(t.k==='solar'){const o=obj('g'+t.i);if(!o)return 0;if(o.dust<.08){no('Sparkling clean already');return 0;}return 1.3;}
-if(t.k==='cat')return .3;return 0;}
+if(t.k==='cat')return .3;if(t.k==='cozy')return gm.S.objs.includes(t.o)?.3:0;return 0;}
 
 // everything in the backpack that Earth buys goes into the rocket's hold
 function loadPad(x,y){let n=0;for(const c of SELLS){const m=gm.S.bag[c]||0;if(!m)continue;n+=m;gm.S.hold[c]=(gm.S.hold[c]||0)+m;gm.S.pad+=m*sellOf(c);gm.S.bag[c]=0;}gm.S.st.sold+=n;if(n){sfx('drop');puff(x,y+6,'#cfc8dc',8);}}
@@ -286,7 +287,8 @@ if(t.k==='gpipe'){const w=gasWhy(t.a,t.b)||(gm.S.bag.gpipe>0?'':'No gas pipe in 
 if(t.k==='dwire'){const w=linkWhy(t.a,t.b)||(gm.S.bag.dcable>0?'':'No data cable in your backpack');if(w){no(w);return;}gm.S.bag.dcable--;gm.S.dataLinks.push(pair(t.a,t.b));relinkData();sfx('switch');sfx('ice');const o=obj(t.b),c=netOf(o),n=c.objs.length;float(c.ctrls.length>1?offWhy(o):`${n} devices connected`,x,y-8,c.ctrls.length>1?'#ffc2b0':'#d8ccff');save();}
 if(t.k==='wreck'&&gm.S.wreck[t.i]){gm.S.wreck[t.i]=0;const wk=WKIND[t.i];gm.S.bag[wk]=(gm.S.bag[wk]||0)+1;relayout();sfx('drop');puff(x,y+6,'#c0b4b6',12,-20);float('+1 '+wk,x,y-4,'#f0c9a8');}
 if(t.k==='solar'&&obj('g'+t.i)){obj('g'+t.i).dust=0;puff(x,y+6,'#cfc8dc',14,-16);float('All clean',x,y+2,'#bdf0ff');}
-if(t.k==='cat'){CAT.love=2;CAT.wait=4;CAT.path=[];sfx('meow');}}
+if(t.k==='cat'){CAT.love=2;CAT.wait=4;CAT.path=[];sfx('meow');}
+if(t.k==='cozy'&&gm.S.objs.includes(t.o)){const s=touch(t.o),juke=t.o.k==='jukebox';sfx('switch');float(juke?nextSong():s,t.o.x+t.o.w/2,t.o.y-(juke?30:t.o.k==='statue'?32:22),'#ffe08a');}}
 
 
 export function needLock(){const e=P.path[P.path.length-1];const side=sideOf(e[0],e[1]);if(!inLock(P.x,P.y)||!side||gm.S.air<.5)return false;const out=side==='out',a=along(P.x,P.y);
@@ -361,9 +363,9 @@ export const rocketBack=()=>gm.S.flight?flightLeft():gm.S.go&&(gm.S.pad||gm.S.bu
 // how much of the flight is done, from 0 to 1
 export const flown=()=>clamp(1-(rocketBack()||0)/(gm.S.flight?.for||timeOf()),0,1);
 
-export function deliver(){const id=gm.S.buy,i=shopItem(id);gm.S.buy=null;if(!i)return'';const boxed=k=>{gm.S.crate=[gm.S.crate,k].filter(Boolean).join(',');};if(id==='printer')boxed(id);else if(i[4])dropCrate(i[4],PADZ.x+9,PADZ.y+36);else{gm.S.up[id]=Math.min(i[3].length,up(id)+1);if(id==='boots')boxed(id);if(id==='pack')boxed(up('pack')>1?'pack2':'pack');delete gm.S.off[id];}
+export function deliver(){const id=gm.S.buy,i=shopItem(id);gm.S.buy=null;if(!i)return'';const boxed=k=>{gm.S.crate=[gm.S.crate,k].filter(Boolean).join(',');};if(id==='printer')boxed(id);else if(i[4])dropCrate(i[4],PADZ.x+9,PADZ.y+36);else{gm.S.up[id]=Math.min(i[3].length,up(id)+1);if(id==='boots'||COZY[id])boxed(id);if(id==='pack')boxed(up('pack')>1?'pack2':'pack');delete gm.S.off[id];}
 relayout();if(!gm.away){if(gm.started)orderHere(id);save();}return id;}
-function orderHere(id){sfx('buy');float(id==='printer'?'Your 3D printer has landed!':shopItem(id)[1]+(GEAR[id]||shopItem(id)[4]?' has landed!':' delivered!'),P.x,P.y-30,'#ffe08a');}
+function orderHere(id){sfx('buy');float(id==='printer'?'Your 3D printer has landed!':shopItem(id)[1]+(GEAR[id]||COZY[id]||shopItem(id)[4]?' has landed!':' delivered!'),P.x,P.y-30,'#ffe08a');}
 
 // One step of the rocket, live and in catchUp(). The saved arrival time decides (flights.js), so a flight takes as long in a hidden tab or a closed game, and pays once. Returns the order that landed
 function flyRocket(dt){if(!gm.S.flight){gm.RK={s:'idle',t:gm.RK.s==='idle'?gm.RK.t+dt:0};if(gm.S.go&&(gm.S.pad>0||gm.S.buy)&&gm.RK.t>LOAD)launch();return'';}
