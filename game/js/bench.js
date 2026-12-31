@@ -1,6 +1,6 @@
 // js/bench.js - Little Moon Farm: the research station and its AI computer. Tier 1 and 2 projects run on the basic bench; tiers 3 and 4 need the computer in one of its two side slots
 import { gm } from './state.js';
-import { ITEMN, PACKS, RECIPES, TECH, costOf, ic, made, openTech, up } from './data.js';
+import { COINS, ITEMN, PACKS, RECIPES, TECH, coinsOf, costOf, ic, made, openTech, up } from './data.js';
 import { LAB, fits, floorCells, owned, rebuild, relayout, setBench } from './world.js';
 import { over } from './core.js';
 import { forecast } from './sim.js';
@@ -47,13 +47,16 @@ export const benchView = () => ({ r: LAB, bays: benchBays(), ai: hasAI(), side: 
 const SOUND = { install: 'buy', swap: 'switch' };
 export const benchEvent = k => sfx(SOUND[k]);
 
-// the only way a project starts. The bench is checked before any pack is paid
+// whether there are enough coins for a project
+export const coinsOK = id => gm.S.cr >= coinsOf(id);
+// the only way a project starts. The bench, the packs and the coins are checked before anything is paid
 export function startProject(id) {
   if (!Object.hasOwn(TECH, id) || gm.S.res || gm.S.tech[id] || !openTech(id)) return false;
   if (!benchOK(id)) { no('This project needs an AI computer in the research station'); return false; }
   const c = costOf(id);
-  if (!Object.keys(c).every(k => (gm.S.bag[k] || 0) >= c[k])) return false;
+  if (!coinsOK(id) || !Object.keys(c).every(k => (gm.S.bag[k] || 0) >= c[k])) return false;
   for (const k in c) gm.S.bag[k] -= c[k];
+  gm.S.cr -= coinsOf(id);
   gm.S.res = { id, t: studyTime(id) };
   if (needsAI(id)) gm.S.res.ai = 1;
   return true;
@@ -110,7 +113,7 @@ export function benchBox() {
 <div class="bslots">${slot('left')}<div>${ic('lab')}</div>${slot('right')}</div>
 ${ai ? '<p class="tok">✓ All four tiers can be studied here, Tiers 1 and 2 25% faster.</p>' : `<p><b>Next:</b> ${benchStep()}</p>`}
 <div class="bkw">${[1, 2, 3, 4].map(t => `<div${t > 2 && !ai ? ' class="off"' : ''}><b>Tier ${t}</b><span>${tierPacks(t).map(k => ic(k)).join('')}</span><em>${useMeter(TIER_KW[t])}</em></div>`).join('')}</div>
-<p class="note">${ai ? '' : 'Tiers 3 and 4 need the AI computer. It also studies Tiers 1 and 2 25% faster, for the same power. '}The bench only uses power while studying.</p>
+<p class="note">A project of Tier 3 also costs ${COINS[3]} coins, and one of Tier 4 ${COINS[4]}. ${ai ? '' : 'Tiers 3 and 4 need the AI computer. It also studies Tiers 1 and 2 25% faster, for the same power. '}The bench only uses power while studying.</p>
 <div class="tls">${gm.S.tech.computing ? '' : '<button class="tl" data-t="computing">' + ic('computing') + 'Computing</button>'}${pageLink('rec:aicomp', ic('aicomp'), 'AI computer in the Field Guide')}</div>`;
 }
 

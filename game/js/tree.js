@@ -1,10 +1,10 @@
 // js/tree.js - Little Moon Farm: the research window. A tree from left to right, with panning, zooming and a popup beside the chosen project
 import { gm } from './state.js';
 import { $, clamp, setHTML } from './core.js';
-import { ITEMN, PACKS, TECH, costOf, ic, known, openTech } from './data.js';
+import { COINS, ITEMN, PACKS, TECH, coinsOf, costOf, ic, known, openTech } from './data.js';
 import { sfx } from './audio.js';
 import { hud } from './ui.js';
-import { benchBox, benchOK, benchStep, hasAI, installAI, labLeft, needsAI, labRate, packTier, powerNote, studySecs, studyTime, tierPacks } from './bench.js';
+import { benchBox, benchOK, benchStep, coinsOK, hasAI, installAI, labLeft, needsAI, labRate, packTier, powerNote, studySecs, studyTime, tierPacks } from './bench.js';
 import { timeText } from './time.js';
 
 const CW=156,CH=92,TILE=50,PADL=34,PADT=30,GAP=26,STEP=72,SEP=48,HEAD=62; // STEP and SEP: extra room between two tiers, enough for the names of narrow tiers on a phone on its side, and at the line between the benches
@@ -45,7 +45,7 @@ export function layout(){
 
 // everything that still has to be known before this one
 export function missing(id,l=new Set()){for(const n of TECH[id][3])if(!gm.S.tech[n]&&!l.has(n)){l.add(n);missing(n,l);}return l;}
-const stock=k=>gm.S.bag[k]||0,affords=id=>{const c=costOf(id);return Object.keys(c).every(k=>stock(k)>=c[k]);};
+const stock=k=>gm.S.bag[k]||0,affords=id=>{const c=costOf(id);return coinsOK(id)&&Object.keys(c).every(k=>stock(k)>=c[k]);};
 const stateOf=id=>gm.S.tech[id]?'done':gm.S.res&&gm.S.res.id===id?'busy':!openTech(id)?'lock':!benchOK(id)?'bench':affords(id)?'ready':'open';
 const STATE={done:'Known',busy:'Being studied',lock:'Locked',bench:'Needs the advanced bench',ready:'Ready to study',open:'Available'};
 
@@ -66,7 +66,7 @@ function halves(w){
   const e=$('tiertip'),t=$('treetiers').children[M.tier-1];
   if(!t||t.style.visibility)M.tier=0;
   e.classList.toggle('on',M.tier>0);
-  if(M.tier){setHTML(e,`<b>Tier ${M.tier}</b>`+tierPacks(M.tier).map(k=>`<span>${ic(k)}${ITEMN[k]}</span>`).join(''));e.style.setProperty('--t',TINT[M.tier]);e.style.left=clamp(t.offsetLeft+(t.offsetWidth-e.offsetWidth)/2,EDGE,Math.max(EDGE,w-e.offsetWidth-EDGE))+'px';}
+  if(M.tier){setHTML(e,`<b>Tier ${M.tier}</b>`+tierPacks(M.tier).map(k=>`<span>${ic(k)}${ITEMN[k]}</span>`).join('')+(COINS[M.tier]?`<span>${ic('coin')}${COINS[M.tier]} coins</span>`:''));e.style.setProperty('--t',TINT[M.tier]);e.style.left=clamp(t.offsetLeft+(t.offsetWidth-e.offsetWidth)/2,EDGE,Math.max(EDGE,w-e.offsetWidth-EDGE))+'px';}
 }
 // a press on a header names its packs, as a narrow column only has room for their icons
 function nameTier(t){const same=M.tier===t;while(closePop());M.tier=same?0:t;place();}
@@ -107,7 +107,7 @@ const sel=gm.tsel,need=missing(sel);
 setHTML($('techtop'),PACKS.map(k=>known(k)||stock(k)?`<span title="${ITEMN[k]}">${ic(k)}<b>${stock(k)}</b><em>${ITEMN[k]}</em></span>`:'').join('')+`<small>in your backpack</small><button id="benchbtn" data-x="bench:open" aria-expanded="${M.bench}" aria-label="Bench: ${hasAI()?'advanced':'basic'}" title="${hasAI()?'Advanced bench, all tiers':'Basic bench, Tiers 1 and 2'}">${ic('lab')}<span>${hasAI()?'Advanced':'Basic'}<em> bench</em></span></button>`);
 setHTML($('treesep'),ic('techdivider'));
 setHTML($('treebasic'),'Basic bench');setHTML($('treeadv'),`Advanced bench<i>${hasAI()?' ✓':' · needs an AI computer'}</i>`);
-setHTML($('treetiers'),TIERS.map(t=>{const p=tierPacks(t),n=p.map(k=>ITEMN[k]).join(' and ');return `<button class="tier" data-tier="${t}" style="--t:${TINT[t]}" title="Tier ${t}: ${n}" aria-label="Tier ${t}: ${n}"><b>Tier ${t}</b><span>${p.map(k=>ic(k)+`<i>${SHORT[k]}</i>`).join('')}</span></button>`;}).join(''));
+setHTML($('treetiers'),TIERS.map(t=>{const p=tierPacks(t),n=p.map(k=>ITEMN[k]).join(' and ')+(COINS[t]?`, and ${COINS[t]} coins`:'');return `<button class="tier" data-tier="${t}" style="--t:${TINT[t]}" title="Tier ${t}: ${n}" aria-label="Tier ${t}: ${n}"><b>Tier ${t}</b><span>${p.map(k=>ic(k)+`<i>${SHORT[k]}</i>`).join('')}</span></button>`;}).join(''));
 setHTML($('treetints'),TIERS.map(t=>`<div style="--t:${TINT[t]}"></div>`).join(''));
 const lines=[],hot=[];for(const id in TECH)for(const n of TECH[id][3]){const a=l.at[n],b=l.at[id],x0=a.x+TILE,y0=a.y+TILE/2,x1=b.x,y1=b.y+TILE/2,on=gm.S.tech[n],h=(id===sel||need.has(id))&&!on;
 (h?hot:lines).push(`<path data-e="${n}>${id}" d="M${x0} ${y0}H${Math.round(a.lane??x0+34)}V${y1}H${x1}" stroke="${h?'#fff3c0':on?BRANCH[TECH[id][0]]:'#5d5378'}" stroke-width="${on||h?3:2}"/>`);}
@@ -118,11 +118,11 @@ if(res){const u=$('tree').querySelector('.busy u');if(u)u.style.height=Math.roun
 if(opened){M.z=clamp($('treebox').clientWidth/l.w,.85,1.15);show(sel);}
 details(sel);benchShow();place();}
 
-function details(id){const [b,,,needs,d,name]=TECH[id],s=stateOf(id),c=costOf(id),res=gm.S.res,link=k=>`<button class="tl ${stateOf(k)}" data-t="${k}">${techIcon(k)}${TECH[k][5]}${gm.S.tech[k]?' ✓':''}</button>`,next=Object.keys(TECH).filter(k=>TECH[k][3].includes(id)),off=gm.lampsOff,bench=!gm.S.tech[id]&&!benchOK(id);
-const why=s==='done'||s==='busy'?'':res?`Busy with ${TECH[res.id][5].toLowerCase()}`:s==='lock'?'Study what it needs first':s==='bench'?' ':s==='open'?'Not enough science packs':'';
+function details(id){const [b,,,needs,d,name]=TECH[id],s=stateOf(id),c=costOf(id),coins=coinsOf(id),res=gm.S.res,link=k=>`<button class="tl ${stateOf(k)}" data-t="${k}">${techIcon(k)}${TECH[k][5]}${gm.S.tech[k]?' ✓':''}</button>`,next=Object.keys(TECH).filter(k=>TECH[k][3].includes(id)),off=gm.lampsOff,bench=!gm.S.tech[id]&&!benchOK(id);
+const why=s==='done'||s==='busy'?'':res?`Busy with ${TECH[res.id][5].toLowerCase()}`:s==='lock'?'Study what it needs first':s==='bench'?' ':s==='open'?Object.keys(c).every(k=>stock(k)>=c[k])?'Not enough coins':'Not enough science packs':'';
 $('techcols').style.setProperty('--c',BRANCH[b]);setHTML($('techinfo'),`<div class="dhead winhead">${techIcon(id)}<div><b>${name}</b><small style="color:${BRANCH[b]}">${b} · Tier ${packTier(id)}</small></div><button class="close" data-pop="close" aria-label="Close details" title="Close details">✕</button></div><p>${d}.</p>`+
 (s==='done'?'<p class="tok">✓ You know this.</p>':s==='busy'?`<div class="printbar busy" style="--p:${Math.round(clamp(1-res.t/studyTime(id),0,1)*100)}%"><button class="go" disabled><span><b>Studying</b><span class="tm">${labLeft()}</span></span></button></div><p class="note">${powerNote(id)}</p>`:
-`${bench?`<div class="upg"><b>Needs the advanced bench</b><p>Tiers 3 and 4 need an AI computer in this station. ${benchStep()}</p><button data-x="bench:open">Show the bench</button></div>`:''}<h4>Costs</h4>${Object.keys(c).map(k=>`<div class="need ${stock(k)>=c[k]?'ok':'no'}">${ic(k)}<div>${ITEMN[k]}</div><b>${stock(k)}/${c[k]}</b></div>`).join('')}<button class="go" data-x="res:${id}" ${why?'disabled':''}>Research</button><p class="note">${why.trim()?why+'. ':''}${timeText(studySecs(id))} of study${labRate(id)>1?', 25% faster with your AI computer':''}${off?', once the base has power':''}. ${powerNote(id)}</p>`)+
+`${bench?`<div class="upg"><b>Needs the advanced bench</b><p>Tiers 3 and 4 need an AI computer in this station. ${benchStep()}</p><button data-x="bench:open">Show the bench</button></div>`:''}<h4>Costs</h4>${Object.keys(c).map(k=>`<div class="need ${stock(k)>=c[k]?'ok':'no'}">${ic(k)}<div>${ITEMN[k]}</div><b>${stock(k)}/${c[k]}</b></div>`).join('')}${coins?`<div class="need ${coinsOK(id)?'ok':'no'}">${ic('coin')}<div>Coins</div><b>${Math.max(0,Math.floor(gm.S.cr))}/${coins}</b></div>`:''}<button class="go" data-x="res:${id}" ${why?'disabled':''}>Research</button><p class="note">${why.trim()?why+'. ':''}${timeText(studySecs(id))} of study${labRate(id)>1?', 25% faster with your AI computer':''}${off?', once the base has power':''}. ${powerNote(id)}</p>`)+
 (needs.length?`<h4>Needs</h4><div class="tls">${needs.map(link).join('')}</div>`:'')+(next.length?`<h4>Leads to</h4><div class="tls">${next.map(link).join('')}</div>`:''));}
 
 // drag, wheel, pinch and buttons. A press that moved never chooses a project

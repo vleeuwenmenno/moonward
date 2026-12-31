@@ -65,7 +65,7 @@ try {
   ok('Computing unlocks the print',await art('gm.paused=true;M.catchUp(40);return S.tech.computing'),1);
   const printAI = `
     S.tech.grinder=S.tech.press=1;delete S.tech.centrifuge;
-    S.mat={ironbar:4,copperbar:4,wafer:6};S.bag={sci1:3,...D.costOf("centrifuge")};
+    S.mat={ironbar:4,copperbar:4,wafer:6};S.bag={sci1:3,...D.costOf("centrifuge")};S.cr=1000;
     gm.st='base';S.core=S.power=20;S.setbar=1;S.air=S.bar=1;
     M.craft('aicomp');
     for(let i=0;i<300&&S.job;i++)M.sim(.05);
@@ -97,7 +97,7 @@ try {
           const id=${JSON.stringify(id)};
           if(id){
             for(const k of D.TECH[id][3])S.tech[k]=1;
-            delete S.tech[id];S.bag=D.costOf(id);
+            delete S.tech[id];S.bag=D.costOf(id);S.cr=1000;
             if(!B.startProject(id))throw Error(id);
           }
           S.zm=gm.zT=1;R.size();gm.camX=390-gm.VW/2;gm.camY=330-gm.VH*.65;
@@ -143,13 +143,13 @@ try {
     const tick=()=>{const r=S.res,t=r?.t;if(!gm.paused)M.sim(.05);labFrame(r,t);return count()};
     tick();
     for(const id of ['bike','factory']){
-      S.bag=D.costOf(id);
+      S.bag=D.costOf(id);S.cr=1000;
       if(!B.startProject(id))throw Error(id);
       S.core=S.power=8;tick();
       if(!B.benchView().boost||gm.labWork!==1||count()!==2||!(gm.pace>0&&gm.pace<1))throw Error('assisted low power '+id+' '+[gm.labWork,count(),gm.pace]);
       S.res=null;tick();
     }
-    S.core=S.power=20;S.bag=D.costOf('centrifuge');
+    S.core=S.power=20;S.bag=D.costOf('centrifuge');S.cr=1000;
     const start=nodes.length;B.startProject('centrifuge');
     const list=[tick(),gm.labWork,nodes.length-start];
     S.core=S.power=0;tick();const left=S.res.t;

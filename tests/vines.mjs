@@ -58,7 +58,7 @@ try {
   ok('a support costs 1 iron plate and 1 copper ingot, and Build does not list it', await ev(`return [D.RECIPES.find(r=>r[0]==='support')[3],D.canPlace('support'),D.dim('support'),D.maxN('support','bag')]`), [[{ ironbar: 1, copperbar: 1 }], false, [1, 1], 8]);
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); const hit = finger ? tap : click, who = finger ? 'phone' : 'desktop';
-    await garden({}, `S.up.tomato=S.up.grapes=0;S.tech={beds:1};S.res=null;S.les={};S.seed='lettuce';S.up.lab=1;delete S.off.lab;S.pos.lab=[${X0 + 34},${Y0 + 12}];delete S.up.aicomp;S.aiSide='right';W.applyPos();W.relayout();S.bag={sci1:4,sci2:8,sci3:4};Object.assign(M.P,{x:W.LAB.x+10,y:W.LAB.y+18});U.panel('tech');`);
+    await garden({}, `S.up.tomato=S.up.grapes=0;S.tech={beds:1};S.res=null;S.les={};S.seed='lettuce';S.up.lab=1;delete S.off.lab;S.pos.lab=[${X0 + 34},${Y0 + 12}];delete S.up.aicomp;S.aiSide='right';W.applyPos();W.relayout();S.bag={sci1:4,sci2:8,sci3:4};S.cr=250;Object.assign(M.P,{x:W.LAB.x+10,y:W.LAB.y+18});U.panel('tech');`);
     const pickTech = k => ev(`gm.tsel='${k}';const R=await import('/js/tree.js');R.treeZoom(.01);R.treeZoom(${finger ? 2 : 1});R.closePop();document.querySelector('.tn[data-t="${k}"]').click()`).then(() => sleep(80));
     await pickTech('tomato'); ok(`${who}: Tomatoes waits for Potatoes`, await ev(`return [document.querySelector('#techinfo .go').disabled,D.known('tomato'),D.known('support')]`), [true, false, false]);
     await ev(`S.tech.potato=1;U.hud()`); await sleep(50); await shot(`tree-tomato-${who}`); await hit('#techinfo .go');

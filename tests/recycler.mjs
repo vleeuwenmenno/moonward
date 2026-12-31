@@ -51,7 +51,7 @@ try {
   // ---- research, print, place and pipe, the way a player does ----
   for (const finger of [false, true]) {
     await screen(finger ? 390 : 1440, finger ? 844 : 900, finger); await zoom(finger ? 1.6 : 2); const hit = finger ? tap : click, who = finger ? 'phone' : 'desktop';
-    await garden({}, `gm.touchy=${finger};S.tech={beds:1,potato:1,computing:1};S.res=null;S.les={};S.up.lab=1;delete S.off.lab;S.pos.lab=[${X0 + 34},${Y0 + 12}];S.up.aicomp=1;S.aiSide='right';W.applyPos();W.relayout();S.bag={sci2:4,sci3:4};Object.assign(M.P,{x:W.LAB.x+10,y:W.LAB.y+18});U.panel('tech')`);
+    await garden({}, `gm.touchy=${finger};S.tech={beds:1,potato:1,computing:1};S.res=null;S.les={};S.up.lab=1;delete S.off.lab;S.pos.lab=[${X0 + 34},${Y0 + 12}];S.up.aicomp=1;S.aiSide='right';W.applyPos();W.relayout();S.cr=250;S.bag={sci2:4,sci3:4};Object.assign(M.P,{x:W.LAB.x+10,y:W.LAB.y+18});U.panel('tech')`);
     await ev(`gm.tsel='wrecycle';const R=await import('/js/tree.js');R.treeZoom(.01);R.treeZoom(${finger ? 2 : 1});R.closePop();document.querySelector('.tn[data-t="wrecycle"]').click()`); await sleep(80);
     ok(`${who}: it waits for the project before it`, await ev(`U.doX('res:wrecycle');return [document.querySelector('#techinfo .go').disabled,S.res,S.bag.sci3]`), [true, null, 4]);
     await ev(`for(const k of D.TECH.wrecycle[3])S.tech[k]=1;U.hud()`); await sleep(50); await shot(`tree-${who}`); await hit('#techinfo .go');

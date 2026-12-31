@@ -146,7 +146,7 @@ try {
 
   // ---- the research bench ----
   ok('the basic bench studies the farm machines, and the Orchard and its dome need the AI computer', await ev(`const N=await import('/js/bench.js');return ['compost','picker','sower','bigdome','apple'].map(N.needsAI)`), [false, false, false, true, true]);
-  await orchard({ more: `S.up.lab=1;delete S.off.lab;W.applyPos();delete S.up.aicomp;S.up.apple=0;delete S.tech.apple;delete S.tech.sower;S.res=null;S.bag={sci1:5,sci2:11,sci3:6};` });
+  await orchard({ more: `S.up.lab=1;delete S.off.lab;W.applyPos();delete S.up.aicomp;S.up.apple=0;delete S.tech.apple;delete S.tech.sower;S.res=null;S.cr=250;S.bag={sci1:5,sci2:11,sci3:6};` });
   ok('on the bench: the sower first, then apples once the computer is in, each paid once', await oa(`const N=await import('/js/bench.js'),study=id=>{N.startProject(id);const on=S.res?.id===id;for(let i=0;i<4000&&S.res;i++)go(.25,{h:.25});return [on,!!S.tech[id]];};const a=study('apple'),b=study('sower');const packs=full(S.bag);S.up.aicomp=1;const c=study('apple');return [a,b,packs,c,full(S.bag),D.owns('apple'),D.known('treebed')]`), [[false, false], [true, true], { sci2: 6, sci3: 6 }, [true, true], {}, true, true]);
 
   // ---- by mouse and finger ----

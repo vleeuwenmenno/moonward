@@ -30,7 +30,7 @@ try {
 
   // research and prints
   ok('research: six tech and six advanced packs, after three projects', await ev(`return [D.costOf('digital'),D.TECH.digital[3],D.known('dterm')]`), [{ sci2: 6, sci3: 6 }, ['silo', 'sorting', 'press'], false]);
-  await ev(`${base}Object.assign(S.tech,{silo:1,sorting:1,press:1});S.up.lab=S.up.aicomp=1;delete S.off.lab;W.LAB.x=440;W.LAB.y=316;W.relayout();S.power=20;S.bag={sci2:6,sci3:6};gm.tsel='digital';M.P.x=448;M.P.y=338;U.panel('tech')`);
+  await ev(`${base}Object.assign(S.tech,{silo:1,sorting:1,press:1});S.up.lab=S.up.aicomp=1;delete S.off.lab;W.LAB.x=440;W.LAB.y=316;W.relayout();S.power=20;S.cr=250;S.bag={sci2:6,sci3:6};gm.tsel='digital';M.P.x=448;M.P.y=338;U.panel('tech')`);
   await sleep(200); await ev(`document.querySelector('.tn[data-t="digital"]').click()`); await sleep(100); await ev(`document.querySelector('#techinfo .go').click()`);
   ok('the packs are paid and the study starts', await ev(`return [S.res?.id,${some('S.bag')}]`), ['digital', {}]);
   await ev(`U.panel(null);for(let i=0;i<60&&!S.tech.digital;i++){S.power=20;M.sim(1);}`);

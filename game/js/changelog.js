@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 313, notes: [
+    ['new', 'Research of Tier 3 now also costs 250 coins for each project, and Tier 4 costs 1000.'],
+    ['better', 'What you already know, or are studying now, stays yours for free.'],
+  ] },
   { v: 312, notes: [
     ['better', 'After your three sponsored flights, Earth sells you the fuel for a flight for 20% of what your goods bring in.'],
     ['better', 'A flight that only brings an order still costs nothing extra.'],
