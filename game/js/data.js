@@ -41,12 +41,17 @@ export const severalOf=k=>({strawberry:'strawberries',tomato:'tomatoes'})[k]||CR
 // every crop has seeds as an item of their own: 'lettuce' has 'seedLettuce'. One crop is worth SEEDS_PER of them, also when a plant is harvested as seeds
 export const SEEDS_PER=3,seedOf=k=>'seed'+k[0].toUpperCase()+k.slice(1),SEEDS=KEYS.map(seedOf),cropOf=k=>KEYS[SEEDS.indexOf(k)];
 
+// a line is [id, name, text, price of each step]. A crate also has what is in it, and the project that teaches how to make that: the shop only shows it after that project, and it can be ordered again and again
 export const SHOP=[
 ['Base'],
 ['pack','Bigger backpack','Carry more in one trip.',[100,280]],
 ['boots','Springy boots','Walk a good bit faster.',[120]],
 ['tank','Bigger water tanks','Every water tank holds twice as much.',[90,260]],
 ['lock','Quick airlock','Suit up in half the time.',[180]],
+['Supply crates'],
+['cmetal','Metal crate','16 iron plates and 16 copper ingots.',[150],{ironbar:16,copperbar:16}],
+['ctitan','Titanium crate','8 titanium alloy.',[400],{talloy:8},'press'],
+['cfuel','Fuel crate','2 fuel pellets.',[600],{pellet:2},'centrifuge'],
 ['Cozy things'],
 ['lights','Fairy lights','They do nothing. They are lovely.',[60]],
 ['rug','Woven rug','A soft spot indoors.',[90]],

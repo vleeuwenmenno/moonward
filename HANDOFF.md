@@ -495,6 +495,13 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **Saves** stay v:7. `sponsored` and `saveFuel` are missing until they are needed, so every older farm has three sponsored flights.
 - Test: `node tests/rocket-services.mjs [screenshot folder]`. **Not verified:** how 52 min feels in hours of play, a real phone, browsers other than Chromium, saving inside MvL OS, a screen reader.
 
+## Supply crates in the shop (31 December 2026)
+- **What it is:** version 314. Three lines of `SHOP` in `js/data.js` with a fifth field, the goods: `cmetal` (150 coins), `ctitan` (400, after the project Press) and `cfuel` (600, after Centrifuge). `inShop(line)` in `js/ui.js` hides a crate until its project is known, and `buy()` asks it too.
+- **They can be ordered again and again:** `gm.S.up` never gets an entry for them, so the step stays 0.
+- **Delivery:** `deliver()` calls `dropCrate()` at the left side of the landing pad, so it is an ordinary salvage crate: saved, on the map, take only, and a second order close by goes into the same one. It does not use `gm.S.crate`, which holds one piece of each thing and keeps the pad in its place.
+- **Prices** are high on purpose: a crate saves a trip, mining stays much cheaper.
+- Test: `node tests/shop-crates.mjs [screenshot folder]`.
+
 ## Atmosphere Monitor (30 December 2026)
 - **What it is:** the first half of G9 in [docs/GAS-PLAN.md](docs/GAS-PLAN.md#g9-atmosphere-and-greenhouse-gas), version 302. The project `atmo` (Base, Tier 2, 2 field and 2 tech packs, needs nothing) adds details to the Atmosphere window. There is no item, nothing to build and no power.
 - **Safety never asks for it.** The pressure and suit air in the top bar, the phone gauges and their card, and the upper part of the Atmosphere window are the same with and without the project. `tests/atmo-monitor.mjs` compares them in five situations on a desktop and at 320 px. Keep it that way: a new warning belongs outside `monitorPart()`.

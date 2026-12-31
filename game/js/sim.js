@@ -9,7 +9,7 @@ import { ALL, baseKeep, keepAll, keptIn, partIn, storeAfter, endQuick, podFurnT,
 import { CYCLE, timeText } from './time.js';
 import { sfx } from './audio.js';
 import {newRooms, spotIn} from './rooms.js';
-import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, atLarge, blk, cableLen, clearNode, cross, cutOff, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
+import {BIKE, BTN, BX, BY, CABLE, COT, CRATE, HULL, ITEMS, LAB, MELT, PADR, PADZ, PRINT, T, TL, WRECK, ahead, padX, padY, along, applyPos, atLarge, blk, cableLen, clearNode, cross, cutOff, dig, fitsOut, fitsRoom, genWorld, geo, gxOf, gyOf, hereNet, hopSpot, inCell, inLock, inRoom, indoorB, indoors, meteors, meteorsAway, netInfo, nodeUnder, rigNode, rigPatch, obj, owned, placeNew, regrid, relayout, relink, remap, shops, stepOut, sync, tileKey, tileRect, unstick, wallAhead, landerHere, lockWhy, regrow, rocketRect, solidAt, tanks} from './world.js';
 import { atHome, bedLike, domeWhy, count, cropWhy, currentHelper, emptyPlot, grownUp, growTime, isCart, isPc, isPlanter, isSower, lampOn, lampUse, lights, manyOf, newPlot, plantWhy, pumpOn, slowOf, spot, spots, useOf, yieldOf } from './plots.js';
 import { agreed, gasWhy, isGasDev, isPump, joinMix, joinPorts, portObj, pump, pumpLoad, pumpUse, pumping, takeKeptGas, unitText } from './gas.js';
 import { blend, blendUse, blending, mixLoad } from './gas-mix.js';
@@ -30,7 +30,7 @@ import {fillPad,reserveFull} from './pad-reserve.js';
 import {LOAD,flightLeft,fuelCost,sponsoredLeft,stage,takeOff,timeOf} from './flights.js';
 import {currentXM,needsPower,isXMach,ensureX,busyX,xBase,startPrint,pressPrint,printRecipe,procs,readyLoop,tickXMachines,XDEF as XDEFS} from './machines.js';
 import { camT, camTY, leash, rocketSmoke, size, skyH, wiltC } from './render.js';
-import { float, give, hideCtx, hud, isOn, modal, near, no, panel, settle, shopItem, sideOf, spotRect, use } from './ui.js';
+import { float, give, hideCtx, hud, isOn, modal, near, no, panel, settle, shopItem, inShop, sideOf, spotRect, use } from './ui.js';
 import { ctxRect, dragItem, endMove, layMove } from './input.js';
 import { SORT_KW, beltItem, beltStep, isPiece, outFull, pieceOK, setPiece, smartAt } from './belts.js';
 import { openSorter } from './sorter.js';
@@ -361,9 +361,9 @@ export const rocketBack=()=>gm.S.flight?flightLeft():gm.S.go&&(gm.S.pad||gm.S.bu
 // how much of the flight is done, from 0 to 1
 export const flown=()=>clamp(1-(rocketBack()||0)/(gm.S.flight?.for||timeOf()),0,1);
 
-export function deliver(){const id=gm.S.buy,i=shopItem(id);gm.S.buy=null;if(!i)return'';const boxed=k=>{gm.S.crate=[gm.S.crate,k].filter(Boolean).join(',');};if(id==='printer')boxed(id);else{gm.S.up[id]=Math.min(i[3].length,up(id)+1);if(id==='boots')boxed(id);if(id==='pack')boxed(up('pack')>1?'pack2':'pack');delete gm.S.off[id];}
+export function deliver(){const id=gm.S.buy,i=shopItem(id);gm.S.buy=null;if(!i)return'';const boxed=k=>{gm.S.crate=[gm.S.crate,k].filter(Boolean).join(',');};if(id==='printer')boxed(id);else if(i[4])dropCrate(i[4],PADZ.x+9,PADZ.y+36);else{gm.S.up[id]=Math.min(i[3].length,up(id)+1);if(id==='boots')boxed(id);if(id==='pack')boxed(up('pack')>1?'pack2':'pack');delete gm.S.off[id];}
 relayout();if(!gm.away){if(gm.started)orderHere(id);save();}return id;}
-function orderHere(id){sfx('buy');float(id==='printer'?'Your 3D printer has landed!':shopItem(id)[1]+(GEAR[id]?' has landed!':' delivered!'),P.x,P.y-30,'#ffe08a');}
+function orderHere(id){sfx('buy');float(id==='printer'?'Your 3D printer has landed!':shopItem(id)[1]+(GEAR[id]||shopItem(id)[4]?' has landed!':' delivered!'),P.x,P.y-30,'#ffe08a');}
 
 // One step of the rocket, live and in catchUp(). The saved arrival time decides (flights.js), so a flight takes as long in a hidden tab or a closed game, and pays once. Returns the order that landed
 function flyRocket(dt){if(!gm.S.flight){gm.RK={s:'idle',t:gm.RK.s==='idle'?gm.RK.t+dt:0};if(gm.S.go&&(gm.S.pad>0||gm.S.buy)&&gm.RK.t>LOAD)launch();return'';}
@@ -441,7 +441,7 @@ export function powerWatch(){traceFlow();gm.FC=forecast();const soon=gm.net+peda
 if(soon&&!gm.powWarned&&gm.started){gm.powWarned=true;float('Low on power: machines slow down soon',P.x,P.y-30,'#ffc2b0');sfx('no');}else if(gm.FC.off===null||gm.FC.off>90)gm.powWarned=false;
 if(gm.FC.boil.n>=1){if(!gm.coldWarned&&gm.started){gm.coldWarned=true;float('Cold tanks will lose fuel: not enough power',P.x,P.y-42,'#ffc2b0');sfx('no');}}else if(!(gm.FC.boil.n>0))gm.coldWarned=false;}
 
-export function buy(id){const i=shopItem(id),l=up(id);if(!i||l>=i[3].length||gm.S.cr<i[3][l]||(id==='printer'&&(gm.S.ship<2||hasPrinter())))return;
+export function buy(id){const i=shopItem(id),l=up(id);if(!i||!inShop(i)||l>=i[3].length||gm.S.cr<i[3][l]||(id==='printer'&&(gm.S.ship<2||hasPrinter())))return;
 if(FURNI[id]&&made(id)){no('You already have one in your items');return;}
 if(gm.RK.s!=='idle'||gm.S.buy){sfx('no');return;}
 gm.S.cr-=i[3][l];gm.S.buy=id;gm.S.go=1;gm.RK.t=0;spend(i[3][l],padX(),padY(140));float('Coins to the rocket!',P.x,P.y-26,'#ffe08a');save();hud();}
