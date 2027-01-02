@@ -101,6 +101,16 @@ try {
   ok('phone: Move works', await ev(`return [gm.arr,gm.arrD&&gm.arrD.id]`), [true, 'pad']);
   await tap('[data-mv="1"]');
   ok('phone: confirm', await ev(`return gm.arr`), false);
+
+  // the deck blinks red at night, and only a pad that is there does
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(200);
+  // the drawing around a point of the ground at two moments of the blinking: how many pixels get clearly redder, and how many have the colour of the old wooden sign
+  const pixels = `const R=await import('/js/render.js'),c=document.querySelector('#c'),seen=(x,y,clock)=>{gm.panned=true;gm.camX=x-gm.VW/2;gm.camY=y-gm.VH*.75;gm.clock=clock;R.draw();const k=c.width/gm.VW;return c.getContext('2d').getImageData((gm.VW/2-12)*k|0,(gm.VH*.75-12)*k|0,24*k|0,24*k|0).data;},
+    count=(d,f)=>{let n=0;for(let i=0;i<d.length;i+=4)if(f(d,i))n++;return n;},blink=()=>{const x=W.padX(),y=W.padY(166),a=seen(x,y,100.0),b=seen(x,y,101.0),[lo,hi]=Math.sin(300)>0?[b,a]:[a,b];return count(hi,(d,i)=>d[i]>lo[i]+12);};`;
+  await base(out + `S.up.pad=0;S.rocket='gone';S.pos={};S.t=1200;W.applyPos();W.relayout();gm.paused=true;`); await shot('pad-none-night');
+  ok('no pad: nothing blinks at night', await ev(pixels + `return blink()`), 0);
+  await base(out + padOn(232, 456) + `S.rocket='gone';S.t=1200;gm.paused=true;`); ok('with a pad it does', await ev(pixels + `return blink()>50`));
+  await base(out + `S.up.pad=0;S.rocket='gone';S.t=200;gm.paused=true;`); ok('the old arrow sign is gone', await ev(pixels + `return count(seen(475,102,100),(d,i)=>d[i]===201&&d[i+1]===141&&d[i+2]===88)`), 0);
   ok('no script errors', errors, []);
 } catch (e) { await crash(e); }
 await finish();

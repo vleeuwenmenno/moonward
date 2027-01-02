@@ -4,6 +4,10 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 318, notes: [
+    ['fix', 'No more red light blinking above the ground at night where there is no landing pad.'],
+    ['better', 'Removed the old wooden arrow sign, which pointed at nothing.'],
+  ] },
   { v: 317, notes: [
     ['fix', 'Made one test of the research station reliable; the game is the same.'],
   ] },
