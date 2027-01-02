@@ -4,6 +4,11 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 316, notes: [
+    ['new', 'Press Pin on a recipe at a 3D printer to see what you still need to mine or grow for it while you walk around.'],
+    ['new', 'Pin up to 8 recipes and choose how many of each; the list adds them up and counts what you already have.'],
+    ['new', 'On a phone the list is one small line that opens when you tap it, and a finished print goes off the list by itself.'],
+  ] },
   { v: 315, notes: [
     ['new', 'Four new cozy things in the shop: a jukebox, an aquarium, a telescope and a golden statue of an astronaut.'],
     ['new', 'Press the jukebox for the next song, feed the fish, or see what is in the sky with the telescope.'],

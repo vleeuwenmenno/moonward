@@ -279,6 +279,7 @@ pin:['..rrrr..','..rRrr..','...rR...','...rr...','.rrRrrr.','...KK...','...KK...
 gear:['...KK...','.KKKKKK.','.KK..KK.','KK....KK','KK....KK','.KK..KK.','.KKKKKK.','...KK...'],
 hammer:['.kkkkk..','.KKKKKk.','.kkkkkk.','...BB...','...BB...','...BB...','...bb...','...bb...'],
 book:['.yy..yy.','ywwyywwy','ywwyywwy','ywwyywwy','ywwyywwy','ywwyywwy','yBBnnBBy','...nn...'],
+pin:['..rrrr..','..rRRr..','..rRRr..','.rrrrrr.','rrrrrrrr','...ww...','...ww...','...k....'],
 flag:['.wyyyyy.','.wyooyyy','.wyyooy.','.wyyyy..','.w......','.w......','.w......','kkk.....'],
 note:['..wwwwww','..wwwwww','..w....w','..w....w','..w....w','.ww...ww','www..www','.w....w.'],
 lettuce:['..GGGG..','.GgGGgG.','GGgGGgGG','GgGwwGgG','GGgwwgGG','.GGwwGG.','.dGggGd.','..dddd..'],
@@ -327,7 +328,9 @@ export const canPay=c=>Object.keys(c).every(k=>(station().mat[k]||0)+extra(stati
 
 // parts that only work together with another one: [that one, how to call it]. They are printed and installed after it
 export const AFTER={hop2:['cargo','the cargo airlock'],drip2:['drip','drip irrigation']},fitsNow=k=>!AFTER[k]||!!up(AFTER[k][0]);
-export const INST=['pad','drip','drip2','brush','cargo','hop2','aicomp'],made=k=>[gm.S.out,gm.S.bag,gm.S.mat,gm.S.hop,gm.S.cargo,gm.S.sh.mat,gm.S.sh.out,...gm.S.objs.flatMap(o=>[o.items,o.inv,o.out]),...gm.S.salv.map(c=>c.items),...gm.S.vehicles.map(v=>v.items),...Object.values(gm.S.drives).map(r=>r.items),...Object.values(gm.S.bits).map(b=>({[b.k]:1})),{support:supports()}].reduce((a,b)=>a+(b&&b[k]||0),0);
+export const INST=['pad','drip','drip2','brush','cargo','hop2','aicomp'],goods=()=>[gm.S.out,gm.S.bag,gm.S.mat,gm.S.hop,gm.S.cargo,gm.S.sh.mat,gm.S.sh.out,...gm.S.objs.flatMap(o=>[o.items,o.inv,o.out]),...gm.S.salv.map(c=>c.items),...gm.S.vehicles.map(v=>v.items),...Object.values(gm.S.drives).map(r=>r.items),...Object.values(gm.S.bits).map(b=>({[b.k]:1})),{support:supports()}],made=k=>goods().reduce((a,b)=>a+(b&&b[k]||0),0),
+// everything you own, also what lies in the machines of the base and the shelter
+stocks=()=>[...goods(),...[gm.S,gm.S.sh].flatMap(s=>Object.values(MACH).flatMap(m=>[s[m.in],s[m.out]]))].filter(Boolean);
 
 export const STK={...Object.fromEntries(Object.keys(COZY).map(k=>[k,1])),garage:1,gasbay:1,canister:4,canisterh:4,gtank:1,gtankl:1,gtanks:1,lining:1,panes:1,gvalve:1,gpump:1,electrolyser:1,fuelcell:1,liquefier:1,scrubber:1,injector:1,injectora:1,cryotank:1,cryotankl:1,gvent:1,gfilter:1,gmixer:1,xgasfurnace:1,gpipe:4,wrecycle:1,glight:1,slim:1,pot:1,deepbed:1,treebed:1,gshelf:1,watertray:1,support:1,dlink:1,dctrl:1,dcable:4,drack:1,dterm:1,din:1,dout:1,disk1:1,disk4:1,disk16:1,disk64:1,wtank:1,"xfurnace":1,"xgrinder":1,"xpress":1,"xcentrifuge":1,"xprinter":1,xcompost:1,xseed:1,breeder:1,picker:1,sower:1,xkitchen:1,farmcart:1,farmpc:1,gaspc:1,"chest": 1, "locker": 1, "vault": 1, "silo": 1,shelter:1,sci1:1,sci2:1,sci3:1,sci4:1,miner:1,orerig:1,belt:8,belt2:8,belt3:8,belt4:8,hin:1,hout:1,wpass:1,split:1,merge:1,sort:1,under:2,fout:1,pmerge:1,pipe:4,press:1,centrifuge:1,furnace:1,grinder:1,beacon:1,wbeacon:1,window:1,wterm:1,cable:4,solar:1,solar2:1,bat:1,bat2:1,rtg:1,rtg2:1,pole:2,room:1,tube:2,gtube:2,green:1,bigdome:1},lvl=id=>STK[id]?0:id==='door'?+(!gm.S.lockOff||made('door')>0):['term','bike','o2gen','melt','cot'].includes(id)?+(owned(id)||made(id)>0):id==='beds'?up('beds')+Math.max(0,made('bed')-Object.keys(gm.S.off).filter(k=>/^p\d/.test(k)).length):up(id)||(made(id)?1:0),airMax=()=>worn('airtank')?180:90;
 

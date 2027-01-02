@@ -502,6 +502,14 @@ The Moon no longer has edges. `js/terrain.js` makes the land in regions of 400 b
 - **Prices** are high on purpose: a crate saves a trip, mining stays much cheaper.
 - Test: `node tests/shop-crates.mjs [screenshot folder]`.
 
+## Pinned recipes (2 January 2027)
+- **What it is:** version 316. **Pin** in the window of every 3D printer (base, shelter and extra) puts a recipe on a small list under the mission, `#pins`, with the raw goods still to be gathered for all pins together. All of it is in `js/pins.js`.
+- **Saved:** `gm.S.pins` is a list of `{id, n}`, where `n` counts prints and not pieces (one print of cable is 4 pieces), with at most 8 recipes of 99. `gm.S.pinx` is 1 or 0 once the player opened or closed the list. Without a choice it is open on a computer and one line on a phone. `cleanPins()` repairs both in `merge()`.
+- **What counts:** `bill()` adds up everything you own through `stocks()` in `js/data.js`: backpack, chests, drives, vehicles, crates, printers and machines, and it uses each piece once. So it can ask for less than "Still to gather" in the printer, which looks only at the backpack and at what that printer can reach. Parts are taken back to ore through `MACH`, `MIXES` and `RECIPES`, so a new material in those tables needs nothing here.
+- **A pin only looks.** It sets nothing apart. `printDone()` in `js/mach-link.js` calls `pinDone()`, so each finished print at any printer takes one off, also while away. Pieces being printed are not asked for again, and a cancelled print stays on the list.
+- **On a phone** the list goes away while a window is open and while something is placed or connected. Opened, it is never higher than 42% of the screen and scrolls.
+- Test: `node tests/pins.mjs [screenshot folder]`. **Not verified:** a real phone, a screen reader.
+
 ## Cozy things you place yourself (31 December 2026)
 - **What it is:** version 315. The jukebox (600 coins), aquarium (1500), telescope (2500) and golden astronaut (10000) from the shop. They are only for looks: no power, no cable, no income, no bonus. Keep it that way, because each is sold once and a farm must never need one.
 - **`js/cozy.js`** holds everything about them in `COZY`: name, size, how far it rises above its ground, inside or outside, and what a press does. It imports only `state.js`, because `data.js` needs `COZY` while it starts.

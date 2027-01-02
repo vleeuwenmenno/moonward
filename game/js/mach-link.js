@@ -10,6 +10,7 @@
 // {material: how many}. got and due count for these machines too, but only what was fetched that way. It is never saved in use: it is planned again.
 // The print carries both apart: job.ask, and job.send for the promise that it goes to the storage, which also holds after a cancel.
 import { gm } from './state.js';
+import { pinDone } from './pins.js';
 import { BOX, ITEMN, MACH, RECIPES, STK, canStore, elsewhere, fitN } from './data.js';
 import { HOME, ITEMS, item, obj, owned } from './world.js';
 import { outFull } from './belts.js';
@@ -99,6 +100,7 @@ export function printStarted(s, q, n) {
 // one print is ready and lies in the printer
 export function printDone(s, j) {
   const o = j.send && printLink(s), k = madeOf(j.id);
+  pinDone(j.id);
   if (o) (o.due ??= {})[k] = (o.due[k] || 0) + batch(j.id);
 }
 // A machine that is no printer has used the materials for work k and finished it: gives pieces of made. What was put in by hand or by a hatch goes first, so
