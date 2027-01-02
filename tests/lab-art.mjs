@@ -3,16 +3,15 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { start } from './lib/browser.mjs';
 
-const { cdp, click, crash, errors, ev, finish, load, ok, shot, shots, sleep } = await start();
+const { cdp, click, crash, errors, ev, finish, load, ok, shot, shots, sleep } = await start({ modules: { R: 'render', B: 'bench' } });
 
 try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await load(); await click('[data-m="view:new"]');
   await click('[data-m="new:1"]');
   await ev(`S.landed=S.stepped=S.blasted=1;S.les=Object.fromEntries((await import('/js/guide.js')).LES.map(l=>[l[0],1]));S.gh=1;gm.genOn=false`);
-  const art = code => ev(`
-    const W=await import('/js/world.js'), R=await import('/js/render.js'), B=await import('/js/bench.js');
-    ${code}`);
+  // the modules are loaded before the last step of time. Loading them after it could let the page draw a frame without time in between, in which nobody is studying
+  const art = ev;
   await art(`
     gm.paused=gm.panned=true;
     for(const k in W.ITEMS)S.off[k]=1;

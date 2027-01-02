@@ -4,6 +4,9 @@
 // No imports and no page code here: version.mjs also reads this file from older commits.
 // A note is [kind, one short sentence for players]. Kinds: new, better, fix.
 export const RELEASES = [
+  { v: 317, notes: [
+    ['fix', 'Made one test of the research station reliable; the game is the same.'],
+  ] },
   { v: 316, notes: [
     ['new', 'Press Pin on a recipe at a 3D printer to see what you still need to mine or grow for it while you walk around.'],
     ['new', 'Pin up to 8 recipes and choose how many of each; the list adds them up and counts what you already have.'],
